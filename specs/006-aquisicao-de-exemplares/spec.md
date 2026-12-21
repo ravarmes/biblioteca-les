@@ -3,7 +3,7 @@
 **Pasta da fatia**: `specs/006-aquisicao-de-exemplares/`
 **Data**: 2026-12-21
 **Status**: Especificada (aguarda aprovação do autor antes de qualquer código)
-**Módulo(s)**: `acquisitions` (novo, subdomínio de suporte) · schema `acquisitions` (`mod_acquisitions`) · consome `catalog/public` (`CatalogFacade`) e `circulation/public` (`CirculationFacade`, nova) · altera `circulation` (registro do exemplar recebido e atendimento da fila de reserva) e `notices` (aviso de exemplar novo reservado)
+**Módulo(s)**: `acquisitions` (novo, subdomínio de suporte) · schema `acquisitions` (`mod_acquisitions`) · consome `catalog/public` e `circulation/public` · altera `circulation` (registro do exemplar recebido e fila de reserva) e `notices` (aviso de exemplar novo)
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
 
@@ -11,18 +11,13 @@
 
 **Ator**: Bibliotecária (`librarian`)
 **Fluxo principal (Cockpit)**:
-1. A bibliotecária informa o nome do fornecedor e os itens do pedido: para cada item, a obra (escolhida na busca do Acervo), a quantidade e o preço unitário (`POST /api/v1/acquisitions/purchase-orders` com `{ supplierName, items: [{ workId, quantity, unitPriceCents }] }`).
-2. No `prepare` (fora da transação), o sistema consulta as obras de todos os itens pela `CatalogFacade.getWorksByIds`: toda obra precisa já estar catalogada no Acervo (`RN-09`).
-3. Na transação única (`mod_acquisitions`), o agregado `PurchaseOrder` nasce no estado `"open"` com `version = 1`, valida cada `PurchaseItem` (quantidade inteira ≥ 1, preço unitário inteiro ≥ 1 centavo), calcula com o objeto de valor `Money` o total de cada item (`quantity × unitPriceCents`) e o total do pedido, e guarda apenas o `workId` de cada obra, sem FK para `catalog` (`RN-09`).
-4. Grava `purchase_order.opened` em `audit.events` e devolve HTTP `201` com `Location`.
+1. A bibliotecária informa o fornecedor e, por item, a obra (escolhida na busca do Acervo), a quantidade e o preço unitário (`POST /api/v1/acquisitions/purchase-orders` com `{ supplierName, items: [{ workId, quantity, unitPriceCents }] }`).
+2. No `prepare`, o sistema confere pela `CatalogFacade.getWorksByIds` que toda obra já está catalogada no Acervo (`RN-09`).
+3. Na transação (`mod_acquisitions`), o agregado `PurchaseOrder` nasce `"open"` com `version = 1`, valida cada `PurchaseItem` e calcula com o objeto de valor `Money` o total de cada item e do pedido, guardando só o `workId` da obra (sem FK para `catalog`); grava `purchase_order.opened` e devolve `201` com `Location`.
 
 **Fluxos alternativos / exceções**:
-- **1a.** Usuário com papel `student` chama qualquer rota de `/api/v1/acquisitions/*` -> `403 /problems/forbidden` e `authz.denied` auditado.
-- **1b.** `supplierName` vazio, só com espaços ou maior que 200 caracteres; lista de itens vazia ou com mais de 100 itens; `quantity` ou `unitPriceCents` zero, negativo ou decimal; campo desconhecido -> `400 /problems/validation-error` apontando o campo.
-- **2a.** Algum `workId` (UUID válido) não existe no Acervo -> `404 /problems/not-found` indicando a obra; nenhum pedido é gravado. A obra nova é catalogada antes, no Acervo (spec 002).
-
-**Por que esta prioridade**: sem pedido não há o que enviar nem receber; é a porta de entrada do contexto de Aquisição e a primeira conversa dele com o Acervo pela fachada.
-**Teste independente**: abrir um pedido com duas obras catalogadas e conferir totais e auditoria; tentar quantidade `0` e preço `0` (recusados) e quantidade `1` e preço `1` (aceitos); tentar uma obra que não existe no Acervo; tentar abrir como aluno.
+- **1a.** Fornecedor vazio, lista de itens vazia, quantidade ou preço zero, negativo ou decimal, campo desconhecido -> `400 /problems/validation-error`.
+- **2a.** Obra fora do Acervo -> `404 /problems/not-found`; a obra nova é catalogada antes, no Acervo (spec 002).
 
 **Critérios de aceite**:
 
@@ -36,17 +31,7 @@
 
 ### História 2 — Enviar o pedido ao fornecedor (`sendPurchaseOrder`) (Prioridade: P1)
 
-**Ator**: Bibliotecária (`librarian`)
-**Fluxo principal (Cockpit)**:
-1. Conferido o pedido, a bibliotecária confirma o envio ao fornecedor (`POST /api/v1/acquisitions/purchase-orders/{orderId}/send` com `{ version }`).
-2. O agregado `PurchaseOrder` confere a `version`, passa de `"open"` para `"sent"`, registra `sentAt` e incrementa `version` (`RN-10`, ADR-0021).
-3. Grava `purchase_order.sent` em `audit.events` na mesma transação e devolve `200` com o pedido.
-
-**Fluxos alternativos / exceções**:
-- **1a.** `orderId` inexistente -> `404 /problems/not-found`.
-- **2a.** `version` defasada -> `409 /problems/version-conflict` com `currentVersion`.
-- **2b.** Pedido fora do estado `"open"` -> `409 /problems/invalid-order-state`.
-
+**Ator**: Bibliotecária (`librarian`), com `POST /api/v1/acquisitions/purchase-orders/{orderId}/send` e `{ version }`
 **Critérios de aceite**:
 
 - **[2.1]** **Dado** um pedido `"open"` com `version: 1`, **quando** a bibliotecária envia `POST /api/v1/acquisitions/purchase-orders/{orderId}/send` com `{ version: 1 }`, **então** recebe `200` com `status: "sent"`, `sentAt` preenchido e `version: 2`, e `purchase_order.sent` é auditado (`RN-10`).
@@ -59,28 +44,15 @@
 
 **Ator**: Bibliotecária (`librarian`)
 **Fluxo principal (Cockpit)**:
-1. Com a caixa do fornecedor no balcão, a bibliotecária abre o pedido, escolhe o item de cada exemplar que chegou e lê o código de barras dele; ao terminar a leitura, confirma o recebimento (`POST /api/v1/acquisitions/purchase-orders/{orderId}/receipts` com `{ version, copies: [{ itemId, barcode }] }`).
-2. No `prepare` (fora da transação), o sistema normaliza os códigos (maiúsculas, sem espaços nas pontas, ADR-0006) e pergunta à Circulação, pela `CirculationFacade.findRegisteredBarcodes`, se algum deles já pertence a um exemplar registrado (`RN-11`).
-3. Na transação única (`mod_acquisitions`), o agregado `PurchaseOrder`:
-   - confere a `version` e recusa pedido `"open"` (ainda não enviado) ou `"cancelled"` (`RN-10`);
-   - soma, item a item, os exemplares lidos ao `receivedQuantity` e **recusa o recebimento inteiro** se algum item passar da quantidade encomendada (invariante do agregado, `RN-11`);
-   - registra o `Receipt` com os códigos lidos (código único em `acquisitions.received_copies`) e o evento de domínio `CopiesReceived`;
-   - recalcula o estado: falta algum exemplar em algum item -> `"partially-received"`; nada falta -> `"received"`; e incrementa `version`.
-4. Grava `purchase_order.copies_received` em `audit.events` e agenda no `afterCommit` a publicação de `CopiesReceived` v1 para a `CirculationFacade.handleCopiesReceived` (História 4, `RN-12`).
-5. Devolve `201` com o recebimento e o pedido atualizado.
+1. Com a caixa do fornecedor no balcão, a bibliotecária escolhe o item de cada exemplar que chegou, lê o código de barras dele e confirma (`POST /api/v1/acquisitions/purchase-orders/{orderId}/receipts` com `{ version, copies: [{ itemId, barcode }] }`).
+2. No `prepare`, o sistema normaliza os códigos (ADR-0006) e pergunta à `CirculationFacade.findRegisteredBarcodes` se algum já pertence a um exemplar registrado (`RN-11`).
+3. Na transação (`mod_acquisitions`), o agregado `PurchaseOrder` confere a `version`, recusa pedido `"open"` ou `"cancelled"`, soma os exemplares lidos ao `receivedQuantity` de cada item e **recusa o recebimento inteiro** se algum item passar do encomendado (`RN-11`); registra o `Receipt` e o evento de domínio `CopiesReceived`, recalcula o estado (`"partially-received"` ou `"received"`) e grava `purchase_order.copies_received`.
+4. Depois do `COMMIT`, o `afterCommit` publica `CopiesReceived` v1 para a Circulação (História 4, `RN-12`); a resposta é `201` com o recebimento e o pedido.
 
 **Fluxos alternativos / exceções**:
-- **1a.** `copies` vazia ou com mais de 100 exemplares, código fora do padrão da ADR-0006 ou o mesmo código lido duas vezes na mesma confirmação -> `400 /problems/validation-error` apontando `copies[i].barcode`.
-- **1b.** `orderId` inexistente, ou `itemId` que não pertence ao pedido -> `404 /problems/not-found`.
-- **2a.** Código já registrado na Circulação -> `409 /problems/barcode-taken`; nada é gravado.
-- **3a.** `version` defasada -> `409 /problems/version-conflict` com `currentVersion`.
-- **3b.** Pedido `"open"` (ainda não enviado) ou `"cancelled"` -> `409 /problems/invalid-order-state`.
-- **3c.** Algum item passaria da quantidade encomendada -> `409 /problems/receipt-exceeds-order`; nenhum exemplar da confirmação é gravado.
-- **3d.** Código já recebido antes, neste ou em outro pedido -> `409 /problems/barcode-taken`.
-- **4a.** Falha na transação antes do `COMMIT` -> `ROLLBACK` completo e a Circulação não é chamada.
+- **1a.** `copies` vazia ou com mais de 100 exemplares, ou código fora do padrão da ADR-0006 -> `400 /problems/validation-error`; `orderId` inexistente ou `itemId` de outro pedido -> `404 /problems/not-found`.
 
-**Por que esta prioridade**: é o caso de uso que materializa a invariante do agregado ("nunca recebe mais do que encomendou") e a fronteira transacional entre dois contextos: o recebimento fecha numa transação, e o registro do exemplar na Circulação acontece depois, em outra.
-**Teste independente**: com um pedido enviado de 3 exemplares de `A` e 1 de `B`, receber 2 de `A` (pedido recebido em parte), tentar receber 2 de `A` quando só falta 1 (recusado inteiro), receber exatamente o que falta (pedido recebido), e tentar ler um código já usado.
+**Por que esta prioridade**: materializa a invariante do agregado ("nunca recebe mais do que encomendou") e a fronteira entre dois contextos: o recebimento fecha numa transação, e o registro na Circulação acontece depois, em outra.
 
 **Critérios de aceite**:
 
@@ -98,21 +70,8 @@
 
 **Ator**: Sistema (pós-`COMMIT` da Aquisição)
 **Fluxo principal (Cockpit)**:
-1. Após o `COMMIT` do recebimento, o Mediador executa no `afterCommit` a chamada `CirculationFacade.handleCopiesReceived(event)` com `CopiesReceived` v1: `{ eventId, schemaVersion: 1, occurredAt, purchaseOrderId, receiptId, copies: [{ workId, barcode }] }`.
-2. A fachada valida o evento pelo contrato e executa o caso de uso `circulation.register-received-copies` numa transação própria (`mod_circulation`); o `prepare` busca os títulos das obras pela `CatalogFacade`.
-3. Para cada exemplar, **na ordem do evento**:
-   - se o código de barras já existe em `circulation.copies`, o exemplar é ignorado: nada muda e ninguém é avisado (idempotência pelo código de barras, ADR-0006, `RN-12`);
-   - senão, a Circulação procura a reserva `"waiting"` mais antiga da obra (fila FIFO):
-     - **havendo reserva**: o `Copy` já nasce `"reserved"`, o `Hold` passa a `"ready"` (`assignedCopyId`, `expiresAt` = agora + 3 dias) e é agendado no `afterCommit` o evento `NewCopyReserved` v1 para a `NoticesFacade` (História 5, `RN-13`);
-     - **sem reserva**: o `Copy` nasce `"available"`.
-4. Cada exemplar registrado grava `copy.registered` em `audit.events` com `source: "acquisition"`, `purchaseOrderId`, `receiptId` e `assignedHoldId`.
-
-**Fluxos alternativos / exceções**:
-- **1a.** Evento com `schemaVersion` diferente de `1` ou fora do contrato -> rejeitado sem gravar nada.
-- **3a.** Falha ao gravar qualquer exemplar do evento -> `ROLLBACK` de todos os exemplares do evento, nenhum `Hold` muda e Avisos não é chamado; a reentrega do mesmo evento é segura (idempotência).
-
-**Por que esta prioridade**: é aqui que o exemplar comprado vira exemplar emprestável, e que o aluno que esperava na fila é atendido, como na devolução (`RN-07`).
-**Teste independente**: entregar um evento de uma obra sem fila (exemplares `"available"`), de uma obra com fila (primeiro da fila `"ready"`, exemplar `"reserved"`), com mais exemplares que reservas e com mais reservas que exemplares; reentregar o mesmo evento e confirmar que nada se duplica.
+1. A `CirculationFacade.handleCopiesReceived(event)` valida o `CopiesReceived` v1 e executa `circulation.register-received-copies` numa transação própria (`mod_circulation`); o `prepare` lê os títulos das obras pela `CatalogFacade`.
+2. Para cada exemplar, na ordem do evento: código já existente em `circulation.copies` é ignorado (idempotência, ADR-0006); senão, havendo reserva `"waiting"` na obra, o `Copy` nasce `"reserved"`, a reserva mais antiga (FIFO) passa a `"ready"` com prazo de 3 dias e o `afterCommit` publica `NewCopyReserved` v1 para Avisos (`RN-13`); sem reserva, o `Copy` nasce `"available"`. Cada exemplar registrado grava `copy.registered` com `source: "acquisition"`, `purchaseOrderId`, `receiptId` e `assignedHoldId`.
 
 **Critérios de aceite**:
 
@@ -129,39 +88,19 @@
 
 **Ator**: Sistema (pós-`COMMIT` da Circulação)
 **Fluxo principal (Cockpit)**:
-1. Após o `COMMIT` do registro, o Mediador executa no `afterCommit` a chamada `NoticesFacade.handleNewCopyReserved(event)` com `NewCopyReserved` v1: `{ eventId, schemaVersion: 1, occurredAt, copyId, barcode, workId, workTitle, assignedHold: { holdId, studentId, studentRegistration, recipientEmail, expiresAt } }`.
-2. O consumidor constrói `idempotencyKey = "res-" + assignedHold.holdId`, a mesma chave do aviso da devolução (ADR-0008, ADR-0024): uma reserva gera no máximo um e-mail, venha o aviso da devolução, da baixa de reserva ou do exemplar novo.
-3. Numa transação própria (`mod_notices`), grava o despacho em `notices.dispatches` com `ON CONFLICT (idempotency_key) DO NOTHING`:
-   - se inseriu a linha pela primeira vez, aciona `EmailSender.send(...)` com texto em `pt-BR` que diz que **um exemplar novo chegou** (não que foi devolvido) e registra `notice.sent`;
-   - se a chave já existia, devolve `"skipped"` sem enviar outro e-mail.
-
-**Fluxos alternativos / exceções**:
-- **1a.** O registro na Circulação sofre `ROLLBACK` -> o `afterCommit` não executa e nenhum aviso é gravado (`[4.6]`).
-- **1b.** Evento com `schemaVersion` diferente de `1` -> rejeitado sem gravar nem enviar.
-
-**Por que esta prioridade**: fecha o pedido do autor, "o aluno é avisado, como na devolução", reaproveitando a garantia de entrega única da spec 004.
-**Teste independente**: entregar o evento uma vez (1 e-mail), reentregá-lo com outro `eventId` (nenhum e-mail a mais), e fazer o caminho completo do recebimento ao aviso pela API.
+1. A `NoticesFacade.handleNewCopyReserved(event)` recebe o `NewCopyReserved` v1 e usa `idempotencyKey = "res-" + holdId`, a mesma chave do aviso de devolução (ADR-0024): uma reserva gera no máximo um e-mail, venha de onde vier o aviso. Numa transação `mod_notices`, grava o despacho com `ON CONFLICT (idempotency_key) DO NOTHING`; na primeira vez envia o e-mail, que diz que **um exemplar novo chegou** (não que foi devolvido), e audita `notice.sent`; na repetição, devolve `"skipped"`.
 
 **Critérios de aceite**:
 
 - **[5.1]** **Dado** um evento `NewCopyReserved` v1, **quando** entregue pela primeira vez à `NoticesFacade`, **então** grava em `notices.dispatches` um registro com `idempotency_key = "res-" + holdId` e `status = "sent"`, chama o `EmailSender` uma vez com assunto e corpo em `pt-BR` que trazem o título da obra, o código do exemplar, o prazo de retirada e a informação de que o exemplar é novo, e audita `notice.sent` (`RN-13`).
 - **[5.2]** **Dado** o mesmo `holdId` já avisado, **quando** o evento é reprocessado (mesmo com outro `eventId`), **então** não envia novo e-mail (`status: "skipped"`) e o total de envios continua `1` (ADR-0024).
-- **[5.3]** **Dado** a obra `X` com as reservas `"waiting"` de `A` e `B` e um pedido `"sent"` com 1 exemplar de `X`, **quando** a bibliotecária confirma o recebimento desse exemplar pela API, **então**, de ponta a ponta, `A` passa a ter exatamente 1 aviso em `GET /api/v1/notices` e a reserva `"ready"` com o código do exemplar em `GET /api/v1/circulation/students/{registration}/summary`, e `B` não recebe aviso (`RN-12`, `RN-13`).
+- **[5.3]** **Dado** a obra `X` com 1 exemplar emprestado ao aluno `C`, as reservas `"waiting"` de `A` e `B` e um pedido `"sent"` com 1 exemplar de `X`, **quando** a bibliotecária confirma o recebimento desse exemplar pela API, **então**, de ponta a ponta, `A` passa a ter exatamente 1 aviso em `GET /api/v1/notices` e a reserva `"ready"` com o código do exemplar em `GET /api/v1/circulation/students/{registration}/summary`, e `B` não recebe aviso (`RN-12`, `RN-13`).
 
 ---
 
 ### História 6 — Cancelar pedido antes do primeiro recebimento (`cancelPurchaseOrder`) (Prioridade: P2)
 
-**Ator**: Bibliotecária (`librarian`)
-**Fluxo principal (Cockpit)**:
-1. A bibliotecária cancela um pedido que ainda não recebeu nenhum exemplar (`POST /api/v1/acquisitions/purchase-orders/{orderId}/cancel` com `{ version }`).
-2. O agregado confere a `version`, aceita o cancelamento só a partir de `"open"` ou `"sent"`, passa a `"cancelled"`, registra `cancelledAt` e incrementa `version` (`RN-10`).
-3. Grava `purchase_order.cancelled` em `audit.events` e devolve `200`.
-
-**Fluxos alternativos / exceções**:
-- **2a.** Pedido que já recebeu algum exemplar (`"partially-received"` ou `"received"`) ou já cancelado -> `409 /problems/invalid-order-state`.
-- **2b.** `version` defasada -> `409 /problems/version-conflict` com `currentVersion`.
-
+**Ator**: Bibliotecária (`librarian`), com `POST /api/v1/acquisitions/purchase-orders/{orderId}/cancel` e `{ version }`
 **Critérios de aceite**:
 
 - **[6.1]** **Dado** um pedido `"open"` ou `"sent"`, **quando** a bibliotecária envia `POST /api/v1/acquisitions/purchase-orders/{orderId}/cancel` com a `version` atual, **então** recebe `200` com `status: "cancelled"`, `cancelledAt` preenchido e `version + 1`, e `purchase_order.cancelled` é auditado (`RN-10`).
@@ -172,16 +111,7 @@
 
 ### História 7 — Consultar pedidos de compra e tela da bibliotecária (`listPurchaseOrders`, `getPurchaseOrder`) (Prioridade: P2)
 
-**Ator**: Bibliotecária (`librarian`)
-**Fluxo principal (Cockpit)**:
-1. A bibliotecária abre a tela "Aquisições" ou chama `GET /api/v1/acquisitions/purchase-orders`, podendo filtrar por `status`, com `limit` (1 a 100, padrão 20) e `cursor` (ADR-0020).
-2. O módulo lê apenas o schema `acquisitions` e completa o título de cada obra pela `CatalogFacade.getWorksByIds`, sem guardar cópia do título (ADR-0017).
-3. Ao abrir um pedido (`GET /api/v1/acquisitions/purchase-orders/{orderId}`), vê os itens com o que foi encomendado, recebido e o que falta, os preços em reais e os recebimentos com os códigos lidos.
-
-**Fluxos alternativos / exceções**:
-- **1a.** `limit` fora de `1..100`, `cursor` malformado ou `status` desconhecido -> `400 /problems/validation-error`.
-- **3a.** `orderId` inexistente -> `404 /problems/not-found`.
-
+**Ator**: Bibliotecária (`librarian`), na tela "Aquisições" ou em `GET /api/v1/acquisitions/purchase-orders` (filtro `status`, `limit` e `cursor`, ADR-0020); os títulos das obras vêm da `CatalogFacade`, sem cópia no schema `acquisitions`.
 **Critérios de aceite**:
 
 - **[7.1]** **Dado** pedidos em estados diferentes, **quando** a bibliotecária chama `GET /api/v1/acquisitions/purchase-orders?status=sent`, **então** recebe só os pedidos `"sent"`, em ordem `id DESC`; percorrendo as páginas por `nextCursor`, recebe cada pedido uma única vez e a última página traz `nextCursor: null`; `limit` fora de `1..100` ou `cursor` inválido -> `400 /problems/validation-error`.
@@ -190,54 +120,24 @@
 
 ### Casos de borda
 
-- Quantidade `0` recusada e `1` aceita; preço `0` recusado e `1` centavo aceito -> `[1.2]`.
-- Obra fora do Acervo, sozinha ou misturada com obras existentes -> `[1.4]`.
-- Papel diferente de `librarian` em qualquer rota de Aquisição -> `[1.5]`.
-- Receber exatamente o que falta (pedido vira `"received"`) e um exemplar a mais do que falta (recusa do lote inteiro) -> `[3.2]`, `[3.3]`.
-- Cancelar depois do primeiro recebimento -> `[6.2]`; cancelar, enviar ou receber pedido cancelado -> `[6.3]`.
-- Código de barras repetido: na mesma confirmação (`400`), já recebido antes ou já registrado na Circulação (`409`) -> `[3.5]`; reentrega do evento -> `[4.4]`.
-- Código com espaços nas pontas e minúsculas é gravado normalizado, igual nos dois contextos -> `[3.1]`, `[4.1]`.
-- Concorrência entre dois recebimentos do mesmo pedido, com `CHECK (received_quantity <= quantity)` no banco como segunda barreira -> `[3.6]`.
-- Mais exemplares que reservas e mais reservas que exemplares no mesmo evento, atendidos na ordem FIFO -> `[4.3]`.
-- Falha antes do `COMMIT` em cada uma das duas transações (Aquisição e Circulação): nada é publicado adiante -> `[3.7]`, `[4.6]`.
-- Relógio determinístico injetado (`ClockPort`) para `sentAt`, `cancelledAt`, `receivedAt` e o prazo de 3 dias da reserva atendida -> `[2.1]`, `[4.2]`, `[6.1]`.
-- Transições proibidas do `PurchaseOrder` lançam erro de invariante no domínio (`domain/`), testadas sem banco e mortas pelo Stryker -> `[2.2]`, `[3.4]`, `[6.2]`, `[6.3]`.
-- A role `mod_acquisitions` não lê `circulation.copies` nem `catalog.works` (`permission denied` no PostgreSQL) -> teste de integração do plano (CS-004).
+- Quantidade e preço `0` recusados e `1` aceitos -> `[1.2]`; obra fora do Acervo -> `[1.4]`; papel diferente de `librarian` -> `[1.5]`.
+- Receber exatamente o que falta e um exemplar a mais do que falta -> `[3.2]`, `[3.3]`; cancelar depois do primeiro recebimento -> `[6.2]`.
+- Código repetido no corpo (`400`), já recebido ou já na Circulação (`409`), reentrega do evento -> `[3.5]`, `[4.4]`; código com espaços e minúsculas gravado normalizado -> `[3.1]`.
+- Dois recebimentos concorrentes, com o `CHECK (received_quantity <= quantity)` como segunda barreira -> `[3.6]`; falha antes do `COMMIT` em cada contexto -> `[3.7]`, `[4.6]`.
+- Mais exemplares que reservas e mais reservas que exemplares no mesmo evento -> `[4.3]`. Obra sem exemplar em circulação não tem fila (spec 003, `place-hold` recusa com `invalid-copy-state`): todos os exemplares recebidos nascem `"available"` -> `[4.1]`.
+- Relógio injetado (`ClockPort`) para `sentAt`, `cancelledAt` e o prazo de 3 dias -> `[2.1]`, `[4.2]`, `[6.1]`; transições proibidas do `PurchaseOrder` testadas no domínio, sem banco -> `[2.2]`, `[3.4]`, `[6.2]`, `[6.3]`.
 
 ## Requisitos *(obrigatório)*
 
 ### Requisitos funcionais & Contrato da API
 
-- Contrato HTTP em `contracts/openapi/paths/acquisitions.yaml` (tag `acquisitions`), todas as rotas só para `librarian`:
-
-| Método e rota | Caso de uso | Sucesso |
-|---|---|---|
-| `POST /api/v1/acquisitions/purchase-orders` | `openPurchaseOrder` | `201` + `Location` |
-| `GET /api/v1/acquisitions/purchase-orders?status=&limit=&cursor=` | `listPurchaseOrders` | `200` página |
-| `GET /api/v1/acquisitions/purchase-orders/{orderId}` | `getPurchaseOrder` | `200` com itens e recebimentos |
-| `POST /api/v1/acquisitions/purchase-orders/{orderId}/send` | `sendPurchaseOrder` | `200` |
-| `POST /api/v1/acquisitions/purchase-orders/{orderId}/receipts` | `receiveCopies` | `201` com recebimento e pedido |
-| `POST /api/v1/acquisitions/purchase-orders/{orderId}/cancel` | `cancelPurchaseOrder` | `200` |
-
-- Problemas RFC 9457 novos: `409 /problems/invalid-order-state` (operação que o estado do pedido não permite) e `409 /problems/receipt-exceeds-order` (recebimento que passaria da quantidade encomendada). Reaproveitados: `validation-error`, `forbidden`, `not-found`, `version-conflict`, `barcode-taken`.
-- Dinheiro em centavos inteiros (`unitPriceCents`, `totalCents`), como no resto da API.
-- Tabelas `acquisitions.*` em `contracts/db/migrations/0007_acquisitions.sql`, que também cria o schema `acquisitions` e a role `mod_acquisitions`. Nenhuma FK para `catalog.works` nem para `circulation.*`: o item guarda só o `workId`.
-- Fachada nova `CirculationFacade` em `circulation/public` (`handleCopiesReceived`, `findRegisteredBarcodes`) e método novo `NoticesFacade.handleNewCopyReserved`, ambos chamados em processo.
-
-### Eventos publicados e contratos dos eventos
-
-Os dois eventos são contratos versionados em `packages/contract` (esquemas Zod `.strict()`), entregues após o `COMMIT` do publicador (ADR-0024, [ADR-0031](../../docs/adr/0031-integracao-da-aquisicao-por-eventos.md)).
-
-| Evento | Publicador -> consumidor | Campos | Idempotência |
-|---|---|---|---|
-| `CopiesReceived` v1 | Aquisição -> Circulação (`CirculationFacade.handleCopiesReceived`) | `eventId`, `schemaVersion: 1`, `occurredAt`, `purchaseOrderId`, `receiptId`, `copies: [{ workId, barcode }]` (1 a 100) | Código de barras: exemplar já registrado é ignorado |
-| `NewCopyReserved` v1 | Circulação -> Avisos (`NoticesFacade.handleNewCopyReserved`) | `eventId`, `schemaVersion: 1`, `occurredAt`, `copyId`, `barcode`, `workId`, `workTitle`, `assignedHold: { holdId, studentId, studentRegistration, recipientEmail, expiresAt }` | `idempotencyKey = "res-" + holdId`, a mesma do `CopyReturned` v1 |
-
-O `CopyReturned` v1 (spec 004) não muda: continua saindo da devolução e da baixa de reserva.
+- Contrato HTTP em `contracts/openapi/paths/acquisitions.yaml` (seis rotas sob `/api/v1/acquisitions/purchase-orders`, todas só para `librarian`); dinheiro em centavos inteiros (`unitPriceCents`, `totalCents`); problemas novos `409 /problems/invalid-order-state` e `409 /problems/receipt-exceeds-order`.
+- Tabelas `acquisitions.*` e role `mod_acquisitions` em `contracts/db/migrations/0007_acquisitions.sql`, sem FK para `catalog` nem `circulation`.
+- Contratos de evento versionados em `packages/contract`, entregues depois do `COMMIT` do publicador ([ADR-0031](../../docs/adr/0031-integracao-da-aquisicao-por-eventos.md)):
+  - `CopiesReceivedEventV1` (Aquisição -> `CirculationFacade.handleCopiesReceived`): `{ eventId, schemaVersion: 1, occurredAt, purchaseOrderId, receiptId, copies: [{ workId, barcode }] }`, idempotente pelo código de barras.
+  - `NewCopyReservedEventV1` (Circulação -> `NoticesFacade.handleNewCopyReserved`): `{ eventId, schemaVersion: 1, occurredAt, copyId, barcode, workId, workTitle, assignedHold: { holdId, studentId, studentRegistration, recipientEmail, expiresAt } }`, idempotente por `res-<holdId>`, como o `CopyReturnedEventV1`, que não muda.
 
 ### Regras de negócio, Auditoria e Telemetria
-
-Regras novas, que a implementação acrescenta à tabela de `docs/dominio.md`:
 
 | Regra | Enunciado |
 |---|---|
@@ -246,8 +146,6 @@ Regras novas, que a implementação acrescenta à tabela de `docs/dominio.md`:
 | **RN-11** | No recebimento, cada exemplar é identificado pelo código de barras lido no balcão, único em todo o acervo físico (ADR-0006). Pedido aberto (ainda não enviado) ou cancelado não recebe exemplar, e a quantidade recebida de um item nunca passa da encomendada: o recebimento que passaria é recusado inteiro (invariante do agregado `PurchaseOrder`). Num pedido `received` nada falta, então qualquer exemplar a mais é recusado por essa invariante. |
 | **RN-12** | Os exemplares recebidos são registrados na Circulação depois do `COMMIT` da Aquisição, pelo evento `CopiesReceived` v1, numa transação da Circulação; o registro é idempotente pelo código de barras. |
 | **RN-13** | Exemplar recebido de obra com fila de reserva vai para a reserva `waiting` mais antiga (FIFO): nasce `reserved`, a reserva passa a `ready` com a janela de 3 dias para retirada, e o aluno é avisado por e-mail idempotente, como na devolução (`RN-07`, `RN-08`). |
-
-Máquina de estados do pedido de compra (`PurchaseOrder`):
 
 ```mermaid
 stateDiagram-v2
@@ -263,53 +161,27 @@ stateDiagram-v2
   cancelled --> [*]
 ```
 
-> No código (ADR-0030), `PurchaseOrderStatus` é `"open" | "sent" | "partially-received" | "received" | "cancelled"`; o diagrama usa `partially_received` porque o Mermaid não aceita hífen no nome do estado.
+> No código (ADR-0030), `PurchaseOrderStatus` é `"open" | "sent" | "partially-received" | "received" | "cancelled"`; o Mermaid não aceita hífen no nome do estado. Na Circulação, a máquina do `Copy` ganha a entrada `[*] --> reserved` para o exemplar recebido com fila, e `available -> reserved` continua proibida ([ADR-0032](../../docs/adr/0032-exemplar-recebido-atende-a-fila-de-reserva.md)).
 
-Na Circulação, a máquina do `Copy` (`RN-07`) ganha uma entrada: `[*] --> reserved : registrar exemplar recebido [há fila de reserva]` ([ADR-0032](../../docs/adr/0032-exemplar-recebido-atende-a-fila-de-reserva.md)). A transição `available -> reserved` continua proibida.
-
-- Eventos auditados: `purchase_order.opened`, `purchase_order.sent`, `purchase_order.cancelled`, `purchase_order.copies_received` (Aquisição); `copy.registered` com `source: "acquisition"`, `purchaseOrderId`, `receiptId` e `assignedHoldId` (Circulação); `notice.sent` (Avisos); `authz.denied` nas negações.
-- Telemetria sem dado pessoal (constituição, princípio VI): spans com `purchaseOrder.id`, `receipt.id` e quantidade de exemplares, nunca o nome do fornecedor nem o e-mail do aluno.
-
-## Decisões desta spec
-
-Tomadas ao especificar, dentro do domínio aprovado; as duas primeiras viraram ADR.
-
-- **Aviso do exemplar novo por evento próprio** ([ADR-0031](../../docs/adr/0031-integracao-da-aquisicao-por-eventos.md)): a Circulação publica `NewCopyReserved` v1 em vez de reaproveitar `CopyReturned` v1, porque nada foi devolvido e o texto do e-mail diria o contrário. A chave `res-<holdId>` é a mesma, então uma reserva continua gerando no máximo um e-mail.
-- **Exemplar recebido nasce `reserved`** ([ADR-0032](../../docs/adr/0032-exemplar-recebido-atende-a-fila-de-reserva.md)): fábrica nova `Copy.registerReserved`, na mesma transação que promove o `Hold`; um `Hold` por exemplar, na ordem do evento.
-- **Fornecedor mínimo**: só o nome (`supplierName`, 1 a 200 caracteres, sem espaços nas pontas), guardado no próprio pedido; não há cadastro de fornecedores.
-- **`PurchaseItem` mantém o nome do glossário** e passa a apontar a obra pelo `workId` (não pelo ISBN); o fornecedor sobe do item para o pedido.
-- **Recebimento parcial por item**: cada `PurchaseItem` guarda `receivedQuantity`; o estado do pedido é derivado dos itens. Cada confirmação gera um `Receipt` e é tudo ou nada.
-- **Dinheiro em centavos** com objeto de valor `Money` próprio da Aquisição (nenhum módulo importa o domínio de outro); os totais são calculados, não gravados. O preço mínimo é 1 centavo: item sem preço seria doação, que o domínio aprovado não trata.
-- **`version` no corpo também no recebimento** (ADR-0021), com o `CHECK (received_quantity <= quantity)` no banco como segunda barreira da invariante.
-- **Código de barras conferido antes de gravar**: o `prepare` do recebimento pergunta à `CirculationFacade.findRegisteredBarcodes`, e o índice único em `acquisitions.received_copies` cobre os recebimentos.
-- **Item que não pertence ao pedido e obra fora do Acervo respondem `404 /problems/not-found`**, como o `workId` inexistente em `[5.1]` da spec 003.
-- **Lotes de 1 a 100** em `items` e em `copies`, a mesma convenção do `BatchWorksRequest` e do `limit` (ADR-0020).
+- Auditoria: `purchase_order.opened`, `purchase_order.sent`, `purchase_order.cancelled`, `purchase_order.copies_received`; `copy.registered` com `source: "acquisition"`; `notice.sent`; `authz.denied`. Telemetria com `purchaseOrder.id` e `receipt.id`, sem nome do fornecedor nem e-mail do aluno.
 
 ## Questões em aberto (para o autor)
 
-Pontos que o domínio aprovado não decide. Nenhum entrou nos critérios; a spec segue o comportamento indicado entre parênteses até o autor decidir.
+As decisões que cabiam a quem constrói estão no [plano](plan.md), seção 4. Estas três ficam com o autor; nenhuma entrou nos critérios.
 
-1. **Pedido recebido em parte que o fornecedor não completa**: como o cancelamento só vale antes do primeiro recebimento, o pedido fica `"partially-received"` para sempre. Encerrar com falta deve existir? (Hoje não existe.)
-2. **A mesma obra em dois itens do mesmo pedido**: proibir ou aceitar? (Hoje aceita; o recebimento aponta o `itemId`, então funciona nos dois casos.)
-3. **Editar itens enquanto o pedido está `"open"`** (incluir, remover, mudar quantidade ou preço)? (Hoje o pedido nasce completo e só muda de estado.)
-4. **Teto de quantidade por item e de preço unitário**? (Hoje só o mínimo `1`.)
-5. **Entrega perdida entre os dois contextos**: se o processo cair depois do `COMMIT` do recebimento e antes do registro na Circulação, os exemplares ficam só na Aquisição. Outbox persistente ou um botão "reenviar à Circulação"? (Hoje a ADR-0031 aceita o risco, como a ADR-0024 aceitou para o aviso: a reentrega é segura e a bibliotecária pode cadastrar o exemplar à mão pelo `register-copy`.)
-6. **`register-copy` manual (spec 003 `[5.1]`) não atende a fila**: o exemplar cadastrado à mão nasce `"available"` mesmo com reserva esperando. Alinhar com o recebimento? (Hoje fica como está.)
-7. **Unificar os avisos de reserva pronta**: migrar a devolução e a baixa de reserva para um evento único (`HoldReady` v1) e aposentar o `CopyReturned` v1? (Hoje os dois eventos convivem, com a mesma chave de idempotência.)
-8. **Cadastro de fornecedores** (CNPJ, contato)? (Hoje só o nome no pedido.)
+1. **Pedido recebido em parte que o fornecedor nunca completa**: como o cancelamento só vale antes do primeiro recebimento, o pedido fica `"partially-received"` para sempre. Deve existir "encerrar com falta"? (Hoje não existe.)
+2. **`register-copy` manual (spec 003 `[5.1]`) não atende a fila**: o exemplar cadastrado à mão nasce `"available"` mesmo com reserva esperando. Alinhar com o recebimento? (Hoje fica como está.)
+3. **O aluno deve poder reservar obra com pedido enviado (exemplares a caminho)?** Hoje não: o `place-hold` exige exemplar em circulação.
 
 ## Critérios de sucesso *(obrigatório)*
 
-- **CS-001**: Todos os critérios `[1.1]` a `[7.3]` verificados por testes automatizados, um teste por critério com o número no nome, e nota de mutação ≥ 80% no domínio e nas fatias de `acquisitions` e nas partes alteradas de `circulation` e `notices`.
-- **CS-002**: A invariante "nunca recebe mais do que encomendou" provada em três camadas: no agregado (teste de unidade), no banco (`CHECK`) e sob concorrência real no PGlite (`Promise.all`) (`[3.3]`, `[3.6]`).
-- **CS-003**: Do código de barras ao e-mail: um exemplar recebido de obra com fila gera exatamente 1 e-mail para o primeiro da fila, também quando o evento é reentregue (`[4.4]`, `[5.2]`, `[5.3]`).
-- **CS-004**: Fronteiras verdes: `deps:check` aceita a Aquisição importando só `catalog/public` e `circulation/public`, e a role `mod_acquisitions` recebe `permission denied` ao ler `circulation.copies` e `catalog.works`.
+- **CS-001**: Todos os critérios `[1.1]` a `[7.3]` verificados por testes automatizados, um teste por critério com o número no nome, e mutação ≥ 80% no domínio e nas fatias de `acquisitions` e nas partes alteradas de `circulation` e `notices`.
+- **CS-002**: "Nunca recebe mais do que encomendou" provado no agregado, no `CHECK` do banco e sob concorrência real no PGlite (`[3.3]`, `[3.6]`).
+- **CS-003**: Um exemplar recebido de obra com fila gera exatamente 1 e-mail para o primeiro da fila, também com o evento reentregue (`[4.4]`, `[5.2]`, `[5.3]`).
+- **CS-004**: `deps:check` aceita a Aquisição importando só `catalog/public` e `circulation/public`, e a role `mod_acquisitions` recebe `permission denied` em `circulation.copies` e `catalog.works`.
 
 ## Fora do escopo
 
 - Catalogar obra nova a partir do pedido: a obra entra antes, pelo Acervo (spec 002).
-- Cadastro de fornecedores, orçamento e aprovação de compra, nota fiscal e pagamento ao fornecedor.
-- Exemplar que chega avariado, devolução ao fornecedor e recebimento de exemplar que não foi encomendado.
-- Tela da Aquisição para o aluno e aviso ao aluno sobre compras: ele só é avisado quando o exemplar novo atende a reserva dele.
-- Modo separado (`/internal/v1/*` por HTTP) para a Aquisição e para a `CirculationFacade`: as duas fachadas novas rodam só em processo.
-- Outbox persistente entre Aquisição e Circulação (questão em aberto 5).
+- Cadastro de fornecedores, orçamento, nota fiscal, pagamento ao fornecedor, exemplar avariado e devolução ao fornecedor.
+- Tela da Aquisição para o aluno (ele só é avisado quando o exemplar novo atende a reserva dele). Modo separado (`/internal/v1/*`) para a Aquisição e a `CirculationFacade`, e outbox persistente entre os contextos (plano, seção 4).
