@@ -273,6 +273,7 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
       });
       expect(h.audit.events.at(-1)).toMatchObject({
         action: "purchase_order.cancelled",
+        resourceType: "purchase_order",
         resourceId: order.props.id,
         changes: { status: "cancelled", version: order.props.version + 1 },
       });
@@ -333,6 +334,7 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
     expect(h.circulation.receivedEvents).toEqual([]);
     expect(h.audit.events.at(-1)).toMatchObject({
       action: "purchase_order.closed",
+      resourceType: "purchase_order",
       resourceId: order.props.id,
       changes: { status: "closed", version: order.props.version + 1 },
     });
@@ -529,18 +531,26 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
     const send = (target: PurchaseOrder, version: number, copies: { itemId: string; barcode: string }[]) =>
       h.mediator.send(receive, { orderId: target.props.id, version, copies }, { principal: librarian });
 
-    await send(order, 2, [copyOf(order, 0, "DUP-0001")]);
+    await send(order, 2, [copyOf(order, 0, "DUP-0001"), copyOf(order, 0, "DUP-0002")]);
     h.circulation.receivedEvents.length = 0;
 
-    // Já recebido neste pedido e em outro
-    await expect(send(order, 3, [copyOf(order, 0, "dup-0001")])).rejects.toMatchObject({ code: "barcode-taken" });
-    await expect(send(other, 2, [copyOf(other, 0, "DUP-0001")])).rejects.toMatchObject({ code: "barcode-taken" });
+    // Já recebido neste pedido e em outro: a recusa diz quais códigos são
+    await expect(send(order, 3, [copyOf(order, 0, "dup-0001"), copyOf(order, 0, "dup-0002")])).rejects.toMatchObject({
+      code: "barcode-taken",
+      detail: expect.stringContaining("DUP-0001, DUP-0002"),
+    });
+    await expect(send(other, 2, [copyOf(other, 0, "DUP-0001")])).rejects.toMatchObject({
+      code: "barcode-taken",
+      detail: expect.stringContaining("DUP-0001"),
+    });
 
     // Já registrado como exemplar na Circulação: a conferência acontece no prepare
-    h.circulation.registeredBarcodes.add("CIRC-0001");
-    await expect(send(other, 2, [copyOf(other, 0, "circ-0001"), copyOf(other, 0, "NEW-0001")])).rejects.toMatchObject({
+    h.circulation.registeredBarcodes.add("CIRC-0001").add("CIRC-0002");
+    await expect(
+      send(other, 2, [copyOf(other, 0, "circ-0001"), copyOf(other, 0, "NEW-0001"), copyOf(other, 0, "circ-0002")]),
+    ).rejects.toMatchObject({
       code: "barcode-taken",
-      detail: expect.stringContaining("CIRC-0001"),
+      detail: expect.stringContaining("CIRC-0001, CIRC-0002"),
     });
 
     // O mesmo código lido duas vezes na mesma confirmação
