@@ -17,6 +17,7 @@ export default {
     "packages/modules/*/domain/**/*.ts",
     "!packages/modules/**/*.test.ts",
     "packages/modules/*/slices/**/handler.ts",
+    "packages/modules/*/slices/shared.ts",
   ],
   thresholds: { high: 90, low: 80, break: 80 },
   reporters: ["clear-text", "progress", "html", "json"],
