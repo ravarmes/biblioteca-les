@@ -12,6 +12,7 @@ import {
 import { useMemo, useState } from "react";
 import { useCurrentUser } from "./api/queries.ts";
 import { AppShell } from "./components/app-shell.tsx";
+import { AcquisitionsPage } from "./pages/AcquisitionsPage.tsx";
 import { CatalogPage } from "./pages/CatalogPage.tsx";
 import { DeskPage } from "./pages/DeskPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
@@ -95,13 +96,26 @@ export function createLibraryRouter(history: RouterHistory = createBrowserHistor
     component: () => <RequireLibrarian>{() => <DeskPage />}</RequireLibrarian>,
   });
 
+  const acquisitionsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/aquisicoes",
+    component: () => <RequireLibrarian>{() => <AcquisitionsPage />}</RequireLibrarian>,
+  });
+
   const settingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/configuracoes-auditoria",
     component: () => <RequireLibrarian>{() => <SettingsAndAuditPage />}</RequireLibrarian>,
   });
 
-  const routeTree = rootRoute.addChildren([indexRoute, catalogRoute, myLoansRoute, deskRoute, settingsRoute]);
+  const routeTree = rootRoute.addChildren([
+    indexRoute,
+    catalogRoute,
+    myLoansRoute,
+    deskRoute,
+    acquisitionsRoute,
+    settingsRoute,
+  ]);
 
   return createRouter({
     routeTree,

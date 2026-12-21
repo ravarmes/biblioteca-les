@@ -5,6 +5,17 @@ export function formatBrlFromCents(cents: number): string {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+/**
+ * Converte o que a pessoa digita em reais ("89,90", "89.90" ou "90") em centavos inteiros, sem ponto flutuante.
+ * Devolve `null` para texto vazio, negativo, com mais de duas casas ou fora do inteiro seguro.
+ */
+export function parseBrlToCents(input: string): number | null {
+  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.trim());
+  if (!match) return null;
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
 export function formatDateTimePtBr(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -21,6 +32,11 @@ const BADGE_VARIANTS: Record<string, string> = {
   waiting: "bg-amber-100 text-amber-900 border-amber-300",
   ready: "bg-sky-100 text-sky-900 border-sky-300",
   fulfilled: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  sent: "bg-sky-100 text-sky-900 border-sky-300",
+  "partially-received": "bg-amber-100 text-amber-900 border-amber-300",
+  received: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  cancelled: "bg-slate-200 text-slate-700 border-slate-300",
+  closed: "bg-slate-200 text-slate-700 border-slate-300",
   expired: "bg-rose-100 text-rose-900 border-rose-300",
   pending: "bg-rose-100 text-rose-900 border-rose-300",
   paid: "bg-emerald-100 text-emerald-900 border-emerald-300",

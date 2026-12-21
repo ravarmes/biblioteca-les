@@ -5,6 +5,7 @@
     "catalog": "Acervo",
     "myLoans": "Meus Empréstimos e Avisos",
     "desk": "Balcão de Circulação",
+    "acquisitions": "Aquisições",
     "settings": "Multa e Auditoria",
     "logout": "Sair"
   },
@@ -37,5 +38,83 @@
     "success": "Sucesso",
     "denied": "Negado",
     "error": "Erro"
+  },
+  "purchaseOrderStatus": {
+    "open": "Aberto",
+    "sent": "Enviado",
+    "partially-received": "Recebido em parte",
+    "received": "Recebido",
+    "cancelled": "Cancelado",
+    "closed": "Encerrado"
+  },
+  "acquisitions": {
+    "title": "Aquisições",
+    "open": {
+      "title": "Abrir pedido de compra",
+      "subtitle": "Escolha as obras do catálogo. O preço é digitado em reais (R$) e enviado ao servidor em centavos.",
+      "supplier": "Fornecedor",
+      "work": "Obra do catálogo",
+      "selectWork": "Selecione a obra",
+      "quantity": "Quantidade",
+      "unitPrice": "Preço unitário (R$)",
+      "unitPriceHint": "ex.: 89,90",
+      "addItem": "Adicionar item ao pedido",
+      "draftItems": "Itens do pedido",
+      "draftItem": "{{title}} — {{quantity}} × {{price}}",
+      "draftTotal": "Total do pedido: {{total}}",
+      "removeItem": "Remover item {{title}}",
+      "submit": "Abrir pedido",
+      "submitting": "Abrindo...",
+      "opened": "Pedido de {{supplier}} aberto.",
+      "errors": {
+        "work": "Escolha a obra do item.",
+        "quantity": "Informe uma quantidade inteira, a partir de 1.",
+        "price": "Informe o preço em reais, a partir de R$ 0,01, como 89,90."
+      }
+    },
+    "orders": {
+      "title": "Pedidos de compra",
+      "subtitle": "Do mais recente ao mais antigo. Cada ação envia a versão que você está vendo.",
+      "filter": "Filtrar por estado",
+      "allStatuses": "Todos",
+      "empty": "Nenhum pedido encontrado.",
+      "more": "Ver mais pedidos",
+      "article": "Pedido de {{supplier}}",
+      "summary": "Total {{total}} • versão v{{version}} • aberto em {{createdAt}}",
+      "columns": {
+        "work": "Obra",
+        "quantity": "Pedido",
+        "received": "Recebido",
+        "balance": "Saldo",
+        "price": "Preço unitário",
+        "total": "Total"
+      },
+      "remaining": "falta {{count}}",
+      "notDelivered": "não entregue: {{count}}",
+      "receipts": "Recebimentos",
+      "receiptLine": "{{receivedAt}}: {{barcodes}}"
+    },
+    "actions": {
+      "send": "Enviar pedido",
+      "sending": "Enviando...",
+      "cancel": "Cancelar pedido",
+      "cancelling": "Cancelando...",
+      "close": "Encerrar pedido",
+      "closing": "Encerrando...",
+      "receive": "Receber exemplares"
+    },
+    "reader": {
+      "title": "Leitura dos códigos de barras",
+      "item": "Item do pedido",
+      "barcode": "Código de barras do exemplar",
+      "read": "Ler código",
+      "missing": "{{title}}: faltam {{count}}",
+      "readList": "Códigos lidos",
+      "remove": "Remover código {{barcode}}",
+      "confirm": "Confirmar recebimento",
+      "confirming": "Registrando...",
+      "close": "Fechar leitura",
+      "received": "Recebimento registrado: {{count}} exemplar(es) no pedido de {{supplier}}."
+    }
   }
 }

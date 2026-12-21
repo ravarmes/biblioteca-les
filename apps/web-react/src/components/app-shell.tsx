@@ -23,6 +23,7 @@ export function AppShell({ principal, children }: { principal: Principal; childr
     { to: "/catalogo", label: t("nav.catalog"), show: true },
     { to: "/meus-emprestimos", label: t("nav.myLoans"), show: principal.role === "student" },
     { to: "/balcao", label: t("nav.desk"), show: principal.role === "librarian" },
+    { to: "/aquisicoes", label: t("nav.acquisitions"), show: principal.role === "librarian" },
     { to: "/configuracoes-auditoria", label: t("nav.settings"), show: principal.role === "librarian" },
   ].filter((item) => item.show);
 

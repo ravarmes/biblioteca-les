@@ -15,7 +15,13 @@ import type {
   LoginResult,
   NoticePageDto,
   PlaceHoldRequest,
+  OpenPurchaseOrderRequest,
   Principal,
+  PurchaseOrderDto,
+  PurchaseOrderPageDto,
+  PurchaseOrderStatus,
+  ReceiveCopiesRequest,
+  ReceiveCopiesResultDto,
   RegisterCopyRequest,
   ReturnCopyResultDto,
   StudentSummaryDto,
@@ -38,6 +44,7 @@ export const queryKeys = {
   studentSummary: (registration: string) => ["circulation", "student-summary", registration] as const,
   notices: (studentRegistration?: string, cursor?: string) => ["notices", { studentRegistration, cursor }] as const,
   fineRate: ["config", "fine-rate"] as const,
+  purchaseOrders: (status?: PurchaseOrderStatus, cursor?: string) => ["acquisitions", "purchase-orders", { status, cursor }] as const,
   auditEvents: (filters: Record<string, string | undefined>) => ["audit", "events", filters] as const,
 };
 
@@ -365,5 +372,70 @@ export function useAuditEvents(filters: { action?: string; result?: string; curs
           cursor: filters.cursor,
         })}`,
       ),
+  });
+}
+
+// --- Aquisição (spec 006): pedidos de compra e recebimento de exemplares ---
+
+const PURCHASE_ORDERS_URL = "/api/v1/acquisitions/purchase-orders";
+
+export function useListPurchaseOrders(params: { status?: PurchaseOrderStatus; limit?: number; cursor?: string }) {
+  return useQuery({
+    queryKey: queryKeys.purchaseOrders(params.status, params.cursor),
+    queryFn: () =>
+      apiRequest<PurchaseOrderPageDto>(
+        `${PURCHASE_ORDERS_URL}${buildQueryString({
+          status: params.status,
+          limit: params.limit ?? 20,
+          cursor: params.cursor,
+        })}`,
+      ),
+  });
+}
+
+export function useOpenPurchaseOrderMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: OpenPurchaseOrderRequest) =>
+      apiRequest<PurchaseOrderDto>(PURCHASE_ORDERS_URL, { method: "POST", body: JSON.stringify(body) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["acquisitions"] });
+    },
+  });
+}
+
+/** `send`, `cancel` e `close` têm o mesmo corpo (`{ version }`) e a mesma resposta: o pedido atualizado. */
+function usePurchaseOrderActionMutation(action: "send" | "cancel" | "close") {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orderId, version }: { orderId: string; version: number }) =>
+      apiRequest<PurchaseOrderDto>(`${PURCHASE_ORDERS_URL}/${orderId}/${action}`, {
+        method: "POST",
+        body: JSON.stringify({ version }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["acquisitions"] });
+    },
+  });
+}
+
+export const useSendPurchaseOrderMutation = () => usePurchaseOrderActionMutation("send");
+export const useCancelPurchaseOrderMutation = () => usePurchaseOrderActionMutation("cancel");
+export const useClosePurchaseOrderMutation = () => usePurchaseOrderActionMutation("close");
+
+export function useReceiveCopiesMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orderId, ...body }: ReceiveCopiesRequest & { orderId: string }) =>
+      apiRequest<ReceiveCopiesResultDto>(`${PURCHASE_ORDERS_URL}/${orderId}/receipts`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      // O recebimento registra exemplares na Circulação, atende a fila de reservas e dispara avisos.
+      void qc.invalidateQueries({ queryKey: ["acquisitions"] });
+      void qc.invalidateQueries({ queryKey: ["circulation"] });
+      void qc.invalidateQueries({ queryKey: ["notices"] });
+    },
   });
 }

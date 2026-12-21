@@ -7,6 +7,9 @@ import type {
   LoanDto,
   NoticeDispatchDto,
   Principal,
+  PurchaseItemDto,
+  PurchaseOrderDto,
+  ReceiptDto,
   WorkDto,
 } from "@biblioteca/contract";
 import { HttpResponse, http } from "msw";
@@ -21,6 +24,7 @@ interface MockState {
   notices: NoticeDispatchDto[];
   fineRate: FineRateConfigDto;
   auditEvents: AuditEventDto[];
+  purchaseOrders: PurchaseOrderDto[];
   forceConflictOnNextFineRatePatch: boolean;
 }
 
@@ -62,6 +66,7 @@ export const mockState: MockState = {
     updatedAt: "2026-11-10T10:00:00.000Z",
   },
   auditEvents: [],
+  purchaseOrders: [],
   forceConflictOnNextFineRatePatch: false,
 };
 
@@ -93,6 +98,7 @@ export function resetMockState(): void {
       updatedAt: "2026-11-10T09:00:00.000Z",
     },
   ];
+  mockState.purchaseOrders = [];
   mockState.loans = [];
   mockState.holds = [];
   mockState.fines = [];
@@ -127,6 +133,34 @@ function problem(status: number, code: string, title: string, detail: string, ex
     { type: `/problems/${code}`, title, status, detail, ...extra },
     { status, headers: { "Content-Type": "application/problem+json" } },
   );
+}
+
+const MOCK_NOW = "2026-12-21T10:00:00.000Z";
+
+function toPurchaseItem(item: PurchaseItemDto): PurchaseItemDto {
+  return { ...item, remainingQuantity: item.quantity - item.receivedQuantity, totalCents: item.quantity * item.unitPriceCents };
+}
+
+/** Estado do pedido derivado dos itens, como na Aquisição real (a recebida em parte ou por inteiro). */
+function receivedStatus(items: PurchaseItemDto[]): PurchaseOrderDto["status"] {
+  return items.every((item) => item.remainingQuantity === 0) ? "received" : "partially-received";
+}
+
+/** Confere `version` e o estado permitido; devolve o problema (409) ou `null` se a ação pode seguir. */
+function refuseOrderAction(order: PurchaseOrderDto, version: number, allowed: PurchaseOrderDto["status"][]) {
+  if (version !== order.version) {
+    return problem(409, "version-conflict", "Conflito de versão", "Outra pessoa alterou este pedido agora há pouco.", {
+      currentVersion: order.version,
+    });
+  }
+  if (!allowed.includes(order.status)) {
+    return problem(409, "invalid-order-state", "Estado do pedido de compra não permite a operação", "O estado atual do pedido não permite esta operação.");
+  }
+  return null;
+}
+
+function touch(order: PurchaseOrderDto, status: PurchaseOrderDto["status"], extra: Partial<PurchaseOrderDto> = {}): void {
+  Object.assign(order, { status, version: order.version + 1, updatedAt: MOCK_NOW, ...extra });
 }
 
 export const handlers = [
@@ -366,5 +400,134 @@ export const handlers = [
     const action = url.searchParams.get("action");
     const items = action ? mockState.auditEvents.filter((e) => e.action === action) : mockState.auditEvents;
     return HttpResponse.json({ items, nextCursor: null });
+  }),
+
+  http.get("/api/v1/acquisitions/purchase-orders", ({ request }) => {
+    const status = new URL(request.url).searchParams.get("status");
+    const items = mockState.purchaseOrders.filter((order) => !status || order.status === status);
+    return HttpResponse.json({ items, nextCursor: null });
+  }),
+
+  http.post("/api/v1/acquisitions/purchase-orders", async ({ request }) => {
+    const body = (await request.json()) as {
+      supplierName: string;
+      items: Array<{ workId: string; quantity: number; unitPriceCents: number }>;
+    };
+    const items: PurchaseItemDto[] = [];
+    for (const [index, input] of body.items.entries()) {
+      const work = mockState.works.find((w) => w.id === input.workId);
+      if (!work) return problem(404, "not-found", "Obra não encontrada", `Obra '${input.workId}' não encontrada no Acervo.`);
+      if (input.quantity < 1 || input.unitPriceCents < 1) {
+        return problem(400, "validation-error", "Dados inválidos", "Quantidade e preço devem ser de pelo menos 1.", {
+          errors: [{ field: `items.${index}.quantity`, message: "quantidade mínima é 1" }],
+        });
+      }
+      items.push(
+        toPurchaseItem({
+          id: nextId(),
+          workId: work.id,
+          workTitle: work.title,
+          quantity: input.quantity,
+          receivedQuantity: 0,
+          remainingQuantity: 0,
+          unitPriceCents: input.unitPriceCents,
+          totalCents: 0,
+        }),
+      );
+    }
+    const order: PurchaseOrderDto = {
+      id: nextId(),
+      supplierName: body.supplierName.trim(),
+      status: "open",
+      version: 1,
+      items,
+      receipts: [],
+      totalCents: items.reduce((sum, item) => sum + item.totalCents, 0),
+      createdAt: MOCK_NOW,
+      sentAt: null,
+      cancelledAt: null,
+      closedAt: null,
+      updatedAt: MOCK_NOW,
+    };
+    mockState.purchaseOrders.unshift(order);
+    return HttpResponse.json(order, { status: 201 });
+  }),
+
+  http.post("/api/v1/acquisitions/purchase-orders/:orderId/send", async ({ params, request }) => {
+    const order = mockState.purchaseOrders.find((o) => o.id === String(params.orderId));
+    if (!order) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
+    const { version } = (await request.json()) as { version: number };
+    const refusal = refuseOrderAction(order, version, ["open"]);
+    if (refusal) return refusal;
+    touch(order, "sent", { sentAt: MOCK_NOW });
+    return HttpResponse.json(order);
+  }),
+
+  http.post("/api/v1/acquisitions/purchase-orders/:orderId/cancel", async ({ params, request }) => {
+    const order = mockState.purchaseOrders.find((o) => o.id === String(params.orderId));
+    if (!order) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
+    const { version } = (await request.json()) as { version: number };
+    const refusal = refuseOrderAction(order, version, ["open", "sent"]);
+    if (refusal) return refusal;
+    touch(order, "cancelled", { cancelledAt: MOCK_NOW });
+    return HttpResponse.json(order);
+  }),
+
+  http.post("/api/v1/acquisitions/purchase-orders/:orderId/close", async ({ params, request }) => {
+    const order = mockState.purchaseOrders.find((o) => o.id === String(params.orderId));
+    if (!order) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
+    const { version } = (await request.json()) as { version: number };
+    const refusal = refuseOrderAction(order, version, ["partially-received"]);
+    if (refusal) return refusal;
+    touch(order, "closed", { closedAt: MOCK_NOW });
+    return HttpResponse.json(order);
+  }),
+
+  http.post("/api/v1/acquisitions/purchase-orders/:orderId/receipts", async ({ params, request }) => {
+    const order = mockState.purchaseOrders.find((o) => o.id === String(params.orderId));
+    if (!order) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
+    const body = (await request.json()) as { version: number; copies: Array<{ itemId: string; barcode: string }> };
+    const copies = body.copies.map((copy) => ({ itemId: copy.itemId, barcode: copy.barcode.trim().toUpperCase() }));
+
+    const seen = new Set<string>();
+    for (const [index, copy] of copies.entries()) {
+      if (seen.has(copy.barcode)) {
+        return problem(400, "validation-error", "Dados inválidos", "Há dados inválidos na requisição.", {
+          errors: [{ field: `copies.${index}.barcode`, message: "código de barras repetido na mesma confirmação" }],
+        });
+      }
+      seen.add(copy.barcode);
+    }
+
+    const refusal = refuseOrderAction(order, body.version, ["sent", "partially-received"]);
+    if (refusal) return refusal;
+
+    const alreadyKnown = (barcode: string) =>
+      mockState.copies.some((c) => c.barcode === barcode) ||
+      mockState.purchaseOrders.some((o) => o.receipts.some((r) => r.copies.some((c) => c.barcode === barcode)));
+    const taken = copies.find((copy) => alreadyKnown(copy.barcode));
+    if (taken) {
+      return problem(409, "barcode-taken", "Código de barras já cadastrado", `O código '${taken.barcode}' já pertence a um exemplar.`);
+    }
+
+    for (const item of order.items) {
+      const read = copies.filter((copy) => copy.itemId === item.id).length;
+      if (item.receivedQuantity + read > item.quantity) {
+        return problem(409, "receipt-exceeds-order", "Recebimento maior do que o encomendado", `O item '${item.workTitle}' tem ${item.remainingQuantity} exemplar(es) a receber, e foram lidos ${read}.`);
+      }
+    }
+
+    const receivedCopies = copies.map((copy) => ({
+      itemId: copy.itemId,
+      workId: order.items.find((item) => item.id === copy.itemId)!.workId,
+      barcode: copy.barcode,
+    }));
+    const receipt: ReceiptDto = { id: nextId(), receivedAt: MOCK_NOW, copies: receivedCopies };
+    const items = order.items.map((item) =>
+      toPurchaseItem({ ...item, receivedQuantity: item.receivedQuantity + copies.filter((copy) => copy.itemId === item.id).length }),
+    );
+    Object.assign(order, { items, receipts: [...order.receipts, receipt] });
+    touch(order, receivedStatus(items));
+    return HttpResponse.json({ receipt, order }, { status: 201 });
   }),
 ];
