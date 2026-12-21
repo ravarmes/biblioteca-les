@@ -101,6 +101,7 @@
 **Critérios de aceite**:
 
 - **[5.1]** **Dado** `workId` existente em `CatalogFacade`, **quando** a bibliotecária envia `POST /api/v1/circulation/copies` com `{ workId, barcode }`, **então** grava `Copy` `"available"` (código em maiúsculas sem espaços nas pontas); código repetido responde `409 /problems/barcode-taken` (`ADR-0006`) e `workId` inexistente responde `404 /problems/not-found`.
+  *Alterado pela spec 006, `[9.1]`: com reserva `"waiting"` na obra, o exemplar novo nasce `"reserved"` para o primeiro da fila ([ADR-0032](../../docs/adr/0032-exemplar-novo-atende-a-fila-de-reserva.md)).*
 - **[5.2]** **Dado** exemplar `"available"`, **quando** a bibliotecária dá baixa definitiva (`POST /copies/{id}/retire` com `version`), **então** passa para `"retired"`; se estiver `"on-loan"` ou `"reserved"`, responde `409 /problems/invalid-copy-state`.
 - **[5.3]** **Dado** aluno com multa `"pending"`, **quando** a bibliotecária chama `POST /api/v1/circulation/fines/{fineId}/pay` com `version`, **então** multa passa para `"paid"` e o aluno volta a poder emprestar e renovar (`RF-02`, `RN-01`).
 - **[5.4]** **Dado** um aluno autenticado consultando a própria matrícula (`GET /api/v1/circulation/students/{registration}/summary`) ou a bibliotecária consultando qualquer aluno, **quando** chama o endpoint, **então** vê `openLoans`, `holds`, `fines` e `activeLoansCount/loanLimit`; se um aluno tentar consultar a matrícula de outro aluno, recebe `403 /problems/forbidden` (`RF-05`).

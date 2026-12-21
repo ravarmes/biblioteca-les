@@ -53,4 +53,4 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | Número | Decisão | Status | Módulo(s) / Área |
 |---|---|---|---|
 | [0031](0031-integracao-da-aquisicao-por-eventos.md) | Integração da Aquisição por eventos: `CopiesReceived` v1 para a Circulação e `NewCopyReserved` v1 para os Avisos | Proposta | `acquisitions`, `circulation`, `notices` |
-| [0032](0032-exemplar-recebido-atende-a-fila-de-reserva.md) | Exemplar recebido atende a fila de reserva e já nasce `reserved` | Proposta | `circulation` |
+| [0032](0032-exemplar-novo-atende-a-fila-de-reserva.md) | Todo exemplar novo (recebido ou cadastrado) atende a fila de reserva e já nasce `reserved` | Proposta | `circulation` |
