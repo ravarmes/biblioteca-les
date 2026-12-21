@@ -391,19 +391,49 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
     expect((await noticesOf(brunoToken)).filter((n) => n.subject.includes("Obra do cadastro manual"))).toHaveLength(0);
   });
 
-  test("[spec 006 [3.5]] [spec 006 [7.1]] [spec 006 [7.2]] o ciclo pelas sete rotas e as recusas da borda: 409 com código da Circulação, 400, 404 e a lista paginada", async () => {
-    const workId = await createWork("Obra do ciclo HTTP");
+  /** Recebe 1 exemplar do primeiro item de um pedido `sent`; devolve o pedido já `partially-received`. */
+  const receiveOne = async (order: PurchaseOrderDto, barcode: string): Promise<PurchaseOrderDto> => {
+    const res = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
+      version: order.version,
+      copies: [{ itemId: order.items[0]!.id, barcode }],
+    });
+    expect(res.status).toBe(201);
+    return ((await res.json()) as ReceiveCopiesResultDto).order;
+  };
+
+  const listOrders = async (query = ""): Promise<{ items: PurchaseOrderDto[]; nextCursor: string | null }> => {
+    const res = await call(libToken, "GET", `${BASE}${query}`);
+    expect(res.status).toBe(200);
+    return (await res.json()) as { items: PurchaseOrderDto[]; nextCursor: string | null };
+  };
+
+  test("[spec 006 [1.2]] quantidade 0 na abertura: 400 validation-error apontando o campo, e nenhum pedido é gravado", async () => {
+    const workId = await createWork("Obra da quantidade zero");
+    const before = (await listOrders("?limit=100")).items.map((item) => item.id);
+
+    const zero = await call(libToken, "POST", BASE, {
+      supplierName: "Livraria",
+      items: [{ workId, quantity: 0, unitPriceCents: 100 }],
+    });
+
+    expect(zero.status).toBe(400);
+    expect(await zero.json()).toMatchObject({ type: "/problems/validation-error", errors: [{ field: "items.0.quantity" }] });
+    expect((await listOrders("?limit=100")).items.map((item) => item.id)).toEqual(before);
+  });
+
+  test("[spec 006 [3.5]] código já cadastrado na Circulação: 409 barcode-taken; o mesmo código duas vezes no corpo: 400 validation-error", async () => {
+    const workId = await createWork("Obra do código repetido");
     const order = await openSentOrder(workId, 2);
     const itemId = order.items[0]!.id;
-
-    // [3.5] código já cadastrado na Circulação -> 409; o mesmo código duas vezes no corpo -> 400
     expect((await call(libToken, "POST", "/api/v1/circulation/copies", { workId, barcode: "CICLO-EXISTE" })).status).toBe(201);
+
     const taken = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
       version: order.version,
       copies: [{ itemId, barcode: "ciclo-existe" }],
     });
     expect(taken.status).toBe(409);
     expect(((await taken.json()) as { type: string }).type).toBe("/problems/barcode-taken");
+
     const repeated = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
       version: order.version,
       copies: [{ itemId, barcode: "CICLO-01" }, { itemId, barcode: "ciclo-01" }],
@@ -411,50 +441,55 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
     expect(repeated.status).toBe(400);
     expect(((await repeated.json()) as { type: string }).type).toBe("/problems/validation-error");
 
-    // [1.2] quantidade 0 -> 400 apontando o campo; nada gravado
-    const zero = await call(libToken, "POST", BASE, { supplierName: "Livraria", items: [{ workId, quantity: 0, unitPriceCents: 100 }] });
-    expect(zero.status).toBe(400);
-    expect(await zero.json()).toMatchObject({ type: "/problems/validation-error", errors: [{ field: "items.0.quantity" }] });
+    // Nenhuma das duas recusas gravou nada: o pedido segue como estava
+    const unchanged = (await (await call(libToken, "GET", `${BASE}/${order.id}`)).json()) as PurchaseOrderDto;
+    expect(unchanged).toMatchObject({ status: "sent", version: order.version });
+    expect(unchanged.receipts).toEqual([]);
+  });
 
-    // recebimento parcial (1 de 2), cada resposta com o contrato
-    const partial = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
-      version: order.version,
-      copies: [{ itemId, barcode: "CICLO-01" }],
-    });
-    expect(partial.status).toBe(201);
-    const { order: partiallyReceived } = (await partial.json()) as ReceiveCopiesResultDto;
-    expect(partiallyReceived).toMatchObject({ status: "partially-received" });
+  test("[spec 006 [7.2]] detalhe do pedido com título do Acervo, saldo e recebimentos; id inexistente: 404", async () => {
+    const workId = await createWork("Obra do detalhe");
+    const received = await receiveOne(await openSentOrder(workId, 2), "DET-01");
+    expect(received).toMatchObject({ status: "partially-received" });
 
-    // [7.2] detalhe com título do Acervo, saldo e o recebimento; id inexistente -> 404
-    const detail = await call(libToken, "GET", `${BASE}/${order.id}`);
+    const detail = await call(libToken, "GET", `${BASE}/${received.id}`);
+
     expect(detail.status).toBe(200);
-    const detailBody = (await detail.json()) as PurchaseOrderDto;
-    expect(detailBody.items[0]).toMatchObject({ workTitle: "Obra do ciclo HTTP", receivedQuantity: 1, remainingQuantity: 1 });
-    expect(detailBody.receipts[0]!.copies.map((copy) => copy.barcode)).toEqual(["CICLO-01"]);
+    const body = (await detail.json()) as PurchaseOrderDto;
+    expect(body.items[0]).toMatchObject({ workTitle: "Obra do detalhe", receivedQuantity: 1, remainingQuantity: 1 });
+    expect(body.receipts[0]!.copies.map((copy) => copy.barcode)).toEqual(["DET-01"]);
     expect((await call(libToken, "GET", `${BASE}/${NOT_FOUND_ID}`)).status).toBe(404);
+  });
 
-    // encerrar o pedido recebido em parte; cancelar um pedido aberto
-    const closed = await call(libToken, "POST", `${BASE}/${order.id}/close`, { version: partiallyReceived.version });
+  test("[spec 006 [7.1]] a lista filtra por estado e a paginação por nextCursor percorre cada pedido uma só vez, do mais novo ao mais antigo", async () => {
+    const workId = await createWork("Obra da lista");
+    const toClose = await receiveOne(await openSentOrder(workId, 2), "LST-01");
+    const closed = await call(libToken, "POST", `${BASE}/${toClose.id}/close`, { version: toClose.version });
     expect(closed.status).toBe(200);
     expect(await closed.json()).toMatchObject({ status: "closed" });
-    const another = (await (await call(libToken, "POST", BASE, { supplierName: "Outra", items: [{ workId, quantity: 1, unitPriceCents: 1 }] })).json()) as PurchaseOrderDto;
+    const another = (await (
+      await call(libToken, "POST", BASE, { supplierName: "Outra", items: [{ workId, quantity: 1, unitPriceCents: 1 }] })
+    ).json()) as PurchaseOrderDto;
     const cancelled = await call(libToken, "POST", `${BASE}/${another.id}/cancel`, { version: another.version });
     expect(await cancelled.json()).toMatchObject({ status: "cancelled" });
 
-    // [7.1] filtro por estado e paginação por nextCursor, sem repetir pedido
-    const closedOnly = await call(libToken, "GET", `${BASE}?status=closed`);
-    expect(((await closedOnly.json()) as { items: PurchaseOrderDto[] }).items.every((item) => item.status === "closed")).toBe(true);
+    const closedOnly = (await listOrders("?status=closed")).items;
+    expect(closedOnly.length).toBeGreaterThanOrEqual(1);
+    expect(closedOnly.map((item) => item.id)).toContain(toClose.id);
+    expect(closedOnly.every((item) => item.status === "closed")).toBe(true);
+    expect((await listOrders("?status=cancelled")).items.map((item) => item.id)).toContain(another.id);
+
     const seen: string[] = [];
     let cursor: string | null = null;
     do {
-      const page: Response = await call(libToken, "GET", `${BASE}?limit=1${cursor ? `&cursor=${cursor}` : ""}`);
-      expect(page.status).toBe(200);
-      const body = (await page.json()) as { items: PurchaseOrderDto[]; nextCursor: string | null };
-      seen.push(...body.items.map((item) => item.id));
-      cursor = body.nextCursor;
+      const page = await listOrders(`?limit=1${cursor ? `&cursor=${cursor}` : ""}`);
+      seen.push(...page.items.map((item) => item.id));
+      cursor = page.nextCursor;
     } while (cursor);
+    expect(seen.length).toBeGreaterThanOrEqual(2);
     expect(new Set(seen).size).toBe(seen.length);
     expect(seen).toEqual([...seen].sort().reverse());
+    expect(seen).toEqual(expect.arrayContaining([toClose.id, another.id]));
     expect((await call(libToken, "GET", `${BASE}?limit=0`)).status).toBe(400);
   });
 });
