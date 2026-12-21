@@ -12,8 +12,11 @@ export class FakeCirculationFacade implements CirculationFacade {
   readonly lookups: (readonly string[])[] = [];
   /** Se preenchido, `handleCopiesReceived` falha com este erro (simula a Circulação fora do ar depois do COMMIT). */
   deliveryError: Error | null = null;
+  /** Quantas vezes `handleCopiesReceived` foi chamada, inclusive as que falharam por `deliveryError`. */
+  deliveryAttempts = 0;
 
   async handleCopiesReceived(event: CopiesReceivedEventV1): Promise<void> {
+    this.deliveryAttempts += 1;
     if (this.deliveryError) throw this.deliveryError;
     this.receivedEvents.push(event);
   }

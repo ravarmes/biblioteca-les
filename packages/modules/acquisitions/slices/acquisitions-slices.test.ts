@@ -626,6 +626,7 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
       { principal: librarian },
     );
 
+    expect(h.circulation.deliveryAttempts).toBe(1);
     expect(result.order.status).toBe("partially-received");
     expect((await h.repo.findById(order.props.id))?.props.version).toBe(3);
     expect(h.audit.events.at(-1)).toMatchObject({ action: "purchase_order.copies_received" });
