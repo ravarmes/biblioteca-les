@@ -111,7 +111,6 @@ export async function createLibraryApp(options: CreateLibraryAppOptions = {}): P
 
   await migrateDatabase(managedDb, migrationsDir);
 
-
   const authenticator = new DatabaseAuthenticator(managedDb);
   await ensureDemoSeed(managedDb, authenticator, activeSet, options.seedDemoData ?? true);
 
@@ -165,7 +164,6 @@ export async function createLibraryApp(options: CreateLibraryAppOptions = {}): P
     registerAuditModule(app, mediator);
   }
 
-  let circulationDeps: CirculationDeps | undefined;
   if (activeSet.has("circulation")) {
     const adapterMode = options.catalogAdapter ?? (process.env.CATALOG_ADAPTER as "in-process" | "http" | undefined) ?? "in-process";
     let catalogFacade: CatalogFacade;
@@ -189,7 +187,7 @@ export async function createLibraryApp(options: CreateLibraryAppOptions = {}): P
       catalogFacade = createInProcessCatalogFacade(managedDb.db);
     }
 
-    circulationDeps = {
+    const circulationDeps: CirculationDeps = {
       catalog: catalogFacade,
       config: createInProcessFineRateFacade(managedDb.db),
       notices: createInProcessNoticesFacade(mediator, emailSender),
@@ -198,16 +196,17 @@ export async function createLibraryApp(options: CreateLibraryAppOptions = {}): P
       clock: options.clock,
     };
     registerCirculationModule(app, mediator, circulationDeps);
-  }
 
-  if (activeSet.has("acquisitions")) {
-    // A Aquisição só fala com o Acervo e a Circulação pelas fachadas (ADR-0031). O mesmo `CirculationDeps` que serve
-    // as rotas da Circulação serve a fachada em processo, para o recebimento e o cadastro manual seguirem a mesma regra.
-    registerAcquisitionsModule(app, mediator, {
-      catalog: createInProcessCatalogFacade(managedDb.db),
-      circulation: createInProcessCirculationFacade(mediator, managedDb.db, circulationDeps!),
-      clock: options.clock,
-    });
+    // A Aquisição exige a Circulação no mesmo processo (`assertAcquisitionsDependencies`), então vive neste ramo:
+    // ela só fala com o Acervo e a Circulação pelas fachadas (ADR-0031). O mesmo `CirculationDeps` que serve as
+    // rotas da Circulação serve a fachada em processo, para o recebimento e o cadastro manual seguirem a mesma regra.
+    if (activeSet.has("acquisitions")) {
+      registerAcquisitionsModule(app, mediator, {
+        catalog: createInProcessCatalogFacade(managedDb.db),
+        circulation: createInProcessCirculationFacade(mediator, managedDb.db, circulationDeps),
+        clock: options.clock,
+      });
+    }
   }
 
   return {
