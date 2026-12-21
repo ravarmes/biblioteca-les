@@ -3,6 +3,7 @@ import { parseInput, type UseCase } from "@biblioteca/core";
 import { buildHoldReadyNotice } from "../../domain/notice.ts";
 import { type EmailSenderPort, NOTICES_SCOPE } from "../../domain/notice-ports.ts";
 import { kyselyNoticeRepository, type NoticeRepositoryFactory } from "../../infrastructure/notice-adapters.ts";
+import { sendNoticeOnce } from "../shared.ts";
 
 export function createDispatchNoticeHandler(
   emailSender: EmailSenderPort,
@@ -16,30 +17,7 @@ export function createDispatchNoticeHandler(
       const candidate = buildHoldReadyNotice(event);
       if (!candidate) return null;
 
-      const { inserted, record } = await repositoryFor(trx).insertIfAbsent(candidate);
-      if (!inserted) {
-        return record;
-      }
-
-      await emailSender.send({
-        to: record.recipientEmail,
-        subject: record.subject,
-        body: record.body,
-        idempotencyKey: record.idempotencyKey,
-      });
-
-      emit({
-        action: "notice.sent",
-        resourceType: "notice",
-        resourceId: record.id,
-        changes: {
-          holdId: record.holdId,
-          idempotencyKey: record.idempotencyKey,
-          recipientEmail: record.recipientEmail,
-        },
-      });
-
-      return record;
+      return sendNoticeOnce(candidate, { repository: repositoryFor(trx), emailSender, emit });
     },
   };
 }

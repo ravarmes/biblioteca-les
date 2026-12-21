@@ -1,10 +1,11 @@
-import type { CopyReturnedEventV1 } from "@biblioteca/contract";
+import type { CopyReturnedEventV1, NewCopyReservedEventV1 } from "@biblioteca/contract";
 import { newUuidV7 } from "@biblioteca/core";
 import { aPrincipal, createInMemoryMediator } from "@biblioteca/core/testing";
 import { describe, expect, test } from "vitest";
 import { NOTICES_SCOPE } from "../domain/notice-ports.ts";
 import { InMemoryEmailSender, InMemoryNoticeRepository } from "../infrastructure/notice-adapters.ts";
 import { createInProcessNoticesFacade } from "../public/index.ts";
+import { createDispatchNewCopyNoticeHandler } from "./dispatch-new-copy-notice/handler.ts";
 import { createDispatchNoticeHandler } from "./dispatch-notice/handler.ts";
 import { createListNoticesHandler } from "./list-notices/handler.ts";
 
@@ -27,6 +28,25 @@ function aCopyReturnedEvent(overrides: Partial<CopyReturnedEventV1> = {}): CopyR
             recipientEmail: "ana@alu.edu.br",
             expiresAt: "2026-11-13T23:59:59.000Z",
           },
+  };
+}
+
+function aNewCopyReservedEvent(overrides: Partial<NewCopyReservedEventV1> = {}): NewCopyReservedEventV1 {
+  return {
+    eventId: overrides.eventId ?? newUuidV7(),
+    schemaVersion: 1,
+    occurredAt: "2026-12-21T10:00:00.000Z",
+    copyId: overrides.copyId ?? "0193b2c0-0000-7000-8000-000000000111",
+    barcode: overrides.barcode ?? "AQ-0001",
+    workId: overrides.workId ?? "0193b2c0-0000-7000-8000-000000000201",
+    workTitle: overrides.workTitle ?? "Domain-Driven Design",
+    assignedHold: overrides.assignedHold ?? {
+      holdId: "0193b2c0-0000-7000-8000-000000000301",
+      studentId: "0193b2c0-0000-7000-8000-000000000401",
+      studentRegistration: "2026-0001",
+      recipientEmail: "ana@alu.edu.br",
+      expiresAt: "2026-12-24T10:00:00.000Z",
+    },
   };
 }
 
@@ -145,5 +165,99 @@ describe("Fatias do módulo Avisos (spec 004)", () => {
     );
     expect(filteredLib.items).toHaveLength(1);
     expect(filteredLib.items[0]?.recipientEmail).toBe("bruno@alu.edu.br");
+  });
+});
+
+describe("Aviso de exemplar novo reservado: NoticesFacade.handleNewCopyReserved (spec 006 História 5)", () => {
+  test("[5.1] na primeira entrega grava res-<holdId> como sent, envia um e-mail de exemplar novo e audita notice.sent", async () => {
+    const repo = new InMemoryNoticeRepository();
+    const emailSender = new InMemoryEmailSender();
+    const { mediator, audit } = createInMemoryMediator();
+    const dispatch = createDispatchNewCopyNoticeHandler(emailSender, () => repo);
+    expect(dispatch.name).toBe("notices.dispatch-new-copy-notice");
+    expect(dispatch.scope).toEqual(NOTICES_SCOPE);
+
+    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
+    const event = aNewCopyReservedEvent();
+    const first = await facade.handleNewCopyReserved(event);
+
+    expect(first.status).toBe("sent");
+    expect(first.idempotencyKey).toBe("res-0193b2c0-0000-7000-8000-000000000301");
+    expect(first.eventId).toBe(event.eventId);
+    expect(repo.byKey.get("res-0193b2c0-0000-7000-8000-000000000301")).toMatchObject({
+      status: "sent",
+      holdId: "0193b2c0-0000-7000-8000-000000000301",
+      studentRegistration: "2026-0001",
+    });
+    expect(emailSender.sentMessages).toEqual([
+      {
+        to: "ana@alu.edu.br",
+        subject: "Exemplar novo reservado para você: Domain-Driven Design",
+        body: first.body,
+        idempotencyKey: "res-0193b2c0-0000-7000-8000-000000000301",
+      },
+    ]);
+    expect(first.body).toContain("exemplar novo");
+    expect(first.body).toContain("AQ-0001");
+    expect(first.body).toContain("2026-12-24T10:00:00.000Z");
+    expect(first.body).not.toMatch(/devolvid/i);
+    expect(audit.events).toEqual([
+      expect.objectContaining({
+        action: "notice.sent",
+        resourceType: "notice",
+        resourceId: first.id,
+        changes: {
+          holdId: "0193b2c0-0000-7000-8000-000000000301",
+          idempotencyKey: "res-0193b2c0-0000-7000-8000-000000000301",
+          recipientEmail: "ana@alu.edu.br",
+        },
+      }),
+    ]);
+  });
+
+  test("[5.2] a reentrega com outro eventId devolve skipped e o total de envios continua 1", async () => {
+    const repo = new InMemoryNoticeRepository();
+    const emailSender = new InMemoryEmailSender();
+    const { mediator, audit } = createInMemoryMediator();
+    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
+
+    await facade.handleNewCopyReserved(aNewCopyReservedEvent());
+    const again = await facade.handleNewCopyReserved(aNewCopyReservedEvent({ eventId: newUuidV7() }));
+
+    expect(again.status).toBe("skipped");
+    expect(emailSender.sentMessages).toHaveLength(1);
+    expect(repo.byKey.size).toBe(1);
+    expect(audit.events).toHaveLength(1);
+  });
+
+  test("[5.2] [ADR-0024] a reserva já avisada pela devolução não recebe um segundo e-mail pelo exemplar novo", async () => {
+    const repo = new InMemoryNoticeRepository();
+    const emailSender = new InMemoryEmailSender();
+    const { mediator } = createInMemoryMediator();
+    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
+
+    const byReturn = await facade.handleCopyReturned(aCopyReturnedEvent());
+    expect(byReturn?.status).toBe("sent");
+    const byNewCopy = await facade.handleNewCopyReserved(aNewCopyReservedEvent());
+
+    expect(byNewCopy.status).toBe("skipped");
+    expect(byNewCopy.idempotencyKey).toBe(byReturn?.idempotencyKey);
+    expect(emailSender.sentMessages).toHaveLength(1);
+    expect(emailSender.sentMessages[0]?.subject).toBe("Exemplar reservado disponível: Domain-Driven Design");
+  });
+
+  test("[5.1] recusa NewCopyReserved fora do contrato v1 (schemaVersion 2 ou campo extra) sem gravar nem enviar", async () => {
+    const repo = new InMemoryNoticeRepository();
+    const emailSender = new InMemoryEmailSender();
+    const { mediator } = createInMemoryMediator();
+    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
+
+    const v2 = { ...aNewCopyReservedEvent(), schemaVersion: 2 } as unknown as NewCopyReservedEventV1;
+    await expect(facade.handleNewCopyReserved(v2)).rejects.toMatchObject({ code: "validation-error" });
+    const extra = { ...aNewCopyReservedEvent(), source: "acquisition" } as unknown as NewCopyReservedEventV1;
+    await expect(facade.handleNewCopyReserved(extra)).rejects.toMatchObject({ code: "validation-error" });
+
+    expect(repo.byKey.size).toBe(0);
+    expect(emailSender.sentMessages).toHaveLength(0);
   });
 });

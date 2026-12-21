@@ -1,4 +1,9 @@
-import type { CopyReturnedEventV1, InternalWorkSummary } from "@biblioteca/contract";
+import type {
+  CopyReturnedEventV1,
+  InternalWorkSummary,
+  NewCopyReservedEventV1,
+  NoticeDispatchDto,
+} from "@biblioteca/contract";
 import { Mediator, newUuidV7 } from "@biblioteca/core";
 import { aPrincipal, createInMemoryMediator, InMemoryAuditRecorder } from "@biblioteca/core/testing";
 import type { Kysely } from "kysely";
@@ -21,11 +26,32 @@ import type { CirculationDeps } from "./shared.ts";
 import { createWithdrawReservedCopyHandler } from "./withdraw-reserved-copy/handler.ts";
 import { createWorkAvailabilityHandler } from "./work-availability/handler.ts";
 
+/** O despacho que a NoticesFacade falsa devolve: a Circulação não usa a resposta, só entrega o evento. */
+function aSentNoticeFor(event: NewCopyReservedEventV1): NoticeDispatchDto {
+  const hold = event.assignedHold;
+  return {
+    id: newUuidV7(),
+    eventId: event.eventId,
+    holdId: hold.holdId,
+    workId: event.workId,
+    workTitle: event.workTitle,
+    studentId: hold.studentId,
+    studentRegistration: hold.studentRegistration,
+    recipientEmail: hold.recipientEmail,
+    idempotencyKey: `res-${hold.holdId}`,
+    subject: "Exemplar novo reservado",
+    body: "Aviso falso dos testes da Circulação.",
+    status: "sent",
+    createdAt: event.occurredAt,
+  };
+}
+
 function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
   const repo = new InMemoryCirculationRepository();
   const clock = new FixedClock(initialNow);
   const works = new Map<string, InternalWorkSummary>();
   const deliveredEvents: CopyReturnedEventV1[] = [];
+  const deliveredNewCopyEvents: NewCopyReservedEventV1[] = [];
   let fineRateCents = 100;
 
   const work1: InternalWorkSummary = {
@@ -74,6 +100,10 @@ function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
         deliveredEvents.push(event);
         return null;
       },
+      handleNewCopyReserved: async (event) => {
+        deliveredNewCopyEvents.push(event);
+        return aSentNoticeFor(event);
+      },
     },
     academicRegistry: new InMemoryAcademicRegistry(),
     calendar: new ConformistCalendarClient({ dias_letivos: schoolDays }),
@@ -92,6 +122,7 @@ function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
     work1,
     work2,
     deliveredEvents,
+    deliveredNewCopyEvents,
     setRateCents: (cents: number) => {
       fineRateCents = cents;
     },
