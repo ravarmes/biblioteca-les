@@ -53,7 +53,9 @@ copies:
             $ref: ../components/schemas.yaml#/RegisterCopyRequest
     responses:
       '201':
-        description: Exemplar cadastrado no estado `available`.
+        description: |
+          Exemplar cadastrado no estado `available`, ou `reserved` quando a obra tem reserva `waiting`: o
+          exemplar novo vai para a reserva mais antiga (RN-13, ADR-0032).
         headers:
           X-Request-Id:
             $ref: ../components/common.yaml#/headers/RequestId

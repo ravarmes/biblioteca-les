@@ -30,6 +30,8 @@ export const PROBLEM_CATALOG: Readonly<Record<ProblemCode, ProblemSpec>> = {
   "wrong-hold-student": { status: 409, title: "Exemplar reservado pertence a outro aluno da fila" },
   "active-hold-blocks-renewal": { status: 409, title: "Há reserva aguardando esta obra; devolva o exemplar" },
   "fine-already-paid": { status: 409, title: "Multa já está quitada" },
+  "invalid-order-state": { status: 409, title: "Estado do pedido de compra não permite a operação" },
+  "receipt-exceeds-order": { status: 409, title: "Recebimento maior do que o encomendado" },
   "service-unavailable": { status: 503, title: "Serviço indisponível" },
   "internal-error": { status: 500, title: "Erro interno" },
 };

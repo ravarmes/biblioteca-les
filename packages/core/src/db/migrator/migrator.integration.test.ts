@@ -20,20 +20,20 @@ describe("Runner de migrations e fronteira entre schemas no PostgreSQL (ADR-0016
     await managed.close();
   });
 
-  test("aplica 0001..0006 em banco limpo, é idempotente na segunda execução e relata status sem pendências", async () => {
+  test("aplica 0001..0007 em banco limpo, é idempotente na segunda execução e relata status sem pendências", async () => {
     const before = await getMigrationStatus(managed, MIGRATIONS_DIR);
     expect(before.applied).toEqual([]);
-    expect(before.pending).toEqual(["0001", "0002", "0003", "0004", "0005", "0006"]);
+    expect(before.pending).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007"]);
 
     const first = await migrateDatabase(managed, MIGRATIONS_DIR);
-    expect(first.map((m) => m.version)).toEqual(["0001", "0002", "0003", "0004", "0005", "0006"]);
+    expect(first.map((m) => m.version)).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007"]);
 
     const second = await migrateDatabase(managed, MIGRATIONS_DIR);
     expect(second).toEqual([]);
 
     const after = await getMigrationStatus(managed, MIGRATIONS_DIR);
     expect(after).toEqual({
-      applied: ["0001", "0002", "0003", "0004", "0005", "0006"],
+      applied: ["0001", "0002", "0003", "0004", "0005", "0006", "0007"],
       pending: [],
       errors: [],
     });

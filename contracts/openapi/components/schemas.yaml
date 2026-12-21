@@ -652,3 +652,184 @@ AuditEventPage:
       oneOf:
         - type: string
         - type: 'null'
+
+PurchaseOrderStatus:
+  type: string
+  enum: [open, sent, partially-received, received, cancelled, closed]
+  description: Estados do pedido de compra (RN-10, RN-14).
+
+PurchaseItemInput:
+  type: object
+  additionalProperties: false
+  required: [workId, quantity, unitPriceCents]
+  properties:
+    workId:
+      $ref: '#/Id'
+    quantity:
+      type: integer
+      minimum: 1
+      description: Quantidade encomendada (inteira, >= 1).
+    unitPriceCents:
+      type: integer
+      minimum: 1
+      description: Preço unitário em centavos (inteiro, >= 1).
+
+OpenPurchaseOrderRequest:
+  type: object
+  additionalProperties: false
+  required: [supplierName, items]
+  properties:
+    supplierName:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Nome do fornecedor, sem espaços nas pontas.
+    items:
+      type: array
+      minItems: 1
+      maxItems: 100
+      items:
+        $ref: '#/PurchaseItemInput'
+
+PurchaseItem:
+  type: object
+  required: [id, workId, workTitle, quantity, receivedQuantity, remainingQuantity, unitPriceCents, totalCents]
+  properties:
+    id:
+      $ref: '#/Id'
+    workId:
+      $ref: '#/Id'
+    workTitle:
+      type: string
+      description: Título da obra vindo do Acervo (não é gravado em `acquisitions`).
+    quantity:
+      type: integer
+      minimum: 1
+    receivedQuantity:
+      type: integer
+      minimum: 0
+    remainingQuantity:
+      type: integer
+      minimum: 0
+      description: Saldo (`quantity - receivedQuantity`); num pedido `closed`, é o que ficou não entregue.
+    unitPriceCents:
+      type: integer
+      minimum: 1
+    totalCents:
+      type: integer
+      minimum: 1
+      description: '`quantity * unitPriceCents`.'
+
+ReceivedCopy:
+  type: object
+  required: [itemId, workId, barcode]
+  properties:
+    itemId:
+      $ref: '#/Id'
+    workId:
+      $ref: '#/Id'
+    barcode:
+      $ref: '#/Barcode'
+
+Receipt:
+  type: object
+  required: [id, receivedAt, copies]
+  properties:
+    id:
+      $ref: '#/Id'
+    receivedAt:
+      $ref: '#/Timestamp'
+    copies:
+      type: array
+      items:
+        $ref: '#/ReceivedCopy'
+
+PurchaseOrder:
+  type: object
+  required: [id, supplierName, status, version, items, receipts, totalCents, createdAt, sentAt, cancelledAt, closedAt, updatedAt]
+  properties:
+    id:
+      $ref: '#/Id'
+    supplierName:
+      type: string
+    status:
+      $ref: '#/PurchaseOrderStatus'
+    version:
+      type: integer
+      minimum: 1
+    items:
+      type: array
+      items:
+        $ref: '#/PurchaseItem'
+    receipts:
+      type: array
+      items:
+        $ref: '#/Receipt'
+    totalCents:
+      type: integer
+      minimum: 1
+      description: Soma dos totais dos itens, em centavos.
+    createdAt:
+      $ref: '#/Timestamp'
+    sentAt:
+      oneOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
+    cancelledAt:
+      oneOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
+    closedAt:
+      oneOf:
+        - $ref: '#/Timestamp'
+        - type: 'null'
+    updatedAt:
+      $ref: '#/Timestamp'
+
+PurchaseOrderPage:
+  type: object
+  required: [items, nextCursor]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/PurchaseOrder'
+    nextCursor:
+      oneOf:
+        - type: string
+        - type: 'null'
+
+ReceiveCopyInput:
+  type: object
+  additionalProperties: false
+  required: [itemId, barcode]
+  properties:
+    itemId:
+      $ref: '#/Id'
+    barcode:
+      $ref: '#/Barcode'
+
+ReceiveCopiesRequest:
+  type: object
+  additionalProperties: false
+  required: [version, copies]
+  properties:
+    version:
+      type: integer
+      minimum: 1
+    copies:
+      type: array
+      minItems: 1
+      maxItems: 100
+      description: Um elemento por exemplar lido; o mesmo código não pode se repetir no corpo.
+      items:
+        $ref: '#/ReceiveCopyInput'
+
+ReceiveCopiesResult:
+  type: object
+  required: [receipt, order]
+  properties:
+    receipt:
+      $ref: '#/Receipt'
+    order:
+      $ref: '#/PurchaseOrder'

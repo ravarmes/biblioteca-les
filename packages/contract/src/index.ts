@@ -23,6 +23,8 @@ export const PROBLEM_CODES = [
   "wrong-hold-student",
   "active-hold-blocks-renewal",
   "fine-already-paid",
+  "invalid-order-state",
+  "receipt-exceeds-order",
   "service-unavailable",
   "internal-error",
 ] as const;
@@ -70,6 +72,14 @@ export const CopyStatusSchema = z.enum(["available", "on-loan", "reserved", "ret
 export const LoanStatusSchema = z.enum(["open", "returned"]);
 export const HoldStatusSchema = z.enum(["waiting", "ready", "fulfilled", "expired", "cancelled"]);
 export const FineStatusSchema = z.enum(["pending", "paid"]);
+export const PurchaseOrderStatusSchema = z.enum([
+  "open",
+  "sent",
+  "partially-received",
+  "received",
+  "cancelled",
+  "closed",
+]);
 export const NoticeStatusSchema = z.enum(["sent", "skipped"]);
 export const AuditResultSchema = z.enum(["success", "denied", "error"]);
 
@@ -78,6 +88,7 @@ export type CopyStatus = z.infer<typeof CopyStatusSchema>;
 export type LoanStatus = z.infer<typeof LoanStatusSchema>;
 export type HoldStatus = z.infer<typeof HoldStatusSchema>;
 export type FineStatus = z.infer<typeof FineStatusSchema>;
+export type PurchaseOrderStatus = z.infer<typeof PurchaseOrderStatusSchema>;
 export type NoticeStatus = z.infer<typeof NoticeStatusSchema>;
 export type AuditResult = z.infer<typeof AuditResultSchema>;
 
@@ -362,6 +373,156 @@ export interface CopyPageDto {
   readonly items: readonly CopyDto[];
   readonly nextCursor: string | null;
 }
+
+// --- Acquisitions (spec 006) ---
+export const OrderIdParamsSchema = z.object({ orderId: IdSchema }).strict();
+
+export const PurchaseItemInputSchema = z
+  .object({
+    workId: IdSchema,
+    quantity: z.number().int("quantidade deve ser inteira").min(1, "quantidade mínima é 1"),
+    unitPriceCents: z
+      .number()
+      .int("preço deve ser inteiro em centavos")
+      .min(1, "preço mínimo é 1 centavo"),
+  })
+  .strict();
+export type PurchaseItemInput = z.infer<typeof PurchaseItemInputSchema>;
+
+export const OpenPurchaseOrderRequestSchema = z
+  .object({
+    supplierName: z
+      .string()
+      .trim()
+      .min(1, "fornecedor é obrigatório")
+      .max(200, "fornecedor tem no máximo 200 caracteres"),
+    items: z
+      .array(PurchaseItemInputSchema)
+      .min(1, "informe ao menos um item")
+      .max(100, "máximo de 100 itens por pedido"),
+  })
+  .strict();
+export type OpenPurchaseOrderRequest = z.infer<typeof OpenPurchaseOrderRequestSchema>;
+
+export const ReceiveCopyInputSchema = z.object({ itemId: IdSchema, barcode: BarcodeSchema }).strict();
+
+export const ReceiveCopiesRequestSchema = z
+  .object({
+    version: z.number().int("versão deve ser inteira").min(1, "versão mínima é 1"),
+    copies: z
+      .array(ReceiveCopyInputSchema)
+      .min(1, "informe ao menos um exemplar")
+      .max(100, "máximo de 100 exemplares por recebimento"),
+  })
+  .strict()
+  .superRefine((request, ctx) => {
+    // `barcode` já saiu normalizado do BarcodeSchema: ` ab-0001 ` e `AB-0001` são o mesmo código (ADR-0006).
+    const seen = new Set<string>();
+    request.copies.forEach((copy, index) => {
+      if (seen.has(copy.barcode)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["copies", index, "barcode"],
+          message: "código de barras repetido na mesma confirmação",
+        });
+      }
+      seen.add(copy.barcode);
+    });
+  });
+export type ReceiveCopiesRequest = z.infer<typeof ReceiveCopiesRequestSchema>;
+
+export const ListPurchaseOrdersQuerySchema = z
+  .object({
+    status: PurchaseOrderStatusSchema.optional(),
+    limit: LimitQuerySchema,
+    cursor: CursorQuerySchema,
+  })
+  .strict();
+
+export const PurchaseItemSchema = z.object({
+  id: IdSchema,
+  workId: IdSchema,
+  workTitle: z.string(),
+  quantity: z.number().int().min(1),
+  receivedQuantity: z.number().int().min(0),
+  remainingQuantity: z.number().int().min(0),
+  unitPriceCents: z.number().int().min(1),
+  totalCents: z.number().int().min(1),
+});
+export type PurchaseItemDto = z.infer<typeof PurchaseItemSchema>;
+
+export const ReceivedCopySchema = z.object({ itemId: IdSchema, workId: IdSchema, barcode: BarcodeSchema });
+
+export const ReceiptSchema = z.object({
+  id: IdSchema,
+  receivedAt: TimestampSchema,
+  copies: z.array(ReceivedCopySchema),
+});
+export type ReceiptDto = z.infer<typeof ReceiptSchema>;
+
+export const PurchaseOrderSchema = z.object({
+  id: IdSchema,
+  supplierName: z.string(),
+  status: PurchaseOrderStatusSchema,
+  version: z.number().int().min(1),
+  items: z.array(PurchaseItemSchema),
+  receipts: z.array(ReceiptSchema),
+  totalCents: z.number().int().min(1),
+  createdAt: TimestampSchema,
+  sentAt: TimestampSchema.nullable(),
+  cancelledAt: TimestampSchema.nullable(),
+  closedAt: TimestampSchema.nullable(),
+  updatedAt: TimestampSchema,
+});
+export type PurchaseOrderDto = z.infer<typeof PurchaseOrderSchema>;
+
+export const PurchaseOrderPageSchema = z.object({
+  items: z.array(PurchaseOrderSchema),
+  nextCursor: z.string().nullable(),
+});
+export type PurchaseOrderPageDto = z.infer<typeof PurchaseOrderPageSchema>;
+
+export const ReceiveCopiesResultSchema = z.object({ receipt: ReceiptSchema, order: PurchaseOrderSchema });
+export type ReceiveCopiesResultDto = z.infer<typeof ReceiveCopiesResultSchema>;
+
+// --- Domain Event CopiesReceived v1 (Aquisição -> Circulação, ADR-0031) ---
+export const CopiesReceivedEventV1Schema = z
+  .object({
+    eventId: IdSchema,
+    schemaVersion: z.literal(1),
+    occurredAt: TimestampSchema,
+    purchaseOrderId: IdSchema,
+    receiptId: IdSchema,
+    copies: z
+      .array(z.object({ workId: IdSchema, barcode: BarcodeSchema }).strict())
+      .min(1)
+      .max(100),
+  })
+  .strict();
+export type CopiesReceivedEventV1 = z.infer<typeof CopiesReceivedEventV1Schema>;
+
+// --- Domain Event NewCopyReserved v1 (Circulação -> Avisos, ADR-0031, ADR-0032) ---
+export const NewCopyReservedEventV1Schema = z
+  .object({
+    eventId: IdSchema,
+    schemaVersion: z.literal(1),
+    occurredAt: TimestampSchema,
+    copyId: IdSchema,
+    barcode: BarcodeSchema,
+    workId: IdSchema,
+    workTitle: z.string().min(1),
+    assignedHold: z
+      .object({
+        holdId: IdSchema,
+        studentId: IdSchema,
+        studentRegistration: StudentRegistrationSchema,
+        recipientEmail: z.string().email(),
+        expiresAt: TimestampSchema,
+      })
+      .strict(),
+  })
+  .strict();
+export type NewCopyReservedEventV1 = z.infer<typeof NewCopyReservedEventV1Schema>;
 
 // --- Domain Event CopyReturned v1 ---
 export const CopyReturnedEventV1Schema = z

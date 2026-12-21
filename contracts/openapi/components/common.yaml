@@ -47,6 +47,13 @@ parameters:
     description: Id da multa (UUIDv7).
     schema:
       $ref: ./schemas.yaml#/Id
+  OrderId:
+    name: orderId
+    in: path
+    required: true
+    description: Id do pedido de compra (UUIDv7).
+    schema:
+      $ref: ./schemas.yaml#/Id
   StudentRegistration:
     name: registration
     in: path
@@ -132,7 +139,8 @@ responses:
       `/problems/pending-fine`, `/problems/loan-limit-reached`, `/problems/invalid-copy-state`,
       `/problems/no-active-loan`, `/problems/copy-available-use-loan`,
       `/problems/hold-already-exists`, `/problems/hold-expired`, `/problems/wrong-hold-student`,
-      `/problems/active-hold-blocks-renewal`, `/problems/fine-already-paid`).
+      `/problems/active-hold-blocks-renewal`, `/problems/fine-already-paid`,
+      `/problems/invalid-order-state`, `/problems/receipt-exceeds-order`).
     headers:
       X-Request-Id:
         $ref: '#/headers/RequestId'

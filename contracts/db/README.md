@@ -12,7 +12,8 @@ contracts/db/
 │  ├─ 0003_circulation.sql
 │  ├─ 0004_notices.sql
 │  ├─ 0005_config.sql
-│  └─ 0006_audit.sql
+│  ├─ 0006_audit.sql
+│  └─ 0007_acquisitions.sql
 └─ README.md
 ```
 
@@ -20,7 +21,7 @@ contracts/db/
 - Duas migrations com a mesma versão geram erro explícito antes de tocar o banco.
 - Arquivos em UTF-8 com LF; o checksum é o **SHA-256** hexadecimal minúsculo dos bytes exatos do arquivo.
 - **Migration já aplicada é imutável.** Alterações de esquema seguem expandir -> migrar código -> contrair.
-- Nomes são qualificados com o schema (`catalog.works`, `circulation.loans`, `notices.dispatches`, `config.fine_rates`, `audit.events`).
+- Nomes são qualificados com o schema (`catalog.works`, `circulation.loans`, `acquisitions.purchase_orders`, `notices.dispatches`, `config.fine_rates`, `audit.events`).
 
 ## 2. Schemas e roles
 
@@ -29,6 +30,7 @@ contracts/db/
 | Autenticação local (`packages/core` / auth) | `mod_auth` | `auth` | `SELECT, INSERT, UPDATE, DELETE` em `auth.*` |
 | Acervo (`packages/modules/catalog`) | `mod_catalog` | `catalog` | `SELECT, INSERT, UPDATE` em `catalog.works` + `INSERT` em `audit.events` |
 | Circulação (`packages/modules/circulation`) | `mod_circulation` | `circulation` | `SELECT, INSERT, UPDATE` nas 5 tabelas de `circulation.*` + `INSERT` em `audit.events` |
+| Aquisição (`packages/modules/acquisitions`) | `mod_acquisitions` | `acquisitions` | `SELECT, INSERT, UPDATE` em `purchase_orders` e `purchase_items`; só `SELECT, INSERT` em `receipts` e `received_copies` + `INSERT` em `audit.events` |
 | Avisos (`packages/modules/notices`) | `mod_notices` | `notices` | `SELECT, INSERT` em `notices.dispatches` + `INSERT` em `audit.events` |
 | Configuração (`packages/modules/config`) | `mod_config` | `config` | `SELECT, INSERT, UPDATE` em `config.fine_rates` + `INSERT` em `audit.events` |
 | Leitura da auditoria (`packages/modules/audit`) | `audit_reader` | `audit` | Somente `SELECT` em `audit.events` |

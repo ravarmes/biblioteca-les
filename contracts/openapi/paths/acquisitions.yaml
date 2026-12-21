@@ -1,0 +1,296 @@
+# Aquisição de exemplares (spec 006, mod_acquisitions, schema acquisitions). Todas as rotas são só da `librarian` (RN-09).
+purchaseOrders:
+  get:
+    operationId: listPurchaseOrders
+    tags: [acquisitions]
+    summary: Lista pedidos de compra com filtro opcional por estado
+    description: |
+      Restrito à `librarian`. Ordem `id DESC` e paginação por cursor (ADR-0020). Os títulos das obras
+      vêm do Acervo e não são copiados para o schema `acquisitions`.
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - name: status
+        in: query
+        required: false
+        description: Filtra os pedidos pelo estado.
+        schema:
+          $ref: ../components/schemas.yaml#/PurchaseOrderStatus
+      - $ref: ../components/common.yaml#/parameters/Limit
+      - $ref: ../components/common.yaml#/parameters/Cursor
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    responses:
+      '200':
+        description: Página de pedidos de compra.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/PurchaseOrderPage
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '500':
+        $ref: ../components/common.yaml#/responses/InternalError
+  post:
+    operationId: openPurchaseOrder
+    tags: [acquisitions]
+    summary: Abre um pedido de compra a um fornecedor (RN-09)
+    description: |
+      Restrito à `librarian`. Cada item aponta uma obra já catalogada no Acervo (`404 /problems/not-found`
+      se a obra não existe), com quantidade inteira >= 1 e preço unitário em centavos >= 1. O pedido nasce
+      `open` com `version` 1.
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/OpenPurchaseOrderRequest
+    responses:
+      '201':
+        description: Pedido de compra aberto.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+          Location:
+            $ref: ../components/common.yaml#/headers/Location
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/PurchaseOrder
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/common.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/common.yaml#/responses/InternalError
+
+purchaseOrder:
+  parameters:
+    - $ref: ../components/common.yaml#/parameters/OrderId
+  get:
+    operationId: getPurchaseOrder
+    tags: [acquisitions]
+    summary: Consulta um pedido de compra com itens e recebimentos
+    description: Restrito à `librarian`. Cada item traz o título da obra vindo do Acervo.
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    responses:
+      '200':
+        description: Pedido com itens (quantidade, recebido, saldo, preço e total) e recebimentos.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/PurchaseOrder
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/common.yaml#/responses/NotFound
+      '500':
+        $ref: ../components/common.yaml#/responses/InternalError
+
+purchaseOrderSend:
+  parameters:
+    - $ref: ../components/common.yaml#/parameters/OrderId
+  post:
+    operationId: sendPurchaseOrder
+    tags: [acquisitions]
+    summary: Envia o pedido ao fornecedor (`open` -> `sent`, RN-10)
+    description: Restrito à `librarian`. `409 /problems/invalid-order-state` fora de `open`; `409 /problems/version-conflict` com versão defasada.
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/VersionInput
+    responses:
+      '200':
+        description: Pedido enviado (`sent`), com `sentAt` preenchido.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/PurchaseOrder
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/common.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/common.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/common.yaml#/responses/InternalError
+
+purchaseOrderReceipts:
+  parameters:
+    - $ref: ../components/common.yaml#/parameters/OrderId
+  post:
+    operationId: receiveCopies
+    tags: [acquisitions]
+    summary: Recebe exemplares lendo o código de barras (RN-11, RN-12)
+    description: |
+      Restrito à `librarian`. Cada exemplar é identificado pelo código de barras lido no balcão (ADR-0006).
+      O recebimento é tudo ou nada: se algum item passar do encomendado, o lote inteiro é recusado com
+      `409 /problems/receipt-exceeds-order`. O mesmo código repetido no corpo é `400 /problems/validation-error`;
+      código já recebido ou já registrado na Circulação é `409 /problems/barcode-taken`; pedido `open` ou
+      `cancelled` é `409 /problems/invalid-order-state`. Depois do `COMMIT`, a Aquisição publica o evento
+      `CopiesReceived` v1 para a Circulação (ADR-0031).
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/ReceiveCopiesRequest
+    responses:
+      '201':
+        description: Recebimento registrado, com o pedido já no novo estado.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/ReceiveCopiesResult
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/common.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/common.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/common.yaml#/responses/InternalError
+
+purchaseOrderCancel:
+  parameters:
+    - $ref: ../components/common.yaml#/parameters/OrderId
+  post:
+    operationId: cancelPurchaseOrder
+    tags: [acquisitions]
+    summary: Cancela o pedido antes do primeiro recebimento (`open` ou `sent` -> `cancelled`, RN-10)
+    description: Restrito à `librarian`. `409 /problems/invalid-order-state` em qualquer outro estado.
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/VersionInput
+    responses:
+      '200':
+        description: Pedido cancelado, com `cancelledAt` preenchido.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/PurchaseOrder
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/common.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/common.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/common.yaml#/responses/InternalError
+
+purchaseOrderClose:
+  parameters:
+    - $ref: ../components/common.yaml#/parameters/OrderId
+  post:
+    operationId: closePurchaseOrder
+    tags: [acquisitions]
+    summary: Encerra o pedido recebido em parte (`partially-received` -> `closed`, RN-14)
+    description: |
+      Restrito à `librarian`. Os exemplares já recebidos ficam como estão e o saldo de cada item passa a ser
+      não entregue. `409 /problems/invalid-order-state` fora de `partially-received`.
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/VersionInput
+    responses:
+      '200':
+        description: Pedido encerrado, com `closedAt` preenchido.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/PurchaseOrder
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/common.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/common.yaml#/responses/Conflict
+      '500':
+        $ref: ../components/common.yaml#/responses/InternalError

@@ -28,6 +28,8 @@ tags:
     description: Acervo de obras bibliográficas (`mod_catalog`)
   - name: circulation
     description: Exemplares, empréstimos, devoluções, reservas e multas (`mod_circulation`)
+  - name: acquisitions
+    description: Pedidos de compra, recebimento de exemplares e encerramento (`mod_acquisitions`)
   - name: notices
     description: Avisos disparados por eventos de domínio (`mod_notices`)
   - name: config
@@ -73,6 +75,18 @@ paths:
     $ref: ./paths/circulation.yaml#/finePay
   /api/v1/circulation/students/{registration}/summary:
     $ref: ./paths/circulation.yaml#/studentSummary
+  /api/v1/acquisitions/purchase-orders:
+    $ref: ./paths/acquisitions.yaml#/purchaseOrders
+  /api/v1/acquisitions/purchase-orders/{orderId}:
+    $ref: ./paths/acquisitions.yaml#/purchaseOrder
+  /api/v1/acquisitions/purchase-orders/{orderId}/send:
+    $ref: ./paths/acquisitions.yaml#/purchaseOrderSend
+  /api/v1/acquisitions/purchase-orders/{orderId}/receipts:
+    $ref: ./paths/acquisitions.yaml#/purchaseOrderReceipts
+  /api/v1/acquisitions/purchase-orders/{orderId}/cancel:
+    $ref: ./paths/acquisitions.yaml#/purchaseOrderCancel
+  /api/v1/acquisitions/purchase-orders/{orderId}/close:
+    $ref: ./paths/acquisitions.yaml#/purchaseOrderClose
   /api/v1/notices:
     $ref: ./paths/notices.yaml#/notices
   /api/v1/config/fine-rate:

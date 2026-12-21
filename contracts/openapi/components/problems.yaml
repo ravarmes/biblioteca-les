@@ -67,5 +67,7 @@ ProblemType:
     - /problems/wrong-hold-student
     - /problems/active-hold-blocks-renewal
     - /problems/fine-already-paid
+    - /problems/invalid-order-state
+    - /problems/receipt-exceeds-order
     - /problems/service-unavailable
     - /problems/internal-error
