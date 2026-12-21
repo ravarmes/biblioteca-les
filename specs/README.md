@@ -25,6 +25,7 @@ Em projetos modernos guiados por especificação, existem três abordagens poss�
 | [`003-circulacao-emprestimos-reservas-multas/`](003-circulacao-emprestimos-reservas-multas/spec.md) | `circulation` (Circulação — Core) | H1 Emprestar (`lendCopy`) · H2 Devolver (`returnCopy`) · H3 Reservar e retirar/expirar (`placeHold`, `withdrawReservedCopy`, `expireHold`) · H4 Renovar (`renewLoan`) · H5 Cadastrar exemplar (`registerCopy`), quitar multa (`payFine`) e ver situação do aluno | Implementada |
 | [`004-avisos-e-eventos/`](004-avisos-e-eventos/spec.md) | `notices` (Avisos) | H1 Processar `CopyReturned` v1 e despachar e-mail idempotente · H2 Listar avisos do aluno | Implementada |
 | [`005-configuracao-multa-e-auditoria/`](005-configuracao-multa-e-auditoria/spec.md) | `config` + `audit` | H1 Consultar e alterar valor diário da multa com `version` (ADR-0007) · H2 Consultar trilha de auditoria (`audit.events`) | Implementada |
+| [`006-aquisicao-de-exemplares/`](006-aquisicao-de-exemplares/spec.md) | `acquisitions` (Aquisição) + `circulation` e `notices` | H1 Abrir pedido de compra · H2 Enviar ao fornecedor · H3 Receber exemplares pelo código de barras · H4 Registrar na Circulação e atender a fila (`CopiesReceived` v1) · H5 Avisar o aluno (`NewCopyReserved` v1) · H6 Cancelar antes do primeiro recebimento · H7 Consultar pedidos e tela da bibliotecária | Especificada (aguarda aprovação do autor) |
 
 ---
 
