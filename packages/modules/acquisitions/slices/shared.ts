@@ -43,14 +43,20 @@ export async function loadWorkTitles(deps: AcquisitionsDeps, workIds: readonly s
   return new Map([...works].map(([id, summary]) => [id, summary.title]));
 }
 
-/** `prepare` das fatias que respondem com o pedido: lê o pedido (404 se não existe) e os títulos das obras dele. */
+/** No `prepare`: o pedido, lido numa transação de leitura própria (`not-found` se não existe). */
+export async function readOrder(deps: AcquisitionsDeps, read: ScopedReader, orderId: string): Promise<PurchaseOrder> {
+  const order = await read(ACQUISITIONS_SCOPE, (trx) => resolveRepoFactory(deps)(trx).findById(orderId));
+  if (!order) throw orderNotFound(orderId);
+  return order;
+}
+
+/** `prepare` das fatias que respondem com o pedido: lê o pedido e, fora da transação, os títulos das obras dele. */
 export async function prepareWorkTitles(
   deps: AcquisitionsDeps,
   read: ScopedReader,
   orderId: string,
 ): Promise<WorkTitles> {
-  const order = await read(ACQUISITIONS_SCOPE, (trx) => resolveRepoFactory(deps)(trx).findById(orderId));
-  if (!order) throw orderNotFound(orderId);
+  const order = await readOrder(deps, read, orderId);
   return loadWorkTitles(deps, order.props.items.map((item) => item.props.workId));
 }
 

@@ -9,6 +9,8 @@ import { InMemoryPurchaseOrderRepository } from "../infrastructure/in-memory-pur
 import { createCancelPurchaseOrderHandler } from "./cancel-purchase-order/handler.ts";
 import { createClosePurchaseOrderHandler } from "./close-purchase-order/handler.ts";
 import { createOpenPurchaseOrderHandler } from "./open-purchase-order/handler.ts";
+import { createGetPurchaseOrderHandler } from "./get-purchase-order/handler.ts";
+import { createListPurchaseOrdersHandler } from "./list-purchase-orders/handler.ts";
 import { createReceiveCopiesHandler } from "./receive-copies/handler.ts";
 import { createSendPurchaseOrderHandler } from "./send-purchase-order/handler.ts";
 import { FakeCirculationFacade } from "../testing/fakes.ts";
@@ -633,5 +635,110 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
       h.mediator.send(receive, { orderId: order.props.id, version: 2, copies: [{ itemId: newUuidV7(), barcode: "AB-0001" }] }, { principal: librarian }),
     ).rejects.toMatchObject({ code: "not-found" });
     expect((await h.repo.findById(order.props.id))?.props.version).toBe(2);
+  });
+});
+
+describe("Fatias da Aquisição: consultar pedidos de compra (spec 006 História 7)", () => {
+  test("[7.1] lista só os pedidos do status pedido, em id DESC, e o cursor percorre cada pedido uma única vez com a última página sem nextCursor", async () => {
+    const h = buildHarness();
+    const list = createListPurchaseOrdersHandler(h.deps);
+    expect(list.name).toBe("acquisitions.list-purchase-orders");
+    expect(list.readOnly).toBe(true);
+    const ids: Record<string, string[]> = { open: [], sent: [] };
+    for (const status of ["open", "sent", "open", "sent", "sent", "open", "sent"] as const) {
+      ids[status]!.push((await seedOrder(h, status)).props.id);
+    }
+
+    const sent = await h.mediator.send(list, { status: "sent", limit: 20 }, { principal: librarian });
+    expect(sent.items.map((order) => order.id)).toEqual([...ids.sent!].reverse());
+    expect(sent.items.every((order) => order.status === "sent")).toBe(true);
+    expect(sent.nextCursor).toBeNull();
+
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    const pageSizes: number[] = [];
+    do {
+      const page = await h.mediator.send(list, { status: "sent", limit: 3, ...(cursor ? { cursor } : {}) }, { principal: librarian });
+      seen.push(...page.items.map((order) => order.id));
+      pageSizes.push(page.items.length);
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    expect(seen).toEqual([...ids.sent!].reverse());
+    expect(pageSizes).toEqual([3, 1]);
+
+    // Sem filtro, vêm os sete
+    const all = await h.mediator.send(list, { limit: 20 }, { principal: librarian });
+    expect(all.items).toHaveLength(7);
+  });
+
+  test("[7.1] os títulos da página vêm do Acervo, numa consulta só com as obras dela; obra sumida do Acervo aparece como não identificada; cursor inválido é validation-error", async () => {
+    const h = buildHarness();
+    const list = createListPurchaseOrdersHandler(h.deps);
+    const order = await seedOrder(h, "open");
+    h.catalogLookups.length = 0;
+
+    const page = await h.mediator.send(list, { limit: 20 }, { principal: librarian });
+    expect(page.items[0]?.items.map((item) => item.workTitle)).toEqual(["Domain-Driven Design", "Clean Architecture"]);
+    expect(h.catalogLookups).toEqual([[h.workA.id, h.workB.id]]);
+
+    h.deps.catalog.getWorksByIds = async () => new Map();
+    const ghosts = await h.mediator.send(list, { limit: 20 }, { principal: librarian });
+    expect(ghosts.items.find((o) => o.id === order.props.id)?.items[0]?.workTitle).toBe("Obra não identificada");
+
+    await expect(h.mediator.send(list, { limit: 20, cursor: "lixo" }, { principal: librarian })).rejects.toMatchObject({
+      code: "validation-error",
+    });
+  });
+
+  test("[7.2] detalha o pedido com dois recebimentos: títulos do Acervo, saldos, preços e os códigos lidos de cada recebimento; id inexistente é not-found", async () => {
+    const h = buildHarness();
+    const order = await seedOrder(h, "sent");
+    const receive = createReceiveCopiesHandler(h.deps);
+    const itemA = order.props.items[0]!.props.id;
+    const itemB = order.props.items[1]!.props.id;
+    h.clock.setNow("2026-12-21T11:00:00.000Z");
+    await h.mediator.send(receive, { orderId: order.props.id, version: 2, copies: [{ itemId: itemA, barcode: "AB-0001" }] }, { principal: librarian });
+    h.clock.setNow("2026-12-22T09:30:00.000Z");
+    await h.mediator.send(
+      receive,
+      { orderId: order.props.id, version: 3, copies: [{ itemId: itemA, barcode: "AB-0002" }, { itemId: itemB, barcode: "BB-0001" }] },
+      { principal: librarian },
+    );
+    const get = createGetPurchaseOrderHandler(h.deps);
+    expect(get.name).toBe("acquisitions.get-purchase-order");
+    expect(get.readOnly).toBe(true);
+
+    const detail = await h.mediator.send(get, { orderId: order.props.id }, { principal: librarian });
+
+    expect(detail).toMatchObject({ id: order.props.id, status: "partially-received", version: 4, totalCents: 31470 });
+    expect(detail.items).toMatchObject([
+      { workTitle: "Domain-Driven Design", quantity: 3, receivedQuantity: 2, remainingQuantity: 1, unitPriceCents: 8990, totalCents: 26970 },
+      { workTitle: "Clean Architecture", quantity: 1, receivedQuantity: 1, remainingQuantity: 0, unitPriceCents: 4500, totalCents: 4500 },
+    ]);
+    expect(detail.receipts.map((receipt) => [receipt.receivedAt, receipt.copies.map((copy) => copy.barcode)])).toEqual([
+      ["2026-12-21T11:00:00.000Z", ["AB-0001"]],
+      ["2026-12-22T09:30:00.000Z", ["AB-0002", "BB-0001"]],
+    ]);
+
+    await expect(h.mediator.send(get, { orderId: newUuidV7() }, { principal: librarian })).rejects.toMatchObject({
+      code: "not-found",
+    });
+  });
+
+  test("[1.5] aluno recebe forbidden em receber, listar e detalhar, e o authz.denied é auditado", async () => {
+    const h = buildHarness();
+    const order = await seedOrder(h, "sent");
+    const cases: [UseCase<never, unknown, never>, unknown][] = [
+      [createReceiveCopiesHandler(h.deps) as never, { orderId: order.props.id, version: 2, copies: [] }],
+      [createListPurchaseOrdersHandler(h.deps) as never, { limit: 20 }],
+      [createGetPurchaseOrderHandler(h.deps) as never, { orderId: order.props.id }],
+    ];
+    for (const [handler, input] of cases) {
+      await expect(h.mediator.send(handler, input as never, { principal: student })).rejects.toMatchObject({ code: "forbidden" });
+      expect(h.audit.events.at(-1)).toMatchObject({ action: "authz.denied", resourceId: handler.name, result: "denied" });
+    }
+    expect(h.audit.events).toHaveLength(3);
+    expect(h.circulation.lookups).toEqual([]);
+    expect((await h.repo.findById(order.props.id))?.props).toMatchObject({ status: "sent", version: 2 });
   });
 });
