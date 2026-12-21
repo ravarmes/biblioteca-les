@@ -162,13 +162,17 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
       mediator.send(retireCopy, { copyId: newUuidV7(), version: 1 }, { principal: lib }),
     ).rejects.toMatchObject({ code: "not-found", detail: "Exemplar não encontrado." });
 
+    // Obra sem fila de reserva: o exemplar nasce available (com fila, nasce reserved: spec 006 [9.1])
     const c1 = await mediator.send(registerCopy, { workId: work1.id, barcode: "ex-01" }, { principal: lib });
-    expect(audit.events.at(-1)).toMatchObject({
-      action: "copy.registered",
-      resourceType: "copy",
-      resourceId: c1.id,
-      changes: { workId: work1.id, barcode: "EX-01", status: "available" },
-    });
+    expect(c1.status).toBe("available");
+    expect(audit.events.at(-1)).toEqual(
+      expect.objectContaining({
+        action: "copy.registered",
+        resourceType: "copy",
+        resourceId: c1.id,
+        changes: { workId: work1.id, barcode: "EX-01", status: "available", assignedHoldId: null },
+      }),
+    );
 
     const c2 = await mediator.send(registerCopy, { workId: work1.id, barcode: "EX-02" }, { principal: lib });
     const c3 = await mediator.send(registerCopy, { workId: work2.id, barcode: "EX-03" }, { principal: lib });
@@ -1113,5 +1117,73 @@ describe("Assinante do CopiesReceived v1: registra os exemplares recebidos e ate
     );
 
     expect(result.registered).toMatchObject([{ barcode: "AQ-0701", status: "available", workTitle: "Obra não identificada" }]);
+  });
+});
+
+describe("Cadastro manual de exemplar também atende a fila de reserva (spec 006 História 9, ADR-0032)", () => {
+  test("[9.1] obra com 1 exemplar emprestado a C e fila A (mais antiga), B: o exemplar cadastrado nasce reserved para A, audita assignedHoldId e avisa A depois do COMMIT", async () => {
+    const { deps, mediator, audit, repo, work1, holds, auditBefore, deliveredNewCopyEvents } = await harnessWithQueue([
+      "2026-0001",
+      "2026-0002",
+    ]);
+    const [holdA, holdB] = holds;
+    const lib = aPrincipal({ role: "librarian" });
+
+    const copy = await mediator.send(
+      createRegisterCopyHandler(deps),
+      { workId: work1.id, barcode: " doa-0001 " },
+      { principal: lib },
+    );
+
+    expect(copy).toMatchObject({ barcode: "DOA-0001", status: "reserved", version: 1, workTitle: "Domain-Driven Design" });
+    expect(repo.holds.get(holdA!.id)).toMatchObject({
+      status: "ready",
+      assignedCopyId: copy.id,
+      expiresAt: "2026-12-24T10:00:00.000Z",
+    });
+    expect(repo.holds.get(holdB!.id)).toMatchObject({ status: "waiting", assignedCopyId: null });
+    expect(audit.events.slice(auditBefore)).toEqual([
+      expect.objectContaining({
+        action: "copy.registered",
+        resourceType: "copy",
+        resourceId: copy.id,
+        changes: { workId: work1.id, barcode: "DOA-0001", status: "reserved", assignedHoldId: holdA!.id },
+      }),
+    ]);
+    expect(deliveredNewCopyEvents).toHaveLength(1);
+    expect(deliveredNewCopyEvents[0]).toMatchObject({
+      copyId: copy.id,
+      barcode: "DOA-0001",
+      workTitle: "Domain-Driven Design",
+      assignedHold: { holdId: holdA!.id, studentRegistration: "2026-0001", recipientEmail: "ana@alu.edu.br" },
+    });
+  });
+
+  test("[9.2] obra sem reserva waiting: nasce available e ninguém é avisado; código repetido continua barcode-taken sem tocar a fila e obra inexistente, not-found", async () => {
+    const { deps, mediator, audit, repo, work1, work2, holds, deliveredNewCopyEvents } = await harnessWithQueue([
+      "2026-0001",
+    ]);
+    const lib = aPrincipal({ role: "librarian" });
+    const registerCopy = createRegisterCopyHandler(deps);
+
+    const copy = await mediator.send(registerCopy, { workId: work2.id, barcode: "DOA-0002" }, { principal: lib });
+    expect(copy).toMatchObject({ barcode: "DOA-0002", status: "available", workTitle: "Clean Architecture" });
+    expect(audit.events.at(-1)).toMatchObject({
+      action: "copy.registered",
+      resourceId: copy.id,
+      changes: { workId: work2.id, barcode: "DOA-0002", status: "available", assignedHoldId: null },
+    });
+    expect(deliveredNewCopyEvents).toEqual([]);
+
+    // Código já cadastrado na obra com fila: barcode-taken, e a reserva de A continua esperando
+    await expect(
+      mediator.send(registerCopy, { workId: work1.id, barcode: "emp-01" }, { principal: lib }),
+    ).rejects.toMatchObject({ code: "barcode-taken" });
+    expect(repo.holds.get(holds[0]!.id)).toMatchObject({ status: "waiting", assignedCopyId: null, version: 1 });
+    expect(deliveredNewCopyEvents).toEqual([]);
+
+    await expect(
+      mediator.send(registerCopy, { workId: newUuidV7(), barcode: "DOA-0003" }, { principal: lib }),
+    ).rejects.toMatchObject({ code: "not-found" });
   });
 });

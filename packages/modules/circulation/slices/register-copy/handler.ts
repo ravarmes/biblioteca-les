@@ -1,9 +1,8 @@
-// Caso de uso circulation.register-copy (spec 003 [5.1], ADR-0006).
+// Caso de uso circulation.register-copy (spec 003 [5.1], ADR-0006; atende a fila de reserva: spec 006 [9.1], ADR-0032).
 import type { CopyDto, RegisterCopyRequest } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { Copy } from "../../domain/copy.ts";
 import { CIRCULATION_SCOPE } from "../../domain/ports.ts";
-import { type CirculationDeps, resolveClock, resolveRepoFactory, toCopyDto } from "../shared.ts";
+import { type CirculationDeps, registerNewCopy, resolveClock, resolveRepoFactory, toCopyDto } from "../shared.ts";
 
 export interface PreparedRegisterCopy {
   readonly workTitle: string;
@@ -28,20 +27,25 @@ export function createRegisterCopyHandler(
       }
       return { workTitle: work.title };
     },
-    handle: async ({ input, trx, emit, prepared }) => {
-      const copy = Copy.register({ workId: input.workId, barcode: input.barcode }, clock.nowIso());
-      const saved = await repositoryFor(trx).insertCopy(copy.props);
+    handle: async ({ input, trx, emit, afterCommit, prepared }) => {
+      // Todo exemplar novo atende a fila: com reserva waiting nasce reserved para a mais antiga (RN-13).
+      const { copy, assignedHold } = await registerNewCopy(
+        { repo: repositoryFor(trx), notices: deps.notices, afterCommit },
+        { workId: input.workId, barcode: input.barcode, workTitle: prepared.workTitle },
+        clock.nowIso(),
+      );
       emit({
         action: "copy.registered",
         resourceType: "copy",
-        resourceId: saved.id,
+        resourceId: copy.id,
         changes: {
-          workId: saved.workId,
-          barcode: saved.barcode.value,
-          status: saved.status,
+          workId: copy.workId,
+          barcode: copy.barcode.value,
+          status: copy.status,
+          assignedHoldId: assignedHold?.id ?? null,
         },
       });
-      return toCopyDto(saved, prepared.workTitle);
+      return toCopyDto(copy, prepared.workTitle);
     },
   };
 }
