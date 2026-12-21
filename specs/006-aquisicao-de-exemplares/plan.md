@@ -1,7 +1,7 @@
 # Plano de Implementação: Aquisição de Exemplares — Pedido de Compra, Recebimento e Atendimento da Fila
 
 **Spec**: [spec.md](spec.md)
-**Status**: Proposto (executa só depois da aprovação da spec pelo autor)
+**Status**: Implementado
 
 ## 1. Resumo técnico e aderência à Constituição
 
@@ -41,10 +41,10 @@ Testes ao lado: `domain/acquisitions-domain.test.ts`, `slices/acquisitions-slice
 | Fatia | Rota | `prepare` | Transação `mod_acquisitions` | Auditoria |
 |---|---|---|---|---|
 | `open-purchase-order` | `POST /api/v1/acquisitions/purchase-orders` | `CatalogFacade.getWorksByIds` (`404` se faltar obra) | `open` + `insert` | `purchase_order.opened` |
-| `send-purchase-order` | `POST .../{orderId}/send` | — | `send` + `save` | `purchase_order.sent` |
-| `receive-copies` | `POST .../{orderId}/receipts` | normaliza códigos; `CirculationFacade.findRegisteredBarcodes` (`409`) | `findReceivedBarcodes` (`409`), `receive` + `save`; `afterCommit` publica `CopiesReceived` v1 | `purchase_order.copies_received` |
-| `cancel-purchase-order` | `POST .../{orderId}/cancel` | — | `cancel` + `save` | `purchase_order.cancelled` |
-| `close-purchase-order` | `POST .../{orderId}/close` | — | `close` + `save`; nenhum evento | `purchase_order.closed` |
+| `send-purchase-order` | `POST .../{orderId}/send` | `read` do pedido e depois `CatalogFacade.getWorksByIds` (títulos da resposta) | `send` + `save` | `purchase_order.sent` |
+| `receive-copies` | `POST .../{orderId}/receipts` | lê os títulos do pedido (`CatalogFacade`); normaliza códigos; `CirculationFacade.findRegisteredBarcodes` (`409`) | `findReceivedBarcodes` (`409`), `receive` + `save`; `afterCommit` publica `CopiesReceived` v1 | `purchase_order.copies_received` |
+| `cancel-purchase-order` | `POST .../{orderId}/cancel` | `read` do pedido e depois os títulos pela `CatalogFacade` | `cancel` + `save` | `purchase_order.cancelled` |
+| `close-purchase-order` | `POST .../{orderId}/close` | `read` do pedido e depois os títulos pela `CatalogFacade` | `close` + `save`; nenhum evento | `purchase_order.closed` |
 | `list-purchase-orders` | `GET /api/v1/acquisitions/purchase-orders` | `read(ACQUISITIONS_SCOPE, …)` da página e depois `CatalogFacade.getWorksByIds` | só mapeia para DTO (`readOnly`) | — |
 | `get-purchase-order` | `GET .../{orderId}` | `read(ACQUISITIONS_SCOPE, …)` do pedido com itens e recebimentos e depois os títulos | só mapeia para DTO (`readOnly`) | — |
 
@@ -53,7 +53,7 @@ Todas com `allowedRoles: ["librarian"]`; as escritas recebem `version` no corpo.
 ### 2.4 Mudanças na Circulação e nos Avisos
 
 - `circulation/domain/copy.ts`: fábrica `Copy.registerReserved` (ADR-0032). Porta e repositórios: `findCopiesByBarcodes`.
-- `circulation/slices/shared.ts`: ajudante `registerNewCopy` (ADR-0032): `findNextWaitingHoldFifo` -> `Copy.registerReserved` + `Hold.assignCopy` e um `NewCopyReserved` v1 no `afterCommit`, ou `Copy.register`; e `buildNewCopyReservedEventV1`.
+- `circulation/slices/shared.ts`: ajudante `registerNewCopy` (ADR-0032): `hasWaitingHoldForWork` -> `Copy.registerReserved` + `promoteOldestWaitingHold` (o mesmo ajudante da devolução e da expiração) e um `NewCopyReserved` v1 no `afterCommit`, ou `Copy.register`; com `{ ifAbsent: true }` usa `insertCopyIfAbsent`; e `buildNewCopyReservedEventV1`.
 - `circulation/slices/register-received-copies/handler.ts` (sem rota): `prepare` lê os títulos pela `CatalogFacade`; a transação percorre os exemplares na ordem do evento (código existente -> ignora; senão `registerNewCopy`) e audita `copy.registered`.
 - `circulation/slices/register-copy/handler.ts` (alterado, `[9.1]`, `[9.2]`): troca `Copy.register` por `registerNewCopy` e audita `assignedHoldId`; o `prepare` já lê o título. Os testes do `register-copy` que fixam `available` ou o `changes` exato da auditoria mudam junto, e o `[5.1]` da spec 003 ganha a nota que aponta o `[9.1]`.
 - `circulation/public/index.ts`: `CirculationFacade { handleCopiesReceived, findRegisteredBarcodes }` e `createInProcessCirculationFacade(mediator, db, deps)`; `findRegisteredBarcodes` é leitura `readOnly` em `mod_circulation`, como a `CatalogFacade` em processo.
@@ -91,8 +91,8 @@ Um teste por critério, com o número no nome; nos testes de ponta a ponta e da 
 Tomadas ao especificar, dentro do domínio aprovado. As três questões levadas ao autor foram respondidas em 21/12/2026 e viraram regra na spec: encerrar pedido recebido em parte (`RN-14`, História 8), todo exemplar novo atende a fila (`RN-13`, História 9) e o `place-hold` sem mudança (casos de borda).
 
 - **Aviso por evento próprio** `NewCopyReserved` v1, não o `CopyReturned` v1, porque nada foi devolvido; mesma chave `res-<holdId>` (ADR-0031).
-- **Exemplar recebido com fila nasce `reserved`** por `Copy.registerReserved`, na mesma transação que promove o `Hold`, um `Hold` por exemplar na ordem do evento (ADR-0032).
-- **Código conferido antes de gravar**: `findRegisteredBarcodes` no `prepare` e `UNIQUE (barcode)` em `received_copies` (ADR-0031).
+- **Todo exemplar novo com fila nasce `reserved`**, recebido pela Aquisição ou cadastrado à mão, por `Copy.registerReserved`, na mesma transação que promove o `Hold`, um `Hold` por exemplar (na ordem do evento, no recebimento) (ADR-0032).
+- **Código conferido antes de gravar**: `findRegisteredBarcodes` no `prepare` e `UNIQUE (barcode)` em `received_copies` (ADR-0031). No assinante da Circulação, o `insertCopyIfAbsent` (`ON CONFLICT (barcode) DO NOTHING`) decide o código repetido sem corrida.
 - **Fornecedor** é só o nome no pedido (`supplierName`, 1 a 200 caracteres); não há cadastro de fornecedores (CNPJ, contato).
 - **`PurchaseItem`** mantém o nome do glossário e aponta a obra pelo `workId`; o fornecedor sobe para o pedido.
 - **Mesma obra em dois itens do mesmo pedido** é aceita: cada item é independente e o recebimento aponta o `itemId`.

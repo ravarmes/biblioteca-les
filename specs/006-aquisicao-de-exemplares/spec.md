@@ -2,7 +2,7 @@
 
 **Pasta da fatia**: `specs/006-aquisicao-de-exemplares/`
 **Data**: 2026-12-21
-**Status**: Especificada (aguarda aprovação do autor antes de qualquer código)
+**Status**: Implementada
 **Módulo(s)**: `acquisitions` (novo, subdomínio de suporte) · schema `acquisitions` (`mod_acquisitions`) · consome `catalog/public` e `circulation/public` · altera `circulation` (todo exemplar novo, recebido ou cadastrado, atende a fila de reserva) e `notices` (aviso de exemplar novo)
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
@@ -25,7 +25,7 @@
 - **[1.2]** **Dado** um item com `quantity` `0`, negativa ou decimal, ou com `unitPriceCents` `0`, **quando** a bibliotecária tenta abrir o pedido, **então** recebe `400 /problems/validation-error` apontando o campo (ex.: `items[0].quantity`) e nada é gravado; com `quantity: 1` e `unitPriceCents: 1` (limite inferior) o pedido é aberto (`RN-09`).
 - **[1.3]** **Dado** `supplierName` vazio ou só com espaços, ou a lista `items` vazia, **quando** tenta abrir o pedido, **então** recebe `400 /problems/validation-error` apontando `supplierName` ou `items`.
 - **[1.4]** **Dado** um `workId` com formato UUID válido que não existe no Acervo, **quando** tenta abrir o pedido com esse item (sozinho ou junto de obras existentes), **então** recebe `404 /problems/not-found` indicando a obra, e nenhum pedido nem item é gravado (`RN-09`).
-- **[1.5]** **Dado** um aluno autenticado (`student`), **quando** chama qualquer rota de `/api/v1/acquisitions/*` (abrir, enviar, receber, cancelar, listar ou detalhar), **então** recebe `403 /problems/forbidden`, `authz.denied` é auditado e nenhum pedido muda (`RN-09`, ADR-0010).
+- **[1.5]** **Dado** um aluno autenticado (`student`), **quando** chama qualquer rota de `/api/v1/acquisitions/*` (abrir, enviar, receber, cancelar, encerrar, listar ou detalhar), **então** recebe `403 /problems/forbidden`, `authz.denied` é auditado e nenhum pedido muda (`RN-09`, ADR-0010).
 
 ---
 
