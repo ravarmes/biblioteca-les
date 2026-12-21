@@ -107,7 +107,7 @@
       "id": "other",
       "type": "external",
       "label": "outro módulo",
-      "sublabel": "catalog · config · notices",
+      "sublabel": "catalog · config · notices · acquisitions",
       "pos": [30, 540],
       "size": [170, 64]
     },
@@ -115,7 +115,7 @@
       "id": "facade",
       "type": "messagebus",
       "label": "public/",
-      "sublabel": "CirculationDeps · ACL · Cal · Clock",
+      "sublabel": "CirculationFacade · Deps · ACL · Cal",
       "pos": [270, 540],
       "size": [230, 64]
     },

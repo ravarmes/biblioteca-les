@@ -9,7 +9,7 @@
       {
         "id": "deps",
         "label": "Regra de dependência",
-        "focus": ["api", "catalog", "circulation", "notices", "cfg_audit", "core"],
+        "focus": ["api", "catalog", "circulation", "acquisitions", "notices", "cfg_audit", "core"],
         "note": "apps -> modules -> core + contract; módulo fala com módulo somente via public/."
       },
       {
@@ -91,6 +91,14 @@
       "sublabel": "Avisos (suporte)",
       "pos": [620, 340],
       "size": [190, 64]
+    },
+    {
+      "id": "acquisitions",
+      "type": "backend",
+      "label": "modules/acquisitions",
+      "sublabel": "Aquisição (suporte)",
+      "pos": [30, 500],
+      "size": [200, 64]
     },
     {
       "id": "cfg_audit",
@@ -176,6 +184,32 @@
       "to": "notices",
       "label": "public/",
       "variant": "dashed"
+    },
+    {
+      "id": "acq-cat",
+      "from": "acquisitions",
+      "to": "catalog",
+      "label": "public/",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "acq-circ",
+      "from": "acquisitions",
+      "to": "circulation",
+      "label": "public/",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "acq-core",
+      "from": "acquisitions",
+      "to": "core",
+      "label": "usa",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
       "id": "cat-core",

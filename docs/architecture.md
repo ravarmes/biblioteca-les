@@ -23,6 +23,7 @@ flowchart LR
 ```
 
 - A API sobe como monólito único por padrão (`MODULES=*`) e permite ativar apenas um subconjunto de módulos (`MODULES=catalog` vs `MODULES=circulation,notices,config,audit`) com comunicação entre módulos trocada de **em processo** para **HTTP interno** (`/internal/v1/...`) via `CATALOG_ADAPTER=http` ([ADR-0009](adr/0009-monolito-modular-com-extracao-provada.md)).
+- A Aquisição (`acquisitions`) fala com o Acervo e a Circulação pelas fachadas em processo (`CatalogFacade` e `CirculationFacade`): com ela ativa, a partida exige `catalog` e `circulation` no mesmo processo, e `MODULES=catalog` não a sobe ([ADR-0031](adr/0031-integracao-da-aquisicao-por-eventos.md)).
 - Integrações externas ficam atrás de portas explícitas: `AcademicRegistryPort` (**ACL** da Secretaria) e `SchoolCalendarPort` (**Conformista** do Calendário) ([ADR-0023](adr/0023-integracoes-externas-acl-secretaria-e-conformista-calendario.md)).
 
 ---
@@ -36,6 +37,7 @@ flowchart TB
   end
   AUD --> CAT[Módulo Acervo<br/>catalog]
   AUD --> CIRC[Módulo Circulação<br/>circulation]
+  AUD --> ACQ[Módulo Aquisição<br/>acquisitions]
   AUD --> NOT[Módulo Avisos<br/>notices]
   AUD --> CONF[Módulo Configuração<br/>config]
   AUD --> ADTR[Módulo Auditoria<br/>audit]
@@ -58,7 +60,7 @@ packages/modules/<modulo>/
 
 ---
 
-## 4. Modelo de domínio (Circulação, Acervo, Avisos, Config)
+## 4. Modelo de domínio (Circulação, Acervo, Aquisição, Avisos, Config)
 
 ```mermaid
 classDiagram
@@ -121,6 +123,29 @@ classDiagram
     +subject: string
     +sentAt: Date
   }
+  class PurchaseOrder {
+    +id: UUIDv7
+    +supplierName: SupplierName
+    +status: open|sent|partially-received|received|cancelled|closed
+    +items: PurchaseItem[]
+    +receipts: Receipt[]
+    +sentAt: Date?
+    +cancelledAt: Date?
+    +closedAt: Date?
+    +version: number
+  }
+  class PurchaseItem {
+    +id: UUIDv7
+    +workId: UUIDv7
+    +quantity: number
+    +unitPrice: Money
+    +receivedQuantity: number
+  }
+  class Receipt {
+    +id: UUIDv7
+    +receivedAt: Date
+    +copies: ReceivedCopy[]
+  }
   class FineRateConfig {
     +id: string
     +dailyRate: Money
@@ -131,9 +156,12 @@ classDiagram
   Work "1" .. "*" Copy : workId apenas
   Work "1" .. "*" Hold : workId apenas
   Copy "1" .. "*" Loan : copyId apenas
+  PurchaseOrder "1" -- "1..*" PurchaseItem : possui
+  PurchaseOrder "1" -- "*" Receipt : registra
+  Work "1" .. "*" PurchaseItem : workId apenas
 ```
 
-> Nota conceitual: em `Aquisições`, "livro" seria `PurchaseItem` (fornecedor, preço, quantidade), mantido fora do código do projeto como contexto distinto de `Work` (`catalog`) e `Copy` (`circulation`).
+> Em `Aquisições`, "livro" é o `PurchaseItem` (a obra pedida, a quantidade e o preço unitário em centavos), contexto distinto de `Work` (`catalog`) e de `Copy` (`circulation`). O fornecedor é só o nome no pedido. O `PurchaseOrder` é o agregado que guarda a invariante "nunca recebe mais do que encomendou"; cada `Receipt` é uma conferência de código de barras, tudo ou nada.
 
 ---
 
@@ -143,6 +171,7 @@ classDiagram
 |---|---|---|---|
 | `catalog` | `mod_catalog` | `works` | Busca no próprio banco (≤ 1 s) |
 | `circulation` | `mod_circulation` | `students`, `copies`, `loans`, `fines`, `holds` | Referencia `work_id` apenas por UUID, sem FK entre schemas |
+| `acquisitions` | `mod_acquisitions` | `purchase_orders`, `purchase_items`, `receipts`, `received_copies` | Referencia `work_id` apenas por UUID, sem FK entre schemas; `UNIQUE (barcode)` e `CHECK (received_quantity BETWEEN 0 AND quantity)`; `receipts` e `received_copies` só de acréscimo; `permission denied` em `circulation.*` e `catalog.*` |
 | `notices` | `mod_notices` | `dispatches` | `idempotency_key` `UNIQUE` garante aviso único |
 | `config` | `mod_config` | `fine_rates` | Padrão 100 centavos (R$ 1,00/dia); versão otimista |
 | `audit` | INSERT para todos os módulos; SELECT apenas `audit_reader` | `events` | Somente acréscimo (append-only); sem `UPDATE`/`DELETE` |
@@ -214,6 +243,26 @@ sequenceDiagram
   M-->>U: 200 ReturnReceipt (fine?, assignedHold?)
 ```
 
+### 6.3 Receber exemplares (`receiveCopies` — duas transações, uma por contexto, e o aviso por evento)
+
+```mermaid
+sequenceDiagram
+  actor B as Bibliotecária
+  participant AQ as Aquisição (mod_acquisitions)
+  participant CI as Circulação (mod_circulation)
+  participant AV as Avisos (mod_notices)
+  B->>AQ: POST receipts com version e códigos
+  AQ->>CI: findRegisteredBarcodes (prepare, só leitura)
+  AQ->>AQ: PurchaseOrder.receive e COMMIT
+  AQ-->>B: 201 recebimento e pedido
+  AQ->>CI: afterCommit handleCopiesReceived (CopiesReceived v1)
+  CI->>CI: registra Copy, promove Hold e COMMIT
+  CI->>AV: afterCommit handleNewCopyReserved (NewCopyReserved v1)
+  AV->>AV: grava res-holdId e envia e-mail uma vez
+```
+
+Nenhuma fachada de outro módulo é chamada dentro de uma transação: a `CatalogFacade` e a `CirculationFacade` entram no `prepare` ou no `afterCommit`. O registro na Circulação é idempotente pelo código de barras (`insertCopyIfAbsent`, `INSERT ... ON CONFLICT (barcode) DO NOTHING`), então reentregar o evento ou cadastrar o mesmo código à mão em paralelo não duplica exemplar. Não há outbox: uma falha na entrega depois do `COMMIT` não desfaz o recebimento (ver [ADR-0031](adr/0031-integracao-da-aquisicao-por-eventos.md)).
+
 ---
 
 ## 7. Frontend React
@@ -223,6 +272,7 @@ sequenceDiagram
   - `/` e `/catalogo` — busca no acervo (título, autor, assunto, ISBN), paginação por cursor ("Carregar mais"), disponibilidade de exemplares e reserva (`placeHold`).
   - `/meus-emprestimos` — visão do aluno: empréstimos em aberto, contagem (ex.: `2 de 3`), prazos, renovação, multas pendentes, reservas na fila e avisos recebidos.
   - `/balcao` — área da bibliotecária: painéis para **Emprestar**, **Devolver**, **Retirar Reserva / Expirar Reserva**, **Quitar Multa**, **Situação do Aluno** e **Acervo & Exemplares** (cadastrar/editar obra + registrar/baixar exemplar com código de barras).
+  - `/aquisicoes` — área da bibliotecária: abrir pedido de compra (obras do catálogo, quantidade e preço em reais, enviado em centavos), **Enviar**, **Cancelar**, **Receber exemplares** lendo os códigos um a um com a contagem do que falta por item, **Encerrar pedido** (só em pedido recebido em parte; o saldo vira "não entregue") e lista de pedidos paginada por cursor ("Ver mais pedidos" acrescenta a página). O aluno não vê o item no menu.
   - `/configuracoes-auditoria` — área da bibliotecária: **Tabela de Multa (ADR-0007)** (com tratamento de `409 version-conflict`) e **Trilha de Auditoria (`audit.events`)**.
 
 ---

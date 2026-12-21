@@ -141,7 +141,8 @@
       "title": "Modo padrão (monólito)",
       "items": [
         "MODULES=* executa todas as fachadas em processo",
-        "Zero salto de rede com fronteira preservada (ADR-0009)"
+        "Zero salto de rede com fronteira preservada (ADR-0009)",
+      "A Aquisição exige catalog e circulation no mesmo processo; MODULES=catalog não a sobe (ADR-0031)"
       ]
     },
     {

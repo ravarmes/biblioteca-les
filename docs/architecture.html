@@ -14,6 +14,7 @@
   --c-not:#7c3aed;--c-not-soft:#efe8fd;
   --c-cfg:#2563eb;--c-cfg-soft:#e5edfd;
   --c-aud:#0d9488;--c-aud-soft:#dcf5f1;
+  --c-acq:#c026d3;--c-acq-soft:#fae8ff;
   --c-obs:#2563eb;--c-obs-soft:#e5edfd;
   --mono:ui-monospace,"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
@@ -27,6 +28,7 @@
   --c-not:#a78bfa;--c-not-soft:#241a40;
   --c-cfg:#60a5fa;--c-cfg-soft:#14223d;
   --c-aud:#2dd4bf;--c-aud-soft:#0d2f2b;
+  --c-acq:#e879f9;--c-acq-soft:#341a3a;
   --c-obs:#60a5fa;--c-obs-soft:#14223d;
 }}
 :root[data-theme="dark"]{
@@ -38,6 +40,7 @@
   --c-not:#a78bfa;--c-not-soft:#241a40;
   --c-cfg:#60a5fa;--c-cfg-soft:#14223d;
   --c-aud:#2dd4bf;--c-aud-soft:#0d2f2b;
+  --c-acq:#e879f9;--c-acq-soft:#341a3a;
   --c-obs:#60a5fa;--c-obs-soft:#14223d;
 }
 *{box-sizing:border-box}
@@ -91,11 +94,12 @@ pre.tree{margin:0;font:12.5px/1.5 var(--mono);background:var(--soft);border-radi
 .kbd{font:600 11px var(--mono);border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--soft)}
 
 /* Matriz de fatias */
-.matrix{display:grid;grid-template-columns:190px repeat(5,minmax(115px,1fr));gap:8px;min-width:790px}
+.matrix{display:grid;grid-template-columns:190px repeat(6,minmax(115px,1fr));gap:8px;min-width:905px}
 .mh{font:700 12.5px var(--mono);padding:10px 8px;border-radius:8px;text-align:center;cursor:pointer;border:2px solid transparent}
 .mh small{display:block;font:500 11px var(--sans);opacity:.85}
 .mh.cat{background:var(--c-cat-soft);color:var(--c-cat)}
 .mh.circ{background:var(--c-circ-soft);color:var(--c-circ)}
+.mh.acq{background:var(--c-acq-soft);color:var(--c-acq)}
 .mh.not{background:var(--c-not-soft);color:var(--c-not)}
 .mh.cfg{background:var(--c-cfg-soft);color:var(--c-cfg)}
 .mh.aud{background:var(--c-aud-soft);color:var(--c-aud)}
@@ -188,7 +192,9 @@ const ADR = {
   "0027":"0027-frontend-react-tanstack-shadcn-e-msw",
   "0028":"0028-disciplina-de-testes-criterios-e-mutacao-stryker",
   "0029":"0029-fluxo-spec-kit-e-governanca-ai-first",
-  "0030":"0030-idioma-dos-identificadores-e-documentacao"
+  "0030":"0030-idioma-dos-identificadores-e-documentacao",
+  "0031":"0031-integracao-da-aquisicao-por-eventos",
+  "0032":"0032-exemplar-novo-atende-a-fila-de-reserva"
 };
 const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 // As ADRs abrem no GitHub, que mostra o Markdown formatado (no GitHub Pages, o .md sairia cru).
@@ -199,6 +205,7 @@ const adrLinks = ids => `<div class="adr">${ids.map(i=>`<a href="${ADR_BASE}${AD
 const MODS = [
   {id:"cat",name:"catalog",pkg:"@biblioteca/module-catalog",desc:"Subdomínio de suporte: catálogo bibliográfico de obras (Work)"},
   {id:"circ",name:"circulation",pkg:"@biblioteca/module-circulation",desc:"Core Domain: exemplares físicos, empréstimos, devoluções, multas e fila FIFO de reservas"},
+  {id:"acq",name:"acquisitions",pkg:"@biblioteca/module-acquisitions",desc:"Subdomínio de suporte: pedido de compra a fornecedor, recebimento pelo código de barras e entrega dos exemplares novos à Circulação"},
   {id:"not",name:"notices",pkg:"@biblioteca/module-notices",desc:"Subdomínio de suporte: despacho idempotente de avisos por e-mail após COMMIT"},
   {id:"cfg",name:"config",pkg:"@biblioteca/module-config",desc:"Subdomínio genérico feito em casa: tabela configurável do valor diário da multa"},
   {id:"aud",name:"audit",pkg:"@biblioteca/module-audit",desc:"Subdomínio genérico feito em casa: consulta somente leitura da trilha audit.events"}
@@ -209,10 +216,10 @@ const LAYERS = [
   {id:"contract",name:"Contrato & RFC 9457",kind:"core",info:"OpenAPI 3.1.1 espelhado em @biblioteca/contract (schemas Zod estritos, cursor opaco e ProblemError RFC 9457).",adr:["0014","0020"]},
   {id:"slices",name:"slices/ (casos de uso)",kind:"mod",info:"Cada caso de uso fica numa pasta própria com endpoint.ts (HTTP + Zod) e handler.ts (prepare/handle ou readOnly), testado pelo mediador.",adr:["0015","0019"]},
   {id:"domain",name:"domain/ + infrastructure/",kind:"mod",info:"VOs, agregados, máquina de estados e portas puras em domain/; Kysely PostgreSQL/PGlite e fakes InMemory* em infrastructure/.",adr:["0015","0022","0025"]},
-  {id:"public",name:"public/ (fachada e eventos)",kind:"mod",info:"Única superfície importável por outros módulos: fachadas in-process/HTTP, DTOs internos, portas compartilhadas e evento CopyReturned v1.",adr:["0009","0015","0024"]},
+  {id:"public",name:"public/ (fachada e eventos)",kind:"mod",info:"Única superfície importável por outros módulos: fachadas in-process/HTTP, DTOs internos, portas compartilhadas e os eventos CopyReturned v1, NewCopyReserved v1 e CopiesReceived v1.",adr:["0009","0015","0024","0031"]},
   {id:"db",name:"Schema + role (PG 18)",kind:"mod",info:"Cada módulo só tem GRANT no próprio schema via set_config('search_path',...) e set_config('role',...). Login app é LOGIN NOINHERIT.",adr:["0003","0016","0017"]},
   {id:"audit",name:"Auditoria atômica",kind:"core",info:"Mediator grava intenção + eventos emit() em audit.events no mesmo COMMIT do negócio; todo módulo tem apenas INSERT em audit.events.",adr:["0012","0013"]},
-  {id:"edges",name:"Bordas externas & qualidade",kind:"obs",info:"Secretaria entra por ACL (discente -> AcademicStudent); Calendário por Conformista; dependency-cruiser e Stryker ≥ 80% no CI.",adr:["0023","0028","0029"]}
+  {id:"edges",name:"Bordas externas & qualidade",kind:"obs",info:"Secretaria entra por ACL (discente -> AcademicStudent); Calendário por Conformista; dependency-cruiser e Stryker ≥ 80% no CI. A Aquisição entrega CopiesReceived v1 à Circulação depois do COMMIT.",adr:["0023","0028","0029","0031"]}
 ];
 const CELL = {
   cat:{
@@ -230,20 +237,31 @@ const CELL = {
     authn:["lib_sid obrigatório + X-CSRF-Token","Aluno consulta seus dados; bibliotecária opera o balcão."],
     authz:["librarian no balcão · student em resumo/reserva","placeHold checa student; getStudentSummary exige mesmo student ou librarian."],
     contract:["Lend/Return/Renew/Hold/Fine schemas + 409","Erros tipados: pending-fine, loan-limit-reached, invalid-copy-state, version-conflict."],
-    slices:["12 fatias (register, retire, list, lend, return, renew, place-hold, withdraw, expire, pay-fine, availability, summary)","Fluxo canônico ilustrado nos diagramas 03 e 04."],
-    domain:["Student · Copy · Loan · Fine · Hold · computeDueDate","Até 3 empréstimos (RN-02), multa bloqueia (RN-01), 14 dias letivos (RN-05), FIFO + 3 dias (RN-07)."],
-    public:["CirculationDeps · ClockPort · AcademicRegistry · Calendar","Expõe adaptadores ACL/Conformista usados na composição e contratos de ports."],
+    slices:["13 fatias (register, register-received-copies, retire, list, lend, return, renew, place-hold, withdraw, expire, pay-fine, availability, summary)","Fluxo canônico ilustrado nos diagramas 03 e 04; register-received-copies não tem rota: roda pela CirculationFacade."],
+    domain:["Student · Copy · Loan · Fine · Hold · computeDueDate","Até 3 empréstimos (RN-02), multa bloqueia (RN-01), 14 dias letivos (RN-05), FIFO + 3 dias (RN-07); exemplar novo de obra com fila nasce reserved (RN-13)."],
+    public:["CirculationFacade · CirculationDeps · ClockPort · AcademicRegistry · Calendar","Expõe a fachada usada pela Aquisição (handleCopiesReceived, findRegisteredBarcodes) e os adaptadores ACL/Conformista da composição."],
     db:["schema circulation · role mod_circulation","5 tabelas sem FK cruzada para catalog.works (somente work_id UUID)."],
-    audit:["loan.created · copy.returned · fine.paid · hold.*","Toda transição física ou financeira gravada junto no COMMIT (inclui copy.registered/retired, loan.renewed)."],
+    audit:["loan.created · copy.returned · fine.paid · hold.*","Toda transição física ou financeira gravada junto no COMMIT (inclui copy.registered com assignedHoldId, copy.retired, loan.renewed)."],
     edges:["ACL Secretaria + Conformista Calendário","translateAcademicStudent converte discente/sit_matricula; ConformistCalendarClient lê dias_letivos."]
+  },
+  acq:{
+    authn:["lib_sid + X-CSRF-Token","As sete rotas de /api/v1/acquisitions/purchase-orders exigem sessão autenticada."],
+    authz:["Só librarian · aluno recebe 403","allowedRoles: ['librarian'] em todas as rotas; a negativa grava authz.denied (spec 006 [1.5])."],
+    contract:["PurchaseOrderDto · ReceiveCopiesRequest · CopiesReceivedEventV1","Esquemas estritos, problemas 409 invalid-order-state e receipt-exceeds-order, version no corpo (ADR-0021)."],
+    slices:["7 fatias (open, send, cancel, close, receive-copies, list, get)","receive-copies confere os códigos no prepare e agenda CopiesReceived v1 no afterCommit; list e get são readOnly."],
+    domain:["PurchaseOrder · PurchaseItem · Receipt · Money · SupplierName","Nunca recebe mais do que encomendou (RN-11); open -> sent -> partially-received -> received, mais cancelled e closed (RN-10, RN-14)."],
+    public:["AcquisitionsDeps · ClockPort · SystemClock","Ninguém importa a Aquisição; ela consome catalog/public (CatalogFacade) e circulation/public (CirculationFacade)."],
+    db:["schema acquisitions · role mod_acquisitions","4 tabelas; UNIQUE(barcode) e CHECK do saldo; sem FK para catalog nem circulation, e permission denied nesses schemas."],
+    audit:["purchase_order.opened · sent · cancelled · closed · copies_received","Gravadas no mesmo COMMIT do pedido."],
+    edges:["CopiesReceived v1 depois do COMMIT","Entregue à CirculationFacade, idempotente pelo código de barras; sem outbox (ADR-0031)."]
   },
   not:{
     authn:["lib_sid em GET /api/v1/notices","Consulta restrita ao próprio aluno ou à bibliotecária."],
     authz:["librarian vê tudo · student vê próprios avisos","Escopo validado no mediador antes da query por cursor."],
-    contract:["ListNoticesQuery · NoticePageDto · CopyReturnedEventV1","Contrato versionado de evento pós-COMMIT (ADR-0024)."],
-    slices:["dispatch-notice · list-notices","Consome CopyReturned v1 em transação própria e lista avisos paginados por cursor."],
-    domain:["NoticeDispatch · NoticeRepository · EmailSenderPort","Chave res-<holdId> impede duplicação em reprocessamento."],
-    public:["NoticesFacade (handleCopyReturned)","Disparada pelo hook afterCommit da devolução em transação própria."],
+    contract:["ListNoticesQuery · NoticePageDto · CopyReturnedEventV1 · NewCopyReservedEventV1","Contratos versionados de evento pós-COMMIT (ADR-0024, ADR-0031)."],
+    slices:["dispatch-notice · dispatch-new-copy-notice · list-notices","Consomem CopyReturned v1 e NewCopyReserved v1 em transação própria; list-notices pagina por cursor."],
+    domain:["NoticeDispatch · NoticeRepository · EmailSenderPort","Chave res-<holdId>, a mesma nos dois eventos, impede duplicação em reprocessamento."],
+    public:["NoticesFacade (handleCopyReturned, handleNewCopyReserved)","Disparada pelo hook afterCommit da devolução ou do exemplar novo, em transação própria."],
     db:["schema notices · role mod_notices","Tabela notices.dispatches com UNIQUE(idempotency_key)."],
     audit:["notice.sent","Gravado na transação própria do módulo de avisos pós-COMMIT."],
     edges:["Porta EmailSenderPort","SMTP local ou InMemoryEmailSender nos testes; desacoplado de circulação."]
@@ -339,18 +357,18 @@ const SECTIONS = [
  {id:"inicio",title:"Mapa: módulos × camadas",short:"Matriz interativa das fatias verticais",custom:true},
  {id:"visao-geral",file:"01-visao-geral",title:"Visão geral do sistema",short:"React · API Hono · PG · bordas",
   lead:"O que roda e como se fala na Biblioteca Universitária. Uma stack única (Node.js 22 + Hono no backend e React 19 no frontend), com fronteiras explícitas para Secretaria (ACL), Calendário (Conformista) e Serviço de E-mail pós-COMMIT.",
-  facts:[["Pontos-chave",["<code>apps/api-node</code> sobe por padrão como monólito modular com <code>MODULES=*</code>.","<code>apps/web-react</code> consome <code>/api/v1/*</code> com sessão em cookie <code>lib_sid</code> + anti-CSRF e modo MSW.","Secretaria entra traduzida via ACL; Calendário em modo Conformista; e-mail idempotente após <code>COMMIT</code>."]]],
+  facts:[["Pontos-chave",["<code>apps/api-node</code> sobe por padrão como monólito modular com <code>MODULES=*</code>.","<code>apps/web-react</code> consome <code>/api/v1/*</code> com sessão em cookie <code>lib_sid</code> + anti-CSRF e modo MSW.","Secretaria entra traduzida via ACL; Calendário em modo Conformista; e-mail idempotente após <code>COMMIT</code>.","A Aquisição fecha o recebimento numa transação e entrega <code>CopiesReceived v1</code> à Circulação depois do <code>COMMIT</code>."]]],
   adr:["0002","0008","0009","0011","0023","0024","0026","0027"]},
  {id:"monorepo",file:"02-monorepo",title:"Monorepo modular",short:"apps · packages · contracts · specs",
   lead:"Um repositório, várias unidades com dependência em um só sentido: apps montam, módulos implementam, o núcleo é transversal e o contrato OpenAPI + SQL são a fonte de verdade.",
-  tree:`<span class="k">contracts/</span>   openapi/openapi.yaml · db/migrations/0001..0006.sql
+  tree:`<span class="k">contracts/</span>   openapi/openapi.yaml · db/migrations/0001..0007.sql
 <span class="k">apps/</span>        api-node/ (Hono + composição) · web-react/ (React 19 + Vite)
 <span class="k">packages/</span>    core/ (mediador · UoW · auth · RFC 9457 · cursor)
              contract/ (@biblioteca/contract · Zod espelho da OpenAPI)
-             modules/{catalog,circulation,notices,config,audit}/
-<span class="k">specs/</span>       001..005-* (capacidades -> histórias por caso de uso -> [n.n])
+             modules/{catalog,circulation,acquisitions,notices,config,audit}/
+<span class="k">specs/</span>       001..006-* (capacidades -> histórias por caso de uso -> [n.n])
 <span class="k">tools/</span>       docs-check/ (links Markdown + regras Mermaid)
-<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0030
+<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0032
 AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
   facts:[["Regras de dependência",["<code>apps -> modules -> core</code>; <code>packages/core</code> nunca importa módulos.","Módulo ↔ módulo apenas via <code>public/</code>, bloqueado por <code>dependency-cruiser</code> e <code>exports</code>.","Spec primeiro (SDD): critérios <code>[n.n]</code> dirigem fatias e testes (Stryker ≥ 80%)."]]],
   adr:["0009","0014","0015","0019","0028","0029"]},
@@ -363,7 +381,7 @@ AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
 ├─ <span class="k">slices/</span>
 │  ├─ return-copy/      <span class="c">endpoint.ts · handler.ts</span>
 │  ├─ list-copies/      <span class="c">endpoint.ts · handler.ts (readOnly + cursor)</span>
-│  ├─ lend-copy/ …      <span class="c">+ mais 9 fatias verticais</span>
+│  ├─ lend-copy/ …      <span class="c">+ mais 10 fatias verticais</span>
 │  └─ circulation-slices.test.ts
 └─ <span class="k">module.ts</span>           <span class="c">registerCirculationModule(app, mediator, deps)</span>`,
   files:true,
@@ -380,12 +398,14 @@ AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
  {id:"extracao",file:"06-extracao-e-integracoes",title:"Prova de extração",short:"MODULES=* → módulo separado + ACL",
   lead:"Mesma base de código, composição seletiva via MODULES=…. O módulo Circulação troca CatalogFacade in-process por CatalogHttpClient sem alterar o domínio nem o frontend React; Secretaria (ACL) e Calendário (Conformista) seguem isolados.",
   tree:`<span class="c"># monólito modular (padrão)</span>
-MODULES=*                                  <span class="c"># catálogo, circulação, avisos, config, audit</span>
+MODULES=*                                  <span class="c"># catálogo, circulação, aquisição, avisos, config, audit</span>
 
 <span class="c"># perfil separado (split.accept.test.ts)</span>
 processo-acervo:  MODULES=catalog          <span class="c"># expõe /api/v1/catalog/* e /internal/v1/catalog/*</span>
 processo-balcao:  MODULES=circulation,notices,config,audit
-                  CATALOG_ADAPTER=http     <span class="c"># usa CatalogHttpClient com token de serviço</span>`,
+                  CATALOG_ADAPTER=http     <span class="c"># usa CatalogHttpClient com token de serviço</span>
+
+<span class="c"># a Aquisição exige catalog e circulation no mesmo processo (a partida falha sem eles)</span>`,
   facts:[["Por que extrai sem reescrever",["<code>CatalogFacade</code> é interface assíncrona desde o dia 1; <code>apps/api-node/src/split.accept.test.ts</code> prova o modo split.","<code>circulation.copies</code> e <code>circulation.holds</code> guardam só <code>work_id</code> UUID, sem FK para <code>catalog.works</code>."]],
          ["Fronteiras externas",["<code>translateAcademicStudent</code> traduz <code>discente/sit_matricula</code> da Secretaria para <code>AcademicStudent</code> (ACL).","<code>ConformistCalendarClient</code> consome <code>dias_letivos</code> diretamente no prazo de 14 dias."]]],
   adr:["0009","0016","0017","0023","0026"]},
@@ -402,10 +422,11 @@ ${[
   ["auth","mod_auth","accounts, sessions (sessões lib_sid + CSRF)"],
   ["catalog","mod_catalog","works (busca textual ≤ 1 s e ISBN)"],
   ["circulation","mod_circulation","students, copies, loans, fines, holds (sem FK cruzada)"],
+  ["acquisitions","mod_acquisitions","purchase_orders, purchase_items, receipts, received_copies (UNIQUE barcode, CHECK do saldo)"],
   ["notices","mod_notices","dispatches (UNIQUE idempotency_key)"],
   ["config","mod_config","fine_rates (ADR-0007, version otimista)"],
   ["audit.events","INSERT todos · SELECT audit_reader","trilha append-only sem UPDATE/DELETE"],
-  ["meta.schema_migrations","app / migrator","0001..0006 UTF-8 + pg_advisory_lock + SHA-256"]
+  ["meta.schema_migrations","app / migrator","0001..0007 UTF-8 + pg_advisory_lock + SHA-256"]
 ].map(r=>`<tr style="border-top:1px solid var(--line)">${r.map(c=>`<td style="padding:6px 4px"><code>${c}</code></td>`).join("")}</tr>`).join("")}</table>`;
 
 function sectionHTML(s,i){
@@ -413,7 +434,7 @@ function sectionHTML(s,i){
   if(s.custom){
     return `<section class="view" id="v-${s.id}" data-i="${i}">
       <div class="eyebrow">Monólito modular · fatias verticais</div><h1>Módulos são colunas; o núcleo atravessa todos</h1>
-      <p class="lead">Cada módulo de negócio (Acervo, Circulação, Avisos, Config e Auditoria) é uma coluna vertical com a mesma estrutura interna, cortada pelas camadas transversais de <code>packages/core</code>. Clique numa célula para ver o que ela contém, num cabeçalho de módulo para isolar a coluna ou numa camada para isolar a linha.</p>
+      <p class="lead">Cada módulo de negócio (Acervo, Circulação, Aquisição, Avisos, Config e Auditoria) é uma coluna vertical com a mesma estrutura interna, cortada pelas camadas transversais de <code>packages/core</code>. Clique numa célula para ver o que ela contém, num cabeçalho de módulo para isolar a coluna ou numa camada para isolar a linha.</p>
       <div class="grid2">
         <div class="card">${matrixHTML()}
           <div class="legend"><span><i style="background:var(--c-core)"></i>núcleo transversal (packages/core)</span><span><i style="background:var(--line)"></i>estrutura de cada módulo</span><span><i style="background:var(--c-obs)"></i>bordas &amp; qualidade</span><button class="themebtn" id="mxreset" type="button" style="margin-left:auto">Limpar destaque</button></div>

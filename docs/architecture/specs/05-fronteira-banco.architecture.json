@@ -9,7 +9,7 @@
       {
         "id": "modules",
         "label": "Isolamento dos módulos",
-        "focus": ["m_cat", "r_cat", "s_cat", "m_circ", "r_circ", "s_circ", "m_not", "r_not", "s_not", "m_cfg", "r_cfg", "s_cfg"],
+        "focus": ["m_cat", "r_cat", "s_cat", "m_circ", "r_circ", "s_circ", "m_acq", "r_acq", "s_acq", "m_not", "r_not", "s_not", "m_cfg", "r_cfg", "s_cfg"],
         "note": "Cada módulo veste apenas sua role NOLOGIN e só tem GRANT no próprio schema."
       },
       {
@@ -76,11 +76,35 @@
       "size": [240, 58]
     },
     {
+      "id": "m_acq",
+      "type": "backend",
+      "label": "modules/acquisitions",
+      "sublabel": "Aquisição",
+      "pos": [40, 240],
+      "size": [190, 58]
+    },
+    {
+      "id": "r_acq",
+      "type": "security",
+      "label": "mod_acquisitions",
+      "sublabel": "role NOLOGIN",
+      "pos": [320, 240],
+      "size": [170, 58]
+    },
+    {
+      "id": "s_acq",
+      "type": "database",
+      "label": "acquisitions.*",
+      "sublabel": "pedidos · itens · recebimentos",
+      "pos": [590, 240],
+      "size": [240, 58]
+    },
+    {
       "id": "m_not",
       "type": "backend",
       "label": "modules/notices",
       "sublabel": "Avisos",
-      "pos": [40, 240],
+      "pos": [40, 335],
       "size": [190, 58]
     },
     {
@@ -88,7 +112,7 @@
       "type": "security",
       "label": "mod_notices",
       "sublabel": "role NOLOGIN",
-      "pos": [320, 240],
+      "pos": [320, 335],
       "size": [170, 58]
     },
     {
@@ -96,7 +120,7 @@
       "type": "database",
       "label": "notices.dispatches",
       "sublabel": "UNIQUE idempotency_key",
-      "pos": [590, 240],
+      "pos": [590, 335],
       "size": [240, 58]
     },
     {
@@ -104,7 +128,7 @@
       "type": "backend",
       "label": "modules/config",
       "sublabel": "Tabela de multa",
-      "pos": [40, 335],
+      "pos": [40, 430],
       "size": [190, 58]
     },
     {
@@ -112,7 +136,7 @@
       "type": "security",
       "label": "mod_config",
       "sublabel": "role NOLOGIN",
-      "pos": [320, 335],
+      "pos": [320, 430],
       "size": [170, 58]
     },
     {
@@ -120,7 +144,7 @@
       "type": "database",
       "label": "config.fine_rates",
       "sublabel": "ADR-0007 · version",
-      "pos": [590, 335],
+      "pos": [590, 430],
       "size": [240, 58]
     },
     {
@@ -128,7 +152,7 @@
       "type": "backend",
       "label": "core/auth",
       "sublabel": "Sessões e login",
-      "pos": [40, 430],
+      "pos": [40, 525],
       "size": [190, 58]
     },
     {
@@ -136,7 +160,7 @@
       "type": "security",
       "label": "mod_auth",
       "sublabel": "role NOLOGIN",
-      "pos": [320, 430],
+      "pos": [320, 525],
       "size": [170, 58]
     },
     {
@@ -144,7 +168,7 @@
       "type": "database",
       "label": "auth.*",
       "sublabel": "accounts · sessions",
-      "pos": [590, 430],
+      "pos": [590, 525],
       "size": [240, 58]
     },
     {
@@ -152,7 +176,7 @@
       "type": "database",
       "label": "audit.events",
       "sublabel": "append-only · sem UPDATE/DELETE",
-      "pos": [590, 535],
+      "pos": [590, 630],
       "size": [240, 64]
     },
     {
@@ -160,7 +184,7 @@
       "type": "messagebus",
       "label": "Mediador (auditoria)",
       "sublabel": "packages/core · mesma tx",
-      "pos": [930, 480],
+      "pos": [930, 575],
       "size": [220, 58]
     },
     {
@@ -168,7 +192,7 @@
       "type": "security",
       "label": "audit_reader",
       "sublabel": "modules/audit · SELECT",
-      "pos": [930, 585],
+      "pos": [930, 680],
       "size": [220, 58]
     }
   ],
@@ -176,12 +200,12 @@
     {
       "kind": "security-group",
       "label": "Roles NOLOGIN (set_config por transação)",
-      "wraps": ["r_cat", "r_circ", "r_not", "r_cfg", "r_auth"]
+      "wraps": ["r_cat", "r_circ", "r_acq", "r_not", "r_cfg", "r_auth"]
     },
     {
       "kind": "region",
       "label": "PostgreSQL 18 / PGlite — schemas isolados",
-      "wraps": ["s_cat", "s_circ", "s_not", "s_cfg", "s_auth", "s_audit"],
+      "wraps": ["s_cat", "s_circ", "s_acq", "s_not", "s_cfg", "s_auth", "s_audit"],
       "pad": 32
     }
   ],
@@ -190,6 +214,8 @@
     { "id": "rc", "from": "r_cat", "to": "s_cat", "label": "GRANT", "variant": "security" },
     { "id": "mi", "from": "m_circ", "to": "r_circ", "label": "set_config" },
     { "id": "ri", "from": "r_circ", "to": "s_circ", "label": "GRANT", "variant": "security" },
+    { "id": "ma_q", "from": "m_acq", "to": "r_acq", "label": "set_config" },
+    { "id": "ra_q", "from": "r_acq", "to": "s_acq", "label": "GRANT", "variant": "security" },
     { "id": "mn", "from": "m_not", "to": "r_not", "label": "set_config" },
     { "id": "rn", "from": "r_not", "to": "s_not", "label": "GRANT", "variant": "security" },
     { "id": "mg", "from": "m_cfg", "to": "r_cfg", "label": "set_config" },
@@ -212,7 +238,7 @@
       "dot": "amber",
       "title": "Runner especificado",
       "items": [
-        "0001..0006 aplicadas com pg_advisory_lock e checksum SHA-256 (ADR-0018)",
+        "0001..0007 aplicadas com pg_advisory_lock e checksum SHA-256 (ADR-0018)",
         "Compatível com PostgreSQL 18 e PGlite embutido (ADR-0022)"
       ]
     },
@@ -221,6 +247,7 @@
       "title": "Isolamento provado",
       "items": [
         "Teste real prova que mod_circulation não lê catalog.works nem altera audit.events",
+      "mod_acquisitions recebe permission denied em circulation.copies e catalog.works (spec 006, CS-004)",
         "Vazamento falha no banco, não apenas no lint (ADR-0016)"
       ]
     }
