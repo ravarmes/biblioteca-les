@@ -58,6 +58,9 @@ function toIsoOrNull(value: Date | string | null): string | null {
   return value === null ? null : toIso(value);
 }
 
+/** Nome que o PostgreSQL dá ao `UNIQUE (barcode)` de `acquisitions.received_copies` (migration 0007). */
+const RECEIVED_BARCODE_CONSTRAINT = "received_copies_barcode_key";
+
 function pgErrorOf(error: unknown): { code?: string; constraint?: string } {
   return typeof error === "object" && error !== null ? (error as { code?: string; constraint?: string }) : {};
 }
@@ -181,8 +184,9 @@ export class KyselyPurchaseOrderRepository implements PurchaseOrderRepository {
         `.execute(this.#trx);
       }
     } catch (error) {
-      const { code } = pgErrorOf(error);
-      if (code === "23505") {
+      const { code, constraint } = pgErrorOf(error);
+      // Só o UNIQUE do código de barras recebido vira `barcode-taken`; outra violação de unicidade é defeito e sobe.
+      if (code === "23505" && constraint === RECEIVED_BARCODE_CONSTRAINT) {
         throw new ProblemError("barcode-taken", { detail: "Um dos códigos de barras já foi recebido." });
       }
       if (code === "23514") {

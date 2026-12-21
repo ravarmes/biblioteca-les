@@ -353,6 +353,22 @@ describe("KyselyPurchaseOrderRepository: gravação do agregado, versão, códig
     expect(untouched?.props.receipts).toEqual([]);
   });
 
+  test("[3.5] outra violação de unicidade (o mesmo id de recebimento) não vira barcode-taken: o erro do banco sobe como está", async () => {
+    const sent = await aSentOrder();
+    const first = sent.receive(2, [lineOf(sent, 0, "ID-0001")], LATER);
+    await inUnitOfWork((repo) => repo.save(first.order, 2, first.receipt));
+
+    // Mesmo recebimento (mesmo id) gravado de novo, com um código novo: esbarra no PK de receipts, não no UNIQUE (barcode)
+    const second = first.order.receive(3, [lineOf(sent, 1, "ID-0002")], LATER);
+    const failure = await inUnitOfWork((repo) => repo.save(second.order, 3, first.receipt)).then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    expect(failure).toMatchObject({ code: "23505", constraint: "receipts_pkey" });
+    expect(failure).not.toMatchObject({ code: "barcode-taken" });
+  });
+
   test("[3.3] [CS-002] se o domínio deixasse passar, o CHECK do banco recusa o saldo acima do encomendado e vira receipt-exceeds-order", async () => {
     const sent = await aSentOrder();
     // Agregado montado à mão, fora das regras do domínio: o item B (1 encomendado) com 2 recebidos
