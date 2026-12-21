@@ -5,6 +5,7 @@
   "dependencies": {
     "@biblioteca/contract": "*",
     "@biblioteca/core": "*",
+    "@biblioteca/module-acquisitions": "*",
     "@biblioteca/module-audit": "*",
     "@biblioteca/module-catalog": "*",
     "@biblioteca/module-circulation": "*",

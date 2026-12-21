@@ -74,6 +74,20 @@ describe("Modo separado (ADR-0015): Catalog em processo próprio atendendo Circu
     expect(summaryJson.openLoans[0]?.workTitle).toContain("Domain-Driven Design");
   });
 
+  test("[spec 006] MODULES=catalog não sobe a Aquisição: o módulo fica fora da lista ativa e as rotas respondem 404", async () => {
+    expect(catalogService.activeModules).toEqual(["catalog"]);
+    const loginRes = await catalogService.app.request("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "bibliotecaria@bib.edu.br" }),
+    });
+    const { accessToken } = (await loginRes.json()) as { accessToken: string };
+    const res = await catalogService.app.request("/api/v1/acquisitions/purchase-orders", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    expect(res.status).toBe(404);
+  });
+
   test("[ADR-0015] responde 503 service-unavailable se o serviço de Catalog estiver fora do ar", async () => {
     const brokenCirculation = await createLibraryApp({
       databaseUrl: "pglite://memory",

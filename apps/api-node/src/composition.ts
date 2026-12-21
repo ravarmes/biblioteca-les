@@ -13,13 +13,16 @@ import {
   requestIdMiddleware,
 } from "@biblioteca/core";
 import { migrateDatabase } from "@biblioteca/core/migrator";
+import { registerAcquisitionsModule } from "@biblioteca/module-acquisitions/module";
 import { registerAuditModule } from "@biblioteca/module-audit/module";
 import { registerCatalogModule } from "@biblioteca/module-catalog/module";
 import { type CatalogFacade, CatalogHttpClient, createInProcessCatalogFacade } from "@biblioteca/module-catalog/public";
 import { registerCirculationModule } from "@biblioteca/module-circulation/module";
 import {
+  type CirculationDeps,
   type ClockPort,
   ConformistCalendarClient,
+  createInProcessCirculationFacade,
   generateAcademicDaysRange,
   InMemoryAcademicRegistry,
 } from "@biblioteca/module-circulation/public";
@@ -32,7 +35,7 @@ import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
 import { ensureDemoSeed } from "./seed.ts";
 
-export const AVAILABLE_MODULES = ["catalog", "config", "notices", "audit", "circulation"] as const;
+export const AVAILABLE_MODULES = ["catalog", "config", "notices", "audit", "circulation", "acquisitions"] as const;
 export type ModuleName = (typeof AVAILABLE_MODULES)[number];
 
 export interface CreateLibraryAppOptions {
@@ -86,7 +89,21 @@ export function resolveActiveModules(raw?: string | readonly string[]): ModuleNa
   return selected;
 }
 
+/** A Aquisição usa as fachadas em processo do Acervo e da Circulação: sem os dois no mesmo processo, a partida falha. */
+function assertAcquisitionsDependencies(activeSet: ReadonlySet<ModuleName>): void {
+  if (!activeSet.has("acquisitions")) return;
+  for (const required of ["catalog", "circulation"] as const) {
+    if (!activeSet.has(required)) {
+      throw new Error(`O módulo 'acquisitions' exige o módulo '${required}' ativo no mesmo processo.`);
+    }
+  }
+}
+
 export async function createLibraryApp(options: CreateLibraryAppOptions = {}): Promise<LibraryAppInstance> {
+  const activeModules = resolveActiveModules(options.modules ?? process.env.MODULES);
+  const activeSet = new Set<ModuleName>(activeModules);
+  assertAcquisitionsDependencies(activeSet);
+
   const databaseUrl = options.databaseUrl ?? process.env.DATABASE_URL ?? "pglite://memory";
   const ownsDb = !options.managedDb;
   const managedDb = options.managedDb ?? createManagedDatabase({ databaseUrl });
@@ -94,8 +111,6 @@ export async function createLibraryApp(options: CreateLibraryAppOptions = {}): P
 
   await migrateDatabase(managedDb, migrationsDir);
 
-  const activeModules = resolveActiveModules(options.modules ?? process.env.MODULES);
-  const activeSet = new Set<ModuleName>(activeModules);
 
   const authenticator = new DatabaseAuthenticator(managedDb);
   await ensureDemoSeed(managedDb, authenticator, activeSet, options.seedDemoData ?? true);
@@ -150,6 +165,7 @@ export async function createLibraryApp(options: CreateLibraryAppOptions = {}): P
     registerAuditModule(app, mediator);
   }
 
+  let circulationDeps: CirculationDeps | undefined;
   if (activeSet.has("circulation")) {
     const adapterMode = options.catalogAdapter ?? (process.env.CATALOG_ADAPTER as "in-process" | "http" | undefined) ?? "in-process";
     let catalogFacade: CatalogFacade;
@@ -173,12 +189,23 @@ export async function createLibraryApp(options: CreateLibraryAppOptions = {}): P
       catalogFacade = createInProcessCatalogFacade(managedDb.db);
     }
 
-    registerCirculationModule(app, mediator, {
+    circulationDeps = {
       catalog: catalogFacade,
       config: createInProcessFineRateFacade(managedDb.db),
       notices: createInProcessNoticesFacade(mediator, emailSender),
       academicRegistry,
       calendar,
+      clock: options.clock,
+    };
+    registerCirculationModule(app, mediator, circulationDeps);
+  }
+
+  if (activeSet.has("acquisitions")) {
+    // A Aquisição só fala com o Acervo e a Circulação pelas fachadas (ADR-0031). O mesmo `CirculationDeps` que serve
+    // as rotas da Circulação serve a fachada em processo, para o recebimento e o cadastro manual seguirem a mesma regra.
+    registerAcquisitionsModule(app, mediator, {
+      catalog: createInProcessCatalogFacade(managedDb.db),
+      circulation: createInProcessCirculationFacade(mediator, managedDb.db, circulationDeps!),
       clock: options.clock,
     });
   }

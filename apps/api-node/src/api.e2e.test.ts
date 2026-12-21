@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import type { HoldDto, PurchaseOrderDto, ReceiveCopiesResultDto, StudentSummaryDto } from "@biblioteca/contract";
 import { FixedClock } from "@biblioteca/module-circulation/public";
 import { createLibraryApp, type LibraryAppInstance } from "./composition.ts";
 
@@ -230,5 +231,240 @@ describe("API HTTP ponta a ponta (Specs 001 a 005)", () => {
     expect(actions.has("notice.sent")).toBe(true);
     expect(actions.has("fine_rate.updated")).toBe(true);
     expect(actions.has("fine.paid")).toBe(true);
+  });
+});
+
+describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
+  const BASE = "/api/v1/acquisitions/purchase-orders";
+  const NOT_FOUND_ID = "0193b2c0-0000-7f00-8000-000000000999";
+  let instance: LibraryAppInstance;
+  let libToken: string;
+  let anaToken: string;
+  let brunoToken: string;
+
+  const loginAs = async (email: string): Promise<string> => {
+    const res = await instance.app.request("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    return ((await res.json()) as { accessToken: string }).accessToken;
+  };
+
+  const call = async (token: string, method: string, path: string, body?: unknown): Promise<Response> =>
+    instance.app.request(path, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+
+  const createWork = async (title: string): Promise<string> => {
+    const res = await call(libToken, "POST", "/api/v1/catalog/works", { title, authors: ["Autor"], subject: "Teste" });
+    expect(res.status).toBe(201);
+    return ((await res.json()) as { id: string }).id;
+  };
+
+  /** Abre e envia um pedido de `quantity` exemplares da obra; devolve o pedido já `sent`. */
+  const openSentOrder = async (workId: string, quantity: number): Promise<PurchaseOrderDto> => {
+    const opened = await call(libToken, "POST", BASE, {
+      supplierName: "Livraria Central",
+      items: [{ workId, quantity, unitPriceCents: 8990 }],
+    });
+    expect(opened.status).toBe(201);
+    const order = (await opened.json()) as PurchaseOrderDto;
+    const sent = await call(libToken, "POST", `${BASE}/${order.id}/send`, { version: order.version });
+    expect(sent.status).toBe(200);
+    return (await sent.json()) as PurchaseOrderDto;
+  };
+
+  /** Obra com 1 exemplar emprestado a `C`, e as reservas `waiting` de Ana (A) e Bruno (B), nessa ordem. */
+  const arrangeWorkWithQueue = async (title: string, barcode: string): Promise<string> => {
+    const workId = await createWork(title);
+    expect((await call(libToken, "POST", "/api/v1/circulation/copies", { workId, barcode })).status).toBe(201);
+    instance.academicRegistry.putRawRecord({
+      ra: "2026-0009",
+      nome_civil: "Caio Prado Neto",
+      sit_matricula: "MATRICULADO",
+      cod_curso: "CC-01",
+      email_institucional: "caio@alu.edu.br",
+    });
+    const lent = await call(libToken, "POST", "/api/v1/circulation/loans", { studentRegistration: "2026-0009", barcode });
+    expect(lent.status).toBe(201);
+    expect((await call(anaToken, "POST", "/api/v1/circulation/holds", { workId })).status).toBe(201);
+    expect((await call(brunoToken, "POST", "/api/v1/circulation/holds", { workId })).status).toBe(201);
+    return workId;
+  };
+
+  const holdsOf = async (registration: string, workId: string): Promise<HoldDto[]> => {
+    const res = await call(libToken, "GET", `/api/v1/circulation/students/${registration}/summary`);
+    expect(res.status).toBe(200);
+    return ((await res.json()) as StudentSummaryDto).holds.filter((hold) => hold.workId === workId);
+  };
+
+  const noticesOf = async (token: string): Promise<Array<{ studentRegistration: string; subject: string }>> => {
+    const res = await call(token, "GET", "/api/v1/notices");
+    expect(res.status).toBe(200);
+    return ((await res.json()) as { items: Array<{ studentRegistration: string; subject: string }> }).items;
+  };
+
+  beforeAll(async () => {
+    instance = await createLibraryApp({
+      databaseUrl: "pglite://memory",
+      clock: new FixedClock("2026-12-21T10:00:00.000Z"),
+      seedDemoData: true,
+    });
+    libToken = await loginAs("bibliotecaria@bib.edu.br");
+    anaToken = await loginAs("ana@alu.edu.br");
+    brunoToken = await loginAs("bruno@alu.edu.br");
+  });
+
+  afterAll(async () => {
+    await instance.close();
+  });
+
+  test("[spec 006 [1.5]] a Aquisição sobe com os demais módulos e o aluno recebe 403 forbidden nas sete rotas, sem alterar o pedido", async () => {
+    expect(instance.activeModules).toContain("acquisitions");
+    const workId = await createWork("Obra do teste de papel");
+    const order = await openSentOrder(workId, 2);
+    const itemId = order.items[0]!.id;
+    const routes: Array<[string, string, string, unknown]> = [
+      ["acquisitions.open-purchase-order", "POST", BASE, { supplierName: "X", items: [{ workId, quantity: 1, unitPriceCents: 100 }] }],
+      ["acquisitions.send-purchase-order", "POST", `${BASE}/${order.id}/send`, { version: order.version }],
+      ["acquisitions.receive-copies", "POST", `${BASE}/${order.id}/receipts`, { version: order.version, copies: [{ itemId, barcode: "NEGADO-01" }] }],
+      ["acquisitions.cancel-purchase-order", "POST", `${BASE}/${order.id}/cancel`, { version: order.version }],
+      ["acquisitions.close-purchase-order", "POST", `${BASE}/${order.id}/close`, { version: order.version }],
+      ["acquisitions.list-purchase-orders", "GET", BASE, undefined],
+      ["acquisitions.get-purchase-order", "GET", `${BASE}/${order.id}`, undefined],
+    ];
+
+    for (const [, method, path, body] of routes) {
+      const res = await call(anaToken, method, path, body);
+      expect(res.status, `${method} ${path}`).toBe(403);
+      expect(res.headers.get("content-type")).toContain("application/problem+json");
+      expect(((await res.json()) as { type: string }).type).toBe("/problems/forbidden");
+    }
+
+    const unchanged = await call(libToken, "GET", `${BASE}/${order.id}`);
+    expect(await unchanged.json()).toEqual(order);
+    const audit = await call(libToken, "GET", "/api/v1/audit-events?action=authz.denied&limit=100");
+    const denied = new Set(((await audit.json()) as { items: Array<{ resourceId: string }> }).items.map((e) => e.resourceId));
+    for (const [handlerName] of routes) expect(denied.has(handlerName), handlerName).toBe(true);
+  });
+
+  test("[spec 006 [5.3]] recebimento de obra com fila: o primeiro da fila ganha a reserva ready com o código e 1 aviso; o segundo, nada", async () => {
+    const workId = await arrangeWorkWithQueue("Obra com fila de reservas", "FILA-C01");
+    const order = await openSentOrder(workId, 1);
+
+    const received = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
+      version: order.version,
+      copies: [{ itemId: order.items[0]!.id, barcode: "fila-n01" }],
+    });
+    expect(received.status).toBe(201);
+    const result = (await received.json()) as ReceiveCopiesResultDto;
+    expect(result.order.status).toBe("received");
+
+    const [anaHold] = await holdsOf("2026-0001", workId);
+    expect(anaHold).toMatchObject({ status: "ready", assignedBarcode: "FILA-N01" });
+    const [brunoHold] = await holdsOf("2026-0002", workId);
+    expect(brunoHold).toMatchObject({ status: "waiting", assignedBarcode: null });
+
+    const anaNotices = (await noticesOf(anaToken)).filter((n) => n.subject.includes("Obra com fila de reservas"));
+    expect(anaNotices).toHaveLength(1);
+    expect(anaNotices[0]!.subject).toContain("Exemplar novo reservado");
+    expect((await noticesOf(brunoToken)).filter((n) => n.subject.includes("Obra com fila de reservas"))).toHaveLength(0);
+
+    const copies = await call(libToken, "GET", `/api/v1/circulation/copies?workId=${workId}`);
+    const items = ((await copies.json()) as { items: Array<{ barcode: string; status: string }> }).items;
+    expect(items.find((copy) => copy.barcode === "FILA-N01")).toMatchObject({ status: "reserved" });
+  });
+
+  test("[spec 006 [9.1]] cadastro manual de exemplar de obra com fila: 201 reserved, reserva de Ana ready e 1 aviso", async () => {
+    const workId = await arrangeWorkWithQueue("Obra do cadastro manual", "MAN-C01");
+
+    const registered = await call(libToken, "POST", "/api/v1/circulation/copies", { workId, barcode: "MAN-N01" });
+    expect(registered.status).toBe(201);
+    expect(await registered.json()).toMatchObject({ status: "reserved", barcode: "MAN-N01" });
+
+    expect((await holdsOf("2026-0001", workId))[0]).toMatchObject({ status: "ready", assignedBarcode: "MAN-N01" });
+    expect((await holdsOf("2026-0002", workId))[0]).toMatchObject({ status: "waiting" });
+    expect((await noticesOf(anaToken)).filter((n) => n.subject.includes("Obra do cadastro manual"))).toHaveLength(1);
+    expect((await noticesOf(brunoToken)).filter((n) => n.subject.includes("Obra do cadastro manual"))).toHaveLength(0);
+  });
+
+  test("[spec 006 [3.5]] [spec 006 [7.1]] [spec 006 [7.2]] o ciclo pelas sete rotas e as recusas da borda: 409 com código da Circulação, 400, 404 e a lista paginada", async () => {
+    const workId = await createWork("Obra do ciclo HTTP");
+    const order = await openSentOrder(workId, 2);
+    const itemId = order.items[0]!.id;
+
+    // [3.5] código já cadastrado na Circulação -> 409; o mesmo código duas vezes no corpo -> 400
+    expect((await call(libToken, "POST", "/api/v1/circulation/copies", { workId, barcode: "CICLO-EXISTE" })).status).toBe(201);
+    const taken = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
+      version: order.version,
+      copies: [{ itemId, barcode: "ciclo-existe" }],
+    });
+    expect(taken.status).toBe(409);
+    expect(((await taken.json()) as { type: string }).type).toBe("/problems/barcode-taken");
+    const repeated = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
+      version: order.version,
+      copies: [{ itemId, barcode: "CICLO-01" }, { itemId, barcode: "ciclo-01" }],
+    });
+    expect(repeated.status).toBe(400);
+    expect(((await repeated.json()) as { type: string }).type).toBe("/problems/validation-error");
+
+    // [1.2] quantidade 0 -> 400 apontando o campo; nada gravado
+    const zero = await call(libToken, "POST", BASE, { supplierName: "Livraria", items: [{ workId, quantity: 0, unitPriceCents: 100 }] });
+    expect(zero.status).toBe(400);
+    expect(await zero.json()).toMatchObject({ type: "/problems/validation-error", errors: [{ field: "items.0.quantity" }] });
+
+    // recebimento parcial (1 de 2), cada resposta com o contrato
+    const partial = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
+      version: order.version,
+      copies: [{ itemId, barcode: "CICLO-01" }],
+    });
+    expect(partial.status).toBe(201);
+    const { order: partiallyReceived } = (await partial.json()) as ReceiveCopiesResultDto;
+    expect(partiallyReceived).toMatchObject({ status: "partially-received" });
+
+    // [7.2] detalhe com título do Acervo, saldo e o recebimento; id inexistente -> 404
+    const detail = await call(libToken, "GET", `${BASE}/${order.id}`);
+    expect(detail.status).toBe(200);
+    const detailBody = (await detail.json()) as PurchaseOrderDto;
+    expect(detailBody.items[0]).toMatchObject({ workTitle: "Obra do ciclo HTTP", receivedQuantity: 1, remainingQuantity: 1 });
+    expect(detailBody.receipts[0]!.copies.map((copy) => copy.barcode)).toEqual(["CICLO-01"]);
+    expect((await call(libToken, "GET", `${BASE}/${NOT_FOUND_ID}`)).status).toBe(404);
+
+    // encerrar o pedido recebido em parte; cancelar um pedido aberto
+    const closed = await call(libToken, "POST", `${BASE}/${order.id}/close`, { version: partiallyReceived.version });
+    expect(closed.status).toBe(200);
+    expect(await closed.json()).toMatchObject({ status: "closed" });
+    const another = (await (await call(libToken, "POST", BASE, { supplierName: "Outra", items: [{ workId, quantity: 1, unitPriceCents: 1 }] })).json()) as PurchaseOrderDto;
+    const cancelled = await call(libToken, "POST", `${BASE}/${another.id}/cancel`, { version: another.version });
+    expect(await cancelled.json()).toMatchObject({ status: "cancelled" });
+
+    // [7.1] filtro por estado e paginação por nextCursor, sem repetir pedido
+    const closedOnly = await call(libToken, "GET", `${BASE}?status=closed`);
+    expect(((await closedOnly.json()) as { items: PurchaseOrderDto[] }).items.every((item) => item.status === "closed")).toBe(true);
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Response = await call(libToken, "GET", `${BASE}?limit=1${cursor ? `&cursor=${cursor}` : ""}`);
+      expect(page.status).toBe(200);
+      const body = (await page.json()) as { items: PurchaseOrderDto[]; nextCursor: string | null };
+      seen.push(...body.items.map((item) => item.id));
+      cursor = body.nextCursor;
+    } while (cursor);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen).toEqual([...seen].sort().reverse());
+    expect((await call(libToken, "GET", `${BASE}?limit=0`)).status).toBe(400);
+  });
+});
+
+describe("Composição da Aquisição (spec 006, plano §2.6)", () => {
+  test.each([
+    ["acquisitions", "catalog"],
+    ["acquisitions,catalog", "circulation"],
+    ["acquisitions,circulation", "catalog"],
+  ])("MODULES=%s não sobe: a Aquisição exige %s no mesmo processo", async (modules, missing) => {
+    await expect(createLibraryApp({ databaseUrl: "pglite://memory", modules })).rejects.toThrow(new RegExp(`'${missing}'`));
   });
 });
