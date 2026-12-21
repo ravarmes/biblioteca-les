@@ -4,7 +4,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 
 - **ADRs `0001`–`0008`**: decisões de fundação da biblioteca — incluindo o histórico da substituição de SMS por e-mail (`0004` → `0008`).
 - **ADRs `0009`–`0030`**: decisões arquiteturais e de processo AI-First do projeto, sobre a stack única **Node.js + TypeScript (Hono)** e **React**.
-- **ADRs `0031`–`0032`**: decisões do módulo de Aquisição ([spec 006](../../specs/006-aquisicao-de-exemplares/spec.md)), propostas junto com a spec e à espera da aprovação do autor.
+- **ADRs `0031`–`0032`**: decisões do módulo de Aquisição ([spec 006](../../specs/006-aquisicao-de-exemplares/spec.md)), aceitas junto com a spec, já implementadas.
 
 ## Índice consolidado
 
@@ -52,5 +52,5 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 
 | Número | Decisão | Status | Módulo(s) / Área |
 |---|---|---|---|
-| [0031](0031-integracao-da-aquisicao-por-eventos.md) | Integração da Aquisição por eventos: `CopiesReceived` v1 para a Circulação e `NewCopyReserved` v1 para os Avisos | Proposta | `acquisitions`, `circulation`, `notices` |
-| [0032](0032-exemplar-novo-atende-a-fila-de-reserva.md) | Todo exemplar novo (recebido ou cadastrado) atende a fila de reserva e já nasce `reserved` | Proposta | `circulation` |
+| [0031](0031-integracao-da-aquisicao-por-eventos.md) | Integração da Aquisição por eventos: `CopiesReceived` v1 para a Circulação e `NewCopyReserved` v1 para os Avisos | Aceita | `acquisitions`, `circulation`, `notices` |
+| [0032](0032-exemplar-novo-atende-a-fila-de-reserva.md) | Todo exemplar novo (recebido ou cadastrado) atende a fila de reserva e já nasce `reserved` | Aceita | `circulation` |
