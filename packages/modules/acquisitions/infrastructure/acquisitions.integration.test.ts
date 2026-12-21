@@ -1,10 +1,16 @@
 import { resolve } from "node:path";
-import { createManagedDatabase, type ManagedDatabase, newUuidV7, runInUnitOfWork } from "@biblioteca/core";
+import { createManagedDatabase, type ManagedDatabase, Mediator, newUuidV7, runInUnitOfWork } from "@biblioteca/core";
+import { aPrincipal } from "@biblioteca/core/testing";
 import { migrateDatabase } from "@biblioteca/core/migrator";
 import { sql } from "kysely";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { PurchaseItem, PurchaseOrder } from "../domain/purchase-order.ts";
 import { Barcode } from "../domain/value-objects.ts";
+import { createOpenPurchaseOrderHandler } from "../slices/open-purchase-order/handler.ts";
+import { createReceiveCopiesHandler } from "../slices/receive-copies/handler.ts";
+import { createSendPurchaseOrderHandler } from "../slices/send-purchase-order/handler.ts";
+import type { AcquisitionsDeps } from "../slices/shared.ts";
+import { FakeCirculationFacade } from "../testing/fakes.ts";
 import { ACQUISITIONS_SCOPE } from "./acquisitions-scope.ts";
 import { kyselyPurchaseOrderRepository } from "./kysely-purchase-order-repository.ts";
 
@@ -460,5 +466,135 @@ describe("KyselyPurchaseOrderRepository: gravação do agregado, versão, códig
     } finally {
       await isolated.close();
     }
+  });
+});
+
+describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo do mediador, atomicidade e concorrência", () => {
+  let managed: ManagedDatabase;
+  let circulation: FakeCirculationFacade;
+  let deps: AcquisitionsDeps;
+  let mediator: Mediator;
+  const librarian = aPrincipal({ role: "librarian" });
+
+  beforeEach(async () => {
+    managed = createManagedDatabase({ databaseUrl: "pglite://memory" });
+    await migrateDatabase(managed, MIGRATIONS_DIR);
+    circulation = new FakeCirculationFacade();
+    deps = {
+      catalog: {
+        getWork: async (id) => ({ id, title: "Obra do Acervo", authors: [], subject: "Teste", isbn: null }),
+        getWorksByIds: async (ids) =>
+          new Map(ids.map((id) => [id, { id, title: "Obra do Acervo", authors: [], subject: "Teste", isbn: null }])),
+      },
+      circulation,
+    };
+    mediator = new Mediator({ db: managed.db });
+  });
+
+  afterEach(async () => {
+    await managed.close();
+  });
+
+  /** Abre e envia um pedido de 1 exemplar pelas fatias reais; devolve o pedido `sent` (version 2). */
+  async function aSentOrderOfOneCopy() {
+    const opened = await mediator.send(
+      createOpenPurchaseOrderHandler(deps),
+      { supplierName: "Livraria Central", items: [{ workId: WORK_A, quantity: 1, unitPriceCents: 8990 }] },
+      { principal: librarian },
+    );
+    return mediator.send(createSendPurchaseOrderHandler(deps), { orderId: opened.id, version: 1 }, { principal: librarian });
+  }
+
+  const auditActions = () =>
+    runInUnitOfWork(managed.db, { role: "audit_reader", searchPath: "audit" }, async (trx) => {
+      const result = await sql<{ action: string }>`SELECT action FROM audit.events ORDER BY id`.execute(trx);
+      return result.rows.map((row) => row.action);
+    });
+
+  test("[3.1] [1.1] abre, envia e recebe pelo mediador: o pedido e o recebimento ficam no banco e a auditoria entra na mesma transação", async () => {
+    const sent = await aSentOrderOfOneCopy();
+    const result = await mediator.send(
+      createReceiveCopiesHandler(deps),
+      { orderId: sent.id, version: 2, copies: [{ itemId: sent.items[0]!.id, barcode: "AB-0001" }] },
+      { principal: librarian },
+    );
+
+    expect(result.order).toMatchObject({ status: "received", version: 3 });
+    const stored = await runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, (trx) =>
+      kyselyPurchaseOrderRepository(trx).findById(sent.id),
+    );
+    expect(stored?.props.receipts[0]?.copies.map((copy) => copy.barcode.value)).toEqual(["AB-0001"]);
+    await expect(auditActions()).resolves.toEqual([
+      "purchase_order.opened",
+      "purchase_order.sent",
+      "purchase_order.copies_received",
+    ]);
+    expect(circulation.receivedEvents).toHaveLength(1);
+  });
+
+  test("[3.6] [CS-002] duas bibliotecárias confirmam o último exemplar ao mesmo tempo: só uma vence, a outra recebe version-conflict e o saldo fica em 1 de 1", async () => {
+    const sent = await aSentOrderOfOneCopy();
+    const receive = createReceiveCopiesHandler(deps);
+    const byCopy = (barcode: string) => ({ orderId: sent.id, version: 2, copies: [{ itemId: sent.items[0]!.id, barcode }] });
+
+    const results = await Promise.allSettled([
+      mediator.send(receive, byCopy("ANA-0001"), { principal: librarian }),
+      mediator.send(receive, byCopy("BIA-0001"), { principal: librarian }),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((result) => result.status === "rejected") as PromiseRejectedResult;
+    expect(rejected.reason).toMatchObject({ code: "version-conflict" });
+    const stored = await runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, (trx) =>
+      kyselyPurchaseOrderRepository(trx).findById(sent.id),
+    );
+    expect(stored?.props.items[0]?.props.receivedQuantity).toBe(1);
+    expect(stored?.props.receipts).toHaveLength(1);
+    expect(circulation.receivedEvents).toHaveLength(1);
+  });
+
+  test("[3.7] falha ao gravar os códigos, depois do UPDATE do pedido: nada fica no banco, a auditoria do recebimento não entra e a Circulação não é chamada", async () => {
+    const sent = await aSentOrderOfOneCopy();
+    const failing: AcquisitionsDeps = {
+      ...deps,
+      repositoryFor: (trx) => {
+        const real = kyselyPurchaseOrderRepository(trx);
+        return {
+          insert: (order) => real.insert(order),
+          findById: (id) => real.findById(id),
+          findReceivedBarcodes: (barcodes) => real.findReceivedBarcodes(barcodes),
+          list: (filter) => real.list(filter),
+          save: async (order, expectedVersion, receipt) => {
+            await real.save(order, expectedVersion, receipt);
+            throw new Error("falha simulada depois de gravar os códigos");
+          },
+        };
+      },
+    };
+
+    await expect(
+      mediator.send(
+        createReceiveCopiesHandler(failing),
+        { orderId: sent.id, version: 2, copies: [{ itemId: sent.items[0]!.id, barcode: "ROLL-0001" }] },
+        { principal: librarian },
+      ),
+    ).rejects.toThrow("falha simulada");
+
+    const stored = await runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, (trx) =>
+      kyselyPurchaseOrderRepository(trx).findById(sent.id),
+    );
+    expect(stored?.props).toMatchObject({ status: "sent", version: 2 });
+    expect(stored?.props.receipts).toEqual([]);
+    await expect(auditActions()).resolves.not.toContain("purchase_order.copies_received");
+    expect(circulation.receivedEvents).toEqual([]);
+
+    // A mesma confirmação, sem a falha, passa: o rollback não deixou o código preso
+    await expect(
+      mediator.send(
+        createReceiveCopiesHandler(deps),
+        { orderId: sent.id, version: 2, copies: [{ itemId: sent.items[0]!.id, barcode: "ROLL-0001" }] },
+        { principal: librarian },
+      ),
+    ).resolves.toMatchObject({ order: { status: "received" } });
   });
 });
