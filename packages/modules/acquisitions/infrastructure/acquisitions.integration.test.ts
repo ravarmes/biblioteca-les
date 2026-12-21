@@ -1,13 +1,14 @@
 import { resolve } from "node:path";
-import { createManagedDatabase, type ManagedDatabase, type ModuleScope, newUuidV7, runInUnitOfWork } from "@biblioteca/core";
+import { createManagedDatabase, type ManagedDatabase, newUuidV7, runInUnitOfWork } from "@biblioteca/core";
 import { migrateDatabase } from "@biblioteca/core/migrator";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { PurchaseItem, PurchaseOrder } from "../domain/purchase-order.ts";
+import { Barcode } from "../domain/value-objects.ts";
+import { ACQUISITIONS_SCOPE } from "./acquisitions-scope.ts";
+import { kyselyPurchaseOrderRepository } from "./kysely-purchase-order-repository.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../../contracts/db/migrations");
-
-// O escopo oficial (ACQUISITIONS_SCOPE) nasce na fase da infraestrutura; aqui a role é declarada à mão.
-const ACQUISITIONS: ModuleScope = { role: "mod_acquisitions", searchPath: "acquisitions" };
 
 describe("Banco da Aquisição: migration 0007, CHECKs, UNIQUE e privilégios da role (PostgreSQL / PGlite)", () => {
   let managed: ManagedDatabase;
@@ -23,7 +24,7 @@ describe("Banco da Aquisição: migration 0007, CHECKs, UNIQUE e privilégios da
 
   // Cada comando roda na própria unidade de trabalho: um erro de SQL aborta a transação inteira.
   const asAcquisitions = <T>(fn: (trx: Parameters<Parameters<typeof runInUnitOfWork>[2]>[0]) => Promise<T>) =>
-    runInUnitOfWork(managed.db, ACQUISITIONS, fn);
+    runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, fn);
 
   async function insertOrder(overrides: { status?: string; supplierName?: string } = {}): Promise<string> {
     const id = newUuidV7();
@@ -201,5 +202,263 @@ describe("Banco da Aquisição: migration 0007, CHECKs, UNIQUE e privilégios da
       await sql`UPDATE purchase_orders SET status = 'sent', version = version + 1 WHERE id = ${orderId}::uuid`.execute(trx);
       await sql`UPDATE purchase_items SET received_quantity = 1 WHERE id = ${itemId}::uuid`.execute(trx);
     });
+  });
+});
+
+const WORK_A = "0193b2c0-0000-7000-8000-00000000000a";
+const WORK_B = "0193b2c0-0000-7000-8000-00000000000b";
+const NOW = "2026-12-21T10:00:00.000Z";
+const LATER = "2026-12-21T11:30:00.000Z";
+
+/** Pedido `open` com o item A (3 exemplares a R$ 89,90) e o item B (1 exemplar a R$ 45,00): o cenário de [3.1]. */
+function anOpenOrder(): PurchaseOrder {
+  return PurchaseOrder.open(
+    {
+      supplierName: "Livraria Central",
+      items: [
+        { workId: WORK_A, quantity: 3, unitPriceCents: 8990 },
+        { workId: WORK_B, quantity: 1, unitPriceCents: 4500 },
+      ],
+    },
+    NOW,
+  );
+}
+
+describe("KyselyPurchaseOrderRepository: gravação do agregado, versão, códigos e rollback (PostgreSQL / PGlite)", () => {
+  let managed: ManagedDatabase;
+
+  beforeAll(async () => {
+    managed = createManagedDatabase({ databaseUrl: "pglite://memory" });
+    await migrateDatabase(managed, MIGRATIONS_DIR);
+  });
+
+  afterAll(async () => {
+    await managed.close();
+  });
+
+  const inUnitOfWork = <T>(fn: (repo: ReturnType<typeof kyselyPurchaseOrderRepository>) => Promise<T>) =>
+    runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, (trx) => fn(kyselyPurchaseOrderRepository(trx)));
+
+  /** Grava um pedido `sent` e devolve o que o banco guardou. */
+  async function aSentOrder(): Promise<PurchaseOrder> {
+    const open = anOpenOrder();
+    await inUnitOfWork((repo) => repo.insert(open));
+    const sent = open.send(1, NOW);
+    await inUnitOfWork((repo) => repo.save(sent, 1));
+    return sent;
+  }
+
+  const lineOf = (order: PurchaseOrder, itemIndex: number, code: string) => ({
+    itemId: order.props.items[itemIndex]!.props.id,
+    barcode: Barcode.of(code),
+  });
+
+  test("[1.1] insert grava o pedido com os itens e findById devolve o mesmo agregado; id inexistente devolve null", async () => {
+    const order = anOpenOrder();
+    await inUnitOfWork((repo) => repo.insert(order));
+
+    const found = await inUnitOfWork((repo) => repo.findById(order.props.id));
+    expect(found?.props.supplierName.value).toBe("Livraria Central");
+    expect(found?.props.status).toBe("open");
+    expect(found?.props.version).toBe(1);
+    expect(found?.props.createdAt).toBe(NOW);
+    expect(found?.props.sentAt).toBeNull();
+    expect(found?.props.receipts).toEqual([]);
+    // Os itens voltam na ordem em que o pedido os abriu, com os totais recalculados
+    expect(found?.props.items.map((item) => item.props.workId)).toEqual([WORK_A, WORK_B]);
+    expect(found?.props.items.map((item) => item.total.cents)).toEqual([26970, 4500]);
+    expect(found?.total.cents).toBe(31470);
+
+    await expect(inUnitOfWork((repo) => repo.findById(newUuidV7()))).resolves.toBeNull();
+  });
+
+  test("[2.1] [2.3] save grava só se a version do banco for a esperada; a defasada vira version-conflict com currentVersion", async () => {
+    const order = anOpenOrder();
+    await inUnitOfWork((repo) => repo.insert(order));
+
+    const sent = order.send(1, LATER);
+    await inUnitOfWork((repo) => repo.save(sent, 1));
+    const saved = await inUnitOfWork((repo) => repo.findById(order.props.id));
+    expect(saved?.props).toMatchObject({ status: "sent", version: 2, sentAt: LATER, updatedAt: LATER });
+
+    // Segunda gravação com a version antiga: o banco já está na 2
+    await expect(inUnitOfWork((repo) => repo.save(order.cancel(1, LATER), 1))).rejects.toMatchObject({
+      code: "version-conflict",
+      currentVersion: 2,
+    });
+    const unchanged = await inUnitOfWork((repo) => repo.findById(order.props.id));
+    expect(unchanged?.props.status).toBe("sent");
+
+    // Pedido que não existe mais: not-found, não conflito
+    const ghost = anOpenOrder();
+    await expect(inUnitOfWork((repo) => repo.save(ghost.send(1, LATER), 1))).rejects.toMatchObject({ code: "not-found" });
+  });
+
+  test("[3.1] [7.2] o recebimento grava o Receipt, os códigos e o saldo do item, e findById devolve os recebimentos em ordem", async () => {
+    const sent = await aSentOrder();
+    const first = sent.receive(2, [lineOf(sent, 0, "ab-0001"), lineOf(sent, 0, "AB-0002")], LATER);
+    await inUnitOfWork((repo) => repo.save(first.order, 2, first.receipt));
+    const second = first.order.receive(3, [lineOf(sent, 1, "BB-0001")], LATER);
+    await inUnitOfWork((repo) => repo.save(second.order, 3, second.receipt));
+
+    const found = await inUnitOfWork((repo) => repo.findById(sent.props.id));
+    expect(found?.props).toMatchObject({ status: "partially-received", version: 4 });
+    expect(found?.props.items.map((item) => [item.props.receivedQuantity, item.remaining])).toEqual([
+      [2, 1],
+      [1, 0],
+    ]);
+    expect(found?.props.receipts.map((receipt) => receipt.id)).toEqual([first.receipt.id, second.receipt.id]);
+    expect(found?.props.receipts[0]?.receivedAt).toBe(LATER);
+    expect(found?.props.receipts[0]?.copies.map((copy) => [copy.barcode.value, copy.workId])).toEqual([
+      ["AB-0001", WORK_A],
+      ["AB-0002", WORK_A],
+    ]);
+    expect(found?.props.receipts[1]?.copies.map((copy) => copy.itemId)).toEqual([sent.props.items[1]?.props.id]);
+  });
+
+  test("[3.5] findReceivedBarcodes devolve só os códigos já recebidos, e o mesmo código em outro recebimento vira barcode-taken sem gravar nada", async () => {
+    const sent = await aSentOrder();
+    const first = sent.receive(2, [lineOf(sent, 0, "DUP-0001")], LATER);
+    await inUnitOfWork((repo) => repo.save(first.order, 2, first.receipt));
+
+    await expect(
+      inUnitOfWork((repo) => repo.findReceivedBarcodes([Barcode.of("DUP-0001"), Barcode.of("NEW-0001")])),
+    ).resolves.toEqual([Barcode.of("DUP-0001")]);
+    await expect(inUnitOfWork((repo) => repo.findReceivedBarcodes([]))).resolves.toEqual([]);
+
+    // O mesmo código lido de novo (neste ou em outro pedido) esbarra no UNIQUE (barcode)
+    const again = first.order.receive(3, [lineOf(sent, 0, "dup-0001")], LATER);
+    await expect(inUnitOfWork((repo) => repo.save(again.order, 3, again.receipt))).rejects.toMatchObject({
+      code: "barcode-taken",
+    });
+    const other = await aSentOrder();
+    const stolen = other.receive(2, [lineOf(other, 0, "DUP-0001")], LATER);
+    await expect(inUnitOfWork((repo) => repo.save(stolen.order, 2, stolen.receipt))).rejects.toMatchObject({
+      code: "barcode-taken",
+    });
+
+    // A transação do recebimento recusado voltou inteira: pedido, saldo e recebimentos como estavam
+    const unchanged = await inUnitOfWork((repo) => repo.findById(sent.props.id));
+    expect(unchanged?.props.version).toBe(3);
+    expect(unchanged?.props.items[0]?.props.receivedQuantity).toBe(1);
+    expect(unchanged?.props.receipts).toHaveLength(1);
+    const untouched = await inUnitOfWork((repo) => repo.findById(other.props.id));
+    expect(untouched?.props).toMatchObject({ status: "sent", version: 2 });
+    expect(untouched?.props.receipts).toEqual([]);
+  });
+
+  test("[3.3] [CS-002] se o domínio deixasse passar, o CHECK do banco recusa o saldo acima do encomendado e vira receipt-exceeds-order", async () => {
+    const sent = await aSentOrder();
+    // Agregado montado à mão, fora das regras do domínio: o item B (1 encomendado) com 2 recebidos
+    const overReceived = PurchaseOrder.reconstitute({
+      ...sent.props,
+      version: 3,
+      items: [
+        sent.props.items[0]!,
+        PurchaseItem.reconstitute({ ...sent.props.items[1]!.props, receivedQuantity: 2 }),
+      ],
+    });
+    const receipt = {
+      id: newUuidV7(),
+      receivedAt: LATER,
+      copies: [
+        { itemId: sent.props.items[1]!.props.id, workId: WORK_B, barcode: Barcode.of("CHK-0001") },
+        { itemId: sent.props.items[1]!.props.id, workId: WORK_B, barcode: Barcode.of("CHK-0002") },
+      ],
+    };
+    const forged = PurchaseOrder.reconstitute({ ...overReceived.props, receipts: [receipt] });
+
+    await expect(inUnitOfWork((repo) => repo.save(forged, 2, receipt))).rejects.toMatchObject({
+      code: "receipt-exceeds-order",
+    });
+    const unchanged = await inUnitOfWork((repo) => repo.findById(sent.props.id));
+    expect(unchanged?.props).toMatchObject({ status: "sent", version: 2 });
+    expect(unchanged?.props.items[1]?.props.receivedQuantity).toBe(0);
+  });
+
+  test("[3.6] [CS-002] duas confirmações em paralelo com a mesma version: só uma grava, a outra recebe version-conflict e o saldo não passa do encomendado", async () => {
+    const sent = await aSentOrder();
+    // Cada bibliotecária leu o pedido na version 2 e confirma o único exemplar que falta do item B (códigos diferentes)
+    const [readByAna, readByBia] = await Promise.all([
+      inUnitOfWork((repo) => repo.findById(sent.props.id)),
+      inUnitOfWork((repo) => repo.findById(sent.props.id)),
+    ]);
+    const byAna = readByAna!.receive(2, [lineOf(sent, 1, "ANA-0001")], LATER);
+    const byBia = readByBia!.receive(2, [lineOf(sent, 1, "BIA-0001")], LATER);
+
+    const results = await Promise.allSettled([
+      inUnitOfWork((repo) => repo.save(byAna.order, 2, byAna.receipt)),
+      inUnitOfWork((repo) => repo.save(byBia.order, 2, byBia.receipt)),
+    ]);
+
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((result) => result.status === "rejected") as PromiseRejectedResult;
+    expect(rejected.reason).toMatchObject({ code: "version-conflict", currentVersion: 3 });
+    const final = await inUnitOfWork((repo) => repo.findById(sent.props.id));
+    expect(final?.props.items[1]?.props.receivedQuantity).toBe(1);
+    expect(final?.props.receipts).toHaveLength(1);
+  });
+
+  test("[3.7] falha depois de gravar os códigos, antes do COMMIT: pedido, itens e códigos ficam como estavam", async () => {
+    const sent = await aSentOrder();
+    const received = sent.receive(2, [lineOf(sent, 0, "ROLL-0001"), lineOf(sent, 0, "ROLL-0002")], LATER);
+
+    await expect(
+      inUnitOfWork(async (repo) => {
+        await repo.save(received.order, 2, received.receipt);
+        throw new Error("falha injetada antes do COMMIT");
+      }),
+    ).rejects.toThrow("falha injetada");
+
+    const unchanged = await inUnitOfWork((repo) => repo.findById(sent.props.id));
+    expect(unchanged?.props).toMatchObject({ status: "sent", version: 2 });
+    expect(unchanged?.props.items.map((item) => item.props.receivedQuantity)).toEqual([0, 0]);
+    expect(unchanged?.props.receipts).toEqual([]);
+    await expect(
+      inUnitOfWork((repo) => repo.findReceivedBarcodes([Barcode.of("ROLL-0001"), Barcode.of("ROLL-0002")])),
+    ).resolves.toEqual([]);
+  });
+
+  test("[7.1] list filtra por status, ordena por id DESC e o cursor percorre cada pedido uma única vez", async () => {
+    const isolated = createManagedDatabase({ databaseUrl: "pglite://memory" });
+    try {
+      await migrateDatabase(isolated, MIGRATIONS_DIR);
+      const inIsolated = <T>(fn: (repo: ReturnType<typeof kyselyPurchaseOrderRepository>) => Promise<T>) =>
+        runInUnitOfWork(isolated.db, ACQUISITIONS_SCOPE, (trx) => fn(kyselyPurchaseOrderRepository(trx)));
+
+      const ids: string[] = [];
+      for (let index = 0; index < 5; index += 1) {
+        const order = anOpenOrder();
+        await inIsolated((repo) => repo.insert(order));
+        // pedidos 1 e 3 são enviados; os outros ficam abertos
+        if (index % 2 === 1) await inIsolated((repo) => repo.save(order.send(1, LATER), 1));
+        ids.push(order.props.id);
+      }
+
+      const sent = await inIsolated((repo) => repo.list({ status: "sent", limit: 20 }));
+      expect(sent.items.map((order) => order.props.id)).toEqual([ids[3], ids[1]]);
+      expect(sent.items.every((order) => order.props.status === "sent")).toBe(true);
+      expect(sent.nextCursor).toBeNull();
+      // Cada página já traz os itens do pedido
+      expect(sent.items[0]?.props.items).toHaveLength(2);
+
+      const seen: string[] = [];
+      let cursor: string | undefined;
+      let pages = 0;
+      do {
+        const page = await inIsolated((repo) => repo.list({ limit: 2, ...(cursor ? { cursor } : {}) }));
+        seen.push(...page.items.map((order) => order.props.id));
+        cursor = page.nextCursor ?? undefined;
+        pages += 1;
+      } while (cursor);
+      expect(pages).toBe(3);
+      expect(seen).toEqual([...ids].reverse());
+
+      await expect(inIsolated((repo) => repo.list({ limit: 2, cursor: "lixo" }))).rejects.toMatchObject({
+        code: "validation-error",
+      });
+    } finally {
+      await isolated.close();
+    }
   });
 });
