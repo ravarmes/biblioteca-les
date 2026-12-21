@@ -10,7 +10,7 @@ import { createApiRouter, installErrorHandlers, newUuidV7, requestIdMiddleware }
 import { aPrincipal, createInMemoryMediator } from "@biblioteca/core/testing";
 import { describe, expect, test } from "vitest";
 import { InMemoryPurchaseOrderRepository } from "../infrastructure/in-memory-purchase-order-repository.ts";
-import { FixedClock } from "../infrastructure/system-clock.ts";
+import { FixedClock } from "../testing/fixed-clock.ts";
 import { registerAcquisitionsModule } from "../module.ts";
 import { FakeCirculationFacade } from "../testing/fakes.ts";
 

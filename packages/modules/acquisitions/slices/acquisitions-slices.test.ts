@@ -4,7 +4,7 @@ import { aPrincipal, createInMemoryMediator } from "@biblioteca/core/testing";
 import { describe, expect, test } from "vitest";
 import { PurchaseOrder, type PurchaseOrderStatus } from "../domain/purchase-order.ts";
 import { Barcode } from "../domain/value-objects.ts";
-import { FixedClock } from "../infrastructure/system-clock.ts";
+import { FixedClock } from "../testing/fixed-clock.ts";
 import { InMemoryPurchaseOrderRepository } from "../infrastructure/in-memory-purchase-order-repository.ts";
 import { createCancelPurchaseOrderHandler } from "./cancel-purchase-order/handler.ts";
 import { createClosePurchaseOrderHandler } from "./close-purchase-order/handler.ts";
