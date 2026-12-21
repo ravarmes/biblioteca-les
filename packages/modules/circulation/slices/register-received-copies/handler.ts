@@ -3,7 +3,6 @@
 import { type CopiesReceivedEventV1, CopiesReceivedEventV1Schema, type CopyDto } from "@biblioteca/contract";
 import { parseInput, type UseCase } from "@biblioteca/core";
 import { CIRCULATION_SCOPE } from "../../domain/ports.ts";
-import { Barcode } from "../../domain/value-objects.ts";
 import { type CirculationDeps, registerNewCopy, resolveClock, resolveRepoFactory, toCopyDto } from "../shared.ts";
 
 export interface RegisterReceivedCopiesResult {
@@ -42,25 +41,24 @@ export function createRegisterReceivedCopiesHandler(
       const nowIso = clock.nowIso();
       const { event } = prepared;
 
-      // Idempotência pelo código de barras (ADR-0006): o que já existe na Circulação é ignorado.
-      const existing = await repo.findCopiesByBarcodes(event.copies.map((received) => Barcode.of(received.barcode)));
-      const takenBarcodes = new Set(existing.map((copy) => copy.barcode.value));
-
       const registered: CopyDto[] = [];
       const skippedBarcodes: string[] = [];
       for (const received of event.copies) {
-        if (takenBarcodes.has(received.barcode)) {
-          skippedBarcodes.push(received.barcode);
-          continue;
-        }
-        takenBarcodes.add(received.barcode);
-
+        // Idempotência pelo código de barras (ADR-0006, ADR-0031): quem decide é o `INSERT … ON CONFLICT DO
+        // NOTHING`, atômico no banco, então um código que já existe (reentrega, ou cadastro manual que chegou
+        // antes, até em paralelo) é ignorado sem erro e sem mexer na fila.
         const workTitle = prepared.titles.get(received.workId) ?? "Obra não identificada";
-        const { copy, assignedHold } = await registerNewCopy(
+        const result = await registerNewCopy(
           { repo, notices: deps.notices, afterCommit },
           { workId: received.workId, barcode: received.barcode, workTitle },
           nowIso,
+          { ifAbsent: true },
         );
+        if (!result) {
+          skippedBarcodes.push(received.barcode);
+          continue;
+        }
+        const { copy, assignedHold } = result;
         emit({
           action: "copy.registered",
           resourceType: "copy",

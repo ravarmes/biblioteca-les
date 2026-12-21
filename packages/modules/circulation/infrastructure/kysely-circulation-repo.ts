@@ -268,6 +268,24 @@ export class KyselyCirculationRepository implements CirculationRepository {
     }
   }
 
+  async insertCopyIfAbsent(copy: CopyProps): Promise<CopyProps | null> {
+    const res = await sql<CopyRow>`
+      INSERT INTO circulation.copies (id, work_id, barcode, status, version, created_at, updated_at)
+      VALUES (
+        ${copy.id}::uuid,
+        ${copy.workId}::uuid,
+        ${copy.barcode.value},
+        ${copy.status},
+        ${copy.version},
+        ${copy.createdAt}::timestamptz,
+        ${copy.updatedAt}::timestamptz
+      )
+      ON CONFLICT (barcode) DO NOTHING
+      RETURNING id, work_id, barcode, status, version, created_at, updated_at
+    `.execute(this.#trx);
+    return res.rows[0] ? mapCopy(res.rows[0]) : null;
+  }
+
   async findCopyById(copyId: string): Promise<CopyProps | null> {
     const res = await sql<CopyRow>`
       SELECT id, work_id, barcode, status, version, created_at, updated_at

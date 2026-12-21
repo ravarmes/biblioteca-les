@@ -91,6 +91,49 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     ).toEqual(expected);
   });
 
+  test("[4.4] insertCopyIfAbsent grava o exemplar novo e devolve null, sem erro, para um código já cadastrado; insertCopy continua recusando com barcode-taken (memória e PostgreSQL)", async () => {
+    const workId = await seedWork(managed.db, "Sistemas Distribuídos", "Andrew Tanenbaum");
+    const t0 = "2026-12-21T10:00:00.000Z";
+
+    const exercise = async (repo: CirculationRepository) => {
+      const first = await repo.insertCopyIfAbsent(Copy.register({ workId, barcode: "ABS-01" }, t0).props);
+      // Mesmo código (em outra caixa), com outro id e outro status: não grava nada e não falha
+      const again = await repo.insertCopyIfAbsent(Copy.registerReserved({ workId, barcode: "abs-01" }, t0).props);
+      const manual = await repo.insertCopy(Copy.register({ workId, barcode: "ABS-02" }, t0).props).then(
+        () => "ok",
+        (error: unknown) => error,
+      );
+      const stored = await repo.findCopiesByBarcodes([Barcode.of("ABS-01"), Barcode.of("ABS-02")]);
+      // Por último: no PostgreSQL a violação de unicidade aborta a transação
+      const manualAgain = await repo.insertCopy(Copy.register({ workId, barcode: "ABS-02" }, t0).props).then(
+        () => "ok",
+        (error: unknown) => error,
+      );
+      return {
+        first: first && { barcode: first.barcode.value, status: first.status, version: first.version },
+        again,
+        manual,
+        manualAgain: (manualAgain as { code?: string }).code,
+        stored: stored.map((c) => [c.barcode.value, c.status]).sort(),
+      };
+    };
+
+    const expected = {
+      first: { barcode: "ABS-01", status: "available", version: 1 },
+      again: null,
+      manual: "ok",
+      manualAgain: "barcode-taken",
+      stored: [
+        ["ABS-01", "available"],
+        ["ABS-02", "available"],
+      ],
+    };
+    expect(await exercise(new InMemoryCirculationRepository())).toEqual(expected);
+    expect(
+      await runInUnitOfWork(managed.db, CIRCULATION_SCOPE, (trx) => exercise(kyselyCirculationRepository(trx))),
+    ).toEqual(expected);
+  });
+
   test("[1.6] duas chamadas concorrentes lendCopy para o mesmo exemplar: apenas uma vence", async () => {
     const mediator = new Mediator({ db: managed.db });
     const lib = aPrincipal({ role: "librarian" });
@@ -229,6 +272,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
           loadStudent: (sid) => inner.loadStudent(sid),
           saveStudent: (st, v) => inner.saveStudent(st, v),
           insertCopy: (c) => inner.insertCopy(c),
+          insertCopyIfAbsent: (c) => inner.insertCopyIfAbsent(c),
           findCopyById: (id) => inner.findCopyById(id),
           findCopiesByIds: (ids) => inner.findCopiesByIds(ids),
           findCopyByBarcode: (b) => inner.findCopyByBarcode(b),
@@ -377,9 +421,9 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     const { mediator, deps, sentMessages, anaSummary, auditOfAcquisition, event } = await aWorkWithAnaWaiting();
 
     class FailingSecondCopyRepository extends KyselyCirculationRepository {
-      override async insertCopy(copy: CopyProps): Promise<CopyProps> {
+      override async insertCopyIfAbsent(copy: CopyProps): Promise<CopyProps | null> {
         if (copy.barcode.value === "AQ-0602") throw new Error("falha simulada ao gravar o segundo exemplar");
-        return super.insertCopy(copy);
+        return super.insertCopyIfAbsent(copy);
       }
     }
     const failing = createInProcessCirculationFacade(mediator, managed.db, {

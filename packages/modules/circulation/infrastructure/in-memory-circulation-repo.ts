@@ -84,6 +84,14 @@ export class InMemoryCirculationRepository implements CirculationRepository {
     return copy;
   }
 
+  async insertCopyIfAbsent(copy: CopyProps): Promise<CopyProps | null> {
+    for (const c of this.copies.values()) {
+      if (c.barcode.equals(copy.barcode)) return null;
+    }
+    this.copies.set(copy.id, copy);
+    return copy;
+  }
+
   async findCopyById(copyId: string): Promise<CopyProps | null> {
     return this.copies.get(copyId) ?? null;
   }

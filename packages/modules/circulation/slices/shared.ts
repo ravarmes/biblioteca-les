@@ -146,6 +146,12 @@ export interface NewCopyContext {
   readonly afterCommit: (action: AfterCommitAction) => void;
 }
 
+export interface NewCopyInput {
+  readonly workId: string;
+  readonly barcode: string;
+  readonly workTitle: string;
+}
+
 export interface RegisteredNewCopy {
   readonly copy: CopyProps;
   /** A reserva que o exemplar atendeu (agora `ready`), ou `null` se a obra não tinha fila. */
@@ -156,21 +162,41 @@ export interface RegisteredNewCopy {
  * Todo exemplar novo atende a fila de reserva (RN-13, ADR-0032), seja recebido de um pedido, seja cadastrado à
  * mão. Na transação de quem chama: se a obra tem reserva `waiting`, o exemplar nasce `reserved`, a reserva mais
  * antiga (FIFO) passa a `ready` com a janela de 3 dias e o `NewCopyReserved` v1 sai para os Avisos depois do
- * `COMMIT`; sem fila, o exemplar nasce `available`. Código já cadastrado continua `barcode-taken`.
+ * `COMMIT`; sem fila, o exemplar nasce `available`.
+ *
+ * Código já cadastrado: no cadastro manual continua `barcode-taken`; no caminho do assinante (`ifAbsent: true`) o
+ * exemplar é ignorado e a função devolve `null`, sem tocar na fila. A decisão é do próprio `INSERT … ON CONFLICT
+ * DO NOTHING`, então vale também contra um cadastro manual concorrente do mesmo código (ADR-0031).
  */
 export async function registerNewCopy(
   ctx: NewCopyContext,
-  input: { readonly workId: string; readonly barcode: string; readonly workTitle: string },
+  input: NewCopyInput,
   nowIso: string,
-): Promise<RegisteredNewCopy> {
+): Promise<RegisteredNewCopy>;
+export async function registerNewCopy(
+  ctx: NewCopyContext,
+  input: NewCopyInput,
+  nowIso: string,
+  options: { readonly ifAbsent: true },
+): Promise<RegisteredNewCopy | null>;
+export async function registerNewCopy(
+  ctx: NewCopyContext,
+  input: NewCopyInput,
+  nowIso: string,
+  options?: { readonly ifAbsent: true },
+): Promise<RegisteredNewCopy | null> {
   const newCopy = { workId: input.workId, barcode: input.barcode };
+  const insert = (props: CopyProps): Promise<CopyProps | null> =>
+    options?.ifAbsent ? ctx.repo.insertCopyIfAbsent(props) : ctx.repo.insertCopy(props);
+
   const waitingHold = await ctx.repo.findNextWaitingHoldFifo(input.workId);
   if (!waitingHold) {
-    const copy = await ctx.repo.insertCopy(Copy.register(newCopy, nowIso).props);
-    return { copy, assignedHold: null };
+    const copy = await insert(Copy.register(newCopy, nowIso).props);
+    return copy ? { copy, assignedHold: null } : null;
   }
 
-  const copy = await ctx.repo.insertCopy(Copy.registerReserved(newCopy, nowIso).props);
+  const copy = await insert(Copy.registerReserved(newCopy, nowIso).props);
+  if (!copy) return null;
   const promotedHold = Hold.reconstitute(waitingHold).assignCopy(copy.id, nowIso);
   const assignedHold = await ctx.repo.updateHoldWithVersion(promotedHold.props, waitingHold.version);
   const recipientStudent = await ctx.repo.findStudentById(assignedHold.studentId);

@@ -10,6 +10,7 @@ import { Mediator, newUuidV7 } from "@biblioteca/core";
 import { aPrincipal, createInMemoryMediator, InMemoryAuditRecorder } from "@biblioteca/core/testing";
 import type { Kysely } from "kysely";
 import { describe, expect, test } from "vitest";
+import { Copy } from "../domain/copy.ts";
 import { FixedClock } from "../domain/value-objects.ts";
 import { InMemoryAcademicRegistry } from "../infrastructure/academic-translator.ts";
 import { ConformistCalendarClient } from "../infrastructure/calendar-client.ts";
@@ -1039,6 +1040,32 @@ describe("Assinante do CopiesReceived v1: registra os exemplares recebidos e ate
     expect(deliveredNewCopyEvents.map((delivered) => delivered.barcode)).toEqual(["AQ-0401", "AQ-0402"]);
   });
 
+  test("[4.4] cadastro manual do mesmo código que vence no meio do caminho: o assinante ignora o código, não atende a fila e não avisa ninguém", async () => {
+    const { deps, mediator, audit, repo, work1, holds, deliveredNewCopyEvents } = await harnessWithQueue(["2026-0001"]);
+    const registerReceived = createRegisterReceivedCopiesHandler(deps);
+
+    // Entre a leitura da fila e o INSERT do assinante, o cadastro manual grava o mesmo código
+    const insertCopyIfAbsent = repo.insertCopyIfAbsent.bind(repo);
+    repo.insertCopyIfAbsent = async (copy) => {
+      await repo.insertCopy(Copy.register({ workId: copy.workId, barcode: copy.barcode.value }, copy.createdAt).props);
+      return insertCopyIfAbsent(copy);
+    };
+    const auditBefore = audit.events.length;
+
+    const result = await mediator.send(
+      registerReceived,
+      aCopiesReceivedEvent([{ workId: work1.id, barcode: "AQ-0450" }]),
+    );
+
+    expect(result).toEqual({ registered: [], skippedBarcodes: ["AQ-0450"] });
+    expect([...repo.copies.values()].filter((copy) => copy.barcode.value === "AQ-0450")).toMatchObject([
+      { status: "available" },
+    ]);
+    expect(repo.holds.get(holds[0]!.id)).toMatchObject({ status: "waiting", assignedCopyId: null });
+    expect(audit.events).toHaveLength(auditBefore);
+    expect(deliveredNewCopyEvents).toEqual([]);
+  });
+
   test("[4.5] evento com schemaVersion 2 ou campo fora do contrato é rejeitado com validation-error e nada é gravado", async () => {
     const { deps, mediator, audit, repo, work1, deliveredNewCopyEvents } = buildTestHarness("2026-12-21T10:00:00.000Z");
     const registerReceived = createRegisterReceivedCopiesHandler(deps);
@@ -1065,10 +1092,10 @@ describe("Assinante do CopiesReceived v1: registra os exemplares recebidos e ate
     ]);
     const holdsBefore = new Map(repo.holds);
 
-    const insertCopy = repo.insertCopy.bind(repo);
-    repo.insertCopy = async (copy) => {
+    const insertCopyIfAbsent = repo.insertCopyIfAbsent.bind(repo);
+    repo.insertCopyIfAbsent = async (copy) => {
       if (copy.barcode.value === "AQ-0602") throw new Error("falha simulada ao gravar o segundo exemplar");
-      return insertCopy(copy);
+      return insertCopyIfAbsent(copy);
     };
     await expect(mediator.send(registerReceived, event)).rejects.toThrowError(/falha simulada/);
 
@@ -1077,7 +1104,7 @@ describe("Assinante do CopiesReceived v1: registra os exemplares recebidos e ate
     expect(audit.events).toEqual([]);
     expect(deliveredNewCopyEvents).toEqual([]);
 
-    repo.insertCopy = insertCopy;
+    repo.insertCopyIfAbsent = insertCopyIfAbsent;
     const redelivered = await mediator.send(registerReceived, event);
     expect(redelivered.registered.map((copy) => [copy.barcode, copy.status])).toEqual([
       ["AQ-0601", "reserved"],

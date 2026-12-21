@@ -47,6 +47,12 @@ export interface CirculationRepository {
 
   // Copies
   insertCopy(copy: CopyProps): Promise<CopyProps>;
+  /**
+   * Insere o exemplar só se o código ainda não existir (`ON CONFLICT (barcode) DO NOTHING`): devolve `null`, sem
+   * erro, quando o código já pertence a outro exemplar. Atômico no banco, então vale mesmo contra um cadastro
+   * manual concorrente (ADR-0031); o cadastro manual usa `insertCopy`, que recusa com `barcode-taken`.
+   */
+  insertCopyIfAbsent(copy: CopyProps): Promise<CopyProps | null>;
   findCopyById(copyId: string): Promise<CopyProps | null>;
   findCopiesByIds(copyIds: readonly string[]): Promise<CopyProps[]>;
   findCopyByBarcode(barcode: Barcode): Promise<CopyProps | null>;
