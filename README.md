@@ -16,11 +16,12 @@ frontend (Vite, Tailwind e TanStack).
 |---|---|---|
 | **Circulação** (`circulation`) | principal | Exemplares, empréstimo (até 3 em aberto, nenhum com multa pendente, prazo de 14 dias letivos), devolução com multa por atraso, renovação e reserva com fila (quem reservou primeiro leva e tem 3 dias para retirar) |
 | **Acervo** (`catalog`) | suporte | Cadastro e busca de obras |
-| **Avisos** (`notices`) | suporte | E-mail para quem reservou, quando o exemplar volta, uma vez só por reserva |
+| **Aquisição** (`acquisitions`) | suporte | Pedido de compra a um fornecedor, recebimento exemplar a exemplar pelo código de barras (nunca mais do que o encomendado) e encerramento do pedido recebido em parte; os exemplares recebidos seguem para a Circulação e, havendo fila, vão para quem reservou primeiro |
+| **Avisos** (`notices`) | suporte | E-mail para quem reservou, quando o exemplar volta ou quando chega um exemplar novo, uma vez só por reserva |
 | **Configuração** (`config`) | genérico feito em casa | O valor diário da multa (R$ 1,00 no início), com cada mudança auditada |
 | **Auditoria** (`audit`) | genérico feito em casa | A trilha de quem fez o quê, só para consulta |
 
-As regras de negócio (RN-01 a RN-08), o mapa de contexto e a máquina de estados do exemplar estão em
+As regras de negócio (RN-01 a RN-14), o mapa de contexto e a máquina de estados do exemplar estão em
 [`docs/dominio.md`](docs/dominio.md).
 
 ## Veja a arquitetura
@@ -104,6 +105,10 @@ O acervo começa com cinco obras e sete exemplares: `DDD-001`, `DDD-002`, `CA-00
    trancada: a tradução diz que ela não está ativa, e o empréstimo é recusado (RN-06).
 3. **A fila de reservas.** Empreste o `REF-001`, o único exemplar de *Refatoração*, para a Ana. Entre como Bruno e reserve a
    obra no catálogo. Volte como bibliotecária e devolva o exemplar: ele fica reservado para o Bruno (RN-07).
+4. **Exemplar novo vai para a fila.** Repita o passo 3 até a reserva do Bruno, mas, em vez de devolver, entre como bibliotecária
+   em **Aquisições**, abra um pedido de *Refatoração*, envie e receba um exemplar lendo um código de barras novo: o exemplar já
+   nasce `reserved` para o Bruno, que recebe o aviso de exemplar novo (RN-13). Tentar receber mais do que o pedido é recusado
+   (RN-11).
 
 ## Os sistemas de fora são simulados
 
@@ -130,8 +135,8 @@ dentro do processo da API, atrás da porta que o domínio declara, como pede o p
 | 3 · Monólito modular e fatias verticais | [o portal da arquitetura](https://ravarmes.github.io/biblioteca-les/architecture.html) e [`specs/`](specs/README.md) | as fatias em [`circulation/slices/`](packages/modules/circulation/slices/), as fachadas em `public/` e as regras de fronteira em [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) |
 | 4 · TDD | os critérios `[n.n]` de cada `specs/*/spec.md` | os `*.test.ts` ao lado do código e o [`stryker.config.mjs`](stryker.config.mjs) |
 
-As decisões estão nas ADRs ([`docs/adr/README.md`](docs/adr/README.md)): 0001 a 0008 são as da biblioteca, e 0009 a 0030,
-as da arquitetura deste projeto.
+As decisões estão nas ADRs ([`docs/adr/README.md`](docs/adr/README.md)): 0001 a 0008 são as da biblioteca, 0009 a 0030,
+as da arquitetura deste projeto, e 0031 e 0032, as da Aquisição.
 
 ## Como as specs se dividem
 
@@ -148,6 +153,7 @@ agregado e a mesma máquina de estados; uma spec só para o sistema todo atrasar
 | [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Emprestar, devolver e apurar multa e reserva, reservar, retirar e expirar reserva, renovar, cadastrar exemplar, pagar multa, ver a conta do aluno |
 | [`004-avisos-e-eventos`](specs/004-avisos-e-eventos/spec.md) | Avisos | Consumir `CopyReturned` v1, enviar e-mail sem repetir (`idempotencyKey`), consultar avisos |
 | [`005-configuracao-multa-e-auditoria`](specs/005-configuracao-multa-e-auditoria/spec.md) | Configuração e Auditoria | Consultar e mudar o valor diário da multa com `version`, consultar a trilha `audit.events` |
+| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Abrir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, registrá-los na Circulação (`CopiesReceived` v1), atender a fila com o exemplar novo e avisar o aluno (`NewCopyReserved` v1) |
 
 ## Mapa do repositório
 
@@ -163,18 +169,19 @@ biblioteca-les-main/
 │  ├─ architecture.html        Portal visual: matriz módulos × camadas e 7 quadros
 │  ├─ architecture/            Os quadros 01 a 07 (o 07 é o código por contexto) e as specs JSON dos diagramas 01 a 06
 │  ├─ img/                     As imagens deste README
-│  └─ adr/                     30 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React)
+│  └─ adr/                     32 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição)
 ├─ contracts/
 │  ├─ openapi/                 Contrato OpenAPI 3.1.1, a fonte da verdade da API
 │  ├─ internal/                Contrato interno entre módulos, quando extraídos para HTTP
 │  └─ db/                      Migrations PostgreSQL 18 (schemas e roles por módulo) e a spec do runner
-├─ specs/                      Specs 001 a 005, cada uma com spec.md, plan.md e tasks.md
+├─ specs/                      Specs 001 a 006, cada uma com spec.md, plan.md e tasks.md
 ├─ packages/
 │  ├─ contract/                Esquemas Zod e tipos do contrato
 │  ├─ core/                    Camada transversal: mediador, RFC 9457, banco e unidade de trabalho, migrator, cursor, auditoria
 │  └─ modules/
 │     ├─ catalog/              Acervo
 │     ├─ circulation/          Circulação, com a camada anticorrupção da Secretaria e o conformista do Calendário
+│     ├─ acquisitions/         Aquisição: pedido de compra, recebimento e entrega à Circulação
 │     ├─ notices/              Avisos
 │     ├─ config/               Valor da multa
 │     └─ audit/                Consulta da auditoria
