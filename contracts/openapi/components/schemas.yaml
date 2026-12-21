@@ -668,11 +668,16 @@ PurchaseItemInput:
     quantity:
       type: integer
       minimum: 1
-      description: Quantidade encomendada (inteira, >= 1).
+      maximum: 2147483647
+      description: Quantidade encomendada (inteira, de 1 ao maior `integer` do banco).
     unitPriceCents:
       type: integer
       minimum: 1
-      description: Preço unitário em centavos (inteiro, >= 1).
+      maximum: 2147483647
+      description: |
+        Preço unitário em centavos (inteiro, de 1 ao maior `integer` do banco). O total do item
+        (`quantity * unitPriceCents`) e o do pedido precisam caber no inteiro seguro (2^53 - 1); senão
+        `400 /problems/validation-error`.
 
 OpenPurchaseOrderRequest:
   type: object

@@ -21,7 +21,8 @@ export interface PurchaseOrderRepository {
   findById(orderId: string): Promise<PurchaseOrder | null>;
   /**
    * Grava o agregado: só atualiza se a versão do banco ainda for `expectedVersion` (senão `version-conflict`).
-   * O recebimento novo, se houver, entra junto com os códigos; um código repetido vira `barcode-taken` e o
+   * `newReceipt`, se houver, precisa ser a última entrada de `order.receipts` (é o que `PurchaseOrder.receive`
+   * devolve junto com o pedido); ele entra junto, com os códigos; um código repetido vira `barcode-taken` e o
    * `CHECK` de saldo do banco vira `receipt-exceeds-order`.
    */
   save(order: PurchaseOrder, expectedVersion: number, newReceipt?: Receipt): Promise<void>;

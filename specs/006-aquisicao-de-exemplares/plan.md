@@ -29,9 +29,9 @@ Testes ao lado: `domain/acquisitions-domain.test.ts`, `slices/acquisitions-slice
 
 ### 2.2 O agregado `PurchaseOrder`
 
-- `PurchaseOrder.open({ supplierName, items }, now)`: ao menos 1 item; nasce `open`, `version = 1`. `PurchaseItem`: `quantity` ≥ 1, `unitPrice: Money` ≥ 1 centavo, `receivedQuantity` de 0 a `quantity`, `remaining` e `total` calculados.
+- `PurchaseOrder.open({ supplierName, items }, now)`: ao menos 1 item; nasce `open`, `version = 1`. `PurchaseItem`: `quantity` de 1 a 2147483647 (o `integer` do banco), `unitPrice: Money` de 1 a 2147483647 centavos, com o total do item e o do pedido calculados já na abertura (total fora do inteiro seguro -> `validation-error`, nada é gravado), `receivedQuantity` de 0 a `quantity`, `remaining` e `total` calculados.
 - `send`, `cancel` e `close(expectedVersion, now)`: `version`, depois o estado (`open -> sent`; cancelar só de `open` ou `sent`; encerrar só de `partially-received`, mantendo `receivedQuantity` e o saldo como não entregue).
-- `receive(expectedVersion, lines, now)` devolve `{ order, receipt, event }`. Ordem das conferências: `version` -> estado (`open`, `cancelled` e `closed` recusados) -> `itemId` do pedido -> por item, `received + lidos <= quantity` (senão `receipt-exceeds-order`, lote inteiro) -> estado derivado (`partially-received` ou `received`).
+- `receive(expectedVersion, lines, now)` devolve `{ order, receipt, event }`. Ordem das conferências, como implementada: primeiro o lote lido (confirmação vazia ou código repetido -> `validation-error`), depois `version` -> estado (`open`, `cancelled` e `closed` recusados) -> `itemId` do pedido -> por item, `received + lidos <= quantity` (senão `receipt-exceeds-order`, lote inteiro) -> estado derivado (`partially-received` ou `received`).
 - Totais com `Money.plus` e `Money.times`, nunca ponto flutuante. Erros com `ProblemError` de `@biblioteca/core`.
 
 ### 2.3 Fatias e rotas
@@ -99,7 +99,7 @@ Tomadas ao especificar, dentro do domínio aprovado. As três questões levadas 
 - **Itens não se editam**: o pedido nasce completo; para mudar, cancela-se e abre-se outro.
 - **Recebimento parcial por item** (`receivedQuantity`), estado derivado dos itens; cada confirmação é um `Receipt`, tudo ou nada.
 - **Dinheiro** em centavos com `Money` próprio da Aquisição; totais calculados, não gravados; preço mínimo 1 centavo (preço zero seria doação, fora do domínio).
-- **Sem teto de negócio** para quantidade e preço: o limite é o `integer` do PostgreSQL, e o `Money` recusa total fora de `Number.MAX_SAFE_INTEGER`.
+- **Sem teto de negócio** para quantidade e preço: o limite é o `integer` do PostgreSQL, e o `Money` recusa total fora de `Number.MAX_SAFE_INTEGER`. Os dois tetos e o total são conferidos na abertura (`400`), no Zod, no domínio e no OpenAPI, para um pedido gravado nunca ficar ilegível.
 - **`version` no corpo também no recebimento** (ADR-0021), com o `CHECK` do banco como segunda barreira.
 - **Pedido `received` + novo exemplar -> `receipt-exceeds-order`**: nada falta, então a invariante recusa; `open` e `cancelled` -> `invalid-order-state`.
 - **Obra fora do Acervo e `itemId` de outro pedido -> `404 not-found`**, como o `workId` inexistente da spec 003 `[5.1]`.

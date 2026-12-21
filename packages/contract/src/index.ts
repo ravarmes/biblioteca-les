@@ -380,11 +380,16 @@ export const OrderIdParamsSchema = z.object({ orderId: IdSchema }).strict();
 export const PurchaseItemInputSchema = z
   .object({
     workId: IdSchema,
-    quantity: z.number().int("quantidade deve ser inteira").min(1, "quantidade mínima é 1"),
+    quantity: z
+      .number()
+      .int("quantidade deve ser inteira")
+      .min(1, "quantidade mínima é 1")
+      .max(2_147_483_647, "quantidade máxima é 2147483647"),
     unitPriceCents: z
       .number()
       .int("preço deve ser inteiro em centavos")
-      .min(1, "preço mínimo é 1 centavo"),
+      .min(1, "preço mínimo é 1 centavo")
+      .max(2_147_483_647, "preço máximo é 2147483647 centavos"),
   })
   .strict();
 export type PurchaseItemInput = z.infer<typeof PurchaseItemInputSchema>;

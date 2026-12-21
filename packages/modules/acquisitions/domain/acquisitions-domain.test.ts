@@ -189,6 +189,65 @@ describe("Agregado PurchaseOrder — abrir o pedido (spec 006, RN-09)", () => {
     expect(second.errors?.[0]?.field).toBe("items.1.quantity");
   });
 
+  test("[1.2] teto numérico: quantidade e preço de 2147483647 (limite do integer do banco) abrem o pedido; 2147483648 é recusado apontando o campo", () => {
+    const CEILING = 2_147_483_647;
+    const open = (item: { quantity: number; unitPriceCents: number }) =>
+      PurchaseOrder.open({ supplierName: "Livraria Central", items: [{ workId: WORK_A, ...item }] }, NOW);
+
+    // No teto da quantidade (com preço baixo) e no teto do preço (com quantidade baixa) o total ainda cabe
+    expect(open({ quantity: CEILING, unitPriceCents: 1 }).total.cents).toBe(CEILING);
+    expect(open({ quantity: 1, unitPriceCents: CEILING }).total.cents).toBe(CEILING);
+
+    const tooMany = problemOf(() => open({ quantity: CEILING + 1, unitPriceCents: 1 }));
+    expect(tooMany.code).toBe("validation-error");
+    expect(tooMany.detail).toBe("Item do pedido inválido.");
+    expect(tooMany.errors).toEqual([{ field: "items.0.quantity", message: "quantidade deve ser no máximo 2147483647" }]);
+
+    const tooExpensive = problemOf(() => open({ quantity: 1, unitPriceCents: CEILING + 1 }));
+    expect(tooExpensive.code).toBe("validation-error");
+    expect(tooExpensive.errors).toEqual([
+      { field: "items.0.unitPriceCents", message: "preço unitário deve ser no máximo 2147483647 centavos" },
+    ]);
+  });
+
+  test("[1.2] total fora do inteiro seguro é recusado na abertura (400), no item e na soma do pedido, e nada chega a ser gravado", () => {
+    const CEILING = 2_147_483_647;
+    // Cada campo cabe no integer do banco, mas 2147483647 x 2147483647 passa de Number.MAX_SAFE_INTEGER
+    const item = problemOf(() =>
+      PurchaseOrder.open(
+        { supplierName: "Livraria Central", items: [{ workId: WORK_A, quantity: CEILING, unitPriceCents: CEILING }] },
+        NOW,
+      ),
+    );
+    expect(item.code).toBe("validation-error");
+    expect(item.status).toBe(400);
+    expect(item.errors).toEqual([
+      { field: "items.0.unitPriceCents", message: "total do item (quantidade x preço) passa do limite de dinheiro" },
+    ]);
+
+    // Cada item cabe sozinho (4,5e15 < 9,007e15), mas os três juntos passam de MAX_SAFE_INTEGER
+    const big = { quantity: 2_000_000_000, unitPriceCents: 2_000_000 };
+    expect(PurchaseOrder.open({ supplierName: "Livraria Central", items: [{ workId: WORK_A, ...big }] }, NOW).total.cents).toBe(
+      4_000_000_000_000_000,
+    );
+    const sum = problemOf(() =>
+      PurchaseOrder.open(
+        {
+          supplierName: "Livraria Central",
+          items: [
+            { workId: WORK_A, ...big },
+            { workId: WORK_B, ...big },
+            { workId: WORK_A, ...big },
+          ],
+        },
+        NOW,
+      ),
+    );
+    expect(sum.code).toBe("validation-error");
+    expect(sum.detail).toBe("O total do pedido passa do limite de dinheiro.");
+    expect(sum.errors).toEqual([{ field: "items", message: "total do pedido passa do limite de dinheiro" }]);
+  });
+
   test("[1.3] fornecedor vazio ou só com espaços e lista de itens vazia são recusados apontando o campo", () => {
     const item = { workId: WORK_A, quantity: 1, unitPriceCents: 100 };
     for (const supplierName of ["", "   "]) {

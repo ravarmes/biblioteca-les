@@ -103,6 +103,16 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
       }
     });
 
+    test("[1.2] teto numérico: quantidade e preço aceitam 2147483647 (integer do banco) e recusam 2147483648 apontando o campo", () => {
+      const open = (overrides: Record<string, unknown>) =>
+        OpenPurchaseOrderRequestSchema.parse({ supplierName: "Livraria Central", items: [item(overrides)] });
+
+      expect(open({ quantity: 2_147_483_647 }).items[0]?.quantity).toBe(2_147_483_647);
+      expect(open({ unitPriceCents: 2_147_483_647 }).items[0]?.unitPriceCents).toBe(2_147_483_647);
+      expect(fieldsOf(() => open({ quantity: 2_147_483_648 }))).toEqual(["items.0.quantity"]);
+      expect(fieldsOf(() => open({ unitPriceCents: 2_147_483_648 }))).toEqual(["items.0.unitPriceCents"]);
+    });
+
     test("[1.3] fornecedor vazio ou só com espaços, lista de itens vazia ou com 101 e campo desconhecido são recusados", () => {
       const open = (body: Record<string, unknown>) =>
         OpenPurchaseOrderRequestSchema.parse({ supplierName: "Livraria Central", items: [item()], ...body });

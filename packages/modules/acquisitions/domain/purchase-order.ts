@@ -17,6 +17,9 @@ export const PURCHASE_ORDER_STATUSES = [
 ] as const;
 export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number];
 
+/** Teto de quantidade e de preço unitário: o maior `integer` do PostgreSQL, que é como as colunas guardam os dois. */
+export const INTEGER_CEILING = 2_147_483_647;
+
 export interface PurchaseItemProps {
   readonly id: string;
   readonly workId: string;
@@ -33,27 +36,37 @@ export class PurchaseItem {
     this.props = props;
   }
 
-  /** `index` é a posição do item no pedido, para apontar o campo (`items.0.quantity`) na recusa. */
+  /**
+   * `index` é a posição do item no pedido, para apontar o campo (`items.0.quantity`) na recusa. Quantidade e
+   * preço têm teto (`INTEGER_CEILING`) e o total do item é calculado já aqui: um pedido que não consegue
+   * somar seus totais é recusado na abertura, em vez de ser gravado e ficar ilegível.
+   */
   static open(input: { workId: string; quantity: number; unitPriceCents: number }, index: number): PurchaseItem {
     if (!Number.isSafeInteger(input.quantity) || input.quantity < 1) {
-      throw new ProblemError("validation-error", {
-        detail: "Item do pedido inválido.",
-        errors: [{ field: `items.${index}.quantity`, message: "quantidade deve ser um inteiro >= 1" }],
-      });
+      throw invalidItem(`items.${index}.quantity`, "quantidade deve ser um inteiro >= 1");
+    }
+    if (input.quantity > INTEGER_CEILING) {
+      throw invalidItem(`items.${index}.quantity`, `quantidade deve ser no máximo ${INTEGER_CEILING}`);
     }
     if (!Number.isSafeInteger(input.unitPriceCents) || input.unitPriceCents < 1) {
-      throw new ProblemError("validation-error", {
-        detail: "Item do pedido inválido.",
-        errors: [{ field: `items.${index}.unitPriceCents`, message: "preço unitário deve ser um inteiro de centavos >= 1" }],
-      });
+      throw invalidItem(`items.${index}.unitPriceCents`, "preço unitário deve ser um inteiro de centavos >= 1");
     }
-    return new PurchaseItem({
+    if (input.unitPriceCents > INTEGER_CEILING) {
+      throw invalidItem(`items.${index}.unitPriceCents`, `preço unitário deve ser no máximo ${INTEGER_CEILING} centavos`);
+    }
+    const item = new PurchaseItem({
       id: newUuidV7(),
       workId: input.workId,
       quantity: input.quantity,
       unitPrice: Money.ofCents(input.unitPriceCents),
       receivedQuantity: 0,
     });
+    try {
+      void item.total;
+    } catch {
+      throw invalidItem(`items.${index}.unitPriceCents`, "total do item (quantidade x preço) passa do limite de dinheiro");
+    }
+    return item;
   }
 
   static reconstitute(props: PurchaseItemProps): PurchaseItem {
@@ -139,7 +152,7 @@ export class PurchaseOrder {
         errors: [{ field: "items", message: "informe ao menos um item" }],
       });
     }
-    return new PurchaseOrder({
+    const order = new PurchaseOrder({
       id: newUuidV7(),
       supplierName,
       status: "open",
@@ -152,6 +165,15 @@ export class PurchaseOrder {
       closedAt: null,
       updatedAt: nowIso,
     });
+    try {
+      void order.total;
+    } catch {
+      throw new ProblemError("validation-error", {
+        detail: "O total do pedido passa do limite de dinheiro.",
+        errors: [{ field: "items", message: "total do pedido passa do limite de dinheiro" }],
+      });
+    }
+    return order;
   }
 
   static reconstitute(props: PurchaseOrderProps): PurchaseOrder {
@@ -265,6 +287,10 @@ export class PurchaseOrder {
       });
     }
   }
+}
+
+function invalidItem(field: string, message: string): ProblemError {
+  return new ProblemError("validation-error", { detail: "Item do pedido inválido.", errors: [{ field, message }] });
 }
 
 /** A confirmação traz ao menos um exemplar e nenhum código repetido (o código identifica o exemplar, ADR-0006). */

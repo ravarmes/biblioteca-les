@@ -89,6 +89,12 @@ describe("Banco da Aquisição: migration 0007, CHECKs, UNIQUE e privilégios da
       /purchase_items_received_within_quantity/,
     );
 
+    // O teto do contrato (2147483647) é o maior valor que as colunas `integer` guardam; um a mais o banco recusa
+    await expect(insertItem(orderId, { quantity: 2_147_483_647, unitPriceCents: 2_147_483_647, receivedQuantity: 0 })).resolves.toBeTruthy();
+    await expect(insertItem(orderId, { quantity: 2_147_483_648, unitPriceCents: 1, receivedQuantity: 0 })).rejects.toThrow(
+      /out of range/i,
+    );
+
     // A mesma barreira vale no UPDATE: receber além do encomendado falha mesmo que o domínio deixasse passar
     const itemId = await insertItem(orderId, { quantity: 2, unitPriceCents: 100, receivedQuantity: 1 });
     await expect(
@@ -162,7 +168,7 @@ describe("Banco da Aquisição: migration 0007, CHECKs, UNIQUE e privilégios da
     }
   });
 
-  test("[3.1] recebimentos só acrescentam: a role não atualiza nem apaga receipts e received_copies, e não apaga pedidos", async () => {
+  test("recebimentos só acrescentam: a role não atualiza nem apaga receipts e received_copies, e não apaga pedidos", async () => {
     const orderId = await insertOrder({ status: "sent" });
     const itemId = await insertItem(orderId, { quantity: 2, unitPriceCents: 100, receivedQuantity: 0 });
     const receiptId = newUuidV7();
