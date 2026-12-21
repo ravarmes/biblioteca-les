@@ -57,9 +57,9 @@
       "id": "pg",
       "type": "database",
       "label": "PostgreSQL 18 / PGlite",
-      "sublabel": "catalog · circulation · acquisitions · notices · config · audit",
+      "sublabel": "6 módulos · 7 schemas",
       "pos": [950, 220],
-      "size": [320, 64]
+      "size": [250, 64]
     },
     {
       "id": "smtp",
@@ -168,7 +168,7 @@
       "items": [
         "Secretaria protegida por camada anticorrupção (ADR-0023)",
         "Devolução + multa + reserva atômicas; e-mail idempotente após COMMIT (ADR-0024)",
-      "Aquisição recebe exemplares numa transação e entrega CopiesReceived v1 à Circulação depois do COMMIT (ADR-0031)"
+        "Aquisição recebe exemplares numa transação e entrega CopiesReceived v1 à Circulação depois do COMMIT (ADR-0031)"
       ]
     }
   ]

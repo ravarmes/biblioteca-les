@@ -2,6 +2,8 @@
 
 > Visão de conjunto das decisões registradas em [`docs/adr/`](adr/README.md). Cada seção conecta o modelo de domínio da biblioteca às decisões técnicas de monólito modular, fatias verticais, fronteiras no PostgreSQL, contratos e testes.
 
+> **Páginas interativas `docs/architecture/01` a `06`:** foram ajustadas à mão depois da spec 006 (módulo de Aquisição, sete schemas, migrações `0001..0007`, `CirculationFacade` em `public/`), porque o gerador Archify não estava disponível. O desenho do módulo de Aquisição nas páginas `02` e `05` é provisório (na `02`, fora da moldura `packages/modules`); regenere as seis páginas a partir de `docs/architecture/specs/*.json` quando o gerador estiver à mão. A página `07` e o portal `docs/architecture.html` são escritos à mão.
+
 ---
 
 ## 1. Propósito e escopo

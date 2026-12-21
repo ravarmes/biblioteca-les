@@ -207,7 +207,6 @@
       "id": "acq-core",
       "from": "acquisitions",
       "to": "core",
-      "label": "usa",
       "fromSide": "right",
       "toSide": "left"
     },

@@ -375,7 +375,7 @@ AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
  {id:"fatias",file:"03-modulo-fatias",title:"Dentro de um módulo",short:"Fatias verticais híbridas",
   lead:"Cada caso de uso é uma fatia completa dentro de slices/ (endpoint.ts + handler.ts). O domínio puro e os repositórios Kysely/InMemory ficam em domain/ e infrastructure/, compartilhados entre as fatias do módulo.",
   tree:`<span class="k">modules/circulation/</span>    <span class="c">@biblioteca/module-circulation</span>
-├─ <span class="k">public/</span>             <span class="c">única porta: tipos compartilhados, ACL/Cal, CopyReturned v1</span>
+├─ <span class="k">public/</span>             <span class="c">única porta: CirculationFacade, tipos compartilhados, ACL/Cal</span>
 ├─ <span class="k">domain/</span>             <span class="c">Copy · Loan · Fine · Hold · Student · ports.ts · value-objects</span>
 ├─ <span class="k">infrastructure/</span>     <span class="c">kysely-circulation-repo · academic-translator · calendar-client</span>
 ├─ <span class="k">slices/</span>

@@ -5350,6 +5350,19 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
           <path data-edge-from="dbcontracts" data-edge-to="core" data-edge-label="migrator" data-edge-key="11" data-edge-id="dbc-core" data-composition-points="890,532;740,532" data-composition-crossover="halo" data-composition-independent="true" d="M 890 532 L 740 532" class="a-dashed" data-animate="edge" style="--step:11" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
         </g>
 
+        <g data-graph-role="automatic-crossover" style="--step:12">
+          <path data-graph-role="automatic-crossover-underlay" d="M 130 500 L 130 404" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="acquisitions" data-edge-to="catalog" data-edge-label="public/" data-edge-key="12" data-edge-id="acq-cat" data-composition-points="130,500;130,404" data-composition-crossover="halo" data-composition-independent="true" d="M 130 500 L 130 404" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:13">
+          <path data-graph-role="automatic-crossover-underlay" d="M 200 500 L 200 460 Q 200 452 208 452 L 412 452 Q 420 452 420 444 L 420 404" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="acquisitions" data-edge-to="circulation" data-edge-label="public/" data-edge-key="13" data-edge-id="acq-circ" data-composition-points="200,500;200,452;420,452;420,404" data-composition-crossover="halo" data-composition-independent="true" d="M 200 500 L 200 460 Q 200 452 208 452 L 412 452 Q 420 452 420 444 L 420 404" class="a-dashed" data-animate="edge" style="--step:13" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        </g>
+        <g data-graph-role="automatic-crossover" style="--step:14">
+          <path data-graph-role="automatic-crossover-underlay" d="M 230 515 L 260 515" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="acquisitions" data-edge-to="core" data-edge-key="14" data-edge-id="acq-core" data-composition-points="230,515;260,515" data-composition-crossover="halo" data-composition-independent="true" d="M 230 515 L 260 515" class="a-default" data-animate="edge" style="--step:14" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        </g>
+
         <!-- Components -->
         <g id="node-openapi" data-node-id="openapi" data-node-label="contracts/openapi" tabindex="0" role="button" aria-label="Focus contracts/openapi, OpenAPI 3.1.1 · Redocly, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="OpenAPI 3.1.1 · Redocly" data-node-context="Architecture component">
           <title>contracts/openapi · OpenAPI 3.1.1 · Redocly · Architecture component</title>
@@ -5479,6 +5492,17 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
         <text data-detail="context" x="995" y="546" class="t-muted" font-size="9" text-anchor="middle">SQL migrations + SHA-256</text>
         </g>
 
+        <g id="node-acquisitions" data-node-id="acquisitions" data-node-label="modules/acquisitions" tabindex="0" role="button" aria-label="Focus modules/acquisitions, Aquisição (suporte), packages/modules — comunicação cruzada apenas por public/" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Aquisição (suporte)" data-node-context="packages/modules — comunicação cruzada apenas por public/">
+          <title>modules/acquisitions · Aquisição (suporte) · packages/modules — comunicação cruzada apenas por public/</title>
+          <rect x="30" y="500" width="200" height="64" rx="8" class="c-mask"/>
+          <rect x="30" y="500" width="200" height="64" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(36 506) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="130" y="530" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">modules/acquisitions</text>
+        <text data-detail="context" x="130" y="546" class="t-muted" font-size="9" text-anchor="middle">Aquisição (suporte)</text>
+        </g>
+
         <!-- Connection labels -->
         <g data-detail="context" data-edge-from="openapi" data-edge-to="contract" data-edge-label="espelha" data-edge-key="0" data-edge-id="oa-c">
           <rect x="395.4" y="130" width="43.6" height="14" rx="3" class="c-mask"/>
@@ -5518,6 +5542,15 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
         <g data-detail="context" data-edge-from="dbcontracts" data-edge-to="core" data-edge-label="migrator" data-edge-key="11" data-edge-id="dbc-core">
           <rect x="790.8" y="512" width="48.4" height="14" rx="3" class="c-mask"/>
           <text x="815" y="522" class="t-edge-dashed" font-size="8" text-anchor="middle">migrator</text>
+        </g>
+
+        <g data-detail="context" data-edge-from="acquisitions" data-edge-to="catalog" data-edge-label="public/" data-edge-key="12" data-edge-id="acq-cat">
+          <rect x="86.65" y="445" width="42.7" height="14" rx="3" class="c-mask"/>
+          <text x="108" y="455" class="t-edge-dashed" font-size="8" text-anchor="middle">public/</text>
+        </g>
+        <g data-detail="context" data-edge-from="acquisitions" data-edge-to="circulation" data-edge-label="public/" data-edge-key="13" data-edge-id="acq-circ">
+          <rect x="288.65" y="432" width="42.7" height="14" rx="3" class="c-mask"/>
+          <text x="310" y="442" class="t-edge-dashed" font-size="8" text-anchor="middle">public/</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->

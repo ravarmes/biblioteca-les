@@ -107,7 +107,7 @@
       "id": "other",
       "type": "external",
       "label": "outro módulo",
-      "sublabel": "catalog · config · notices · acquisitions",
+      "sublabel": "catalog · acquisitions · notices",
       "pos": [30, 540],
       "size": [170, 64]
     },
