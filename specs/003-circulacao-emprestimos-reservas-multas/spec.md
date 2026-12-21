@@ -66,13 +66,13 @@
 
 ---
 
-### História 3 — Reservar obra, retirar exemplar reservado e dar baixa em reserva expirada (Prioridade: P1)
+### História 3 — Reservar obra, retirar exemplar reservado e expirar reserva vencida (Prioridade: P1)
 
 **Ator**: Aluno (`student`) e Bibliotecária (`librarian`)
 **Fluxo principal (Cockpit)**:
 1. **Reservar (`placeHold`)**: quando todos os exemplares de uma obra estão indisponíveis (nenhum `"available"`), o aluno (ou a bibliotecária em seu nome) solicita reserva (`POST /api/v1/circulation/holds`), validando matrícula ativa via ACL da Secretaria e ausência de outra reserva ativa para a mesma obra -> cria `Hold` `"waiting"`.
 2. **Retirar reserva (`withdrawReservedCopy`)**: dentro do prazo de 3 dias (`now <= expiresAt`), o aluno comparece ao balcão e a bibliotecária chama `POST /api/v1/circulation/holds/{holdId}/withdraw` -> verifica se o aluno não tem multa pendente e respeita o limite de 3 empréstimos, converte `Hold -> "fulfilled"`, `Copy -> "on-loan"` e abre `Loan`.
-3. **Dar baixa de reserva expirada (`expireHold`)**: após vencer `expiresAt` (`now > expiresAt`), a bibliotecária aciona `POST /api/v1/circulation/holds/{holdId}/expire` -> marca o `Hold` como `"expired"`; se houver outra reserva `"waiting"` na fila FIFO da obra, promove-a imediatamente para `"ready"` (+3 dias) e agenda `CopyReturned` v1 pós-commit mantendo o `Copy` em `"reserved"`; caso contrário, libera o `Copy` de `"reserved"` para `"available"`.
+3. **Expirar reserva vencida (`expireHold`)**: após vencer `expiresAt` (`now > expiresAt`), a bibliotecária aciona `POST /api/v1/circulation/holds/{holdId}/expire` -> marca o `Hold` como `"expired"`; se houver outra reserva `"waiting"` na fila FIFO da obra, promove-a imediatamente para `"ready"` (+3 dias) e agenda `CopyReturned` v1 pós-commit mantendo o `Copy` em `"reserved"`; caso contrário, libera o `Copy` de `"reserved"` para `"available"`.
 
 **Critérios de aceite**:
 
@@ -105,7 +105,7 @@
 - **[5.2]** **Dado** exemplar `"available"`, **quando** a bibliotecária dá baixa definitiva (`POST /copies/{id}/retire` com `version`), **então** passa para `"retired"`; se estiver `"on-loan"` ou `"reserved"`, responde `409 /problems/invalid-copy-state`.
 - **[5.3]** **Dado** aluno com multa `"pending"`, **quando** a bibliotecária chama `POST /api/v1/circulation/fines/{fineId}/pay` com `version`, **então** multa passa para `"paid"` e o aluno volta a poder emprestar e renovar (`RF-02`, `RN-01`).
 - **[5.4]** **Dado** um aluno autenticado consultando a própria matrícula (`GET /api/v1/circulation/students/{registration}/summary`) ou a bibliotecária consultando qualquer aluno, **quando** chama o endpoint, **então** vê `openLoans`, `holds`, `fines` e `activeLoansCount/loanLimit`; se um aluno tentar consultar a matrícula de outro aluno, recebe `403 /problems/forbidden` (`RF-05`).
-- **[5.5]** **Dado** as telas React da Circulação ("Balcão da Bibliotecária" e "Meus Empréstimos"), **quando** usadas no navegador, **então** o usuário realiza empréstimo, devolução com exibição da multa/reserva criada, reserva no catálogo, renovação, retirada/baixa de reserva e quitação de multa em `pt-BR`.
+- **[5.5]** **Dado** as telas React da Circulação ("Balcão da Bibliotecária" e "Meus Empréstimos"), **quando** usadas no navegador, **então** o usuário realiza empréstimo, devolução com exibição da multa/reserva criada, reserva no catálogo, renovação, retirada/expiração de reserva e quitação de multa em `pt-BR`.
 
 ### Casos de borda
 
@@ -131,4 +131,4 @@
 
 ## Fora do escopo
 
-- Processamento agendado em background (cron) para expirar reservas automaticamente — neste projeto a baixa é acionada explicitamente pela bibliotecária (`expireHold`) após o prazo de 3 dias.
+- Processamento agendado em background (cron) para expirar reservas automaticamente — neste projeto a expiração é acionada explicitamente pela bibliotecária (`expireHold`) após o prazo de 3 dias.

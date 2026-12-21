@@ -23,8 +23,8 @@ Adotar a opção **3**, nos dois caminhos de entrada.
 
 1. O agregado `Copy` ganha a fábrica `Copy.registerReserved({ workId, barcode }, nowIso)`, que cria o exemplar direto em `reserved`. `Copy.register` continua criando em `available`, e `available -> reserved` continua proibida.
 2. As fatias `circulation.register-received-copies` (ADR-0031) e `circulation.register-copy` usam a mesma regra, num ajudante comum em `slices/shared.ts`, para cada exemplar novo e na mesma transação:
-   - confere se a obra tem reserva `waiting` (`hasWaitingHoldForWork`);
-   - havendo: registra com `Copy.registerReserved`, entrega o exemplar à reserva mais antiga (FIFO) com `promoteOldestWaitingHold`, o mesmo ajudante da devolução e da expiração da reserva (`Hold.assignCopy`: `ready`, `assignedCopyId`, `expiresAt` = agora + 3 dias) e agenda `NewCopyReserved` v1 no `afterCommit`;
+   - lê a reserva `waiting` mais antiga da obra (`findNextWaitingHoldFifo`), uma só vez: é ela que decide o estado inicial e é ela que será promovida;
+   - havendo: registra com `Copy.registerReserved`, entrega o exemplar a essa reserva (FIFO) com `promoteWaitingHold`, da mesma família do `promoteOldestWaitingHold` da devolução e da expiração da reserva; a gravação usa a versão lida, então uma mudança paralela da reserva vira `version-conflict` (`409`) e a transação desfaz tudo (`Hold.assignCopy`: `ready`, `assignedCopyId`, `expiresAt` = agora + 3 dias) e agenda `NewCopyReserved` v1 no `afterCommit`;
    - não havendo: registra com `Copy.register` (`available`), como hoje.
 3. Um exemplar atende no máximo uma reserva, e uma reserva recebe no máximo um exemplar. No recebimento com vários exemplares, a ordem é a do evento: os que sobram nascem `available`, e as reservas a mais continuam `waiting`.
 4. Daí em diante o exemplar segue a máquina de sempre: retirada pelo aluno (`reserved -> on-loan`) ou expiração da reserva vencida, que passa o exemplar ao próximo da fila ou o libera (`reserved -> reserved` ou `reserved -> available`).

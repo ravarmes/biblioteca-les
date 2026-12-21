@@ -48,13 +48,13 @@ Testes ao lado: `domain/acquisitions-domain.test.ts`, `slices/acquisitions-slice
 | `list-purchase-orders` | `GET /api/v1/acquisitions/purchase-orders` | `read(ACQUISITIONS_SCOPE, …)` da página e depois `CatalogFacade.getWorksByIds` | só mapeia para DTO (`readOnly`) | — |
 | `get-purchase-order` | `GET .../{orderId}` | `read(ACQUISITIONS_SCOPE, …)` do pedido com itens e recebimentos e depois os títulos | só mapeia para DTO (`readOnly`) | — |
 
-Todas com `allowedRoles: ["librarian"]`; as escritas recebem `version` no corpo. O `afterCommit` roda depois do `COMMIT` e antes da resposta; uma falha nele não desfaz o recebimento (`onAfterCommitError`).
+Todas com `allowedRoles: ["librarian"]`; as escritas recebem `version` no corpo. O `afterCommit` roda depois do `COMMIT` e antes da resposta; uma falha nele não desfaz o recebimento (`onAfterCommitError`, que a composição da API registra em `apps/api-node/src/after-commit-log.ts`: uma linha JSON com o caso de uso, o código e a mensagem do erro, sem dado pessoal).
 
 ### 2.4 Mudanças na Circulação e nos Avisos
 
 - `circulation/domain/copy.ts`: fábrica `Copy.registerReserved` (ADR-0032). Porta e repositórios: `findCopiesByBarcodes`.
-- `circulation/slices/shared.ts`: ajudante `registerNewCopy` (ADR-0032): `hasWaitingHoldForWork` -> `Copy.registerReserved` + `promoteOldestWaitingHold` (o mesmo ajudante da devolução e da expiração) e um `NewCopyReserved` v1 no `afterCommit`, ou `Copy.register`; com `{ ifAbsent: true }` usa `insertCopyIfAbsent`; e `buildNewCopyReservedEventV1`.
-- `circulation/slices/register-received-copies/handler.ts` (sem rota): `prepare` lê os títulos pela `CatalogFacade`; a transação percorre os exemplares na ordem do evento (código existente -> ignora; senão `registerNewCopy`) e audita `copy.registered`.
+- `circulation/slices/shared.ts`: ajudante `registerNewCopy` (ADR-0032): uma só leitura da fila (`findNextWaitingHoldFifo`) -> `Copy.registerReserved` + `promoteWaitingHold` com a versão lida (mudança paralela da reserva = `version-conflict`; a devolução e a expiração usam o `promoteOldestWaitingHold`, que lê e promove) e um `NewCopyReserved` v1 no `afterCommit`, ou `Copy.register`; com `{ ifAbsent: true }` usa `insertCopyIfAbsent`; e `buildNewCopyReservedEventV1`.
+- `circulation/slices/register-received-copies/handler.ts` (sem rota): `prepare` lê os títulos pela `CatalogFacade`; a transação percorre os exemplares na ordem do evento (quem decide se o código já existe é o `insertCopyIfAbsent`, `ON CONFLICT (barcode) DO NOTHING`, e não uma consulta anterior: código existente -> ignora; senão `registerNewCopy`) e audita `copy.registered`.
 - `circulation/slices/register-copy/handler.ts` (alterado, `[9.1]`, `[9.2]`): troca `Copy.register` por `registerNewCopy` e audita `assignedHoldId`; o `prepare` já lê o título. Os testes do `register-copy` que fixam `available` ou o `changes` exato da auditoria mudam junto, e o `[5.1]` da spec 003 ganha a nota que aponta o `[9.1]`.
 - `circulation/public/index.ts`: `CirculationFacade { handleCopiesReceived, findRegisteredBarcodes }` e `createInProcessCirculationFacade(mediator, db, deps)`; `findRegisteredBarcodes` é leitura `readOnly` em `mod_circulation`, como a `CatalogFacade` em processo.
 - `notices`: `buildNewCopyReservedNotice` em `domain/notice.ts`, fatia `dispatch-new-copy-notice` e `NoticesFacade.handleNewCopyReserved`; `notices.dispatches` não muda. Os falsos de `NoticesFacade` nos testes ganham o método novo.
@@ -84,7 +84,7 @@ Um teste por critério, com o número no nome; nos testes de ponta a ponta e da 
 - **Fatias em memória**, com `CatalogFacade`, `CirculationFacade` e `NoticesFacade` falsas e relógio fixo: `[1.1]`–`[7.2]`, `[8.1]`–`[8.3]`, `[9.1]`, `[9.2]`, inclusive as falhas injetadas de `[3.7]` e `[4.6]`.
 - **Integração PGlite**: `CHECK`s e `UNIQUE` da `0007`, concorrência `[3.6]`, rollback e reentrega `[4.6]`, entrega concorrente do aviso, `permission denied` da role (CS-004).
 - **API E2E e React**: `[1.5]` nas sete rotas, `[5.3]` e `[9.1]` de ponta a ponta, `[7.3]` e `[8.4]` com MSW.
-- **Mutação** (Stryker ≥ 80%; o `stryker.config.mjs` já cobre `modules/*/domain` e `slices/**/handler.ts`): os limites `<=` da invariante e `>= 1` de quantidade e preço morrem em `[1.2]`, `[3.2]` e `[3.3]`; a ordem FIFO e a idempotência, em `[4.3]` e `[4.4]`.
+- **Mutação** (Stryker ≥ 80%; o `stryker.config.mjs` cobre `modules/*/domain`, `slices/**/handler.ts` e `slices/shared.ts`, onde moram `registerNewCopy` e `promoteOldestWaitingHold`): os limites `<=` da invariante e `>= 1` de quantidade e preço morrem em `[1.2]`, `[3.2]` e `[3.3]`; a ordem FIFO e a idempotência, em `[4.3]` e `[4.4]`.
 
 ## 4. Decisões e riscos
 
