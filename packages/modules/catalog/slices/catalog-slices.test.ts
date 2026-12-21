@@ -5,6 +5,7 @@ import { createCreateWorkHandler } from "./create-work/handler.ts";
 import { createGetWorkHandler } from "./get-work/handler.ts";
 import { createSearchWorksHandler } from "./search-works/handler.ts";
 import { createUpdateWorkHandler } from "./update-work/handler.ts";
+import { toWorkDto } from "./shared.ts";
 
 describe("Fatias do módulo Acervo (spec 002)", () => {
   test("[1.1] [1.3] [1.4] cria obra, valida nome/auditoria completa, barra ISBN duplicado e recusa aluno", async () => {
@@ -153,5 +154,37 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
     await expect(
       mediator.send(getWork, { workId: "0193b2c0-0000-7000-8000-000000009999" }, { principal: student }),
     ).rejects.toMatchObject({ code: "not-found", detail: "Obra não encontrada no catálogo." });
+  });
+
+  test("toWorkDto entrega ao contrato o valor primitivo do título e do ISBN, uma cópia dos autores e ISBN nulo quando não há", async () => {
+    const repo = new InMemoryWorkRepository();
+    const { mediator } = createInMemoryMediator();
+    const createWork = createCreateWorkHandler(() => repo);
+    const librarian = aPrincipal({ role: "librarian" });
+
+    const withIsbn = await mediator.send(
+      createWork,
+      { title: "Domain-Driven Design", authors: ["Eric Evans"], subject: "Arquitetura", isbn: "978-0-13-449416-6" },
+      { principal: librarian },
+    );
+    const withoutIsbn = await mediator.send(
+      createWork,
+      { title: "Sem ISBN", authors: ["Autor"], subject: "Arquitetura" },
+      { principal: librarian },
+    );
+
+    const dto = toWorkDto(withIsbn);
+    expect(dto).toEqual({
+      id: withIsbn.id,
+      title: "Domain-Driven Design",
+      authors: ["Eric Evans"],
+      subject: "Arquitetura",
+      isbn: "9780134494166",
+      version: 1,
+      createdAt: withIsbn.createdAt,
+      updatedAt: withIsbn.updatedAt,
+    });
+    expect(dto.authors).not.toBe(withIsbn.authors);
+    expect(toWorkDto(withoutIsbn).isbn).toBeNull();
   });
 });
