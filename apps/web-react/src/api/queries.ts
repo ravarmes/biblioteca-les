@@ -32,7 +32,7 @@ import type {
   WorkDto,
   WorkPageDto,
 } from "@biblioteca/contract";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiProblemError, apiRequest, buildQueryString } from "./http.ts";
 
 export const queryKeys = {
@@ -44,7 +44,7 @@ export const queryKeys = {
   studentSummary: (registration: string) => ["circulation", "student-summary", registration] as const,
   notices: (studentRegistration?: string, cursor?: string) => ["notices", { studentRegistration, cursor }] as const,
   fineRate: ["config", "fine-rate"] as const,
-  purchaseOrders: (status?: PurchaseOrderStatus, cursor?: string) => ["acquisitions", "purchase-orders", { status, cursor }] as const,
+  purchaseOrders: (status?: PurchaseOrderStatus) => ["acquisitions", "purchase-orders", { status }] as const,
   auditEvents: (filters: Record<string, string | undefined>) => ["audit", "events", filters] as const,
 };
 
@@ -379,17 +379,20 @@ export function useAuditEvents(filters: { action?: string; result?: string; curs
 
 const PURCHASE_ORDERS_URL = "/api/v1/acquisitions/purchase-orders";
 
-export function useListPurchaseOrders(params: { status?: PurchaseOrderStatus; limit?: number; cursor?: string }) {
-  return useQuery({
-    queryKey: queryKeys.purchaseOrders(params.status, params.cursor),
-    queryFn: () =>
+/** Lista paginada por cursor: cada página nova é acrescentada às anteriores (`data.pages`), não as substitui. */
+export function useListPurchaseOrders(params: { status?: PurchaseOrderStatus; limit?: number }) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.purchaseOrders(params.status),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
       apiRequest<PurchaseOrderPageDto>(
         `${PURCHASE_ORDERS_URL}${buildQueryString({
           status: params.status,
           limit: params.limit ?? 20,
-          cursor: params.cursor,
+          cursor: pageParam,
         })}`,
       ),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 }
 

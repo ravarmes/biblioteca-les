@@ -3,10 +3,12 @@ import { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test } from "vitest";
 import "./i18n/index.ts";
 import { parseBrlToCents } from "./components/ui.tsx";
 import { mockState } from "./mocks/handlers.ts";
+import { server } from "./mocks/server.ts";
 import { LibraryApp } from "./router.tsx";
 
 const WORK_ID = "0193b2c0-0000-7100-8000-000000000001";
@@ -225,6 +227,52 @@ describe("Tela Aquisições (spec 006)", () => {
     expect(await within(partial).findByText("Encerrado")).toBeInTheDocument();
     expect(within(partial).getByText("não entregue: 2")).toBeInTheDocument();
     expect(within(partial).queryByRole("button", { name: "Encerrar pedido" })).not.toBeInTheDocument();
+  });
+
+  test("[spec 006 [7.3]] 'Ver mais pedidos' acrescenta a página seguinte à lista, sem trocar os pedidos já mostrados", async () => {
+    const user = userEvent.setup();
+    signInAsLibrarian();
+    // 22 pedidos, mais novo primeiro: a primeira página traz 20 e a segunda os 2 últimos
+    for (let position = 1; position <= 22; position += 1) {
+      seedOrder({
+        id: `0193b2c0-0000-7600-8000-${String(position).padStart(12, "0")}`,
+        supplierName: `Fornecedor ${String(position).padStart(2, "0")}`,
+      });
+    }
+    renderApp();
+
+    await screen.findByRole("article", { name: "Pedido de Fornecedor 01" });
+    expect(screen.getAllByRole("article")).toHaveLength(20);
+    expect(screen.queryByRole("article", { name: "Pedido de Fornecedor 21" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Ver mais pedidos" }));
+
+    expect(await screen.findByRole("article", { name: "Pedido de Fornecedor 22" })).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(22);
+    expect(screen.getByRole("article", { name: "Pedido de Fornecedor 01" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ver mais pedidos" })).not.toBeInTheDocument();
+  });
+
+  test("[spec 006 [7.3]] o rótulo 'Enviando...' aparece só no pedido que está sendo enviado", async () => {
+    const user = userEvent.setup();
+    signInAsLibrarian();
+    seedOrder({ supplierName: "Primeira Ltda", status: "open", version: 1, id: "0193b2c0-0000-7600-8000-0000000000b1" });
+    seedOrder({ supplierName: "Segunda Ltda", status: "open", version: 1, id: "0193b2c0-0000-7600-8000-0000000000b2" });
+    server.use(
+      http.post("/api/v1/acquisitions/purchase-orders/:orderId/send", async () => {
+        await delay("infinite");
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp();
+
+    const first = await screen.findByRole("article", { name: "Pedido de Primeira Ltda" });
+    const second = await screen.findByRole("article", { name: "Pedido de Segunda Ltda" });
+    await user.click(within(first).getByRole("button", { name: "Enviar pedido" }));
+
+    expect(await within(first).findByRole("button", { name: "Enviando..." })).toBeDisabled();
+    expect(within(second).queryByRole("button", { name: "Enviando..." })).not.toBeInTheDocument();
+    expect(within(second).getByRole("button", { name: "Enviar pedido" })).toBeDisabled();
   });
 
   test("[spec 006 [7.3]] o aluno não vê o item 'Aquisições' no menu e, na rota, vê o aviso de área exclusiva", async () => {

@@ -403,9 +403,14 @@ export const handlers = [
   }),
 
   http.get("/api/v1/acquisitions/purchase-orders", ({ request }) => {
-    const status = new URL(request.url).searchParams.get("status");
-    const items = mockState.purchaseOrders.filter((order) => !status || order.status === status);
-    return HttpResponse.json({ items, nextCursor: null });
+    const params = new URL(request.url).searchParams;
+    const status = params.get("status");
+    const limit = Number(params.get("limit") ?? 20);
+    const offset = Number(params.get("cursor") ?? 0);
+    const matching = mockState.purchaseOrders.filter((order) => !status || order.status === status);
+    const items = matching.slice(offset, offset + limit);
+    // O cursor do mock é a posição na lista; a API real devolve um cursor opaco
+    return HttpResponse.json({ items, nextCursor: offset + limit < matching.length ? String(offset + limit) : null });
   }),
 
   http.post("/api/v1/acquisitions/purchase-orders", async ({ request }) => {

@@ -351,11 +351,19 @@ function ItemsTable({ order }: { order: PurchaseOrderDto }) {
   );
 }
 
+/** A ação em andamento é deste pedido? O rótulo "Enviando…", "Encerrando…" ou "Cancelando…" só vale para ele. */
+function isActingOn(
+  mutation: { readonly isPending: boolean; readonly variables: { readonly orderId: string } | undefined },
+  order: PurchaseOrderDto,
+): boolean {
+  return mutation.isPending && mutation.variables?.orderId === order.id;
+}
+
 export function AcquisitionsPage() {
   const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState<PurchaseOrderStatus | "">("");
-  const [cursor, setCursor] = useState<string | undefined>(undefined);
-  const orders = useListPurchaseOrders({ status: statusFilter || undefined, cursor, limit: 20 });
+  const orders = useListPurchaseOrders({ status: statusFilter || undefined, limit: 20 });
+  const orderList = orders.data?.pages.flatMap((page) => page.items) ?? [];
 
   const send = useSendPurchaseOrderMutation();
   const cancel = useCancelPurchaseOrderMutation();
@@ -409,7 +417,6 @@ export function AcquisitionsPage() {
             id="order-status-filter"
             value={statusFilter}
             onChange={(e) => {
-              setCursor(undefined);
               setStatusFilter(e.target.value as PurchaseOrderStatus | "");
             }}
             className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
@@ -441,12 +448,12 @@ export function AcquisitionsPage() {
           ) : null}
         </div>
 
-        {orders.data && orders.data.items.length === 0 ? (
+        {orders.data && orderList.length === 0 ? (
           <p className="text-sm text-slate-600">{t("acquisitions.orders.empty")}</p>
         ) : null}
 
         <div className="space-y-4">
-          {orders.data?.items.map((order) => (
+          {orderList.map((order) => (
             <article
               key={order.id}
               aria-label={t("acquisitions.orders.article", { supplier: order.supplierName })}
@@ -495,7 +502,7 @@ export function AcquisitionsPage() {
                     }}
                     className={PRIMARY_BUTTON}
                   >
-                    {send.isPending ? t("acquisitions.actions.sending") : t("acquisitions.actions.send")}
+                    {isActingOn(send, order) ? t("acquisitions.actions.sending") : t("acquisitions.actions.send")}
                   </button>
                 ) : null}
                 {order.status === "sent" || order.status === "partially-received" ? (
@@ -521,7 +528,7 @@ export function AcquisitionsPage() {
                     }}
                     className={SECONDARY_BUTTON}
                   >
-                    {close.isPending ? t("acquisitions.actions.closing") : t("acquisitions.actions.close")}
+                    {isActingOn(close, order) ? t("acquisitions.actions.closing") : t("acquisitions.actions.close")}
                   </button>
                 ) : null}
                 {order.status === "open" || order.status === "sent" ? (
@@ -534,7 +541,7 @@ export function AcquisitionsPage() {
                     }}
                     className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-60"
                   >
-                    {cancel.isPending ? t("acquisitions.actions.cancelling") : t("acquisitions.actions.cancel")}
+                    {isActingOn(cancel, order) ? t("acquisitions.actions.cancelling") : t("acquisitions.actions.cancel")}
                   </button>
                 ) : null}
               </div>
@@ -542,7 +549,7 @@ export function AcquisitionsPage() {
               {receivingOrderId === order.id ? (
                 <ReceivePanel
                   order={order}
-                  isPending={receive.isPending}
+                  isPending={isActingOn(receive, order)}
                   onConfirm={(copies) => handleConfirmReceipt(order, copies)}
                   onClose={() => setReceivingOrderId(null)}
                 />
@@ -551,9 +558,14 @@ export function AcquisitionsPage() {
           ))}
         </div>
 
-        {orders.data?.nextCursor ? (
+        {orders.hasNextPage ? (
           <div className="mt-4">
-            <button type="button" onClick={() => setCursor(orders.data!.nextCursor!)} className={SECONDARY_BUTTON}>
+            <button
+              type="button"
+              disabled={orders.isFetchingNextPage}
+              onClick={() => void orders.fetchNextPage()}
+              className={SECONDARY_BUTTON}
+            >
               {t("acquisitions.orders.more")}
             </button>
           </div>
