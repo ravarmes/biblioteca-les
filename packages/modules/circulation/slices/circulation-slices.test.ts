@@ -1134,15 +1134,17 @@ describe("Assinante do CopiesReceived v1: registra os exemplares recebidos e ate
     expect(deliveredNewCopyEvents).toEqual([]);
   });
 
-  test("[4.6] integridade: se a fila esvazia entre a consulta e a promoção, internal-error desfaz o evento e não sobra exemplar reserved sem reserva", async () => {
+  test("[4.6] corrida: se a reserva lida muda (promovida por uma devolução ou cancelada) antes da gravação, version-conflict desfaz o evento e não sobra exemplar reserved sem reserva", async () => {
     const { deps, repo, work1, holds, deliveredNewCopyEvents } = await harnessWithQueue(["2026-0001"]);
     const mediator = aTransactionalMediator(repo, new InMemoryAuditRecorder());
-    // A reserva sai da fila (cancelada em paralelo) logo depois de a Circulação ver que ela existia
-    const hasWaitingHoldForWork = repo.hasWaitingHoldForWork.bind(repo);
-    repo.hasWaitingHoldForWork = async (workId) => {
-      const had = await hasWaitingHoldForWork(workId);
-      repo.holds.set(holds[0]!.id, { ...repo.holds.get(holds[0]!.id)!, status: "cancelled" });
-      return had;
+    // Outra transação mexe na reserva (versão sobe) logo depois de a Circulação lê-la como a primeira da fila
+    const findNextWaitingHoldFifo = repo.findNextWaitingHoldFifo.bind(repo);
+    repo.findNextWaitingHoldFifo = async (workId) => {
+      const read = await findNextWaitingHoldFifo(workId);
+      if (read) {
+        repo.holds.set(read.id, { ...read, status: "cancelled", version: read.version + 1 });
+      }
+      return read;
     };
 
     await expect(
@@ -1150,10 +1152,7 @@ describe("Assinante do CopiesReceived v1: registra os exemplares recebidos e ate
         createRegisterReceivedCopiesHandler(deps),
         aCopiesReceivedEvent([{ workId: work1.id, barcode: "AQ-0802" }]),
       ),
-    ).rejects.toMatchObject({
-      code: "internal-error",
-      detail: "A fila de reserva mudou durante o cadastro do exemplar novo.",
-    });
+    ).rejects.toMatchObject({ code: "version-conflict", status: 409 });
     expect([...repo.copies.values()].map((copy) => copy.barcode.value)).toEqual(["EMP-01"]);
     expect(deliveredNewCopyEvents).toEqual([]);
   });

@@ -160,7 +160,19 @@ export async function promoteOldestWaitingHold(
 ): Promise<PromotedHold | null> {
   const waitingHold = await repo.findNextWaitingHoldFifo(workId);
   if (!waitingHold) return null;
+  return promoteWaitingHold(repo, waitingHold, copyId, nowIso);
+}
 
+/**
+ * A mesma promoção, para quem já leu a reserva `waiting` mais antiga e decidiu com base nela (o cadastro de
+ * exemplar novo): a gravação usa a versão lida, então uma mudança paralela da reserva vira `version-conflict`.
+ */
+export async function promoteWaitingHold(
+  repo: CirculationRepository,
+  waitingHold: HoldProps,
+  copyId: string,
+  nowIso: string,
+): Promise<PromotedHold> {
   const promotedHold = Hold.reconstitute(waitingHold).assignCopy(copyId, nowIso);
   const hold = await repo.updateHoldWithVersion(promotedHold.props, waitingHold.version);
   const student = await repo.findStudentById(hold.studentId);
@@ -219,18 +231,17 @@ export async function registerNewCopy(
   const insert = (props: CopyProps): Promise<CopyProps | null> =>
     options?.ifAbsent ? ctx.repo.insertCopyIfAbsent(props) : ctx.repo.insertCopy(props);
 
-  if (!(await ctx.repo.hasWaitingHoldForWork(input.workId))) {
+  // Uma só leitura da fila decide o estado inicial e é a mesma reserva promovida depois: se ela mudou entre as
+  // duas coisas, a gravação com a versão lida dá `version-conflict` (409), nunca um exemplar `reserved` sem reserva.
+  const waitingHold = await ctx.repo.findNextWaitingHoldFifo(input.workId);
+  if (!waitingHold) {
     const copy = await insert(Copy.register(newCopy, nowIso).props);
     return copy ? { copy, assignedHold: null } : null;
   }
 
   const copy = await insert(Copy.registerReserved(newCopy, nowIso).props);
   if (!copy) return null;
-  const promoted = await promoteOldestWaitingHold(ctx.repo, input.workId, copy.id, nowIso);
-  if (!promoted) {
-    // A fila esvaziou entre a consulta e a promoção: o exemplar `reserved` ficaria sem reserva, então a transação aborta.
-    throw new ProblemError("internal-error", { detail: "A fila de reserva mudou durante o cadastro do exemplar novo." });
-  }
+  const promoted = await promoteWaitingHold(ctx.repo, waitingHold, copy.id, nowIso);
   const { hold: assignedHold, student: recipientStudent } = promoted;
 
   const event = buildNewCopyReservedEventV1({
