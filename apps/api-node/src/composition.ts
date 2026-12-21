@@ -31,6 +31,7 @@ import { createInProcessFineRateFacade } from "@biblioteca/module-config/public"
 import { InMemoryEmailSender, registerNoticesModule } from "@biblioteca/module-notices/module";
 import { createInProcessNoticesFacade } from "@biblioteca/module-notices/public";
 import { cors } from "hono/cors";
+import { logAfterCommitError } from "./after-commit-log.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
 import { ensureDemoSeed } from "./seed.ts";
@@ -114,7 +115,7 @@ export async function createLibraryApp(options: CreateLibraryAppOptions = {}): P
   const authenticator = new DatabaseAuthenticator(managedDb);
   await ensureDemoSeed(managedDb, authenticator, activeSet, options.seedDemoData ?? true);
 
-  const mediator = new Mediator({ db: managedDb.db });
+  const mediator = new Mediator({ db: managedDb.db, onAfterCommitError: logAfterCommitError });
   const emailSender = new InMemoryEmailSender();
   const academicRegistry = options.academicRegistry ?? new InMemoryAcademicRegistry();
   const calendar = options.calendar ?? new ConformistCalendarClient({ dias_letivos: generateAcademicDaysRange() });

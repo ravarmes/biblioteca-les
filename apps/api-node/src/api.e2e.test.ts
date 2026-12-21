@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import type { HoldDto, PurchaseOrderDto, ReceiveCopiesResultDto, StudentSummaryDto } from "@biblioteca/contract";
 import { FixedClock } from "@biblioteca/module-circulation/public";
 import { createLibraryApp, type LibraryAppInstance } from "./composition.ts";
@@ -389,6 +389,34 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
     expect((await holdsOf("2026-0002", workId))[0]).toMatchObject({ status: "waiting" });
     expect((await noticesOf(anaToken)).filter((n) => n.subject.includes("Obra do cadastro manual"))).toHaveLength(1);
     expect((await noticesOf(brunoToken)).filter((n) => n.subject.includes("Obra do cadastro manual"))).toHaveLength(0);
+  });
+
+  test("[ADR-0031] falha na entrega depois do COMMIT: o recebimento fica (201), e a composição registra a falha numa linha JSON, sem dado pessoal", async () => {
+    const workId = await arrangeWorkWithQueue("Obra da entrega que falha", "FALHA-C01");
+    const order = await openSentOrder(workId, 1);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const send = vi.spyOn(instance.emailSender, "send").mockRejectedValue(new Error("SMTP fora do ar para ana@alu.edu.br"));
+    let lines: string[];
+    try {
+      const received = await call(libToken, "POST", `${BASE}/${order.id}/receipts`, {
+        version: order.version,
+        copies: [{ itemId: order.items[0]!.id, barcode: "falha-n01" }],
+      });
+      expect(received.status).toBe(201);
+      lines = logged.mock.calls.map(([line]) => String(line));
+    } finally {
+      send.mockRestore();
+      logged.mockRestore();
+    }
+
+    expect(lines.length).toBeGreaterThanOrEqual(1);
+    const entry = JSON.parse(lines[0]!) as Record<string, string>;
+    expect(entry).toMatchObject({ level: "error", useCase: expect.stringContaining("circulation") });
+    expect(entry.errorMessage).not.toContain("ana@alu.edu.br");
+    for (const line of lines) {
+      expect(line).not.toContain("ana@alu.edu.br");
+      expect(line).not.toContain("2026-0001");
+    }
   });
 
   /** Recebe 1 exemplar do primeiro item de um pedido `sent`; devolve o pedido já `partially-received`. */
