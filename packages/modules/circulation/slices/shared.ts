@@ -9,7 +9,7 @@ import { Copy, type CopyProps } from "../domain/copy.ts";
 import type { FineProps } from "../domain/fine.ts";
 import { Hold, type HoldProps } from "../domain/hold.ts";
 import type { LoanProps } from "../domain/loan.ts";
-import type { AcademicRegistryPort, CirculationRepository, SchoolCalendarPort } from "../domain/ports.ts";
+import type { AcademicRegistryPort, CirculationRepository, SchoolCalendarPort, StudentProps } from "../domain/ports.ts";
 import { type Barcode, type ClockPort, type Email, type StudentRegistration, SystemClock } from "../domain/value-objects.ts";
 import { type CirculationRepositoryFactory, kyselyCirculationRepository } from "../infrastructure/kysely-circulation-repo.ts";
 
@@ -140,6 +140,36 @@ export function buildNewCopyReservedEventV1(params: HoldReadyEventParams): NewCo
   };
 }
 
+export interface PromotedHold {
+  /** A reserva que passou a `ready`, já gravada. */
+  readonly hold: HoldProps;
+  /** O aluno da reserva, para o aviso e para o DTO. */
+  readonly student: StudentProps;
+}
+
+/**
+ * Entrega o exemplar à reserva `waiting` mais antiga da obra (FIFO, RN-07): a reserva passa a `ready` com a
+ * janela de retirada, é gravada com a versão lida e o aluno é carregado. Devolve `null` se a obra não tem fila;
+ * aluno sem cadastro é violação de integridade (`internal-error`) e aborta a transação de quem chama.
+ */
+export async function promoteOldestWaitingHold(
+  repo: CirculationRepository,
+  workId: string,
+  copyId: string,
+  nowIso: string,
+): Promise<PromotedHold | null> {
+  const waitingHold = await repo.findNextWaitingHoldFifo(workId);
+  if (!waitingHold) return null;
+
+  const promotedHold = Hold.reconstitute(waitingHold).assignCopy(copyId, nowIso);
+  const hold = await repo.updateHoldWithVersion(promotedHold.props, waitingHold.version);
+  const student = await repo.findStudentById(hold.studentId);
+  if (!student) {
+    throw new ProblemError("internal-error", { detail: "Aluno da reserva promovida não encontrado." });
+  }
+  return { hold, student };
+}
+
 export interface NewCopyContext {
   readonly repo: CirculationRepository;
   readonly notices: NoticesFacade;
@@ -189,20 +219,19 @@ export async function registerNewCopy(
   const insert = (props: CopyProps): Promise<CopyProps | null> =>
     options?.ifAbsent ? ctx.repo.insertCopyIfAbsent(props) : ctx.repo.insertCopy(props);
 
-  const waitingHold = await ctx.repo.findNextWaitingHoldFifo(input.workId);
-  if (!waitingHold) {
+  if (!(await ctx.repo.hasWaitingHoldForWork(input.workId))) {
     const copy = await insert(Copy.register(newCopy, nowIso).props);
     return copy ? { copy, assignedHold: null } : null;
   }
 
   const copy = await insert(Copy.registerReserved(newCopy, nowIso).props);
   if (!copy) return null;
-  const promotedHold = Hold.reconstitute(waitingHold).assignCopy(copy.id, nowIso);
-  const assignedHold = await ctx.repo.updateHoldWithVersion(promotedHold.props, waitingHold.version);
-  const recipientStudent = await ctx.repo.findStudentById(assignedHold.studentId);
-  if (!recipientStudent) {
-    throw new ProblemError("internal-error", { detail: "Aluno da reserva atendida pelo exemplar novo não encontrado." });
+  const promoted = await promoteOldestWaitingHold(ctx.repo, input.workId, copy.id, nowIso);
+  if (!promoted) {
+    // A fila esvaziou entre a consulta e a promoção: o exemplar `reserved` ficaria sem reserva, então a transação aborta.
+    throw new ProblemError("internal-error", { detail: "A fila de reserva mudou durante o cadastro do exemplar novo." });
   }
+  const { hold: assignedHold, student: recipientStudent } = promoted;
 
   const event = buildNewCopyReservedEventV1({
     occurredAt: nowIso,

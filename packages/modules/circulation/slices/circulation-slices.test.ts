@@ -1127,9 +1127,33 @@ describe("Assinante do CopiesReceived v1: registra os exemplares recebidos e ate
       ),
     ).rejects.toMatchObject({
       code: "internal-error",
-      detail: "Aluno da reserva atendida pelo exemplar novo não encontrado.",
+      detail: "Aluno da reserva promovida não encontrado.",
     });
     expect(repo.holds.get(holds[0]!.id)).toMatchObject({ status: "waiting", assignedCopyId: null });
+    expect([...repo.copies.values()].map((copy) => copy.barcode.value)).toEqual(["EMP-01"]);
+    expect(deliveredNewCopyEvents).toEqual([]);
+  });
+
+  test("[4.6] integridade: se a fila esvazia entre a consulta e a promoção, internal-error desfaz o evento e não sobra exemplar reserved sem reserva", async () => {
+    const { deps, repo, work1, holds, deliveredNewCopyEvents } = await harnessWithQueue(["2026-0001"]);
+    const mediator = aTransactionalMediator(repo, new InMemoryAuditRecorder());
+    // A reserva sai da fila (cancelada em paralelo) logo depois de a Circulação ver que ela existia
+    const hasWaitingHoldForWork = repo.hasWaitingHoldForWork.bind(repo);
+    repo.hasWaitingHoldForWork = async (workId) => {
+      const had = await hasWaitingHoldForWork(workId);
+      repo.holds.set(holds[0]!.id, { ...repo.holds.get(holds[0]!.id)!, status: "cancelled" });
+      return had;
+    };
+
+    await expect(
+      mediator.send(
+        createRegisterReceivedCopiesHandler(deps),
+        aCopiesReceivedEvent([{ workId: work1.id, barcode: "AQ-0802" }]),
+      ),
+    ).rejects.toMatchObject({
+      code: "internal-error",
+      detail: "A fila de reserva mudou durante o cadastro do exemplar novo.",
+    });
     expect([...repo.copies.values()].map((copy) => copy.barcode.value)).toEqual(["EMP-01"]);
     expect(deliveredNewCopyEvents).toEqual([]);
   });

@@ -3,13 +3,13 @@ import type { FineDto, HoldDto, ReturnCopyRequest, ReturnCopyResultDto } from "@
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { Copy } from "../../domain/copy.ts";
 import { Fine } from "../../domain/fine.ts";
-import { Hold } from "../../domain/hold.ts";
 import { Loan } from "../../domain/loan.ts";
 import { CIRCULATION_SCOPE } from "../../domain/ports.ts";
 import { Barcode, Money } from "../../domain/value-objects.ts";
 import {
   buildCopyReturnedEventV1,
   type CirculationDeps,
+  promoteOldestWaitingHold,
   resolveClock,
   resolveRepoFactory,
   toCopyDto,
@@ -95,23 +95,16 @@ export function createReturnCopyHandler(
         savedFineDto = toFineDto(persistedFine);
       }
 
-      const waitingHold = await repo.findNextWaitingHoldFifo(copyProps.workId);
-      let savedHoldDto: HoldDto | null = null;
-
-      const updatedCopy = Copy.reconstitute(copyProps).returnToPool(Boolean(waitingHold), nowIso);
+      // O exemplar devolvido vai para a reserva mais antiga da obra, se houver (RN-07); senão volta ao acervo.
+      const promoted = await promoteOldestWaitingHold(repo, copyProps.workId, copyProps.id, nowIso);
+      const updatedCopy = Copy.reconstitute(copyProps).returnToPool(promoted !== null, nowIso);
       const savedCopy = await repo.updateCopyWithVersion(updatedCopy.props, copyProps.version);
 
-      if (waitingHold) {
-        const promotedHold = Hold.reconstitute(waitingHold).assignCopy(savedCopy.id, nowIso);
-        const savedHold = await repo.updateHoldWithVersion(promotedHold.props, waitingHold.version);
-        const holdStudent = await repo.findStudentById(savedHold.studentId);
-        if (!holdStudent) {
-          throw new ProblemError("internal-error", { detail: "Aluno da reserva promovida não encontrado." });
-        }
-
-        savedHoldDto = toHoldDto(savedHold, {
+      let savedHoldDto: HoldDto | null = null;
+      if (promoted) {
+        savedHoldDto = toHoldDto(promoted.hold, {
           workTitle: prepared.workTitle,
-          studentRegistration: holdStudent.registration,
+          studentRegistration: promoted.student.registration,
           assignedBarcode: savedCopy.barcode,
         });
 
@@ -119,8 +112,8 @@ export function createReturnCopyHandler(
           occurredAt: nowIso,
           copy: savedCopy,
           workTitle: prepared.workTitle,
-          promotedHold: savedHold,
-          recipientStudent: holdStudent,
+          promotedHold: promoted.hold,
+          recipientStudent: promoted.student,
         });
         afterCommit(() => deps.notices.handleCopyReturned(event));
       }

@@ -7,6 +7,7 @@ import { CIRCULATION_SCOPE } from "../../domain/ports.ts";
 import {
   buildCopyReturnedEventV1,
   type CirculationDeps,
+  promoteOldestWaitingHold,
   resolveClock,
   resolveRepoFactory,
   toCopyDto,
@@ -63,23 +64,16 @@ export function createExpireHoldHandler(
       }
 
       const savedExpired = await repo.updateHoldWithVersion(expiredHold.props, input.version);
-      const nextWaiting = await repo.findNextWaitingHoldFifo(holdProps.workId);
-
-      const nextCopy = Copy.reconstitute(copyProps).releaseReservation(Boolean(nextWaiting), nowIso);
+      // O exemplar da reserva expirada passa à próxima da fila (RN-08); sem fila, volta a `available`.
+      const promoted = await promoteOldestWaitingHold(repo, holdProps.workId, copyProps.id, nowIso);
+      const nextCopy = Copy.reconstitute(copyProps).releaseReservation(promoted !== null, nowIso);
       const savedCopy = await repo.updateCopyWithVersion(nextCopy.props, copyProps.version);
 
       let promotedDto: HoldDto | null = null;
-      if (nextWaiting) {
-        const promotedHold = Hold.reconstitute(nextWaiting).assignCopy(savedCopy.id, nowIso);
-        const savedPromoted = await repo.updateHoldWithVersion(promotedHold.props, nextWaiting.version);
-        const nextStudent = await repo.findStudentById(savedPromoted.studentId);
-        if (!nextStudent) {
-          throw new ProblemError("internal-error", { detail: "Aluno promovido da fila não encontrado." });
-        }
-
-        promotedDto = toHoldDto(savedPromoted, {
+      if (promoted) {
+        promotedDto = toHoldDto(promoted.hold, {
           workTitle: prepared.workTitle,
-          studentRegistration: nextStudent.registration,
+          studentRegistration: promoted.student.registration,
           assignedBarcode: savedCopy.barcode,
         });
 
@@ -87,8 +81,8 @@ export function createExpireHoldHandler(
           occurredAt: nowIso,
           copy: savedCopy,
           workTitle: prepared.workTitle,
-          promotedHold: savedPromoted,
-          recipientStudent: nextStudent,
+          promotedHold: promoted.hold,
+          recipientStudent: promoted.student,
         });
         afterCommit(() => deps.notices.handleCopyReturned(event));
       }
