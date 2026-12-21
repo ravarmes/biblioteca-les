@@ -300,6 +300,17 @@ export class KyselyCirculationRepository implements CirculationRepository {
     return res.rows[0] ? mapCopy(res.rows[0]) : null;
   }
 
+  async findCopiesByBarcodes(barcodes: readonly Barcode[]): Promise<CopyProps[]> {
+    const values = [...new Set(barcodes.map((barcode) => barcode.value))];
+    if (values.length === 0) return [];
+    const res = await sql<CopyRow>`
+      SELECT id, work_id, barcode, status, version, created_at, updated_at
+      FROM circulation.copies
+      WHERE barcode IN (${sql.join(values)})
+    `.execute(this.#trx);
+    return res.rows.map(mapCopy);
+  }
+
   async updateCopyWithVersion(copy: CopyProps, expectedVersion: number): Promise<CopyProps> {
     const res = await sql<CopyRow>`
       UPDATE circulation.copies

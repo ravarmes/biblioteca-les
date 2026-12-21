@@ -1,15 +1,15 @@
-// Tipos compartilhados de injeção e mapeadores de DTO entre as fatias de Circulação (fora de domain/).
+// Tipos compartilhados de injeção, mapeadores de DTO e regras comuns entre as fatias de Circulação (fora de domain/).
 // Os mapeadores recebem os objetos de valor do domínio e entregam ao contrato o valor primitivo (texto e centavos).
-import type { CopyDto, CopyReturnedEventV1, FineDto, HoldDto, LoanDto } from "@biblioteca/contract";
-import { newUuidV7 } from "@biblioteca/core";
+import type { CopyDto, CopyReturnedEventV1, FineDto, HoldDto, LoanDto, NewCopyReservedEventV1 } from "@biblioteca/contract";
+import { type AfterCommitAction, newUuidV7, ProblemError } from "@biblioteca/core";
 import type { CatalogFacade } from "@biblioteca/module-catalog/public";
 import type { FineRateFacade } from "@biblioteca/module-config/public";
 import type { NoticesFacade } from "@biblioteca/module-notices/public";
-import type { CopyProps } from "../domain/copy.ts";
+import { Copy, type CopyProps } from "../domain/copy.ts";
 import type { FineProps } from "../domain/fine.ts";
-import type { HoldProps } from "../domain/hold.ts";
+import { Hold, type HoldProps } from "../domain/hold.ts";
 import type { LoanProps } from "../domain/loan.ts";
-import type { AcademicRegistryPort, SchoolCalendarPort } from "../domain/ports.ts";
+import type { AcademicRegistryPort, CirculationRepository, SchoolCalendarPort } from "../domain/ports.ts";
 import { type Barcode, type ClockPort, type Email, type StudentRegistration, SystemClock } from "../domain/value-objects.ts";
 import { type CirculationRepositoryFactory, kyselyCirculationRepository } from "../infrastructure/kysely-circulation-repo.ts";
 
@@ -87,17 +87,33 @@ export function toHoldDto(
   };
 }
 
-export function buildCopyReturnedEventV1(params: {
+/** Quem a reserva atendida avisa: o aluno da reserva, com a matrícula e o e-mail do agregado Student. */
+interface HoldRecipient {
+  readonly id: string;
+  readonly registration: StudentRegistration;
+  readonly email: Email;
+}
+
+interface HoldReadyEventParams {
   readonly occurredAt: string;
   readonly copy: CopyProps;
   readonly workTitle: string;
   readonly promotedHold: HoldProps;
-  readonly recipientStudent: {
-    readonly id: string;
-    readonly registration: StudentRegistration;
-    readonly email: Email;
+  readonly recipientStudent: HoldRecipient;
+}
+
+function toAssignedHoldV1(promotedHold: HoldProps, recipientStudent: HoldRecipient) {
+  return {
+    holdId: promotedHold.id,
+    studentId: recipientStudent.id,
+    studentRegistration: recipientStudent.registration.value,
+    recipientEmail: recipientStudent.email.value,
+    expiresAt: promotedHold.expiresAt!,
   };
-}): CopyReturnedEventV1 {
+}
+
+/** Devolução ou baixa de reserva que passou o exemplar ao próximo da fila (spec 003, ADR-0024). */
+export function buildCopyReturnedEventV1(params: HoldReadyEventParams): CopyReturnedEventV1 {
   return {
     eventId: newUuidV7(),
     schemaVersion: 1,
@@ -106,12 +122,69 @@ export function buildCopyReturnedEventV1(params: {
     barcode: params.copy.barcode.value,
     workId: params.copy.workId,
     workTitle: params.workTitle,
-    assignedHold: {
-      holdId: params.promotedHold.id,
-      studentId: params.recipientStudent.id,
-      studentRegistration: params.recipientStudent.registration.value,
-      recipientEmail: params.recipientStudent.email.value,
-      expiresAt: params.promotedHold.expiresAt!,
-    },
+    assignedHold: toAssignedHoldV1(params.promotedHold, params.recipientStudent),
   };
+}
+
+/** Exemplar novo, recebido ou cadastrado, que atendeu a reserva mais antiga da obra (spec 006, ADR-0031). */
+export function buildNewCopyReservedEventV1(params: HoldReadyEventParams): NewCopyReservedEventV1 {
+  return {
+    eventId: newUuidV7(),
+    schemaVersion: 1,
+    occurredAt: params.occurredAt,
+    copyId: params.copy.id,
+    barcode: params.copy.barcode.value,
+    workId: params.copy.workId,
+    workTitle: params.workTitle,
+    assignedHold: toAssignedHoldV1(params.promotedHold, params.recipientStudent),
+  };
+}
+
+export interface NewCopyContext {
+  readonly repo: CirculationRepository;
+  readonly notices: NoticesFacade;
+  readonly afterCommit: (action: AfterCommitAction) => void;
+}
+
+export interface RegisteredNewCopy {
+  readonly copy: CopyProps;
+  /** A reserva que o exemplar atendeu (agora `ready`), ou `null` se a obra não tinha fila. */
+  readonly assignedHold: HoldProps | null;
+}
+
+/**
+ * Todo exemplar novo atende a fila de reserva (RN-13, ADR-0032), seja recebido de um pedido, seja cadastrado à
+ * mão. Na transação de quem chama: se a obra tem reserva `waiting`, o exemplar nasce `reserved`, a reserva mais
+ * antiga (FIFO) passa a `ready` com a janela de 3 dias e o `NewCopyReserved` v1 sai para os Avisos depois do
+ * `COMMIT`; sem fila, o exemplar nasce `available`. Código já cadastrado continua `barcode-taken`.
+ */
+export async function registerNewCopy(
+  ctx: NewCopyContext,
+  input: { readonly workId: string; readonly barcode: string; readonly workTitle: string },
+  nowIso: string,
+): Promise<RegisteredNewCopy> {
+  const newCopy = { workId: input.workId, barcode: input.barcode };
+  const waitingHold = await ctx.repo.findNextWaitingHoldFifo(input.workId);
+  if (!waitingHold) {
+    const copy = await ctx.repo.insertCopy(Copy.register(newCopy, nowIso).props);
+    return { copy, assignedHold: null };
+  }
+
+  const copy = await ctx.repo.insertCopy(Copy.registerReserved(newCopy, nowIso).props);
+  const promotedHold = Hold.reconstitute(waitingHold).assignCopy(copy.id, nowIso);
+  const assignedHold = await ctx.repo.updateHoldWithVersion(promotedHold.props, waitingHold.version);
+  const recipientStudent = await ctx.repo.findStudentById(assignedHold.studentId);
+  if (!recipientStudent) {
+    throw new ProblemError("internal-error", { detail: "Aluno da reserva atendida pelo exemplar novo não encontrado." });
+  }
+
+  const event = buildNewCopyReservedEventV1({
+    occurredAt: nowIso,
+    copy,
+    workTitle: input.workTitle,
+    promotedHold: assignedHold,
+    recipientStudent,
+  });
+  ctx.afterCommit(() => ctx.notices.handleNewCopyReserved(event));
+  return { copy, assignedHold };
 }

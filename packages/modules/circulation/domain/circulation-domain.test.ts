@@ -201,6 +201,39 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(() => retired.lend(t0)).toThrowError(/não pode ser emprestado/);
   });
 
+  test("[RN-13] [ADR-0032] Copy.registerReserved: o exemplar novo de obra com fila nasce reserved, com versão 1", () => {
+    const t0 = "2026-12-21T10:00:00.000Z";
+    const workId = newUuidV7();
+    const copy = Copy.registerReserved({ workId, barcode: " aq-0001 " }, t0);
+
+    expect(copy.props).toMatchObject({
+      workId,
+      status: "reserved",
+      version: 1,
+      createdAt: t0,
+      updatedAt: t0,
+    });
+    expect(copy.props.barcode.equals(Barcode.of("AQ-0001"))).toBe(true);
+    expect(copy.props.id).not.toBe(Copy.registerReserved({ workId, barcode: "AQ-0002" }, t0).props.id);
+    expect(() => Copy.registerReserved({ workId, barcode: "x" }, t0)).toThrowError(/Código de barras inválido/);
+
+    // Daí em diante segue a máquina de sempre: retirada pelo aluno ou baixa da reserva
+    expect(copy.withdrawFromReservation(t0).props).toMatchObject({ status: "on-loan", version: 2 });
+    expect(copy.releaseReservation(false, t0).props).toMatchObject({ status: "available", version: 2 });
+  });
+
+  test("[RN-13] [ADR-0032] available -> reserved continua proibida: nenhuma transição leva o exemplar disponível à reserva", () => {
+    const t0 = "2026-12-21T10:00:00.000Z";
+    const available = Copy.register({ workId: newUuidV7(), barcode: "AQ-0003" }, t0);
+    expect(available.props.status).toBe("available");
+
+    // Os dois caminhos que terminam em reserved partem de on-loan (devolução) ou de reserved (baixa da reserva)
+    expect(() => available.returnToPool(true, t0)).toThrowError(ProblemError);
+    expect(() => available.returnToPool(true, t0)).toThrowError(/não está emprestado/);
+    expect(() => available.releaseReservation(true, t0)).toThrowError(/não está no estado reservado/);
+    expect(available.props.status).toBe("available");
+  });
+
   test("[RN-04] [RN-05] calendário de 14 dias letivos, saneamento/ordenação de datas e cálculo de multa", () => {
     // 16 datas com duplicatas, fora de ordem e entradas inválidas (inclusive prefixo/sufixo ruim)
     const dirtyDays = [

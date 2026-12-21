@@ -50,6 +50,8 @@ export interface CirculationRepository {
   findCopyById(copyId: string): Promise<CopyProps | null>;
   findCopiesByIds(copyIds: readonly string[]): Promise<CopyProps[]>;
   findCopyByBarcode(barcode: Barcode): Promise<CopyProps | null>;
+  /** Os exemplares já registrados com algum dos códigos (sem ordem garantida); lista vazia não consulta nada. */
+  findCopiesByBarcodes(barcodes: readonly Barcode[]): Promise<CopyProps[]>;
   updateCopyWithVersion(copy: CopyProps, expectedVersion: number): Promise<CopyProps>;
   listCopies(filter: ListCopiesFilter): Promise<PageResult<CopyProps>>;
   countByWork(workId: string): Promise<CopyCountsByWork>;

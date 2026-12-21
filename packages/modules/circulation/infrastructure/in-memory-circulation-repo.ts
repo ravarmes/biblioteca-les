@@ -104,6 +104,11 @@ export class InMemoryCirculationRepository implements CirculationRepository {
     return null;
   }
 
+  async findCopiesByBarcodes(barcodes: readonly Barcode[]): Promise<CopyProps[]> {
+    const wanted = new Set(barcodes.map((barcode) => barcode.value));
+    return [...this.copies.values()].filter((c) => wanted.has(c.barcode.value));
+  }
+
   async updateCopyWithVersion(copy: CopyProps, expectedVersion: number): Promise<CopyProps> {
     const current = this.copies.get(copy.id);
     if (!current) {

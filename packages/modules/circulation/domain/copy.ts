@@ -1,4 +1,4 @@
-// Entidade Exemplar físico (Copy) e sua máquina de estados (spec 003, RN-02, RN-07).
+// Entidade Exemplar físico (Copy) e sua máquina de estados (spec 003, RN-02, RN-07; entrada `reserved`: RN-13, ADR-0032).
 import type { CopyStatus } from "@biblioteca/contract";
 import { newUuidV7, ProblemError } from "@biblioteca/core";
 import { Barcode } from "./value-objects.ts";
@@ -20,12 +20,25 @@ export class Copy {
     this.#props = props;
   }
 
+  /** Exemplar novo de obra sem fila de reserva: nasce na estante, `available`. */
   static register(input: { workId: string; barcode: string }, nowIso: string): Copy {
+    return Copy.#registerAs("available", input, nowIso);
+  }
+
+  /**
+   * Exemplar novo de obra com fila de reserva (ADR-0032): nasce `reserved` para a reserva mais antiga. É uma
+   * entrada própria da máquina (`[*] -> reserved`); `available -> reserved` continua proibida.
+   */
+  static registerReserved(input: { workId: string; barcode: string }, nowIso: string): Copy {
+    return Copy.#registerAs("reserved", input, nowIso);
+  }
+
+  static #registerAs(status: "available" | "reserved", input: { workId: string; barcode: string }, nowIso: string): Copy {
     return new Copy({
       id: newUuidV7(),
       workId: input.workId,
       barcode: Barcode.of(input.barcode),
-      status: "available",
+      status,
       version: 1,
       createdAt: nowIso,
       updatedAt: nowIso,

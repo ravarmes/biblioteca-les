@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import type { CopiesReceivedEventV1 } from "@biblioteca/contract";
 import {
   createManagedDatabase,
   type ManagedDatabase,
@@ -13,11 +14,14 @@ import { createInProcessConfigHandlers, createInProcessFineRateFacade } from "@b
 import { createInProcessNoticesFacade, type EmailMessage } from "@biblioteca/module-notices/public";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { CIRCULATION_SCOPE } from "../domain/ports.ts";
+import { Copy, type CopyProps } from "../domain/copy.ts";
+import { CIRCULATION_SCOPE, type CirculationRepository } from "../domain/ports.ts";
 import { Barcode, FixedClock } from "../domain/value-objects.ts";
 import { InMemoryAcademicRegistry } from "../infrastructure/academic-translator.ts";
 import { ConformistCalendarClient, generateAcademicDaysRange } from "../infrastructure/calendar-client.ts";
-import { kyselyCirculationRepository } from "../infrastructure/kysely-circulation-repo.ts";
+import { InMemoryCirculationRepository } from "../infrastructure/in-memory-circulation-repo.ts";
+import { KyselyCirculationRepository, kyselyCirculationRepository } from "../infrastructure/kysely-circulation-repo.ts";
+import { createInProcessCirculationFacade } from "../public/index.ts";
 import { createGetStudentSummaryHandler } from "../slices/get-student-summary/handler.ts";
 import { createLendCopyHandler } from "../slices/lend-copy/handler.ts";
 import { createPlaceHoldHandler } from "../slices/place-hold/handler.ts";
@@ -48,6 +52,43 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
 
   afterEach(async () => {
     await managed.close();
+  });
+
+  test("[4.4] findCopiesByBarcodes devolve só os exemplares já registrados, igual no repositório em memória e no PostgreSQL", async () => {
+    const workId = await seedWork(managed.db, "Redes de Computadores", "Andrew Tanenbaum");
+    const t0 = "2026-12-21T10:00:00.000Z";
+
+    const exercise = async (repo: CirculationRepository) => {
+      await repo.insertCopy(Copy.register({ workId, barcode: "BUS-01" }, t0).props);
+      await repo.insertCopy(Copy.registerReserved({ workId, barcode: "BUS-02" }, t0).props);
+      await repo.insertCopy(Copy.register({ workId, barcode: "BUS-03" }, t0).props);
+
+      const found = await repo.findCopiesByBarcodes([
+        Barcode.of("bus-02"),
+        Barcode.of("BUS-01"),
+        Barcode.of("BUS-404"),
+        Barcode.of("BUS-01"),
+      ]);
+      const none = await repo.findCopiesByBarcodes([]);
+      return {
+        found: found.map((c) => ({ barcode: c.barcode.value, status: c.status, workId: c.workId })).sort((a, b) =>
+          a.barcode.localeCompare(b.barcode),
+        ),
+        none,
+      };
+    };
+
+    const expected = {
+      found: [
+        { barcode: "BUS-01", status: "available", workId },
+        { barcode: "BUS-02", status: "reserved", workId },
+      ],
+      none: [],
+    };
+    expect(await exercise(new InMemoryCirculationRepository())).toEqual(expected);
+    expect(
+      await runInUnitOfWork(managed.db, CIRCULATION_SCOPE, (trx) => exercise(kyselyCirculationRepository(trx))),
+    ).toEqual(expected);
   });
 
   test("[1.6] duas chamadas concorrentes lendCopy para o mesmo exemplar: apenas uma vence", async () => {
@@ -191,6 +232,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
           findCopyById: (id) => inner.findCopyById(id),
           findCopiesByIds: (ids) => inner.findCopiesByIds(ids),
           findCopyByBarcode: (b) => inner.findCopyByBarcode(b),
+          findCopiesByBarcodes: (bs) => inner.findCopiesByBarcodes(bs),
           updateCopyWithVersion: (c, v) => inner.updateCopyWithVersion(c, v),
           listCopies: (f) => inner.listCopies(f),
           countByWork: (w) => inner.countByWork(w),
@@ -246,5 +288,117 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(anaSummaryAfterConfig.fines[0]?.dailyRateCents).toBe(100);
     expect(anaSummaryAfterConfig.fines[0]?.amountCents).toBe(200);
     expect(CIRCULATION_SCOPE.role).toBe("mod_circulation");
+  });
+
+  /** Obra com o único exemplar (`EMP-01`) emprestado a Bruno e Ana na fila; e-mails e Avisos reais. */
+  async function aWorkWithAnaWaiting() {
+    const sentMessages: EmailMessage[] = [];
+    const mediator = new Mediator({ db: managed.db });
+    const lib = aPrincipal({ role: "librarian" });
+    const clock = new FixedClock("2026-12-21T09:00:00.000Z");
+    const workId = await seedWork(managed.db, "Sistemas Distribuídos", "Maarten van Steen");
+    const deps: CirculationDeps = {
+      catalog: createInProcessCatalogFacade(managed.db),
+      config: createInProcessFineRateFacade(managed.db),
+      notices: createInProcessNoticesFacade(mediator, {
+        send: async (message) => {
+          sentMessages.push(message);
+        },
+      }),
+      academicRegistry: new InMemoryAcademicRegistry(),
+      calendar: new ConformistCalendarClient({ dias_letivos: generateAcademicDaysRange(2026, 2027) }),
+      clock,
+    };
+    await mediator.send(createRegisterCopyHandler(deps), { workId, barcode: "EMP-01" }, { principal: lib });
+    await mediator.send(createLendCopyHandler(deps), { studentRegistration: "2026-0002", barcode: "EMP-01" }, { principal: lib });
+    await mediator.send(createPlaceHoldHandler(deps), { workId, studentRegistration: "2026-0001" }, { principal: lib });
+    clock.setNow("2026-12-21T10:00:00.000Z");
+
+    const anaSummary = () =>
+      mediator.send(createGetStudentSummaryHandler(deps), { registration: "2026-0001" }, { principal: lib });
+    const auditOfAcquisition = () =>
+      runInUnitOfWork(managed.db, { role: "audit_reader", searchPath: "audit" }, async (trx) => {
+        const result = await sql<{ resource_id: string; changes: Record<string, unknown> }>`
+          SELECT resource_id, changes FROM audit.events
+          WHERE action = 'copy.registered' AND changes->>'source' = 'acquisition'
+          ORDER BY id
+        `.execute(trx);
+        return result.rows;
+      });
+    const event = (barcodes: readonly string[]): CopiesReceivedEventV1 => ({
+      eventId: newUuidV7(),
+      schemaVersion: 1,
+      occurredAt: "2026-12-21T09:59:00.000Z",
+      purchaseOrderId: newUuidV7(),
+      receiptId: newUuidV7(),
+      copies: barcodes.map((barcode) => ({ workId, barcode })),
+    });
+    return { mediator, deps, sentMessages, anaSummary, auditOfAcquisition, event };
+  }
+
+  test("[4.2] [4.4] [4.5] CirculationFacade em processo: findRegisteredBarcodes lê só o registrado e handleCopiesReceived atende a fila uma vez só", async () => {
+    const { mediator, deps, sentMessages, anaSummary, auditOfAcquisition, event } = await aWorkWithAnaWaiting();
+    const facade = createInProcessCirculationFacade(mediator, managed.db, deps);
+
+    await expect(facade.findRegisteredBarcodes([])).resolves.toEqual([]);
+    await expect(facade.findRegisteredBarcodes(["AQ-0002", "EMP-01", "AQ-0001"])).resolves.toEqual(["EMP-01"]);
+
+    const received = event(["AQ-0001", "AQ-0002"]);
+    await expect(facade.handleCopiesReceived(received)).resolves.toBeUndefined();
+
+    await expect(facade.findRegisteredBarcodes(["AQ-0002", "AQ-9999", "AQ-0001"])).resolves.toEqual(["AQ-0002", "AQ-0001"]);
+    const summary = await anaSummary();
+    expect(summary.holds).toMatchObject([{ status: "ready", assignedBarcode: "AQ-0001", expiresAt: "2026-12-24T10:00:00.000Z" }]);
+    expect(sentMessages).toHaveLength(1);
+    expect(sentMessages[0]).toMatchObject({
+      to: "ana@alu.edu.br",
+      subject: "Exemplar novo reservado para você: Sistemas Distribuídos",
+      idempotencyKey: `res-${summary.holds[0]!.id}`,
+    });
+    const audited = await auditOfAcquisition();
+    expect(audited.map((row) => [row.changes.barcode, row.changes.status, row.changes.assignedHoldId])).toEqual([
+      ["AQ-0001", "reserved", summary.holds[0]!.id],
+      ["AQ-0002", "available", null],
+    ]);
+    expect(audited[0]?.changes).toMatchObject({ purchaseOrderId: received.purchaseOrderId, receiptId: received.receiptId });
+
+    // [4.4] Reentrega do mesmo evento: nada muda, nenhum e-mail a mais
+    await facade.handleCopiesReceived(received);
+    expect(await auditOfAcquisition()).toHaveLength(2);
+    expect(sentMessages).toHaveLength(1);
+
+    // [4.5] Fora do contrato v1: validation-error antes de qualquer gravação
+    const v2 = { ...event(["AQ-0003"]), schemaVersion: 2 } as unknown as CopiesReceivedEventV1;
+    await expect(facade.handleCopiesReceived(v2)).rejects.toMatchObject({ code: "validation-error" });
+    await expect(facade.findRegisteredBarcodes(["AQ-0003"])).resolves.toEqual([]);
+  });
+
+  test("[4.6] falha ao gravar o segundo exemplar no PostgreSQL: nenhum dos dois fica, a reserva não muda e ninguém é avisado; a reentrega registra os dois", async () => {
+    const { mediator, deps, sentMessages, anaSummary, auditOfAcquisition, event } = await aWorkWithAnaWaiting();
+
+    class FailingSecondCopyRepository extends KyselyCirculationRepository {
+      override async insertCopy(copy: CopyProps): Promise<CopyProps> {
+        if (copy.barcode.value === "AQ-0602") throw new Error("falha simulada ao gravar o segundo exemplar");
+        return super.insertCopy(copy);
+      }
+    }
+    const failing = createInProcessCirculationFacade(mediator, managed.db, {
+      ...deps,
+      repositoryFor: (trx) => new FailingSecondCopyRepository(trx),
+    });
+    const facade = createInProcessCirculationFacade(mediator, managed.db, deps);
+    const received = event(["AQ-0601", "AQ-0602"]);
+
+    await expect(failing.handleCopiesReceived(received)).rejects.toThrowError(/falha simulada/);
+
+    await expect(facade.findRegisteredBarcodes(["AQ-0601", "AQ-0602"])).resolves.toEqual([]);
+    expect((await anaSummary()).holds).toMatchObject([{ status: "waiting", assignedBarcode: null }]);
+    expect(await auditOfAcquisition()).toEqual([]);
+    expect(sentMessages).toEqual([]);
+
+    await facade.handleCopiesReceived(received);
+    await expect(facade.findRegisteredBarcodes(["AQ-0601", "AQ-0602"])).resolves.toEqual(["AQ-0601", "AQ-0602"]);
+    expect((await anaSummary()).holds).toMatchObject([{ status: "ready", assignedBarcode: "AQ-0601" }]);
+    expect(sentMessages).toHaveLength(1);
   });
 });

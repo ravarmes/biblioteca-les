@@ -1,8 +1,10 @@
-import type {
-  CopyReturnedEventV1,
-  InternalWorkSummary,
-  NewCopyReservedEventV1,
-  NoticeDispatchDto,
+import {
+  type CopiesReceivedEventV1,
+  type CopyReturnedEventV1,
+  type InternalWorkSummary,
+  type NewCopyReservedEventV1,
+  NewCopyReservedEventV1Schema,
+  type NoticeDispatchDto,
 } from "@biblioteca/contract";
 import { Mediator, newUuidV7 } from "@biblioteca/core";
 import { aPrincipal, createInMemoryMediator, InMemoryAuditRecorder } from "@biblioteca/core/testing";
@@ -19,6 +21,7 @@ import { createListCopiesHandler } from "./list-copies/handler.ts";
 import { createPayFineHandler } from "./pay-fine/handler.ts";
 import { createPlaceHoldHandler } from "./place-hold/handler.ts";
 import { createRegisterCopyHandler } from "./register-copy/handler.ts";
+import { createRegisterReceivedCopiesHandler } from "./register-received-copies/handler.ts";
 import { createRenewLoanHandler } from "./renew-loan/handler.ts";
 import { createRetireCopyHandler } from "./retire-copy/handler.ts";
 import { createReturnCopyHandler } from "./return-copy/handler.ts";
@@ -780,5 +783,335 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     ).rejects.toMatchObject({ code: "not-found", detail: "Exemplar não encontrado." });
 
     expect(holdB.status).toBe("waiting");
+  });
+});
+
+const PURCHASE_ORDER_ID = "0193b2c0-0000-7000-8000-00000000a001";
+const RECEIPT_ID = "0193b2c0-0000-7000-8000-00000000a002";
+
+function aCopiesReceivedEvent(
+  copies: CopiesReceivedEventV1["copies"],
+  overrides: Partial<CopiesReceivedEventV1> = {},
+): CopiesReceivedEventV1 {
+  return {
+    eventId: newUuidV7(),
+    schemaVersion: 1,
+    occurredAt: "2026-12-21T09:59:00.000Z",
+    purchaseOrderId: PURCHASE_ORDER_ID,
+    receiptId: RECEIPT_ID,
+    copies,
+    ...overrides,
+  };
+}
+
+/**
+ * Obra 1 com o único exemplar (`EMP-01`) emprestado a Diego e a fila de reservas `waiting` na ordem pedida,
+ * uma por segundo (a primeira é a mais antiga). O relógio fica parado em 2026-12-21T10:00:00Z para o registro.
+ */
+async function harnessWithQueue(registrations: readonly string[]) {
+  const harness = buildTestHarness("2026-12-21T09:00:00.000Z");
+  const { deps, mediator, clock, work1 } = harness;
+  const lib = aPrincipal({ role: "librarian" });
+  const registry = deps.academicRegistry as InMemoryAcademicRegistry;
+  registry.putRawRecord({
+    ra: "2026-0004",
+    nome_civil: "Diego Ferreira",
+    sit_matricula: "MATRICULADO",
+    cod_curso: "CC-01",
+    email_institucional: "diego@alu.edu.br",
+  });
+  registry.putRawRecord({
+    ra: "2026-0005",
+    nome_civil: "Elisa Rocha",
+    sit_matricula: "MATRICULADO",
+    cod_curso: "CC-01",
+    email_institucional: "elisa@alu.edu.br",
+  });
+
+  await mediator.send(createRegisterCopyHandler(deps), { workId: work1.id, barcode: "EMP-01" }, { principal: lib });
+  await mediator.send(
+    createLendCopyHandler(deps),
+    { studentRegistration: "2026-0004", barcode: "EMP-01" },
+    { principal: lib },
+  );
+  const placeHold = createPlaceHoldHandler(deps);
+  const holds = [];
+  for (const [position, studentRegistration] of registrations.entries()) {
+    clock.setNow(`2026-12-21T09:30:0${position}.000Z`);
+    holds.push(await mediator.send(placeHold, { workId: work1.id, studentRegistration }, { principal: lib }));
+  }
+  clock.setNow("2026-12-21T10:00:00.000Z");
+  return { ...harness, holds, auditBefore: harness.audit.events.length };
+}
+
+/** Mediador em memória com transação simulada: se o caso de uso falhar, exemplares e reservas voltam ao que eram. */
+function aTransactionalMediator(repo: InMemoryCirculationRepository, audit: InMemoryAuditRecorder): Mediator {
+  return new Mediator({
+    runUnitOfWork: async (_scope, fn) => {
+      const copies = new Map(repo.copies);
+      const holds = new Map(repo.holds);
+      try {
+        return await fn({} as Kysely<unknown>);
+      } catch (error) {
+        repo.copies.clear();
+        for (const [id, copy] of copies) repo.copies.set(id, copy);
+        repo.holds.clear();
+        for (const [id, hold] of holds) repo.holds.set(id, hold);
+        throw error;
+      }
+    },
+    writeAudit: audit.record,
+  });
+}
+
+describe("Assinante do CopiesReceived v1: registra os exemplares recebidos e atende a fila (spec 006 História 4)", () => {
+  test("[4.1] obra sem reserva waiting: os 2 exemplares nascem available, cada um audita copy.registered com source acquisition e nenhum aviso sai", async () => {
+    const { deps, mediator, audit, repo, work2, deliveredNewCopyEvents } = buildTestHarness("2026-12-21T10:00:00.000Z");
+    const registerReceived = createRegisterReceivedCopiesHandler(deps);
+    expect(registerReceived.name).toBe("circulation.register-received-copies");
+    expect(registerReceived.readOnly).toBeUndefined();
+
+    const result = await mediator.send(
+      registerReceived,
+      aCopiesReceivedEvent([
+        { workId: work2.id, barcode: "AQ-0001" },
+        { workId: work2.id, barcode: "AQ-0002" },
+      ]),
+    );
+
+    expect(result.skippedBarcodes).toEqual([]);
+    expect(result.registered.map((copy) => [copy.barcode, copy.status, copy.workId, copy.workTitle])).toEqual([
+      ["AQ-0001", "available", work2.id, "Clean Architecture"],
+      ["AQ-0002", "available", work2.id, "Clean Architecture"],
+    ]);
+    const stored = [...repo.copies.values()];
+    expect(stored.map((copy) => [copy.barcode.value, copy.status, copy.workId, copy.version])).toEqual([
+      ["AQ-0001", "available", work2.id, 1],
+      ["AQ-0002", "available", work2.id, 1],
+    ]);
+    expect(audit.events).toEqual(
+      result.registered.map((copy) => ({
+        action: "copy.registered",
+        resourceType: "copy",
+        resourceId: copy.id,
+        actorId: null,
+        actorRole: null,
+        changes: {
+          workId: work2.id,
+          barcode: copy.barcode,
+          status: "available",
+          assignedHoldId: null,
+          source: "acquisition",
+          purchaseOrderId: PURCHASE_ORDER_ID,
+          receiptId: RECEIPT_ID,
+        },
+      })),
+    );
+    expect(deliveredNewCopyEvents).toEqual([]);
+  });
+
+  test("[4.2] fila com A (mais antiga) e B: o exemplar nasce reserved, A fica ready por exatamente 3 dias, B continua waiting e A é avisado depois do COMMIT", async () => {
+    const { deps, mediator, audit, repo, work1, holds, auditBefore, deliveredNewCopyEvents } = await harnessWithQueue([
+      "2026-0001",
+      "2026-0002",
+    ]);
+    const [holdA, holdB] = holds;
+
+    const result = await mediator.send(
+      createRegisterReceivedCopiesHandler(deps),
+      aCopiesReceivedEvent([{ workId: work1.id, barcode: "AQ-0101" }]),
+    );
+
+    const [copy] = result.registered;
+    expect(copy).toMatchObject({ barcode: "AQ-0101", status: "reserved", version: 1, workTitle: "Domain-Driven Design" });
+    expect(repo.holds.get(holdA!.id)).toMatchObject({
+      status: "ready",
+      assignedCopyId: copy!.id,
+      expiresAt: "2026-12-24T10:00:00.000Z",
+      version: 2,
+    });
+    expect(repo.holds.get(holdB!.id)).toMatchObject({ status: "waiting", assignedCopyId: null, expiresAt: null });
+    expect(audit.events.slice(auditBefore)).toEqual([
+      expect.objectContaining({
+        action: "copy.registered",
+        resourceId: copy!.id,
+        changes: expect.objectContaining({ status: "reserved", assignedHoldId: holdA!.id, source: "acquisition" }),
+      }),
+    ]);
+
+    expect(deliveredNewCopyEvents).toHaveLength(1);
+    const notice = NewCopyReservedEventV1Schema.parse(deliveredNewCopyEvents[0]);
+    expect(notice).toEqual({
+      eventId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      schemaVersion: 1,
+      occurredAt: "2026-12-21T10:00:00.000Z",
+      copyId: copy!.id,
+      barcode: "AQ-0101",
+      workId: work1.id,
+      workTitle: "Domain-Driven Design",
+      assignedHold: {
+        holdId: holdA!.id,
+        studentId: holdA!.studentId,
+        studentRegistration: "2026-0001",
+        recipientEmail: "ana@alu.edu.br",
+        expiresAt: "2026-12-24T10:00:00.000Z",
+      },
+    });
+  });
+
+  test("[4.3] na ordem do evento: com 1 reserva e 2 exemplares o segundo nasce available; com 3 reservas e 2 exemplares a terceira continua waiting", async () => {
+    const oneHold = await harnessWithQueue(["2026-0001"]);
+    const first = await oneHold.mediator.send(
+      createRegisterReceivedCopiesHandler(oneHold.deps),
+      aCopiesReceivedEvent([
+        { workId: oneHold.work1.id, barcode: "AQ-0202" },
+        { workId: oneHold.work1.id, barcode: "AQ-0201" },
+      ]),
+    );
+    expect(first.registered.map((copy) => [copy.barcode, copy.status])).toEqual([
+      ["AQ-0202", "reserved"],
+      ["AQ-0201", "available"],
+    ]);
+    expect(oneHold.repo.holds.get(oneHold.holds[0]!.id)?.assignedCopyId).toBe(first.registered[0]!.id);
+    expect(oneHold.deliveredNewCopyEvents.map((event) => event.barcode)).toEqual(["AQ-0202"]);
+
+    const threeHolds = await harnessWithQueue(["2026-0001", "2026-0002", "2026-0005"]);
+    const [holdA, holdB, holdE] = threeHolds.holds;
+    const second = await threeHolds.mediator.send(
+      createRegisterReceivedCopiesHandler(threeHolds.deps),
+      aCopiesReceivedEvent([
+        { workId: threeHolds.work1.id, barcode: "AQ-0301" },
+        { workId: threeHolds.work1.id, barcode: "AQ-0302" },
+      ]),
+    );
+    expect(second.registered.map((copy) => copy.status)).toEqual(["reserved", "reserved"]);
+    expect(threeHolds.repo.holds.get(holdA!.id)).toMatchObject({ status: "ready", assignedCopyId: second.registered[0]!.id });
+    expect(threeHolds.repo.holds.get(holdB!.id)).toMatchObject({ status: "ready", assignedCopyId: second.registered[1]!.id });
+    expect(threeHolds.repo.holds.get(holdE!.id)).toMatchObject({ status: "waiting", assignedCopyId: null });
+    expect(
+      threeHolds.deliveredNewCopyEvents.map((event) => [event.barcode, event.assignedHold.studentRegistration]),
+    ).toEqual([
+      ["AQ-0301", "2026-0001"],
+      ["AQ-0302", "2026-0002"],
+    ]);
+  });
+
+  test("[4.4] a reentrega do evento (ou outro evento com código já registrado) não duplica Copy, não muda Hold e não avisa de novo", async () => {
+    const { deps, mediator, audit, repo, work1, holds, deliveredNewCopyEvents } = await harnessWithQueue([
+      "2026-0001",
+      "2026-0002",
+    ]);
+    const registerReceived = createRegisterReceivedCopiesHandler(deps);
+    const event = aCopiesReceivedEvent([{ workId: work1.id, barcode: "AQ-0401" }]);
+
+    await mediator.send(registerReceived, event);
+    const copiesAfterFirst = new Map(repo.copies);
+    const holdsAfterFirst = new Map(repo.holds);
+    const auditAfterFirst = audit.events.length;
+
+    const again = await mediator.send(registerReceived, event);
+    expect(again).toEqual({ registered: [], skippedBarcodes: ["AQ-0401"] });
+    expect(repo.copies).toEqual(copiesAfterFirst);
+    expect(repo.holds).toEqual(holdsAfterFirst);
+    expect(audit.events).toHaveLength(auditAfterFirst);
+    expect(deliveredNewCopyEvents).toHaveLength(1);
+
+    // Outro evento: EMP-01 já existe na Circulação (emprestado) e é ignorado; o código novo atende B
+    const other = await mediator.send(
+      registerReceived,
+      aCopiesReceivedEvent([
+        { workId: work1.id, barcode: "EMP-01" },
+        { workId: work1.id, barcode: "AQ-0402" },
+        { workId: work1.id, barcode: "AQ-0402" },
+      ]),
+    );
+    expect(other.skippedBarcodes).toEqual(["EMP-01", "AQ-0402"]);
+    expect(other.registered.map((copy) => [copy.barcode, copy.status])).toEqual([["AQ-0402", "reserved"]]);
+    expect([...repo.copies.values()].filter((copy) => copy.barcode.value === "EMP-01")).toMatchObject([
+      { status: "on-loan" },
+    ]);
+    expect(repo.copies.size).toBe(3);
+    expect(repo.holds.get(holds[1]!.id)).toMatchObject({ status: "ready", assignedCopyId: other.registered[0]!.id });
+    expect(deliveredNewCopyEvents.map((delivered) => delivered.barcode)).toEqual(["AQ-0401", "AQ-0402"]);
+  });
+
+  test("[4.5] evento com schemaVersion 2 ou campo fora do contrato é rejeitado com validation-error e nada é gravado", async () => {
+    const { deps, mediator, audit, repo, work1, deliveredNewCopyEvents } = buildTestHarness("2026-12-21T10:00:00.000Z");
+    const registerReceived = createRegisterReceivedCopiesHandler(deps);
+    const copies = [{ workId: work1.id, barcode: "AQ-0501" }];
+
+    const v2 = { ...aCopiesReceivedEvent(copies), schemaVersion: 2 } as unknown as CopiesReceivedEventV1;
+    await expect(mediator.send(registerReceived, v2)).rejects.toMatchObject({ code: "validation-error" });
+    const extra = { ...aCopiesReceivedEvent(copies), supplierName: "Livraria Central" } as unknown as CopiesReceivedEventV1;
+    await expect(mediator.send(registerReceived, extra)).rejects.toMatchObject({ code: "validation-error" });
+
+    expect(repo.copies.size).toBe(0);
+    expect(audit.events).toEqual([]);
+    expect(deliveredNewCopyEvents).toEqual([]);
+  });
+
+  test("[4.6] falha ao gravar o segundo exemplar: a transação aborta inteira, nenhum Hold muda, ninguém é avisado; a reentrega registra os dois", async () => {
+    const { deps, repo, work1, holds, deliveredNewCopyEvents } = await harnessWithQueue(["2026-0001"]);
+    const audit = new InMemoryAuditRecorder();
+    const mediator = aTransactionalMediator(repo, audit);
+    const registerReceived = createRegisterReceivedCopiesHandler(deps);
+    const event = aCopiesReceivedEvent([
+      { workId: work1.id, barcode: "AQ-0601" },
+      { workId: work1.id, barcode: "AQ-0602" },
+    ]);
+    const holdsBefore = new Map(repo.holds);
+
+    const insertCopy = repo.insertCopy.bind(repo);
+    repo.insertCopy = async (copy) => {
+      if (copy.barcode.value === "AQ-0602") throw new Error("falha simulada ao gravar o segundo exemplar");
+      return insertCopy(copy);
+    };
+    await expect(mediator.send(registerReceived, event)).rejects.toThrowError(/falha simulada/);
+
+    expect([...repo.copies.values()].map((copy) => copy.barcode.value)).toEqual(["EMP-01"]);
+    expect(repo.holds).toEqual(holdsBefore);
+    expect(audit.events).toEqual([]);
+    expect(deliveredNewCopyEvents).toEqual([]);
+
+    repo.insertCopy = insertCopy;
+    const redelivered = await mediator.send(registerReceived, event);
+    expect(redelivered.registered.map((copy) => [copy.barcode, copy.status])).toEqual([
+      ["AQ-0601", "reserved"],
+      ["AQ-0602", "available"],
+    ]);
+    expect(repo.holds.get(holds[0]!.id)).toMatchObject({ status: "ready", assignedCopyId: redelivered.registered[0]!.id });
+    expect(audit.events).toHaveLength(2);
+    expect(deliveredNewCopyEvents.map((delivered) => delivered.barcode)).toEqual(["AQ-0601"]);
+  });
+
+  test("[4.6] integridade: sem o aluno da reserva promovida, internal-error desfaz o evento inteiro e ninguém é avisado", async () => {
+    const { deps, repo, work1, holds, deliveredNewCopyEvents } = await harnessWithQueue(["2026-0001"]);
+    const mediator = aTransactionalMediator(repo, new InMemoryAuditRecorder());
+    repo.students.delete(holds[0]!.studentId);
+
+    await expect(
+      mediator.send(
+        createRegisterReceivedCopiesHandler(deps),
+        aCopiesReceivedEvent([{ workId: work1.id, barcode: "AQ-0801" }]),
+      ),
+    ).rejects.toMatchObject({
+      code: "internal-error",
+      detail: "Aluno da reserva atendida pelo exemplar novo não encontrado.",
+    });
+    expect(repo.holds.get(holds[0]!.id)).toMatchObject({ status: "waiting", assignedCopyId: null });
+    expect([...repo.copies.values()].map((copy) => copy.barcode.value)).toEqual(["EMP-01"]);
+    expect(deliveredNewCopyEvents).toEqual([]);
+  });
+
+  test("obra que saiu do Acervo depois do pedido: o exemplar é registrado com o título 'Obra não identificada'", async () => {
+    const { deps, mediator, works, work2 } = buildTestHarness("2026-12-21T10:00:00.000Z");
+    works.delete(work2.id);
+
+    const result = await mediator.send(
+      createRegisterReceivedCopiesHandler(deps),
+      aCopiesReceivedEvent([{ workId: work2.id, barcode: "AQ-0701" }]),
+    );
+
+    expect(result.registered).toMatchObject([{ barcode: "AQ-0701", status: "available", workTitle: "Obra não identificada" }]);
   });
 });
