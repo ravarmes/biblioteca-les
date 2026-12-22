@@ -1,31 +1,31 @@
-// Caso de uso acquisitions.get-purchase-order (spec 006 [7.2]): o pedido com itens, títulos e recebimentos.
-import type { PurchaseOrderDto } from "@biblioteca/contract";
+// Caso de uso aquisicao.consultar-pedido (spec 006 [7.2]): o pedido com itens, títulos e recebimentos.
+import type { PedidoDto } from "@biblioteca/contract";
 import type { UseCase } from "@biblioteca/core";
-import type { PurchaseOrder } from "../../dominio/pedido.ts";
-import { ACQUISITIONS_SCOPE } from "../../infraestrutura/aquisicao-scope.ts";
-import { type AcquisitionsDeps, loadWorkTitles, readOrder, toPurchaseOrderDto, type WorkTitles } from "../compartilhado.ts";
+import type { Pedido } from "../../dominio/pedido.ts";
+import { AQUISICAO_SCOPE } from "../../infraestrutura/aquisicao-scope.ts";
+import { type AquisicaoDeps, carregarTitulosDasObras, lerPedido, paraPedidoDto, type TitulosDasObras } from "../compartilhado.ts";
 
-export interface PreparedGetPurchaseOrder {
-  readonly order: PurchaseOrder;
-  readonly titles: WorkTitles;
+export interface ConsultarPedidoPreparado {
+  readonly pedido: Pedido;
+  readonly titulos: TitulosDasObras;
 }
 
-export function createGetPurchaseOrderHandler(
-  deps: AcquisitionsDeps,
-): UseCase<{ readonly orderId: string }, PurchaseOrderDto, PreparedGetPurchaseOrder> {
+export function criarConsultarPedidoHandler(
+  deps: AquisicaoDeps,
+): UseCase<{ readonly pedidoId: string }, PedidoDto, ConsultarPedidoPreparado> {
   return {
-    name: "acquisitions.get-purchase-order",
-    scope: ACQUISITIONS_SCOPE,
+    name: "aquisicao.consultar-pedido",
+    scope: AQUISICAO_SCOPE,
     readOnly: true,
-    allowedRoles: ["librarian"],
+    allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {
-      const order = await readOrder(deps, read, input.orderId);
-      const titles = await loadWorkTitles(
+      const pedido = await lerPedido(deps, read, input.pedidoId);
+      const titulos = await carregarTitulosDasObras(
         deps,
-        order.props.items.map((item) => item.props.workId),
+        pedido.props.itens.map((item) => item.props.obraId),
       );
-      return { order, titles };
+      return { pedido, titulos };
     },
-    handle: async ({ prepared }) => toPurchaseOrderDto(prepared.order, prepared.titles),
+    handle: async ({ prepared }) => paraPedidoDto(prepared.pedido, prepared.titulos),
   };
 }

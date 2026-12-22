@@ -1,18 +1,18 @@
-import { OrderIdParamsSchema, type PurchaseOrderDto, VersionInputSchema } from "@biblioteca/contract";
+import { type PedidoDto, PedidoIdParamsSchema, VersaoInputSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import type { AcquisitionsDeps } from "../compartilhado.ts";
-import { createClosePurchaseOrderHandler } from "./handler.ts";
+import type { AquisicaoDeps } from "../compartilhado.ts";
+import { criarEncerrarPedidoHandler } from "./handler.ts";
 
-export function registerClosePurchaseOrderEndpoint(app: ApiRouter, mediator: Mediator, deps: AcquisitionsDeps): void {
-  const handler = createClosePurchaseOrderHandler(deps);
-  app.post("/api/v1/acquisitions/purchase-orders/:orderId/close", async (c) => {
-    const { orderId } = parseInput(OrderIdParamsSchema, { orderId: c.req.param("orderId") });
-    const body = parseInput(VersionInputSchema, await readJsonBody(c));
-    const updated: PurchaseOrderDto = await mediator.send(
+export function registrarEncerrarPedidoEndpoint(app: ApiRouter, mediator: Mediator, deps: AquisicaoDeps): void {
+  const handler = criarEncerrarPedidoHandler(deps);
+  app.post("/api/v1/aquisicao/pedidos/:pedidoId/encerrar", async (c) => {
+    const { pedidoId } = parseInput(PedidoIdParamsSchema, { pedidoId: c.req.param("pedidoId") });
+    const body = parseInput(VersaoInputSchema, await readJsonBody(c));
+    const atualizado: PedidoDto = await mediator.send(
       handler,
-      { orderId, version: body.version },
+      { pedidoId, versao: body.versao },
       { principal: principalOf(c), requestId: c.get("requestId") },
     );
-    return c.json(updated);
+    return c.json(atualizado);
   });
 }

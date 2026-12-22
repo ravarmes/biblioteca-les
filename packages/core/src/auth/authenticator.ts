@@ -17,7 +17,7 @@ export interface AccountSeedInput {
   readonly email: string;
   readonly displayName: string;
   readonly role: Role;
-  readonly studentRegistration: string | null;
+  readonly matriculaAluno: string | null;
   readonly active?: boolean;
 }
 
@@ -32,7 +32,7 @@ interface AccountRow {
   readonly email: string;
   readonly display_name: string;
   readonly role: Role;
-  readonly student_registration: string | null;
+  readonly matricula_aluno: string | null;
   readonly active: boolean;
 }
 
@@ -43,7 +43,7 @@ interface SessionRow {
   readonly role: Role;
   readonly display_name: string;
   readonly email: string;
-  readonly student_registration: string | null;
+  readonly matricula_aluno: string | null;
   readonly expires_at: Date | string;
 }
 
@@ -58,19 +58,19 @@ export class DatabaseAuthenticator {
     await runInUnitOfWork(this.#managed.db, AUTH_SCOPE, async (trx) => {
       for (const acc of accounts) {
         await sql`
-          INSERT INTO auth.accounts (id, email, display_name, role, student_registration, active)
+          INSERT INTO auth.accounts (id, email, display_name, role, matricula_aluno, active)
           VALUES (
             ${acc.id}::uuid,
             ${acc.email.toLowerCase()},
             ${acc.displayName},
             ${acc.role},
-            ${acc.studentRegistration},
+            ${acc.matriculaAluno},
             ${acc.active ?? true}
           )
           ON CONFLICT (email) DO UPDATE SET
             display_name = EXCLUDED.display_name,
             role = EXCLUDED.role,
-            student_registration = EXCLUDED.student_registration,
+            matricula_aluno = EXCLUDED.matricula_aluno,
             active = EXCLUDED.active
         `.execute(trx);
       }
@@ -83,7 +83,7 @@ export class DatabaseAuthenticator {
       AUTH_SCOPE,
       async (trx) => {
         const res = await sql<AccountRow>`
-          SELECT id, email, display_name, role, student_registration, active
+          SELECT id, email, display_name, role, matricula_aluno, active
           FROM auth.accounts
           WHERE active = true
           ORDER BY role ASC, display_name ASC
@@ -93,7 +93,7 @@ export class DatabaseAuthenticator {
           role: row.role,
           displayName: row.display_name,
           email: row.email,
-          studentRegistration: row.student_registration,
+          matriculaAluno: row.matricula_aluno,
         }));
       },
       { readOnly: true },
@@ -104,7 +104,7 @@ export class DatabaseAuthenticator {
     const email = emailInput.trim().toLowerCase();
     return runInUnitOfWork(this.#managed.db, AUTH_SCOPE, async (trx) => {
       const accountRes = await sql<AccountRow>`
-        SELECT id, email, display_name, role, student_registration, active
+        SELECT id, email, display_name, role, matricula_aluno, active
         FROM auth.accounts
         WHERE lower(email) = ${email}
         LIMIT 1
@@ -119,7 +119,7 @@ export class DatabaseAuthenticator {
             resourceId: null,
             actorId: account?.id ?? null,
             actorRole: account?.role ?? null,
-            result: "denied",
+            result: "negado",
             reason: account ? "account-inactive" : "account-not-found",
             changes: { email },
             ...(requestId ? { requestId } : {}),
@@ -135,7 +135,7 @@ export class DatabaseAuthenticator {
       const expiresAt = new Date(Date.now() + SESSION_TTL_HOURS * 3600_000).toISOString();
 
       await sql`
-        INSERT INTO auth.sessions (id, user_id, csrf_token, role, display_name, email, student_registration, expires_at)
+        INSERT INTO auth.sessions (id, user_id, csrf_token, role, display_name, email, matricula_aluno, expires_at)
         VALUES (
           ${sessionId},
           ${account.id}::uuid,
@@ -143,7 +143,7 @@ export class DatabaseAuthenticator {
           ${account.role},
           ${account.display_name},
           ${account.email},
-          ${account.student_registration},
+          ${account.matricula_aluno},
           ${expiresAt}::timestamptz
         )
       `.execute(trx);
@@ -153,7 +153,7 @@ export class DatabaseAuthenticator {
         role: account.role,
         displayName: account.display_name,
         email: account.email,
-        studentRegistration: account.student_registration,
+        matriculaAluno: account.matricula_aluno,
       };
 
       await writeAuditEvents(trx, [
@@ -163,7 +163,7 @@ export class DatabaseAuthenticator {
           resourceId: account.id,
           actorId: account.id,
           actorRole: account.role,
-          result: "success",
+          result: "sucesso",
           ...(requestId ? { requestId } : {}),
         },
       ]);
@@ -179,7 +179,7 @@ export class DatabaseAuthenticator {
       AUTH_SCOPE,
       async (trx) => {
         const res = await sql<SessionRow>`
-          SELECT s.id, s.user_id, s.csrf_token, s.role, s.display_name, s.email, s.student_registration, s.expires_at
+          SELECT s.id, s.user_id, s.csrf_token, s.role, s.display_name, s.email, s.matricula_aluno, s.expires_at
           FROM auth.sessions s
           JOIN auth.accounts a ON a.id = s.user_id
           WHERE s.id = ${sessionId} AND a.active = true
@@ -197,7 +197,7 @@ export class DatabaseAuthenticator {
             role: row.role,
             displayName: row.display_name,
             email: row.email,
-            studentRegistration: row.student_registration,
+            matriculaAluno: row.matricula_aluno,
           },
         };
       },
@@ -220,7 +220,7 @@ export class DatabaseAuthenticator {
           resourceId: removed?.user_id ?? null,
           actorId: removed?.user_id ?? null,
           actorRole: removed?.role ?? null,
-          result: "success",
+          result: "sucesso",
           ...(requestId ? { requestId } : {}),
         },
       ]);

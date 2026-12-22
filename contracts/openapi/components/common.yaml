@@ -12,55 +12,55 @@ headers:
       format: uri-reference
 
 parameters:
-  WorkId:
-    name: workId
+  ObraId:
+    name: obraId
     in: path
     required: true
     description: Id da obra (UUIDv7).
     schema:
       $ref: ./schemas.yaml#/Id
-  CopyId:
-    name: copyId
+  ExemplarId:
+    name: exemplarId
     in: path
     required: true
     description: Id do exemplar (UUIDv7).
     schema:
       $ref: ./schemas.yaml#/Id
-  LoanId:
-    name: loanId
+  EmprestimoId:
+    name: emprestimoId
     in: path
     required: true
     description: Id do empréstimo (UUIDv7).
     schema:
       $ref: ./schemas.yaml#/Id
-  HoldId:
-    name: holdId
+  ReservaId:
+    name: reservaId
     in: path
     required: true
     description: Id da reserva (UUIDv7).
     schema:
       $ref: ./schemas.yaml#/Id
-  FineId:
-    name: fineId
+  MultaId:
+    name: multaId
     in: path
     required: true
     description: Id da multa (UUIDv7).
     schema:
       $ref: ./schemas.yaml#/Id
-  OrderId:
-    name: orderId
+  PedidoId:
+    name: pedidoId
     in: path
     required: true
     description: Id do pedido de compra (UUIDv7).
     schema:
       $ref: ./schemas.yaml#/Id
-  StudentRegistration:
-    name: registration
+  Matricula:
+    name: matricula
     in: path
     required: true
     description: Matrícula acadêmica do aluno.
     schema:
-      $ref: ./schemas.yaml#/StudentRegistration
+      $ref: ./schemas.yaml#/Matricula
   RequestId:
     name: X-Request-Id
     in: header
@@ -135,12 +135,12 @@ responses:
   Conflict:
     description: |
       Conflito de negócio ou concorrência otimista (`/problems/version-conflict`,
-      `/problems/isbn-taken`, `/problems/barcode-taken`, `/problems/student-inactive`,
-      `/problems/pending-fine`, `/problems/loan-limit-reached`, `/problems/invalid-copy-state`,
-      `/problems/no-active-loan`, `/problems/copy-available-use-loan`,
-      `/problems/hold-already-exists`, `/problems/hold-expired`, `/problems/wrong-hold-student`,
-      `/problems/active-hold-blocks-renewal`, `/problems/fine-already-paid`,
-      `/problems/invalid-order-state`, `/problems/receipt-exceeds-order`).
+      `/problems/isbn-ja-cadastrado`, `/problems/codigo-de-barras-ja-cadastrado`, `/problems/matricula-inativa`,
+      `/problems/multa-pendente`, `/problems/limite-de-emprestimos-atingido`, `/problems/situacao-do-exemplar-invalida`,
+      `/problems/sem-emprestimo-ativo`, `/problems/exemplar-disponivel-para-emprestimo`,
+      `/problems/reserva-ja-existe`, `/problems/reserva-expirada`, `/problems/reserva-de-outro-aluno`,
+      `/problems/reserva-ativa-impede-renovacao`, `/problems/multa-ja-quitada`,
+      `/problems/situacao-do-pedido-invalida`, `/problems/recebimento-excede-pedido`).
     headers:
       X-Request-Id:
         $ref: '#/headers/RequestId'

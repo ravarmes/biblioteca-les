@@ -1,26 +1,26 @@
-import type { NoticeDispatchDto } from "@biblioteca/contract";
+import type { AvisoDto } from "@biblioteca/contract";
 import type { ModuleScope, PageResult } from "@biblioteca/core";
 
-export const NOTICES_SCOPE: ModuleScope = { role: "mod_notices", searchPath: "notices" };
+export const AVISOS_SCOPE: ModuleScope = { role: "mod_avisos", searchPath: "avisos" };
 
-export interface EmailMessage {
-  readonly to: string;
-  readonly subject: string;
-  readonly body: string;
-  readonly idempotencyKey: string;
+export interface MensagemDeEmail {
+  readonly para: string;
+  readonly assunto: string;
+  readonly corpo: string;
+  readonly chaveDeIdempotencia: string;
 }
 
-export interface EmailSenderPort {
-  send(message: EmailMessage): Promise<void>;
+export interface EnvioDeEmailPort {
+  enviar(mensagem: MensagemDeEmail): Promise<void>;
 }
 
-export interface ListNoticesFilter {
-  readonly studentRegistration?: string;
+export interface FiltroDeAvisos {
+  readonly matriculaAluno?: string;
   readonly limit: number;
   readonly cursor?: string;
 }
 
-export interface NoticeRepository {
-  insertIfAbsent(notice: NoticeDispatchDto): Promise<{ readonly inserted: boolean; readonly record: NoticeDispatchDto }>;
-  list(filter: ListNoticesFilter): Promise<PageResult<NoticeDispatchDto>>;
+export interface AvisoRepository {
+  inserirSeAusente(aviso: AvisoDto): Promise<{ readonly inserido: boolean; readonly registro: AvisoDto }>;
+  listar(filter: FiltroDeAvisos): Promise<PageResult<AvisoDto>>;
 }

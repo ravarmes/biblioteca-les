@@ -1,59 +1,59 @@
 // Domínio de Avisos por E-mail (ADR-0008, ADR-0024, spec 004; aviso de exemplar novo: ADR-0031, spec 006).
-import type { CopyReturnedEventV1, NewCopyReservedEventV1, NoticeDispatchDto } from "@biblioteca/contract";
+import type { AvisoDto, ExemplarDevolvidoEventV1, ExemplarNovoReservadoEventV1 } from "@biblioteca/contract";
 import { newUuidV7 } from "@biblioteca/core";
 
-type AssignedHold = NewCopyReservedEventV1["assignedHold"];
+type ReservaAtendida = ExemplarNovoReservadoEventV1["reservaAtendida"];
 
 /** Um aviso por reserva: a devolução e o exemplar novo usam a mesma chave, e a reserva recebe no máximo um e-mail. */
-export function formatHoldIdempotencyKey(holdId: string): string {
-  return `res-${holdId}`;
+export function formatarChaveDeIdempotenciaDaReserva(reservaId: string): string {
+  return `res-${reservaId}`;
 }
 
-export function buildHoldReadyNotice(event: CopyReturnedEventV1, nowIso: string = new Date().toISOString()): NoticeDispatchDto | null {
-  if (!event.assignedHold) return null;
+export function montarAvisoDeReservaPronta(evento: ExemplarDevolvidoEventV1, nowIso: string = new Date().toISOString()): AvisoDto | null {
+  if (!evento.reservaAtendida) return null;
 
-  const hold = event.assignedHold;
-  const subject = `Exemplar reservado disponível: ${event.workTitle}`;
-  const body =
-    `Olá, estudante (${hold.studentRegistration}). Um exemplar da obra "${event.workTitle}" ` +
-    `(código ${event.barcode}) foi devolvido e está reservado para retirada no balcão até ${hold.expiresAt}.`;
+  const reserva = evento.reservaAtendida;
+  const assunto = `Exemplar reservado disponível: ${evento.tituloObra}`;
+  const corpo =
+    `Olá, estudante (${reserva.matriculaAluno}). Um exemplar da obra "${evento.tituloObra}" ` +
+    `(código ${evento.codigoDeBarras}) foi devolvido e está reservado para retirada no balcão até ${reserva.expiraEm}.`;
 
-  return buildHoldNotice(event, hold, { subject, body }, nowIso);
+  return montarAvisoDaReserva(evento, reserva, { assunto, corpo }, nowIso);
 }
 
 /** O exemplar acabou de chegar à biblioteca (compra ou cadastro): o texto diz que é novo, nunca que foi devolvido. */
-export function buildNewCopyReservedNotice(
-  event: NewCopyReservedEventV1,
+export function montarAvisoDeExemplarNovoReservado(
+  evento: ExemplarNovoReservadoEventV1,
   nowIso: string = new Date().toISOString(),
-): NoticeDispatchDto {
-  const hold = event.assignedHold;
-  const subject = `Exemplar novo reservado para você: ${event.workTitle}`;
-  const body =
-    `Olá, estudante (${hold.studentRegistration}). Chegou à biblioteca um exemplar novo da obra "${event.workTitle}" ` +
-    `(código ${event.barcode}), e ele está reservado para retirada no balcão até ${hold.expiresAt}.`;
+): AvisoDto {
+  const reserva = evento.reservaAtendida;
+  const assunto = `Exemplar novo reservado para você: ${evento.tituloObra}`;
+  const corpo =
+    `Olá, estudante (${reserva.matriculaAluno}). Chegou à biblioteca um exemplar novo da obra "${evento.tituloObra}" ` +
+    `(código ${evento.codigoDeBarras}), e ele está reservado para retirada no balcão até ${reserva.expiraEm}.`;
 
-  return buildHoldNotice(event, hold, { subject, body }, nowIso);
+  return montarAvisoDaReserva(evento, reserva, { assunto, corpo }, nowIso);
 }
 
-function buildHoldNotice(
-  event: { readonly eventId: string; readonly workId: string; readonly workTitle: string },
-  hold: AssignedHold,
-  text: { readonly subject: string; readonly body: string },
+function montarAvisoDaReserva(
+  evento: { readonly eventoId: string; readonly obraId: string; readonly tituloObra: string },
+  reserva: ReservaAtendida,
+  texto: { readonly assunto: string; readonly corpo: string },
   nowIso: string,
-): NoticeDispatchDto {
+): AvisoDto {
   return {
     id: newUuidV7(),
-    eventId: event.eventId,
-    holdId: hold.holdId,
-    workId: event.workId,
-    workTitle: event.workTitle,
-    studentId: hold.studentId,
-    studentRegistration: hold.studentRegistration,
-    recipientEmail: hold.recipientEmail,
-    idempotencyKey: formatHoldIdempotencyKey(hold.holdId),
-    subject: text.subject,
-    body: text.body,
-    status: "sent",
-    createdAt: nowIso,
+    eventoId: evento.eventoId,
+    reservaId: reserva.reservaId,
+    obraId: evento.obraId,
+    tituloObra: evento.tituloObra,
+    alunoId: reserva.alunoId,
+    matriculaAluno: reserva.matriculaAluno,
+    emailDestinatario: reserva.emailDestinatario,
+    chaveDeIdempotencia: formatarChaveDeIdempotenciaDaReserva(reserva.reservaId),
+    assunto: texto.assunto,
+    corpo: texto.corpo,
+    situacao: "enviado",
+    criadoEm: nowIso,
   };
 }

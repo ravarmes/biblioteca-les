@@ -1,32 +1,32 @@
 // Domínio e porta de consulta à trilha de auditoria (spec 005, ADR-0012, ADR-0016).
-import type { AuditEventDto, AuditResult } from "@biblioteca/contract";
+import type { EventoDeAuditoriaDto, ResultadoDaAuditoria } from "@biblioteca/contract";
 import { type ModuleScope, type PageResult, ProblemError } from "@biblioteca/core";
 
-export const AUDIT_READER_SCOPE: ModuleScope = {
-  role: "audit_reader",
-  searchPath: "audit",
+export const AUDITORIA_READER_SCOPE: ModuleScope = {
+  role: "auditoria_reader",
+  searchPath: "auditoria",
 };
 
-export interface AuditFilter {
-  readonly action?: string;
-  readonly actorId?: string;
-  readonly resourceType?: string;
-  readonly resourceId?: string;
-  readonly result?: AuditResult;
-  readonly from?: string;
-  readonly to?: string;
+export interface FiltroDeAuditoria {
+  readonly acao?: string;
+  readonly atorId?: string;
+  readonly tipoRecurso?: string;
+  readonly recursoId?: string;
+  readonly resultado?: ResultadoDaAuditoria;
+  readonly de?: string;
+  readonly ate?: string;
   readonly limit: number;
   readonly cursor?: string;
 }
 
-export function normalizeAuditFilter(input: AuditFilter): AuditFilter {
-  if (input.from && input.to) {
-    const fromMs = Date.parse(input.from);
-    const toMs = Date.parse(input.to);
-    if (Number.isNaN(fromMs) || Number.isNaN(toMs) || fromMs >= toMs) {
+export function normalizarFiltroDeAuditoria(input: FiltroDeAuditoria): FiltroDeAuditoria {
+  if (input.de && input.ate) {
+    const deMs = Date.parse(input.de);
+    const ateMs = Date.parse(input.ate);
+    if (Number.isNaN(deMs) || Number.isNaN(ateMs) || deMs >= ateMs) {
       throw new ProblemError("validation-error", {
         detail: "A janela informada para auditoria é inválida.",
-        errors: [{ field: "from", message: "parâmetro 'from' deve ser anterior a 'to'" }],
+        errors: [{ field: "de", message: "parâmetro 'from' deve ser anterior a 'to'" }],
       });
     }
   }
@@ -36,6 +36,6 @@ export function normalizeAuditFilter(input: AuditFilter): AuditFilter {
   };
 }
 
-export interface AuditReader {
-  list(filter: AuditFilter): Promise<PageResult<AuditEventDto>>;
+export interface AuditoriaReader {
+  listar(filter: FiltroDeAuditoria): Promise<PageResult<EventoDeAuditoriaDto>>;
 }

@@ -1,15 +1,15 @@
-import { type AuditEventPageDto, ListAuditEventsQuerySchema } from "@biblioteca/contract";
+import { ListarEventosDeAuditoriaQuerySchema, type PaginaDeEventosDeAuditoriaDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf } from "@biblioteca/core";
-import { createListAuditEventsHandler } from "./handler.ts";
+import { criarListarEventosDeAuditoriaHandler } from "./handler.ts";
 
-export function registerListAuditEventsEndpoint(
+export function registrarListarEventosDeAuditoriaEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  handler = createListAuditEventsHandler(),
+  handler = criarListarEventosDeAuditoriaHandler(),
 ): void {
-  app.get("/api/v1/audit-events", async (c) => {
-    const query = parseInput(ListAuditEventsQuerySchema, c.req.query());
-    const page: AuditEventPageDto = await mediator.send(handler, query, {
+  app.get("/api/v1/eventos-de-auditoria", async (c) => {
+    const query = parseInput(ListarEventosDeAuditoriaQuerySchema, c.req.query());
+    const page: PaginaDeEventosDeAuditoriaDto = await mediator.send(handler, query, {
       principal: principalOf(c),
       requestId: c.get("requestId"),
     });

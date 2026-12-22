@@ -1,5 +1,5 @@
-// Escritor atômico da trilha de auditoria em `audit.events` (ADR-0012, ADR-0013).
-import type { AuditResult } from "@biblioteca/contract";
+// Escritor atômico da trilha de auditoria em `auditoria.eventos` (ADR-0012, ADR-0013).
+import type { ResultadoDaAuditoria } from "@biblioteca/contract";
 import { type Kysely, sql } from "kysely";
 import { newUuidV7 } from "../ids.ts";
 
@@ -9,7 +9,7 @@ export interface AuditEventInput {
   readonly resourceId?: string | null;
   readonly actorId?: string | null;
   readonly actorRole?: string | null;
-  readonly result?: AuditResult;
+  readonly result?: ResultadoDaAuditoria;
   readonly reason?: string | null;
   readonly changes?: Record<string, unknown> | null;
   readonly requestId?: string;
@@ -22,8 +22,8 @@ export async function writeAuditEvents(trx: Kysely<unknown>, events: readonly Au
     const requestId = event.requestId ?? id;
     const changesJson = event.changes ? JSON.stringify(event.changes) : null;
     await sql`
-      INSERT INTO audit.events (
-        id, request_id, actor_id, actor_role, action, resource_type, resource_id, result, reason, changes, trace_id
+      INSERT INTO auditoria.eventos (
+        id, request_id, ator_id, perfil_ator, acao, tipo_recurso, recurso_id, resultado, motivo, alteracoes, trace_id
       ) VALUES (
         ${id}::uuid,
         ${requestId},
@@ -32,7 +32,7 @@ export async function writeAuditEvents(trx: Kysely<unknown>, events: readonly Au
         ${event.action},
         ${event.resourceType},
         ${event.resourceId ?? null},
-        ${event.result ?? "success"},
+        ${event.result ?? "sucesso"},
         ${event.reason ?? null},
         ${changesJson}::jsonb,
         ${event.traceId ?? null}

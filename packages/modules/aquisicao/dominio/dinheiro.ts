@@ -1,35 +1,35 @@
 // Dinheiro em centavos inteiros do módulo Aquisição (spec 006). Objeto de valor: sem identidade, imutável e
-// nascido válido pela fábrica `ofCents`; os totais do pedido saem de `plus` e `times`, nunca de ponto flutuante.
+// nascido válido pela fábrica `deCentavos`; os totais do pedido saem de `somar` e `multiplicarPor`, nunca de ponto flutuante.
 import { ProblemError } from "@biblioteca/core";
 
-export class Money {
-  private readonly brand = "Money";
+export class Dinheiro {
+  private readonly brand = "Dinheiro";
 
-  private constructor(readonly cents: number) {}
+  private constructor(readonly centavos: number) {}
 
   /** Centavos inteiros, sem valor negativo e dentro do inteiro seguro do JavaScript (`Number.MAX_SAFE_INTEGER`). */
-  static ofCents(cents: number): Money {
-    if (!Number.isSafeInteger(cents) || cents < 0) {
+  static deCentavos(centavos: number): Dinheiro {
+    if (!Number.isSafeInteger(centavos) || centavos < 0) {
       throw new ProblemError("validation-error", {
         detail: "Valor em dinheiro inválido: use centavos inteiros, sem valor negativo.",
       });
     }
-    return new Money(cents);
+    return new Dinheiro(centavos);
   }
 
-  static zero(): Money {
-    return new Money(0);
+  static zero(): Dinheiro {
+    return new Dinheiro(0);
   }
 
-  plus(other: Money): Money {
-    return Money.ofCents(this.cents + other.cents);
+  somar(outro: Dinheiro): Dinheiro {
+    return Dinheiro.deCentavos(this.centavos + outro.centavos);
   }
 
-  times(factor: number): Money {
-    return Money.ofCents(this.cents * factor);
+  multiplicarPor(fator: number): Dinheiro {
+    return Dinheiro.deCentavos(this.centavos * fator);
   }
 
-  equals(other: Money): boolean {
-    return other.cents === this.cents;
+  ehIgualA(outro: Dinheiro): boolean {
+    return outro.centavos === this.centavos;
   }
 }

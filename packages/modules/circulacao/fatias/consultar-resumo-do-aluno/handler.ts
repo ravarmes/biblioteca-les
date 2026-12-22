@@ -1,148 +1,148 @@
-// Caso de uso circulation.get-student-summary (spec 003 História 5 [5.4], RF-05).
-import type { FineDto, HoldDto, LoanDto, StudentSummaryDto } from "@biblioteca/contract";
+// Caso de uso circulacao.consultar-resumo-do-aluno (spec 003 História 5 [5.4], RF-05).
+import type { EmprestimoDto, MultaDto, ReservaDto, ResumoDoAlunoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { STUDENT_LOAN_LIMIT, type StudentProps } from "../../dominio/aluno.ts";
-import type { LoanProps } from "../../dominio/emprestimo.ts";
-import type { FineProps } from "../../dominio/multa.ts";
-import { type Barcode, StudentRegistration } from "../../dominio/objetos-de-valor.ts";
-import { type AcademicStudent, CIRCULATION_SCOPE } from "../../dominio/ports.ts";
-import type { HoldProps } from "../../dominio/reserva.ts";
+import { type AlunoProps, LIMITE_DE_EMPRESTIMOS_DO_ALUNO } from "../../dominio/aluno.ts";
+import type { EmprestimoProps } from "../../dominio/emprestimo.ts";
+import type { MultaProps } from "../../dominio/multa.ts";
+import { type CodigoDeBarras, Matricula } from "../../dominio/objetos-de-valor.ts";
+import { type AlunoDaSecretaria, CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
+import type { ReservaProps } from "../../dominio/reserva.ts";
 import {
-  type CirculationDeps,
+  type CirculacaoDeps,
+  paraEmprestimoDto,
+  paraMultaDto,
+  paraReservaDto,
   resolveClock,
   resolveRepoFactory,
-  toFineDto,
-  toHoldDto,
-  toLoanDto,
 } from "../compartilhado.ts";
 
-export interface GetStudentSummaryQuery {
-  readonly registration: string;
+export interface ConsultarResumoDoAlunoQuery {
+  readonly matricula: string;
 }
 
-export type PreparedStudentSummary =
+export type ResumoDoAlunoPreparado =
   | {
-      readonly existsLocally: true;
-      readonly student: StudentProps;
-      readonly openLoans: readonly LoanProps[];
-      readonly holds: readonly HoldProps[];
-      readonly fines: readonly FineProps[];
-      readonly barcodesByCopyId: ReadonlyMap<string, Barcode>;
-      readonly titlesByWorkId: ReadonlyMap<string, string>;
+      readonly existeLocalmente: true;
+      readonly aluno: AlunoProps;
+      readonly emprestimosAtivos: readonly EmprestimoProps[];
+      readonly reservas: readonly ReservaProps[];
+      readonly multas: readonly MultaProps[];
+      readonly codigosDeBarrasPorExemplarId: ReadonlyMap<string, CodigoDeBarras>;
+      readonly titulosPorObraId: ReadonlyMap<string, string>;
     }
   | {
-      readonly existsLocally: false;
-      readonly academic: AcademicStudent;
+      readonly existeLocalmente: false;
+      readonly alunoDaSecretaria: AlunoDaSecretaria;
     };
 
-export function createGetStudentSummaryHandler(
-  deps: CirculationDeps,
-): UseCase<GetStudentSummaryQuery, StudentSummaryDto, PreparedStudentSummary> {
+export function criarConsultarResumoDoAlunoHandler(
+  deps: CirculacaoDeps,
+): UseCase<ConsultarResumoDoAlunoQuery, ResumoDoAlunoDto, ResumoDoAlunoPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulation.get-student-summary",
-    scope: CIRCULATION_SCOPE,
-    allowedRoles: ["librarian", "student"],
+    name: "circulacao.consultar-resumo-do-aluno",
+    scope: CIRCULACAO_SCOPE,
+    allowedRoles: ["bibliotecaria", "aluno"],
     authorize: (input, principal) => {
-      if (principal.role === "librarian") return true;
-      if (!principal.studentRegistration) return false;
-      return StudentRegistration.of(input.registration).value === principal.studentRegistration;
+      if (principal.role === "bibliotecaria") return true;
+      if (!principal.matriculaAluno) return false;
+      return Matricula.de(input.matricula).valor === principal.matriculaAluno;
     },
     prepare: async ({ input, read }) => {
-      const registration = StudentRegistration.of(input.registration);
-      const localData = await read(CIRCULATION_SCOPE, async (trx) => {
+      const matricula = Matricula.de(input.matricula);
+      const dadosLocais = await read(CIRCULACAO_SCOPE, async (trx) => {
         const repo = repositoryFor(trx);
-        const student = await repo.findStudentByRegistration(registration);
-        if (!student) return null;
+        const aluno = await repo.buscarAlunoPorMatricula(matricula);
+        if (!aluno) return null;
 
-        const [openLoans, holds, fines] = await Promise.all([
-          repo.listOpenLoansByStudent(student.id),
-          repo.listHoldsByStudent(student.id),
-          repo.listFinesByStudent(student.id),
+        const [emprestimosAtivos, reservas, multas] = await Promise.all([
+          repo.listarEmprestimosAtivosPorAluno(aluno.id),
+          repo.listarReservasPorAluno(aluno.id),
+          repo.listarMultasPorAluno(aluno.id),
         ]);
 
-        const copyIds = new Set<string>();
-        for (const loan of openLoans) copyIds.add(loan.copyId);
-        for (const hold of holds) {
-          if (hold.assignedCopyId) copyIds.add(hold.assignedCopyId);
+        const exemplarIds = new Set<string>();
+        for (const emprestimo of emprestimosAtivos) exemplarIds.add(emprestimo.exemplarId);
+        for (const reserva of reservas) {
+          if (reserva.exemplarAtribuidoId) exemplarIds.add(reserva.exemplarAtribuidoId);
         }
-        const copies = await repo.findCopiesByIds([...copyIds]);
-        const barcodesByCopyId = new Map(copies.map((c) => [c.id, c.barcode]));
+        const exemplares = await repo.buscarExemplaresPorIds([...exemplarIds]);
+        const codigosDeBarrasPorExemplarId = new Map(exemplares.map((c) => [c.id, c.codigoDeBarras]));
 
-        return { student, openLoans, holds, fines, barcodesByCopyId };
+        return { aluno, emprestimosAtivos, reservas, multas, codigosDeBarrasPorExemplarId };
       });
 
-      if (!localData) {
-        const academic = await deps.academicRegistry.findByRegistration(registration);
-        if (!academic) {
+      if (!dadosLocais) {
+        const alunoDaSecretaria = await deps.secretaria.buscarPorMatricula(matricula);
+        if (!alunoDaSecretaria) {
           throw new ProblemError("not-found", {
-            detail: `Aluno com matrícula '${registration.value}' não encontrado.`,
+            detail: `Aluno com matrícula '${matricula.valor}' não encontrado.`,
           });
         }
-        return { existsLocally: false, academic };
+        return { existeLocalmente: false, alunoDaSecretaria };
       }
 
-      const workIds = new Set<string>();
-      for (const loan of localData.openLoans) workIds.add(loan.workId);
-      for (const hold of localData.holds) workIds.add(hold.workId);
-      const works = await deps.catalog.getWorksByIds([...workIds]);
-      const titlesByWorkId = new Map<string, string>();
-      for (const [id, summary] of works) {
-        titlesByWorkId.set(id, summary.title);
+      const obraIds = new Set<string>();
+      for (const emprestimo of dadosLocais.emprestimosAtivos) obraIds.add(emprestimo.obraId);
+      for (const reserva of dadosLocais.reservas) obraIds.add(reserva.obraId);
+      const obras = await deps.acervo.buscarObrasPorIds([...obraIds]);
+      const titulosPorObraId = new Map<string, string>();
+      for (const [id, resumo] of obras) {
+        titulosPorObraId.set(id, resumo.titulo);
       }
 
       return {
-        existsLocally: true,
-        ...localData,
-        titlesByWorkId,
+        existeLocalmente: true,
+        ...dadosLocais,
+        titulosPorObraId,
       };
     },
     handle: async ({ trx, prepared }) => {
-      if (!prepared.existsLocally) {
-        const student = await repositoryFor(trx).upsertStudentFromAcademic(prepared.academic, clock.nowIso());
+      if (!prepared.existeLocalmente) {
+        const aluno = await repositoryFor(trx).sincronizarAlunoDaSecretaria(prepared.alunoDaSecretaria, clock.nowIso());
         return {
-          id: student.id,
-          registration: student.registration.value,
-          name: student.name,
-          email: student.email.value,
-          activeLoansCount: 0,
-          loanLimit: STUDENT_LOAN_LIMIT,
-          openLoans: [],
-          holds: [],
-          fines: [],
+          id: aluno.id,
+          matricula: aluno.matricula.valor,
+          nome: aluno.nome,
+          email: aluno.email.valor,
+          quantidadeEmprestimosAtivos: 0,
+          limiteEmprestimos: LIMITE_DE_EMPRESTIMOS_DO_ALUNO,
+          emprestimosAtivos: [],
+          reservas: [],
+          multas: [],
         };
       }
 
-      const openLoans: LoanDto[] = prepared.openLoans.map((loan) =>
-        toLoanDto(loan, {
-          barcode: prepared.barcodesByCopyId.get(loan.copyId) ?? null,
-          workTitle: prepared.titlesByWorkId.get(loan.workId) ?? "Obra não identificada",
-          studentRegistration: prepared.student.registration,
+      const emprestimosAtivos: EmprestimoDto[] = prepared.emprestimosAtivos.map((emprestimo) =>
+        paraEmprestimoDto(emprestimo, {
+          codigoDeBarras: prepared.codigosDeBarrasPorExemplarId.get(emprestimo.exemplarId) ?? null,
+          tituloObra: prepared.titulosPorObraId.get(emprestimo.obraId) ?? "Obra não identificada",
+          matriculaAluno: prepared.aluno.matricula,
         }),
       );
 
-      const holds: HoldDto[] = prepared.holds.map((hold) =>
-        toHoldDto(hold, {
-          workTitle: prepared.titlesByWorkId.get(hold.workId) ?? "Obra não identificada",
-          studentRegistration: prepared.student.registration,
-          assignedBarcode: hold.assignedCopyId ? (prepared.barcodesByCopyId.get(hold.assignedCopyId) ?? null) : null,
+      const reservas: ReservaDto[] = prepared.reservas.map((reserva) =>
+        paraReservaDto(reserva, {
+          tituloObra: prepared.titulosPorObraId.get(reserva.obraId) ?? "Obra não identificada",
+          matriculaAluno: prepared.aluno.matricula,
+          codigoDeBarrasAtribuido: reserva.exemplarAtribuidoId ? (prepared.codigosDeBarrasPorExemplarId.get(reserva.exemplarAtribuidoId) ?? null) : null,
         }),
       );
 
-      const fines: FineDto[] = prepared.fines.map(toFineDto);
+      const multas: MultaDto[] = prepared.multas.map(paraMultaDto);
 
       return {
-        id: prepared.student.id,
-        registration: prepared.student.registration.value,
-        name: prepared.student.name,
-        email: prepared.student.email.value,
-        activeLoansCount: openLoans.length,
-        loanLimit: STUDENT_LOAN_LIMIT,
-        openLoans,
-        holds,
-        fines,
+        id: prepared.aluno.id,
+        matricula: prepared.aluno.matricula.valor,
+        nome: prepared.aluno.nome,
+        email: prepared.aluno.email.valor,
+        quantidadeEmprestimosAtivos: emprestimosAtivos.length,
+        limiteEmprestimos: LIMITE_DE_EMPRESTIMOS_DO_ALUNO,
+        emprestimosAtivos,
+        reservas,
+        multas,
       };
     },
   };

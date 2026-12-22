@@ -1,7 +1,7 @@
 // Objetos de valor e relógio determinístico do módulo Circulação (ADR-0025, ADR-0028).
 //
-// Um objeto de valor não tem identidade: dois com o mesmo valor são o mesmo (`equals`). Ele é imutável e
-// nasce válido: a fábrica `of` confere o valor e recusa o inválido, e por isso não circula código de barras,
+// Um objeto de valor não tem identidade: dois com o mesmo valor são o mesmo (`ehIgualA`). Ele é imutável e
+// nasce válido: a fábrica `de` confere o valor e recusa o inválido, e por isso não circula código de barras,
 // matrícula, e-mail ou dinheiro inválido pelo domínio. O construtor é privado; o `brand` privado impede que o
 // TypeScript aceite um no lugar do outro só porque os dois guardam um `value`.
 import { ProblemError } from "@biblioteca/core";
@@ -47,46 +47,46 @@ export class FixedClock implements ClockPort {
 }
 
 /** Código de barras do exemplar (ADR-0006): sem espaços nas pontas e em maiúsculas. */
-export class Barcode {
-  private readonly brand = "Barcode";
+export class CodigoDeBarras {
+  private readonly brand = "CodigoDeBarras";
 
-  private constructor(readonly value: string) {}
+  private constructor(readonly valor: string) {}
 
-  static of(raw: string): Barcode {
-    const value = raw.trim().toUpperCase();
-    if (!/^[A-Z0-9-]{4,32}$/.test(value)) {
+  static de(bruto: string): CodigoDeBarras {
+    const valor = bruto.trim().toUpperCase();
+    if (!/^[A-Z0-9-]{4,32}$/.test(valor)) {
       throw new ProblemError("validation-error", {
         detail: "Código de barras inválido.",
-        errors: [{ field: "barcode", message: "deve ter entre 4 e 32 caracteres alfanuméricos ou hífen" }],
+        errors: [{ field: "codigoDeBarras", message: "deve ter entre 4 e 32 caracteres alfanuméricos ou hífen" }],
       });
     }
-    return new Barcode(value);
+    return new CodigoDeBarras(valor);
   }
 
-  equals(other: Barcode): boolean {
-    return other.value === this.value;
+  ehIgualA(outro: CodigoDeBarras): boolean {
+    return outro.valor === this.valor;
   }
 }
 
 /** Matrícula acadêmica do aluno (o RA da Secretaria), sem espaços nas pontas. */
-export class StudentRegistration {
-  private readonly brand = "StudentRegistration";
+export class Matricula {
+  private readonly brand = "Matricula";
 
-  private constructor(readonly value: string) {}
+  private constructor(readonly valor: string) {}
 
-  static of(raw: string): StudentRegistration {
-    const value = raw.trim();
-    if (!/^[A-Za-z0-9-]{3,32}$/.test(value)) {
+  static de(bruto: string): Matricula {
+    const valor = bruto.trim();
+    if (!/^[A-Za-z0-9-]{3,32}$/.test(valor)) {
       throw new ProblemError("validation-error", {
         detail: "Matrícula acadêmica inválida.",
-        errors: [{ field: "studentRegistration", message: "deve ter entre 3 e 32 caracteres alfanuméricos ou hífen" }],
+        errors: [{ field: "matriculaAluno", message: "deve ter entre 3 e 32 caracteres alfanuméricos ou hífen" }],
       });
     }
-    return new StudentRegistration(value);
+    return new Matricula(valor);
   }
 
-  equals(other: StudentRegistration): boolean {
-    return other.value === this.value;
+  ehIgualA(outro: Matricula): boolean {
+    return outro.valor === this.valor;
   }
 }
 
@@ -97,70 +97,70 @@ export class StudentRegistration {
 export class Email {
   private readonly brand = "Email";
 
-  private constructor(readonly value: string) {}
+  private constructor(readonly valor: string) {}
 
-  static of(raw: string): Email {
-    const value = raw.trim();
-    if (!/^[^@ ]+@[^@ ]+\.[^@ ]+$/.test(value)) {
+  static de(bruto: string): Email {
+    const valor = bruto.trim();
+    if (!/^[^@ ]+@[^@ ]+\.[^@ ]+$/.test(valor)) {
       throw new ProblemError("validation-error", {
         detail: "E-mail inválido.",
         errors: [{ field: "email", message: "deve ter um @ e um domínio com ponto, sem espaços" }],
       });
     }
-    return new Email(lowercaseDomain(value));
+    return new Email(dominioEmMinusculas(valor));
   }
 
-  equals(other: Email): boolean {
-    return other.value === this.value;
+  ehIgualA(outro: Email): boolean {
+    return outro.valor === this.valor;
   }
 }
 
-function lowercaseDomain(email: string): string {
+function dominioEmMinusculas(email: string): string {
   const at = email.lastIndexOf("@");
   return email.slice(0, at + 1) + email.slice(at + 1).toLowerCase();
 }
 
 /** Dinheiro em centavos inteiros (RN-04): sem fração de centavo e sem valor negativo. */
-export class Money {
-  private readonly brand = "Money";
+export class Dinheiro {
+  private readonly brand = "Dinheiro";
 
-  private constructor(readonly cents: number) {}
+  private constructor(readonly centavos: number) {}
 
-  static ofCents(cents: number): Money {
-    if (!Number.isInteger(cents) || cents < 0) {
+  static deCentavos(centavos: number): Dinheiro {
+    if (!Number.isInteger(centavos) || centavos < 0) {
       throw new ProblemError("validation-error", {
         detail: "Valor em dinheiro inválido: use centavos inteiros, sem valor negativo.",
       });
     }
-    return new Money(cents);
+    return new Dinheiro(centavos);
   }
 
-  static zero(): Money {
-    return new Money(0);
+  static zero(): Dinheiro {
+    return new Dinheiro(0);
   }
 
-  plus(other: Money): Money {
-    return new Money(this.cents + other.cents);
+  somar(outro: Dinheiro): Dinheiro {
+    return new Dinheiro(this.centavos + outro.centavos);
   }
 
-  times(factor: number): Money {
-    return Money.ofCents(this.cents * factor);
+  multiplicarPor(fator: number): Dinheiro {
+    return Dinheiro.deCentavos(this.centavos * fator);
   }
 
-  equals(other: Money): boolean {
-    return other.cents === this.cents;
+  ehIgualA(outro: Dinheiro): boolean {
+    return outro.centavos === this.centavos;
   }
 
   /** O valor como se lê no balcão: `R$ 3,50`. */
-  format(): string {
-    return `R$ ${(this.cents / 100).toFixed(2).replace(".", ",")}`;
+  formatar(): string {
+    return `R$ ${(this.centavos / 100).toFixed(2).replace(".", ",")}`;
   }
 }
 
-export function addUtcDaysIso(baseIso: string, days: number): string {
+export function somarDiasUtcIso(baseIso: string, dias: number): string {
   const ms = Date.parse(baseIso);
   if (Number.isNaN(ms)) {
     throw new ProblemError("internal-error", { detail: `Data ISO inválida no cálculo de prazo: ${baseIso}` });
   }
-  return new Date(ms + days * 86_400_000).toISOString();
+  return new Date(ms + dias * 86_400_000).toISOString();
 }

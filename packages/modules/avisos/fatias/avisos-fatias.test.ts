@@ -1,263 +1,263 @@
-import type { CopyReturnedEventV1, NewCopyReservedEventV1 } from "@biblioteca/contract";
+import type { ExemplarDevolvidoEventV1, ExemplarNovoReservadoEventV1 } from "@biblioteca/contract";
 import { newUuidV7 } from "@biblioteca/core";
 import { aPrincipal, createInMemoryMediator } from "@biblioteca/core/testing";
 import { describe, expect, test } from "vitest";
-import { NOTICES_SCOPE } from "../dominio/aviso-ports.ts";
-import { InMemoryEmailSender, InMemoryNoticeRepository } from "../infraestrutura/aviso-adapters.ts";
-import { createInProcessNoticesFacade } from "../publico/index.ts";
-import { createDispatchNewCopyNoticeHandler } from "./enviar-aviso-de-exemplar-novo/handler.ts";
-import { createDispatchNoticeHandler } from "./enviar-aviso/handler.ts";
-import { createListNoticesHandler } from "./listar-avisos/handler.ts";
+import { AVISOS_SCOPE } from "../dominio/aviso-ports.ts";
+import { InMemoryAvisoRepository, InMemoryEnvioDeEmail } from "../infraestrutura/aviso-adapters.ts";
+import { criarAvisosFacadeEmProcesso } from "../publico/index.ts";
+import { criarEnviarAvisoDeExemplarNovoHandler } from "./enviar-aviso-de-exemplar-novo/handler.ts";
+import { criarEnviarAvisoHandler } from "./enviar-aviso/handler.ts";
+import { criarListarAvisosHandler } from "./listar-avisos/handler.ts";
 
-function aCopyReturnedEvent(overrides: Partial<CopyReturnedEventV1> = {}): CopyReturnedEventV1 {
+function umEventoExemplarDevolvido(overrides: Partial<ExemplarDevolvidoEventV1> = {}): ExemplarDevolvidoEventV1 {
   return {
-    eventId: overrides.eventId ?? newUuidV7(),
-    schemaVersion: 1,
-    occurredAt: "2026-11-10T14:00:00.000Z",
-    copyId: overrides.copyId ?? "0193b2c0-0000-7000-8000-000000000101",
-    barcode: overrides.barcode ?? "EX-001",
-    workId: overrides.workId ?? "0193b2c0-0000-7000-8000-000000000201",
-    workTitle: overrides.workTitle ?? "Domain-Driven Design",
-    assignedHold:
-      overrides.assignedHold !== undefined
-        ? overrides.assignedHold
+    eventoId: overrides.eventoId ?? newUuidV7(),
+    versaoEsquema: 1,
+    ocorridoEm: "2026-11-10T14:00:00.000Z",
+    exemplarId: overrides.exemplarId ?? "0193b2c0-0000-7000-8000-000000000101",
+    codigoDeBarras: overrides.codigoDeBarras ?? "EX-001",
+    obraId: overrides.obraId ?? "0193b2c0-0000-7000-8000-000000000201",
+    tituloObra: overrides.tituloObra ?? "Domain-Driven Design",
+    reservaAtendida:
+      overrides.reservaAtendida !== undefined
+        ? overrides.reservaAtendida
         : {
-            holdId: "0193b2c0-0000-7000-8000-000000000301",
-            studentId: "0193b2c0-0000-7000-8000-000000000401",
-            studentRegistration: "2026-0001",
-            recipientEmail: "ana@alu.edu.br",
-            expiresAt: "2026-11-13T23:59:59.000Z",
+            reservaId: "0193b2c0-0000-7000-8000-000000000301",
+            alunoId: "0193b2c0-0000-7000-8000-000000000401",
+            matriculaAluno: "2026-0001",
+            emailDestinatario: "ana@alu.edu.br",
+            expiraEm: "2026-11-13T23:59:59.000Z",
           },
   };
 }
 
-function aNewCopyReservedEvent(overrides: Partial<NewCopyReservedEventV1> = {}): NewCopyReservedEventV1 {
+function umEventoExemplarNovoReservado(overrides: Partial<ExemplarNovoReservadoEventV1> = {}): ExemplarNovoReservadoEventV1 {
   return {
-    eventId: overrides.eventId ?? newUuidV7(),
-    schemaVersion: 1,
-    occurredAt: "2026-12-21T10:00:00.000Z",
-    copyId: overrides.copyId ?? "0193b2c0-0000-7000-8000-000000000111",
-    barcode: overrides.barcode ?? "AQ-0001",
-    workId: overrides.workId ?? "0193b2c0-0000-7000-8000-000000000201",
-    workTitle: overrides.workTitle ?? "Domain-Driven Design",
-    assignedHold: overrides.assignedHold ?? {
-      holdId: "0193b2c0-0000-7000-8000-000000000301",
-      studentId: "0193b2c0-0000-7000-8000-000000000401",
-      studentRegistration: "2026-0001",
-      recipientEmail: "ana@alu.edu.br",
-      expiresAt: "2026-12-24T10:00:00.000Z",
+    eventoId: overrides.eventoId ?? newUuidV7(),
+    versaoEsquema: 1,
+    ocorridoEm: "2026-12-21T10:00:00.000Z",
+    exemplarId: overrides.exemplarId ?? "0193b2c0-0000-7000-8000-000000000111",
+    codigoDeBarras: overrides.codigoDeBarras ?? "AQ-0001",
+    obraId: overrides.obraId ?? "0193b2c0-0000-7000-8000-000000000201",
+    tituloObra: overrides.tituloObra ?? "Domain-Driven Design",
+    reservaAtendida: overrides.reservaAtendida ?? {
+      reservaId: "0193b2c0-0000-7000-8000-000000000301",
+      alunoId: "0193b2c0-0000-7000-8000-000000000401",
+      matriculaAluno: "2026-0001",
+      emailDestinatario: "ana@alu.edu.br",
+      expiraEm: "2026-12-24T10:00:00.000Z",
     },
   };
 }
 
 describe("Fatias do módulo Avisos (spec 004)", () => {
-  test("define NOTICES_SCOPE como mod_notices no schema notices", () => {
-    expect(NOTICES_SCOPE).toEqual({ role: "mod_notices", searchPath: "notices" });
+  test("define AVISOS_SCOPE como mod_avisos no schema avisos", () => {
+    expect(AVISOS_SCOPE).toEqual({ role: "mod_avisos", searchPath: "avisos" });
   });
 
-  test("[1.1] [1.2] envia e-mail único na primeira entrega e marca skipped na reentrega do mesmo holdId", async () => {
-    const repo = new InMemoryNoticeRepository();
-    const emailSender = new InMemoryEmailSender();
+  test("[1.1] [1.2] envia e-mail único na primeira entrega e marca ignorado na reentrega do mesmo reservaId", async () => {
+    const repo = new InMemoryAvisoRepository();
+    const envioDeEmail = new InMemoryEnvioDeEmail();
     const { mediator, audit } = createInMemoryMediator();
-    const dispatch = createDispatchNoticeHandler(emailSender, () => repo);
-    expect(dispatch.name).toBe("notices.dispatch-notice");
+    const envio = criarEnviarAvisoHandler(envioDeEmail, () => repo);
+    expect(envio.name).toBe("avisos.enviar-aviso");
 
-    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
+    const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
 
-    const first = await facade.handleCopyReturned(aCopyReturnedEvent());
+    const first = await facade.tratarExemplarDevolvido(umEventoExemplarDevolvido());
     expect(first).not.toBeNull();
-    expect(first?.status).toBe("sent");
-    expect(first?.idempotencyKey).toBe("res-0193b2c0-0000-7000-8000-000000000301");
-    expect(first?.body).toContain("2026-0001");
-    expect(first?.body).toContain("EX-001");
-    expect(first?.body).toContain("2026-11-13T23:59:59.000Z");
-    expect(emailSender.sentMessages).toEqual([
+    expect(first?.situacao).toBe("enviado");
+    expect(first?.chaveDeIdempotencia).toBe("res-0193b2c0-0000-7000-8000-000000000301");
+    expect(first?.corpo).toContain("2026-0001");
+    expect(first?.corpo).toContain("EX-001");
+    expect(first?.corpo).toContain("2026-11-13T23:59:59.000Z");
+    expect(envioDeEmail.mensagensEnviadas).toEqual([
       {
-        to: "ana@alu.edu.br",
-        subject: "Exemplar reservado disponível: Domain-Driven Design",
-        body: first?.body,
-        idempotencyKey: "res-0193b2c0-0000-7000-8000-000000000301",
+        para: "ana@alu.edu.br",
+        assunto: "Exemplar reservado disponível: Domain-Driven Design",
+        corpo: first?.corpo,
+        chaveDeIdempotencia: "res-0193b2c0-0000-7000-8000-000000000301",
       },
     ]);
     expect(audit.events.at(-1)).toMatchObject({
-      action: "notice.sent",
-      resourceType: "notice",
+      action: "aviso.enviado",
+      resourceType: "aviso",
       resourceId: first?.id,
       changes: {
-        holdId: "0193b2c0-0000-7000-8000-000000000301",
-        idempotencyKey: "res-0193b2c0-0000-7000-8000-000000000301",
-        recipientEmail: "ana@alu.edu.br",
+        reservaId: "0193b2c0-0000-7000-8000-000000000301",
+        chaveDeIdempotencia: "res-0193b2c0-0000-7000-8000-000000000301",
+        emailDestinatario: "ana@alu.edu.br",
       },
     });
 
-    // Reentrega com novo eventId, mas mesmo holdId -> idempotente sem segundo e-mail
-    const second = await facade.handleCopyReturned(aCopyReturnedEvent({ eventId: newUuidV7() }));
-    expect(second?.status).toBe("skipped");
-    expect(emailSender.sentMessages).toHaveLength(1);
+    // Reentrega com novo eventoId, mas mesmo reservaId -> idempotente sem segundo e-mail
+    const second = await facade.tratarExemplarDevolvido(umEventoExemplarDevolvido({ eventoId: newUuidV7() }));
+    expect(second?.situacao).toBe("ignorado");
+    expect(envioDeEmail.mensagensEnviadas).toHaveLength(1);
     expect(audit.events).toHaveLength(1);
   });
 
-  test("[1.1] ignora CopyReturned quando assignedHold é null e rejeita schemaVersion != 1", async () => {
-    const repo = new InMemoryNoticeRepository();
-    const emailSender = new InMemoryEmailSender();
+  test("[1.1] ignora ExemplarDevolvido quando reservaAtendida é null e rejeita versaoEsquema != 1", async () => {
+    const repo = new InMemoryAvisoRepository();
+    const envioDeEmail = new InMemoryEnvioDeEmail();
     const { mediator } = createInMemoryMediator();
-    const dispatch = createDispatchNoticeHandler(emailSender, () => repo);
+    const envio = criarEnviarAvisoHandler(envioDeEmail, () => repo);
 
-    const none = await mediator.send(dispatch, aCopyReturnedEvent({ assignedHold: null }));
+    const none = await mediator.send(envio, umEventoExemplarDevolvido({ reservaAtendida: null }));
     expect(none).toBeNull();
-    expect(emailSender.sentMessages).toHaveLength(0);
+    expect(envioDeEmail.mensagensEnviadas).toHaveLength(0);
 
-    const badVersion = { ...aCopyReturnedEvent(), schemaVersion: 2 } as unknown as CopyReturnedEventV1;
-    await expect(mediator.send(dispatch, badVersion)).rejects.toMatchObject({ code: "validation-error" });
+    const badVersion = { ...umEventoExemplarDevolvido(), versaoEsquema: 2 } as unknown as ExemplarDevolvidoEventV1;
+    await expect(mediator.send(envio, badVersion)).rejects.toMatchObject({ code: "validation-error" });
   });
 
   test("[2.1] [2.2] aluno vê apenas próprios avisos, bloqueia aluno sem matrícula ou matrícula alheia e bibliotecária lista tudo", async () => {
-    const repo = new InMemoryNoticeRepository();
-    const emailSender = new InMemoryEmailSender();
+    const repo = new InMemoryAvisoRepository();
+    const envioDeEmail = new InMemoryEnvioDeEmail();
     const { mediator } = createInMemoryMediator();
-    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
-    const listNotices = createListNoticesHandler(() => repo);
-    expect(listNotices.name).toBe("notices.list-notices");
-    expect(listNotices.readOnly).toBe(true);
+    const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
+    const listarAvisos = criarListarAvisosHandler(() => repo);
+    expect(listarAvisos.name).toBe("avisos.listar-avisos");
+    expect(listarAvisos.readOnly).toBe(true);
 
-    await facade.handleCopyReturned(aCopyReturnedEvent());
-    await facade.handleCopyReturned(
-      aCopyReturnedEvent({
-        assignedHold: {
-          holdId: "0193b2c0-0000-7000-8000-000000000302",
-          studentId: "0193b2c0-0000-7000-8000-000000000402",
-          studentRegistration: "2026-0002",
-          recipientEmail: "bruno@alu.edu.br",
-          expiresAt: "2026-11-13T23:59:59.000Z",
+    await facade.tratarExemplarDevolvido(umEventoExemplarDevolvido());
+    await facade.tratarExemplarDevolvido(
+      umEventoExemplarDevolvido({
+        reservaAtendida: {
+          reservaId: "0193b2c0-0000-7000-8000-000000000302",
+          alunoId: "0193b2c0-0000-7000-8000-000000000402",
+          matriculaAluno: "2026-0002",
+          emailDestinatario: "bruno@alu.edu.br",
+          expiraEm: "2026-11-13T23:59:59.000Z",
         },
       }),
     );
 
-    const studentNoReg = aPrincipal({ role: "student", studentRegistration: null });
-    await expect(mediator.send(listNotices, { limit: 20 }, { principal: studentNoReg })).rejects.toMatchObject({
+    const alunoSemMatricula = aPrincipal({ role: "aluno", matriculaAluno: null });
+    await expect(mediator.send(listarAvisos, { limit: 20 }, { principal: alunoSemMatricula })).rejects.toMatchObject({
       code: "forbidden",
     });
 
-    const ana = aPrincipal({ role: "student", studentRegistration: "2026-0001" });
-    const anaPage = await mediator.send(listNotices, { limit: 20 }, { principal: ana });
+    const ana = aPrincipal({ role: "aluno", matriculaAluno: "2026-0001" });
+    const anaPage = await mediator.send(listarAvisos, { limit: 20 }, { principal: ana });
     expect(anaPage.items).toHaveLength(1);
-    expect(anaPage.items[0]?.studentRegistration).toBe("2026-0001");
+    expect(anaPage.items[0]?.matriculaAluno).toBe("2026-0001");
 
     const anaExplicitOwn = await mediator.send(
-      listNotices,
-      { studentRegistration: "2026-0001", limit: 20 },
+      listarAvisos,
+      { matriculaAluno: "2026-0001", limit: 20 },
       { principal: ana },
     );
     expect(anaExplicitOwn.items).toHaveLength(1);
 
     await expect(
-      mediator.send(listNotices, { studentRegistration: "2026-0002", limit: 20 }, { principal: ana }),
+      mediator.send(listarAvisos, { matriculaAluno: "2026-0002", limit: 20 }, { principal: ana }),
     ).rejects.toMatchObject({ code: "forbidden" });
 
-    const lib = aPrincipal({ role: "librarian" });
-    const allPage = await mediator.send(listNotices, { limit: 20 }, { principal: lib });
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
+    const allPage = await mediator.send(listarAvisos, { limit: 20 }, { principal: bibliotecaria });
     expect(allPage.items).toHaveLength(2);
 
-    const filteredLib = await mediator.send(
-      listNotices,
-      { studentRegistration: "2026-0002", limit: 20 },
-      { principal: lib },
+    const filtradosDaBibliotecaria = await mediator.send(
+      listarAvisos,
+      { matriculaAluno: "2026-0002", limit: 20 },
+      { principal: bibliotecaria },
     );
-    expect(filteredLib.items).toHaveLength(1);
-    expect(filteredLib.items[0]?.recipientEmail).toBe("bruno@alu.edu.br");
+    expect(filtradosDaBibliotecaria.items).toHaveLength(1);
+    expect(filtradosDaBibliotecaria.items[0]?.emailDestinatario).toBe("bruno@alu.edu.br");
   });
 });
 
-describe("Aviso de exemplar novo reservado: NoticesFacade.handleNewCopyReserved (spec 006 História 5)", () => {
-  test("[5.1] na primeira entrega grava res-<holdId> como sent, envia um e-mail de exemplar novo e audita notice.sent", async () => {
-    const repo = new InMemoryNoticeRepository();
-    const emailSender = new InMemoryEmailSender();
+describe("Aviso de exemplar novo reservado: AvisosFacade.tratarExemplarNovoReservado (spec 006 História 5)", () => {
+  test("[5.1] na primeira entrega grava res-<reservaId> como enviado, envia um e-mail de exemplar novo e audita aviso.enviado", async () => {
+    const repo = new InMemoryAvisoRepository();
+    const envioDeEmail = new InMemoryEnvioDeEmail();
     const { mediator, audit } = createInMemoryMediator();
-    const dispatch = createDispatchNewCopyNoticeHandler(emailSender, () => repo);
-    expect(dispatch.name).toBe("notices.dispatch-new-copy-notice");
-    expect(dispatch.scope).toEqual(NOTICES_SCOPE);
+    const envio = criarEnviarAvisoDeExemplarNovoHandler(envioDeEmail, () => repo);
+    expect(envio.name).toBe("avisos.enviar-aviso-de-exemplar-novo");
+    expect(envio.scope).toEqual(AVISOS_SCOPE);
 
-    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
-    const event = aNewCopyReservedEvent();
-    const first = await facade.handleNewCopyReserved(event);
+    const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
+    const evento = umEventoExemplarNovoReservado();
+    const first = await facade.tratarExemplarNovoReservado(evento);
 
-    expect(first.status).toBe("sent");
-    expect(first.idempotencyKey).toBe("res-0193b2c0-0000-7000-8000-000000000301");
-    expect(first.eventId).toBe(event.eventId);
-    expect(repo.byKey.get("res-0193b2c0-0000-7000-8000-000000000301")).toMatchObject({
-      status: "sent",
-      holdId: "0193b2c0-0000-7000-8000-000000000301",
-      studentRegistration: "2026-0001",
+    expect(first.situacao).toBe("enviado");
+    expect(first.chaveDeIdempotencia).toBe("res-0193b2c0-0000-7000-8000-000000000301");
+    expect(first.eventoId).toBe(evento.eventoId);
+    expect(repo.porChave.get("res-0193b2c0-0000-7000-8000-000000000301")).toMatchObject({
+      situacao: "enviado",
+      reservaId: "0193b2c0-0000-7000-8000-000000000301",
+      matriculaAluno: "2026-0001",
     });
-    expect(emailSender.sentMessages).toEqual([
+    expect(envioDeEmail.mensagensEnviadas).toEqual([
       {
-        to: "ana@alu.edu.br",
-        subject: "Exemplar novo reservado para você: Domain-Driven Design",
-        body: first.body,
-        idempotencyKey: "res-0193b2c0-0000-7000-8000-000000000301",
+        para: "ana@alu.edu.br",
+        assunto: "Exemplar novo reservado para você: Domain-Driven Design",
+        corpo: first.corpo,
+        chaveDeIdempotencia: "res-0193b2c0-0000-7000-8000-000000000301",
       },
     ]);
-    expect(first.body).toContain("exemplar novo");
-    expect(first.body).toContain("AQ-0001");
-    expect(first.body).toContain("2026-12-24T10:00:00.000Z");
-    expect(first.body).not.toMatch(/devolvid/i);
+    expect(first.corpo).toContain("exemplar novo");
+    expect(first.corpo).toContain("AQ-0001");
+    expect(first.corpo).toContain("2026-12-24T10:00:00.000Z");
+    expect(first.corpo).not.toMatch(/devolvid/i);
     expect(audit.events).toEqual([
       expect.objectContaining({
-        action: "notice.sent",
-        resourceType: "notice",
+        action: "aviso.enviado",
+        resourceType: "aviso",
         resourceId: first.id,
         changes: {
-          holdId: "0193b2c0-0000-7000-8000-000000000301",
-          idempotencyKey: "res-0193b2c0-0000-7000-8000-000000000301",
-          recipientEmail: "ana@alu.edu.br",
+          reservaId: "0193b2c0-0000-7000-8000-000000000301",
+          chaveDeIdempotencia: "res-0193b2c0-0000-7000-8000-000000000301",
+          emailDestinatario: "ana@alu.edu.br",
         },
       }),
     ]);
   });
 
-  test("[5.2] a reentrega com outro eventId devolve skipped e o total de envios continua 1", async () => {
-    const repo = new InMemoryNoticeRepository();
-    const emailSender = new InMemoryEmailSender();
+  test("[5.2] a reentrega com outro eventoId devolve ignorado e o total de envios continua 1", async () => {
+    const repo = new InMemoryAvisoRepository();
+    const envioDeEmail = new InMemoryEnvioDeEmail();
     const { mediator, audit } = createInMemoryMediator();
-    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
+    const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
 
-    await facade.handleNewCopyReserved(aNewCopyReservedEvent());
-    const again = await facade.handleNewCopyReserved(aNewCopyReservedEvent({ eventId: newUuidV7() }));
+    await facade.tratarExemplarNovoReservado(umEventoExemplarNovoReservado());
+    const again = await facade.tratarExemplarNovoReservado(umEventoExemplarNovoReservado({ eventoId: newUuidV7() }));
 
-    expect(again.status).toBe("skipped");
-    expect(emailSender.sentMessages).toHaveLength(1);
-    expect(repo.byKey.size).toBe(1);
+    expect(again.situacao).toBe("ignorado");
+    expect(envioDeEmail.mensagensEnviadas).toHaveLength(1);
+    expect(repo.porChave.size).toBe(1);
     expect(audit.events).toHaveLength(1);
   });
 
   test("[5.2] [ADR-0024] a reserva já avisada pela devolução não recebe um segundo e-mail pelo exemplar novo", async () => {
-    const repo = new InMemoryNoticeRepository();
-    const emailSender = new InMemoryEmailSender();
+    const repo = new InMemoryAvisoRepository();
+    const envioDeEmail = new InMemoryEnvioDeEmail();
     const { mediator } = createInMemoryMediator();
-    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
+    const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
 
-    const byReturn = await facade.handleCopyReturned(aCopyReturnedEvent());
-    expect(byReturn?.status).toBe("sent");
-    const byNewCopy = await facade.handleNewCopyReserved(aNewCopyReservedEvent());
+    const porDevolucao = await facade.tratarExemplarDevolvido(umEventoExemplarDevolvido());
+    expect(porDevolucao?.situacao).toBe("enviado");
+    const porExemplarNovo = await facade.tratarExemplarNovoReservado(umEventoExemplarNovoReservado());
 
-    expect(byNewCopy.status).toBe("skipped");
-    expect(byNewCopy.idempotencyKey).toBe(byReturn?.idempotencyKey);
-    expect(emailSender.sentMessages).toHaveLength(1);
-    expect(emailSender.sentMessages[0]?.subject).toBe("Exemplar reservado disponível: Domain-Driven Design");
+    expect(porExemplarNovo.situacao).toBe("ignorado");
+    expect(porExemplarNovo.chaveDeIdempotencia).toBe(porDevolucao?.chaveDeIdempotencia);
+    expect(envioDeEmail.mensagensEnviadas).toHaveLength(1);
+    expect(envioDeEmail.mensagensEnviadas[0]?.assunto).toBe("Exemplar reservado disponível: Domain-Driven Design");
   });
 
-  test("[5.1] recusa NewCopyReserved fora do contrato v1 (schemaVersion 2 ou campo extra) sem gravar nem enviar", async () => {
-    const repo = new InMemoryNoticeRepository();
-    const emailSender = new InMemoryEmailSender();
+  test("[5.1] recusa ExemplarNovoReservado fora do contrato v1 (versaoEsquema 2 ou campo extra) sem gravar nem enviar", async () => {
+    const repo = new InMemoryAvisoRepository();
+    const envioDeEmail = new InMemoryEnvioDeEmail();
     const { mediator } = createInMemoryMediator();
-    const facade = createInProcessNoticesFacade(mediator, emailSender, () => repo);
+    const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
 
-    const v2 = { ...aNewCopyReservedEvent(), schemaVersion: 2 } as unknown as NewCopyReservedEventV1;
-    await expect(facade.handleNewCopyReserved(v2)).rejects.toMatchObject({ code: "validation-error" });
-    const extra = { ...aNewCopyReservedEvent(), source: "acquisition" } as unknown as NewCopyReservedEventV1;
-    await expect(facade.handleNewCopyReserved(extra)).rejects.toMatchObject({ code: "validation-error" });
+    const v2 = { ...umEventoExemplarNovoReservado(), versaoEsquema: 2 } as unknown as ExemplarNovoReservadoEventV1;
+    await expect(facade.tratarExemplarNovoReservado(v2)).rejects.toMatchObject({ code: "validation-error" });
+    const extra = { ...umEventoExemplarNovoReservado(), origem: "aquisicao" } as unknown as ExemplarNovoReservadoEventV1;
+    await expect(facade.tratarExemplarNovoReservado(extra)).rejects.toMatchObject({ code: "validation-error" });
 
-    expect(repo.byKey.size).toBe(0);
-    expect(emailSender.sentMessages).toHaveLength(0);
+    expect(repo.porChave.size).toBe(0);
+    expect(envioDeEmail.mensagensEnviadas).toHaveLength(0);
   });
 });

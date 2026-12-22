@@ -1,42 +1,42 @@
 // Passo comum às fatias de despacho de aviso (devolução e exemplar novo): grava uma vez por chave, envia e audita.
-import type { NoticeDispatchDto } from "@biblioteca/contract";
+import type { AvisoDto } from "@biblioteca/contract";
 import type { AuditEventInput } from "@biblioteca/core";
-import type { EmailSenderPort, NoticeRepository } from "../dominio/aviso-ports.ts";
+import type { AvisoRepository, EnvioDeEmailPort } from "../dominio/aviso-ports.ts";
 
 /**
- * Grava o despacho com `ON CONFLICT (idempotency_key) DO NOTHING` (ADR-0024). Só quem grava envia o e-mail e
- * audita `notice.sent`; a repetição, venha do mesmo evento ou de outro com a mesma chave, volta `"skipped"`.
+ * Grava o despacho com `ON CONFLICT (chave_de_idempotencia) DO NOTHING` (ADR-0024). Só quem grava envia o e-mail e
+ * audita `aviso.enviado`; a repetição, venha do mesmo evento ou de outro com a mesma chave, volta `"ignorado"`.
  */
-export async function sendNoticeOnce(
-  candidate: NoticeDispatchDto,
+export async function enviarAvisoUmaVez(
+  candidato: AvisoDto,
   deps: {
-    readonly repository: NoticeRepository;
-    readonly emailSender: EmailSenderPort;
+    readonly repository: AvisoRepository;
+    readonly envioDeEmail: EnvioDeEmailPort;
     readonly emit: (event: AuditEventInput) => void;
   },
-): Promise<NoticeDispatchDto> {
-  const { inserted, record } = await deps.repository.insertIfAbsent(candidate);
-  if (!inserted) {
-    return record;
+): Promise<AvisoDto> {
+  const { inserido, registro } = await deps.repository.inserirSeAusente(candidato);
+  if (!inserido) {
+    return registro;
   }
 
-  await deps.emailSender.send({
-    to: record.recipientEmail,
-    subject: record.subject,
-    body: record.body,
-    idempotencyKey: record.idempotencyKey,
+  await deps.envioDeEmail.enviar({
+    para: registro.emailDestinatario,
+    assunto: registro.assunto,
+    corpo: registro.corpo,
+    chaveDeIdempotencia: registro.chaveDeIdempotencia,
   });
 
   deps.emit({
-    action: "notice.sent",
-    resourceType: "notice",
-    resourceId: record.id,
+    action: "aviso.enviado",
+    resourceType: "aviso",
+    resourceId: registro.id,
     changes: {
-      holdId: record.holdId,
-      idempotencyKey: record.idempotencyKey,
-      recipientEmail: record.recipientEmail,
+      reservaId: registro.reservaId,
+      chaveDeIdempotencia: registro.chaveDeIdempotencia,
+      emailDestinatario: registro.emailDestinatario,
     },
   });
 
-  return record;
+  return registro;
 }

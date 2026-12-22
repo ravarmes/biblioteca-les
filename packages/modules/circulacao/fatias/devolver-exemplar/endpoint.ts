@@ -1,13 +1,13 @@
-import { ReturnCopyRequestSchema, type ReturnCopyResultDto } from "@biblioteca/contract";
+import { DevolverExemplarRequestSchema, type DevolverExemplarResultadoDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import type { CirculationDeps } from "../compartilhado.ts";
-import { createReturnCopyHandler } from "./handler.ts";
+import type { CirculacaoDeps } from "../compartilhado.ts";
+import { criarDevolverExemplarHandler } from "./handler.ts";
 
-export function registerReturnCopyEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculationDeps): void {
-  const handler = createReturnCopyHandler(deps);
-  app.post("/api/v1/circulation/returns", async (c) => {
-    const body = parseInput(ReturnCopyRequestSchema, await readJsonBody(c));
-    const result: ReturnCopyResultDto = await mediator.send(handler, body, {
+export function registrarDevolverExemplarEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculacaoDeps): void {
+  const handler = criarDevolverExemplarHandler(deps);
+  app.post("/api/v1/circulacao/devolucoes", async (c) => {
+    const body = parseInput(DevolverExemplarRequestSchema, await readJsonBody(c));
+    const result: DevolverExemplarResultadoDto = await mediator.send(handler, body, {
       principal: principalOf(c),
       requestId: c.get("requestId"),
     });

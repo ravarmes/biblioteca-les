@@ -14,14 +14,14 @@ DateOnly:
   pattern: '^\d{4}-\d{2}-\d{2}$'
   description: Data civil no formato `AAAA-MM-DD`.
 
-StudentRegistration:
+Matricula:
   type: string
   minLength: 3
   maxLength: 32
   pattern: '^[A-Za-z0-9-]+$'
   description: Matrícula acadêmica do aluno na universidade.
 
-Barcode:
+CodigoDeBarras:
   type: string
   minLength: 4
   maxLength: 32
@@ -30,40 +30,40 @@ Barcode:
 
 Role:
   type: string
-  enum: [librarian, student]
+  enum: [bibliotecaria, aluno]
   description: Perfil de autorização na biblioteca (ADR-0010).
 
-CopyStatus:
+SituacaoDoExemplar:
   type: string
-  enum: [available, on-loan, reserved, retired]
+  enum: [disponivel, emprestado, reservado, baixado]
   description: Estados do exemplar (RF-01..RF-05).
 
-LoanStatus:
+SituacaoDoEmprestimo:
   type: string
-  enum: [open, returned]
+  enum: [ativo, devolvido]
 
-HoldStatus:
+SituacaoDaReserva:
   type: string
-  enum: [waiting, ready, fulfilled, expired, cancelled]
+  enum: [aguardando, pronta, concluida, expirada, cancelada]
 
-FineStatus:
+SituacaoDaMulta:
   type: string
-  enum: [pending, paid]
+  enum: [pendente, quitada]
 
-NoticeStatus:
+SituacaoDoAviso:
   type: string
-  enum: [sent, skipped]
+  enum: [enviado, ignorado]
 
-AuditResult:
+ResultadoDaAuditoria:
   type: string
-  enum: [success, denied, error]
+  enum: [sucesso, negado, erro]
 
-VersionInput:
+VersaoInput:
   type: object
   additionalProperties: false
-  required: [version]
+  required: [versao]
   properties:
-    version:
+    versao:
       type: integer
       minimum: 1
 
@@ -102,9 +102,9 @@ Principal:
     email:
       type: string
       format: email
-    studentRegistration:
+    matriculaAluno:
       oneOf:
-        - $ref: '#/StudentRegistration'
+        - $ref: '#/Matricula'
         - type: 'null'
 
 LoginRequest:
@@ -146,22 +146,22 @@ DevAccountList:
       items:
         $ref: '#/Principal'
 
-Work:
+Obra:
   type: object
-  required: [id, title, authors, subject, isbn, version, createdAt, updatedAt]
+  required: [id, titulo, autores, assunto, isbn, versao, criadoEm, atualizadoEm]
   properties:
     id:
       $ref: '#/Id'
-    title:
+    titulo:
       type: string
       minLength: 1
       maxLength: 200
-    authors:
+    autores:
       type: array
       minItems: 1
       items:
         type: string
-    subject:
+    assunto:
       type: string
       minLength: 1
       maxLength: 120
@@ -169,24 +169,24 @@ Work:
       oneOf:
         - type: string
         - type: 'null'
-    version:
+    versao:
       type: integer
       minimum: 1
-    createdAt:
+    criadoEm:
       $ref: '#/Timestamp'
-    updatedAt:
+    atualizadoEm:
       $ref: '#/Timestamp'
 
-CreateWorkRequest:
+CatalogarObraRequest:
   type: object
   additionalProperties: false
-  required: [title, authors, subject]
+  required: [titulo, autores, assunto]
   properties:
-    title:
+    titulo:
       type: string
       minLength: 1
       maxLength: 200
-    authors:
+    autores:
       type: array
       minItems: 1
       maxItems: 20
@@ -194,7 +194,7 @@ CreateWorkRequest:
         type: string
         minLength: 1
         maxLength: 120
-    subject:
+    assunto:
       type: string
       minLength: 1
       maxLength: 120
@@ -205,19 +205,19 @@ CreateWorkRequest:
           maxLength: 20
         - type: 'null'
 
-UpdateWorkRequest:
+AtualizarObraRequest:
   type: object
   additionalProperties: false
-  required: [version]
+  required: [versao]
   properties:
-    version:
+    versao:
       type: integer
       minimum: 1
-    title:
+    titulo:
       type: string
       minLength: 1
       maxLength: 200
-    authors:
+    autores:
       type: array
       minItems: 1
       maxItems: 20
@@ -225,7 +225,7 @@ UpdateWorkRequest:
         type: string
         minLength: 1
         maxLength: 120
-    subject:
+    assunto:
       type: string
       minLength: 1
       maxLength: 120
@@ -236,605 +236,605 @@ UpdateWorkRequest:
           maxLength: 20
         - type: 'null'
 
-WorkPage:
+PaginaDeObras:
   type: object
   required: [items, nextCursor]
   properties:
     items:
       type: array
       items:
-        $ref: '#/Work'
+        $ref: '#/Obra'
     nextCursor:
       oneOf:
         - type: string
         - type: 'null'
 
-Copy:
+Exemplar:
   type: object
-  required: [id, workId, workTitle, barcode, status, version, createdAt, updatedAt]
+  required: [id, obraId, tituloObra, codigoDeBarras, situacao, versao, criadoEm, atualizadoEm]
   properties:
     id:
       $ref: '#/Id'
-    workId:
+    obraId:
       $ref: '#/Id'
-    workTitle:
+    tituloObra:
       type: string
-    barcode:
-      $ref: '#/Barcode'
-    status:
-      $ref: '#/CopyStatus'
-    version:
+    codigoDeBarras:
+      $ref: '#/CodigoDeBarras'
+    situacao:
+      $ref: '#/SituacaoDoExemplar'
+    versao:
       type: integer
       minimum: 1
-    createdAt:
+    criadoEm:
       $ref: '#/Timestamp'
-    updatedAt:
+    atualizadoEm:
       $ref: '#/Timestamp'
 
-RegisterCopyRequest:
+CadastrarExemplarRequest:
   type: object
   additionalProperties: false
-  required: [workId, barcode]
+  required: [obraId, codigoDeBarras]
   properties:
-    workId:
+    obraId:
       $ref: '#/Id'
-    barcode:
-      $ref: '#/Barcode'
+    codigoDeBarras:
+      $ref: '#/CodigoDeBarras'
 
-CopyPage:
+PaginaDeExemplares:
   type: object
   required: [items, nextCursor]
   properties:
     items:
       type: array
       items:
-        $ref: '#/Copy'
+        $ref: '#/Exemplar'
     nextCursor:
       oneOf:
         - type: string
         - type: 'null'
 
-WorkAvailability:
+DisponibilidadeDaObra:
   type: object
   required:
-    [workId, totalCopies, availableCopies, onLoanCopies, reservedCopies, retiredCopies, waitingHolds, canPlaceHold]
+    [obraId, totalExemplares, exemplaresDisponiveis, exemplaresEmprestados, exemplaresReservados, exemplaresBaixados, reservasAguardando, podeReservar]
   properties:
-    workId:
+    obraId:
       $ref: '#/Id'
-    totalCopies:
+    totalExemplares:
       type: integer
       minimum: 0
-    availableCopies:
+    exemplaresDisponiveis:
       type: integer
       minimum: 0
-    onLoanCopies:
+    exemplaresEmprestados:
       type: integer
       minimum: 0
-    reservedCopies:
+    exemplaresReservados:
       type: integer
       minimum: 0
-    retiredCopies:
+    exemplaresBaixados:
       type: integer
       minimum: 0
-    waitingHolds:
+    reservasAguardando:
       type: integer
       minimum: 0
-    canPlaceHold:
+    podeReservar:
       type: boolean
 
-Loan:
+Emprestimo:
   type: object
   required:
-    [id, copyId, barcode, workId, workTitle, studentId, studentRegistration, loanDate, dueDate, returnedAt, renewalsCount, status, version]
+    [id, exemplarId, codigoDeBarras, obraId, tituloObra, alunoId, matriculaAluno, dataEmprestimo, dataPrevista, dataDevolucao, quantidadeRenovacoes, situacao, versao]
   properties:
     id:
       $ref: '#/Id'
-    copyId:
+    exemplarId:
       $ref: '#/Id'
-    barcode:
-      $ref: '#/Barcode'
-    workId:
+    codigoDeBarras:
+      $ref: '#/CodigoDeBarras'
+    obraId:
       $ref: '#/Id'
-    workTitle:
+    tituloObra:
       type: string
-    studentId:
+    alunoId:
       $ref: '#/Id'
-    studentRegistration:
-      $ref: '#/StudentRegistration'
-    loanDate:
+    matriculaAluno:
+      $ref: '#/Matricula'
+    dataEmprestimo:
       $ref: '#/DateOnly'
-    dueDate:
+    dataPrevista:
       $ref: '#/DateOnly'
-    returnedAt:
+    dataDevolucao:
       oneOf:
         - $ref: '#/DateOnly'
         - type: 'null'
-    renewalsCount:
+    quantidadeRenovacoes:
       type: integer
       minimum: 0
-    status:
-      $ref: '#/LoanStatus'
-    version:
+    situacao:
+      $ref: '#/SituacaoDoEmprestimo'
+    versao:
       type: integer
       minimum: 1
 
-LendCopyRequest:
+EmprestarExemplarRequest:
   type: object
   additionalProperties: false
-  required: [studentRegistration, barcode]
+  required: [matriculaAluno, codigoDeBarras]
   properties:
-    studentRegistration:
-      $ref: '#/StudentRegistration'
-    barcode:
-      $ref: '#/Barcode'
+    matriculaAluno:
+      $ref: '#/Matricula'
+    codigoDeBarras:
+      $ref: '#/CodigoDeBarras'
 
-ReturnCopyRequest:
+DevolverExemplarRequest:
   type: object
   additionalProperties: false
-  required: [barcode]
+  required: [codigoDeBarras]
   properties:
-    barcode:
-      $ref: '#/Barcode'
+    codigoDeBarras:
+      $ref: '#/CodigoDeBarras'
 
-Fine:
+Multa:
   type: object
   required:
-    [id, studentId, loanId, overdueDays, dailyRateCents, amountCents, status, createdAt, paidAt, version]
+    [id, alunoId, emprestimoId, diasDeAtraso, valorDiarioCentavos, valorCentavos, situacao, criadoEm, quitadaEm, versao]
   properties:
     id:
       $ref: '#/Id'
-    studentId:
+    alunoId:
       $ref: '#/Id'
-    loanId:
+    emprestimoId:
       $ref: '#/Id'
-    overdueDays:
+    diasDeAtraso:
       type: integer
       minimum: 1
-    dailyRateCents:
+    valorDiarioCentavos:
       type: integer
       minimum: 1
-    amountCents:
+    valorCentavos:
       type: integer
       minimum: 1
-    status:
-      $ref: '#/FineStatus'
-    createdAt:
+    situacao:
+      $ref: '#/SituacaoDaMulta'
+    criadoEm:
       $ref: '#/Timestamp'
-    paidAt:
+    quitadaEm:
       oneOf:
         - $ref: '#/Timestamp'
         - type: 'null'
-    version:
+    versao:
       type: integer
       minimum: 1
 
-Hold:
+Reserva:
   type: object
   required:
-    [id, workId, workTitle, studentId, studentRegistration, assignedCopyId, assignedBarcode, status, createdAt, expiresAt, version]
+    [id, obraId, tituloObra, alunoId, matriculaAluno, exemplarAtribuidoId, codigoDeBarrasAtribuido, situacao, criadoEm, expiraEm, versao]
   properties:
     id:
       $ref: '#/Id'
-    workId:
+    obraId:
       $ref: '#/Id'
-    workTitle:
+    tituloObra:
       type: string
-    studentId:
+    alunoId:
       $ref: '#/Id'
-    studentRegistration:
-      $ref: '#/StudentRegistration'
-    assignedCopyId:
+    matriculaAluno:
+      $ref: '#/Matricula'
+    exemplarAtribuidoId:
       oneOf:
         - $ref: '#/Id'
         - type: 'null'
-    assignedBarcode:
+    codigoDeBarrasAtribuido:
       oneOf:
-        - $ref: '#/Barcode'
+        - $ref: '#/CodigoDeBarras'
         - type: 'null'
-    status:
-      $ref: '#/HoldStatus'
-    createdAt:
+    situacao:
+      $ref: '#/SituacaoDaReserva'
+    criadoEm:
       $ref: '#/Timestamp'
-    expiresAt:
+    expiraEm:
       oneOf:
         - $ref: '#/Timestamp'
         - type: 'null'
-    version:
+    versao:
       type: integer
       minimum: 1
 
-PlaceHoldRequest:
+ReservarObraRequest:
   type: object
   additionalProperties: false
-  required: [workId]
+  required: [obraId]
   properties:
-    workId:
+    obraId:
       $ref: '#/Id'
-    studentRegistration:
-      $ref: '#/StudentRegistration'
+    matriculaAluno:
+      $ref: '#/Matricula'
 
-ReturnCopyResult:
+DevolverExemplarResultado:
   type: object
-  required: [loan, copy, fine, assignedHold]
+  required: [emprestimo, exemplar, multa, reservaAtendida]
   properties:
-    loan:
-      $ref: '#/Loan'
-    copy:
-      $ref: '#/Copy'
-    fine:
+    emprestimo:
+      $ref: '#/Emprestimo'
+    exemplar:
+      $ref: '#/Exemplar'
+    multa:
       oneOf:
-        - $ref: '#/Fine'
+        - $ref: '#/Multa'
         - type: 'null'
-    assignedHold:
+    reservaAtendida:
       oneOf:
-        - $ref: '#/Hold'
-        - type: 'null'
-
-WithdrawHoldResult:
-  type: object
-  required: [hold, loan, copy]
-  properties:
-    hold:
-      $ref: '#/Hold'
-    loan:
-      $ref: '#/Loan'
-    copy:
-      $ref: '#/Copy'
-
-ExpireHoldResult:
-  type: object
-  required: [expiredHold, copy, promotedHold]
-  properties:
-    expiredHold:
-      $ref: '#/Hold'
-    copy:
-      $ref: '#/Copy'
-    promotedHold:
-      oneOf:
-        - $ref: '#/Hold'
+        - $ref: '#/Reserva'
         - type: 'null'
 
-StudentSummary:
+RetirarExemplarReservadoResultado:
   type: object
-  required: [id, registration, name, email, activeLoansCount, loanLimit, openLoans, holds, fines]
+  required: [reserva, emprestimo, exemplar]
+  properties:
+    reserva:
+      $ref: '#/Reserva'
+    emprestimo:
+      $ref: '#/Emprestimo'
+    exemplar:
+      $ref: '#/Exemplar'
+
+ExpirarReservaResultado:
+  type: object
+  required: [reservaExpirada, exemplar, reservaPromovida]
+  properties:
+    reservaExpirada:
+      $ref: '#/Reserva'
+    exemplar:
+      $ref: '#/Exemplar'
+    reservaPromovida:
+      oneOf:
+        - $ref: '#/Reserva'
+        - type: 'null'
+
+ResumoDoAluno:
+  type: object
+  required: [id, matricula, nome, email, quantidadeEmprestimosAtivos, limiteEmprestimos, emprestimosAtivos, reservas, multas]
   properties:
     id:
       $ref: '#/Id'
-    registration:
-      $ref: '#/StudentRegistration'
-    name:
+    matricula:
+      $ref: '#/Matricula'
+    nome:
       type: string
     email:
       type: string
       format: email
-    activeLoansCount:
+    quantidadeEmprestimosAtivos:
       type: integer
       minimum: 0
-    loanLimit:
+    limiteEmprestimos:
       type: integer
       minimum: 1
-    openLoans:
+    emprestimosAtivos:
       type: array
       items:
-        $ref: '#/Loan'
-    holds:
+        $ref: '#/Emprestimo'
+    reservas:
       type: array
       items:
-        $ref: '#/Hold'
-    fines:
+        $ref: '#/Reserva'
+    multas:
       type: array
       items:
-        $ref: '#/Fine'
+        $ref: '#/Multa'
 
-NoticeDispatch:
+Aviso:
   type: object
   required:
-    [id, eventId, holdId, workId, workTitle, studentId, studentRegistration, recipientEmail, idempotencyKey, subject, body, status, createdAt]
+    [id, eventoId, reservaId, obraId, tituloObra, alunoId, matriculaAluno, emailDestinatario, chaveDeIdempotencia, assunto, corpo, situacao, criadoEm]
   properties:
     id:
       $ref: '#/Id'
-    eventId:
+    eventoId:
       $ref: '#/Id'
-    holdId:
+    reservaId:
       $ref: '#/Id'
-    workId:
+    obraId:
       $ref: '#/Id'
-    workTitle:
+    tituloObra:
       type: string
-    studentId:
+    alunoId:
       $ref: '#/Id'
-    studentRegistration:
-      $ref: '#/StudentRegistration'
-    recipientEmail:
+    matriculaAluno:
+      $ref: '#/Matricula'
+    emailDestinatario:
       type: string
       format: email
-    idempotencyKey:
+    chaveDeIdempotencia:
       type: string
-    subject:
+    assunto:
       type: string
-    body:
+    corpo:
       type: string
-    status:
-      $ref: '#/NoticeStatus'
-    createdAt:
+    situacao:
+      $ref: '#/SituacaoDoAviso'
+    criadoEm:
       $ref: '#/Timestamp'
 
-NoticePage:
+PaginaDeAvisos:
   type: object
   required: [items, nextCursor]
   properties:
     items:
       type: array
       items:
-        $ref: '#/NoticeDispatch'
+        $ref: '#/Aviso'
     nextCursor:
       oneOf:
         - type: string
         - type: 'null'
 
-FineRateConfig:
+TabelaDeMulta:
   type: object
-  required: [id, dailyRateCents, version, updatedAt]
+  required: [id, valorDiarioCentavos, versao, atualizadoEm]
   properties:
     id:
       type: string
-    dailyRateCents:
+    valorDiarioCentavos:
       type: integer
       minimum: 1
       maximum: 100000
-    version:
+    versao:
       type: integer
       minimum: 1
-    updatedAt:
+    atualizadoEm:
       $ref: '#/Timestamp'
 
-UpdateFineRateRequest:
+AtualizarTabelaDeMultaRequest:
   type: object
   additionalProperties: false
-  required: [dailyRateCents, version]
+  required: [valorDiarioCentavos, versao]
   properties:
-    dailyRateCents:
+    valorDiarioCentavos:
       type: integer
       minimum: 1
       maximum: 100000
-    version:
+    versao:
       type: integer
       minimum: 1
 
-AuditEvent:
+EventoDeAuditoria:
   type: object
   required:
-    [id, occurredAt, requestId, actorId, actorRole, action, resourceType, resourceId, result, reason, changes]
+    [id, ocorridoEm, requestId, atorId, perfilAtor, acao, tipoRecurso, recursoId, resultado, motivo, alteracoes]
   properties:
     id:
       $ref: '#/Id'
-    occurredAt:
+    ocorridoEm:
       $ref: '#/Timestamp'
     requestId:
       type: string
-    actorId:
+    atorId:
       oneOf:
         - $ref: '#/Id'
         - type: 'null'
-    actorRole:
+    perfilAtor:
       oneOf:
         - type: string
         - type: 'null'
-    action:
+    acao:
       type: string
-    resourceType:
+    tipoRecurso:
       type: string
-    resourceId:
+    recursoId:
       oneOf:
         - type: string
         - type: 'null'
-    result:
-      $ref: '#/AuditResult'
-    reason:
+    resultado:
+      $ref: '#/ResultadoDaAuditoria'
+    motivo:
       oneOf:
         - type: string
         - type: 'null'
-    changes:
+    alteracoes:
       oneOf:
         - type: object
           additionalProperties: true
         - type: 'null'
 
-AuditEventPage:
+PaginaDeEventosDeAuditoria:
   type: object
   required: [items, nextCursor]
   properties:
     items:
       type: array
       items:
-        $ref: '#/AuditEvent'
+        $ref: '#/EventoDeAuditoria'
     nextCursor:
       oneOf:
         - type: string
         - type: 'null'
 
-PurchaseOrderStatus:
+SituacaoDoPedido:
   type: string
-  enum: [open, sent, partially-received, received, cancelled, closed]
+  enum: [aberto, enviado, recebido-em-parte, recebido, cancelado, encerrado]
   description: Estados do pedido de compra (RN-10, RN-14).
 
-PurchaseItemInput:
+ItemDoPedidoInput:
   type: object
   additionalProperties: false
-  required: [workId, quantity, unitPriceCents]
+  required: [obraId, quantidade, precoUnitarioCentavos]
   properties:
-    workId:
+    obraId:
       $ref: '#/Id'
-    quantity:
+    quantidade:
       type: integer
       minimum: 1
       maximum: 2147483647
       description: Quantidade encomendada (inteira, de 1 ao maior `integer` do banco).
-    unitPriceCents:
+    precoUnitarioCentavos:
       type: integer
       minimum: 1
       maximum: 2147483647
       description: |
         Preço unitário em centavos (inteiro, de 1 ao maior `integer` do banco). O total do item
-        (`quantity * unitPriceCents`) e o do pedido precisam caber no inteiro seguro (2^53 - 1); senão
+        (`quantidade * precoUnitarioCentavos`) e o do pedido precisam caber no inteiro seguro (2^53 - 1); senão
         `400 /problems/validation-error`.
 
-OpenPurchaseOrderRequest:
+AbrirPedidoRequest:
   type: object
   additionalProperties: false
-  required: [supplierName, items]
+  required: [nomeFornecedor, itens]
   properties:
-    supplierName:
+    nomeFornecedor:
       type: string
       minLength: 1
       maxLength: 200
       description: Nome do fornecedor, sem espaços nas pontas.
-    items:
+    itens:
       type: array
       minItems: 1
       maxItems: 100
       items:
-        $ref: '#/PurchaseItemInput'
+        $ref: '#/ItemDoPedidoInput'
 
-PurchaseItem:
+ItemDoPedido:
   type: object
-  required: [id, workId, workTitle, quantity, receivedQuantity, remainingQuantity, unitPriceCents, totalCents]
+  required: [id, obraId, tituloObra, quantidade, quantidadeRecebida, saldo, precoUnitarioCentavos, totalCentavos]
   properties:
     id:
       $ref: '#/Id'
-    workId:
+    obraId:
       $ref: '#/Id'
-    workTitle:
+    tituloObra:
       type: string
-      description: Título da obra vindo do Acervo (não é gravado em `acquisitions`).
-    quantity:
+      description: Título da obra vindo do Acervo (não é gravado em `aquisicao`).
+    quantidade:
       type: integer
       minimum: 1
-    receivedQuantity:
+    quantidadeRecebida:
       type: integer
       minimum: 0
-    remainingQuantity:
+    saldo:
       type: integer
       minimum: 0
-      description: Saldo (`quantity - receivedQuantity`); num pedido `closed`, é o que ficou não entregue.
-    unitPriceCents:
+      description: Saldo (`quantidade - quantidadeRecebida`); num pedido `encerrado`, é o que ficou não entregue.
+    precoUnitarioCentavos:
       type: integer
       minimum: 1
-    totalCents:
+    totalCentavos:
       type: integer
       minimum: 1
-      description: '`quantity * unitPriceCents`.'
+      description: '`quantidade * precoUnitarioCentavos`.'
 
-ReceivedCopy:
+ExemplarRecebido:
   type: object
-  required: [itemId, workId, barcode]
+  required: [itemId, obraId, codigoDeBarras]
   properties:
     itemId:
       $ref: '#/Id'
-    workId:
+    obraId:
       $ref: '#/Id'
-    barcode:
-      $ref: '#/Barcode'
+    codigoDeBarras:
+      $ref: '#/CodigoDeBarras'
 
-Receipt:
+Recebimento:
   type: object
-  required: [id, receivedAt, copies]
+  required: [id, recebidoEm, exemplares]
   properties:
     id:
       $ref: '#/Id'
-    receivedAt:
+    recebidoEm:
       $ref: '#/Timestamp'
-    copies:
+    exemplares:
       type: array
       items:
-        $ref: '#/ReceivedCopy'
+        $ref: '#/ExemplarRecebido'
 
-PurchaseOrder:
+Pedido:
   type: object
-  required: [id, supplierName, status, version, items, receipts, totalCents, createdAt, sentAt, cancelledAt, closedAt, updatedAt]
+  required: [id, nomeFornecedor, situacao, versao, itens, recebimentos, totalCentavos, criadoEm, enviadoEm, canceladoEm, encerradoEm, atualizadoEm]
   properties:
     id:
       $ref: '#/Id'
-    supplierName:
+    nomeFornecedor:
       type: string
-    status:
-      $ref: '#/PurchaseOrderStatus'
-    version:
+    situacao:
+      $ref: '#/SituacaoDoPedido'
+    versao:
       type: integer
       minimum: 1
-    items:
+    itens:
       type: array
       items:
-        $ref: '#/PurchaseItem'
-    receipts:
+        $ref: '#/ItemDoPedido'
+    recebimentos:
       type: array
       items:
-        $ref: '#/Receipt'
-    totalCents:
+        $ref: '#/Recebimento'
+    totalCentavos:
       type: integer
       minimum: 1
       description: Soma dos totais dos itens, em centavos.
-    createdAt:
+    criadoEm:
       $ref: '#/Timestamp'
-    sentAt:
+    enviadoEm:
       oneOf:
         - $ref: '#/Timestamp'
         - type: 'null'
-    cancelledAt:
+    canceladoEm:
       oneOf:
         - $ref: '#/Timestamp'
         - type: 'null'
-    closedAt:
+    encerradoEm:
       oneOf:
         - $ref: '#/Timestamp'
         - type: 'null'
-    updatedAt:
+    atualizadoEm:
       $ref: '#/Timestamp'
 
-PurchaseOrderPage:
+PaginaDePedidos:
   type: object
   required: [items, nextCursor]
   properties:
     items:
       type: array
       items:
-        $ref: '#/PurchaseOrder'
+        $ref: '#/Pedido'
     nextCursor:
       oneOf:
         - type: string
         - type: 'null'
 
-ReceiveCopyInput:
+ReceberExemplarInput:
   type: object
   additionalProperties: false
-  required: [itemId, barcode]
+  required: [itemId, codigoDeBarras]
   properties:
     itemId:
       $ref: '#/Id'
-    barcode:
-      $ref: '#/Barcode'
+    codigoDeBarras:
+      $ref: '#/CodigoDeBarras'
 
-ReceiveCopiesRequest:
+ReceberExemplaresRequest:
   type: object
   additionalProperties: false
-  required: [version, copies]
+  required: [versao, exemplares]
   properties:
-    version:
+    versao:
       type: integer
       minimum: 1
-    copies:
+    exemplares:
       type: array
       minItems: 1
       maxItems: 100
       description: Um elemento por exemplar lido; o mesmo código não pode se repetir no corpo.
       items:
-        $ref: '#/ReceiveCopyInput'
+        $ref: '#/ReceberExemplarInput'
 
-ReceiveCopiesResult:
+ReceberExemplaresResultado:
   type: object
-  required: [receipt, order]
+  required: [recebimento, pedido]
   properties:
-    receipt:
-      $ref: '#/Receipt'
-    order:
-      $ref: '#/PurchaseOrder'
+    recebimento:
+      $ref: '#/Recebimento'
+    pedido:
+      $ref: '#/Pedido'

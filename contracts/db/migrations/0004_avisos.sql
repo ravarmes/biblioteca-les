@@ -1,20 +1,20 @@
--- Schema notices: registros de envio de aviso por e-mail idempotente (spec 004, ADR-0008, ADR-0024).
-CREATE TABLE notices.dispatches (
-  id                   uuid        PRIMARY KEY,
-  event_id             uuid        NOT NULL,
-  hold_id              uuid        NOT NULL,
-  work_id              uuid        NOT NULL,
-  work_title           text        NOT NULL,
-  student_id           uuid        NOT NULL,
-  student_registration text        NOT NULL,
-  recipient_email      text        NOT NULL,
-  idempotency_key      text        NOT NULL UNIQUE,
-  subject              text        NOT NULL,
-  body                 text        NOT NULL,
-  status               text        NOT NULL CHECK (status IN ('sent', 'skipped')),
-  created_at           timestamptz NOT NULL DEFAULT now()
+-- Schema avisos: registros de envio de aviso por e-mail idempotente (spec 004, ADR-0008, ADR-0024).
+CREATE TABLE avisos.envios (
+  id                    uuid        PRIMARY KEY,
+  evento_id             uuid        NOT NULL,
+  reserva_id            uuid        NOT NULL,
+  obra_id               uuid        NOT NULL,
+  titulo_obra           text        NOT NULL,
+  aluno_id              uuid        NOT NULL,
+  matricula_aluno       text        NOT NULL,
+  email_destinatario    text        NOT NULL,
+  chave_de_idempotencia text        NOT NULL UNIQUE,
+  assunto               text        NOT NULL,
+  corpo                 text        NOT NULL,
+  situacao              text        NOT NULL CHECK (situacao IN ('enviado', 'ignorado')),
+  criado_em             timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX notices_student_id_idx ON notices.dispatches (student_registration, id DESC);
+CREATE INDEX envios_matricula_aluno_id_idx ON avisos.envios (matricula_aluno, id DESC);
 
-GRANT SELECT, INSERT ON notices.dispatches TO mod_notices;
+GRANT SELECT, INSERT ON avisos.envios TO mod_avisos;

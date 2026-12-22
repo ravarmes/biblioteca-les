@@ -1,20 +1,20 @@
-import { HoldIdParamsSchema, VersionInputSchema, type WithdrawHoldResultDto } from "@biblioteca/contract";
+import { ReservaIdParamsSchema, type RetirarExemplarReservadoResultadoDto, VersaoInputSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import type { CirculationDeps } from "../compartilhado.ts";
-import { createWithdrawReservedCopyHandler } from "./handler.ts";
+import type { CirculacaoDeps } from "../compartilhado.ts";
+import { criarRetirarExemplarReservadoHandler } from "./handler.ts";
 
-export function registerWithdrawReservedCopyEndpoint(
+export function registrarRetirarExemplarReservadoEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  deps: CirculationDeps,
+  deps: CirculacaoDeps,
 ): void {
-  const handler = createWithdrawReservedCopyHandler(deps);
-  app.post("/api/v1/circulation/holds/:holdId/withdraw", async (c) => {
-    const { holdId } = parseInput(HoldIdParamsSchema, { holdId: c.req.param("holdId") });
-    const body = parseInput(VersionInputSchema, await readJsonBody(c));
-    const result: WithdrawHoldResultDto = await mediator.send(
+  const handler = criarRetirarExemplarReservadoHandler(deps);
+  app.post("/api/v1/circulacao/reservas/:reservaId/retirar", async (c) => {
+    const { reservaId } = parseInput(ReservaIdParamsSchema, { reservaId: c.req.param("reservaId") });
+    const body = parseInput(VersaoInputSchema, await readJsonBody(c));
+    const result: RetirarExemplarReservadoResultadoDto = await mediator.send(
       handler,
-      { holdId, version: body.version },
+      { reservaId, versao: body.versao },
       { principal: principalOf(c), requestId: c.get("requestId") },
     );
     return c.json(result);

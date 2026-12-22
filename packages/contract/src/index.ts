@@ -10,21 +10,21 @@ export const PROBLEM_CODES = [
   "not-found",
   "method-not-allowed",
   "version-conflict",
-  "isbn-taken",
-  "barcode-taken",
-  "student-inactive",
-  "pending-fine",
-  "loan-limit-reached",
-  "invalid-copy-state",
-  "no-active-loan",
-  "copy-available-use-loan",
-  "hold-already-exists",
-  "hold-expired",
-  "wrong-hold-student",
-  "active-hold-blocks-renewal",
-  "fine-already-paid",
-  "invalid-order-state",
-  "receipt-exceeds-order",
+  "isbn-ja-cadastrado",
+  "codigo-de-barras-ja-cadastrado",
+  "matricula-inativa",
+  "multa-pendente",
+  "limite-de-emprestimos-atingido",
+  "situacao-do-exemplar-invalida",
+  "sem-emprestimo-ativo",
+  "exemplar-disponivel-para-emprestimo",
+  "reserva-ja-existe",
+  "reserva-expirada",
+  "reserva-de-outro-aluno",
+  "reserva-ativa-impede-renovacao",
+  "multa-ja-quitada",
+  "situacao-do-pedido-invalida",
+  "recebimento-excede-pedido",
   "service-unavailable",
   "internal-error",
 ] as const;
@@ -52,14 +52,14 @@ export interface Problem {
 export const IdSchema = z.string().uuid({ message: "identificador UUID inválido" });
 export const TimestampSchema = z.string().datetime({ message: "data e hora ISO-8601 UTC inválidas" });
 export const DateOnlySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "data deve seguir AAAA-MM-DD");
-export const StudentRegistrationSchema = z
+export const MatriculaSchema = z
   .string()
   .trim()
   .min(3, "matrícula deve ter pelo menos 3 caracteres")
   .max(32, "matrícula deve ter no máximo 32 caracteres")
   .regex(/^[A-Za-z0-9-]+$/, "matrícula aceita apenas letras, números e hífen");
 
-export const BarcodeSchema = z
+export const CodigoDeBarrasSchema = z
   .string()
   .trim()
   .min(4, "código de barras deve ter pelo menos 4 caracteres")
@@ -67,34 +67,34 @@ export const BarcodeSchema = z
   .regex(/^[A-Za-z0-9-]+$/, "código de barras aceita apenas letras, números e hífen")
   .transform((v) => v.toUpperCase());
 
-export const RoleSchema = z.enum(["librarian", "student"]);
-export const CopyStatusSchema = z.enum(["available", "on-loan", "reserved", "retired"]);
-export const LoanStatusSchema = z.enum(["open", "returned"]);
-export const HoldStatusSchema = z.enum(["waiting", "ready", "fulfilled", "expired", "cancelled"]);
-export const FineStatusSchema = z.enum(["pending", "paid"]);
-export const PurchaseOrderStatusSchema = z.enum([
-  "open",
-  "sent",
-  "partially-received",
-  "received",
-  "cancelled",
-  "closed",
+export const RoleSchema = z.enum(["bibliotecaria", "aluno"]);
+export const SituacaoDoExemplarSchema = z.enum(["disponivel", "emprestado", "reservado", "baixado"]);
+export const SituacaoDoEmprestimoSchema = z.enum(["ativo", "devolvido"]);
+export const SituacaoDaReservaSchema = z.enum(["aguardando", "pronta", "concluida", "expirada", "cancelada"]);
+export const SituacaoDaMultaSchema = z.enum(["pendente", "quitada"]);
+export const SituacaoDoPedidoSchema = z.enum([
+  "aberto",
+  "enviado",
+  "recebido-em-parte",
+  "recebido",
+  "cancelado",
+  "encerrado",
 ]);
-export const NoticeStatusSchema = z.enum(["sent", "skipped"]);
-export const AuditResultSchema = z.enum(["success", "denied", "error"]);
+export const SituacaoDoAvisoSchema = z.enum(["enviado", "ignorado"]);
+export const ResultadoDaAuditoriaSchema = z.enum(["sucesso", "negado", "erro"]);
 
 export type Role = z.infer<typeof RoleSchema>;
-export type CopyStatus = z.infer<typeof CopyStatusSchema>;
-export type LoanStatus = z.infer<typeof LoanStatusSchema>;
-export type HoldStatus = z.infer<typeof HoldStatusSchema>;
-export type FineStatus = z.infer<typeof FineStatusSchema>;
-export type PurchaseOrderStatus = z.infer<typeof PurchaseOrderStatusSchema>;
-export type NoticeStatus = z.infer<typeof NoticeStatusSchema>;
-export type AuditResult = z.infer<typeof AuditResultSchema>;
+export type SituacaoDoExemplar = z.infer<typeof SituacaoDoExemplarSchema>;
+export type SituacaoDoEmprestimo = z.infer<typeof SituacaoDoEmprestimoSchema>;
+export type SituacaoDaReserva = z.infer<typeof SituacaoDaReservaSchema>;
+export type SituacaoDaMulta = z.infer<typeof SituacaoDaMultaSchema>;
+export type SituacaoDoPedido = z.infer<typeof SituacaoDoPedidoSchema>;
+export type SituacaoDoAviso = z.infer<typeof SituacaoDoAvisoSchema>;
+export type ResultadoDaAuditoria = z.infer<typeof ResultadoDaAuditoriaSchema>;
 
-export const VersionInputSchema = z
+export const VersaoInputSchema = z
   .object({
-    version: z.number().int("versão deve ser inteira").min(1, "versão mínima é 1"),
+    versao: z.number().int("versão deve ser inteira").min(1, "versão mínima é 1"),
   })
   .strict();
 
@@ -120,7 +120,7 @@ export const PrincipalSchema = z.object({
   role: RoleSchema,
   displayName: z.string(),
   email: z.string().email(),
-  studentRegistration: StudentRegistrationSchema.nullable(),
+  matriculaAluno: MatriculaSchema.nullable(),
 });
 export type Principal = z.infer<typeof PrincipalSchema>;
 
@@ -143,507 +143,507 @@ export const DevAccountListSchema = z.object({
 });
 export type DevAccountList = z.infer<typeof DevAccountListSchema>;
 
-// --- Catalog ---
-export const WorkSchema = z.object({
+// --- Acervo ---
+export const ObraSchema = z.object({
   id: IdSchema,
-  title: z.string().min(1).max(200),
-  authors: z.array(z.string().min(1).max(120)).min(1),
-  subject: z.string().min(1).max(120),
+  titulo: z.string().min(1).max(200),
+  autores: z.array(z.string().min(1).max(120)).min(1),
+  assunto: z.string().min(1).max(120),
   isbn: z.string().nullable(),
-  version: z.number().int().min(1),
-  createdAt: TimestampSchema,
-  updatedAt: TimestampSchema,
+  versao: z.number().int().min(1),
+  criadoEm: TimestampSchema,
+  atualizadoEm: TimestampSchema,
 });
-export type WorkDto = z.infer<typeof WorkSchema>;
+export type ObraDto = z.infer<typeof ObraSchema>;
 
-export const CreateWorkRequestSchema = z
+export const CatalogarObraRequestSchema = z
   .object({
-    title: z.string().trim().min(1, "título é obrigatório").max(200, "título tem no máximo 200 caracteres"),
-    authors: z
+    titulo: z.string().trim().min(1, "título é obrigatório").max(200, "título tem no máximo 200 caracteres"),
+    autores: z
       .array(z.string().trim().min(1, "autor não pode ser vazio").max(120, "autor tem no máximo 120 caracteres"))
       .min(1, "informe ao menos um autor")
       .max(20, "máximo de 20 autores"),
-    subject: z.string().trim().min(1, "assunto é obrigatório").max(120, "assunto tem no máximo 120 caracteres"),
+    assunto: z.string().trim().min(1, "assunto é obrigatório").max(120, "assunto tem no máximo 120 caracteres"),
     isbn: z.string().trim().min(10, "ISBN inválido").max(20, "ISBN inválido").nullable().optional(),
   })
   .strict();
-export type CreateWorkRequest = z.infer<typeof CreateWorkRequestSchema>;
+export type CatalogarObraRequest = z.infer<typeof CatalogarObraRequestSchema>;
 
-export const UpdateWorkRequestSchema = z
+export const AtualizarObraRequestSchema = z
   .object({
-    version: z.number().int().min(1),
-    title: z.string().trim().min(1, "título é obrigatório").max(200, "título tem no máximo 200 caracteres").optional(),
-    authors: z
+    versao: z.number().int().min(1),
+    titulo: z.string().trim().min(1, "título é obrigatório").max(200, "título tem no máximo 200 caracteres").optional(),
+    autores: z
       .array(z.string().trim().min(1).max(120))
       .min(1, "informe ao menos um autor")
       .max(20)
       .optional(),
-    subject: z.string().trim().min(1, "assunto é obrigatório").max(120).optional(),
+    assunto: z.string().trim().min(1, "assunto é obrigatório").max(120).optional(),
     isbn: z.string().trim().min(10).max(20).nullable().optional(),
   })
   .strict()
   .refine(
-    (v) => v.title !== undefined || v.authors !== undefined || v.subject !== undefined || v.isbn !== undefined,
-    { message: "informe ao menos um campo para atualizar", path: ["title"] },
+    (v) => v.titulo !== undefined || v.autores !== undefined || v.assunto !== undefined || v.isbn !== undefined,
+    { message: "informe ao menos um campo para atualizar", path: ["titulo"] },
   );
-export type UpdateWorkRequest = z.infer<typeof UpdateWorkRequestSchema>;
+export type AtualizarObraRequest = z.infer<typeof AtualizarObraRequestSchema>;
 
-export const SearchWorksQuerySchema = z
+export const BuscarObrasQuerySchema = z
   .object({
     q: z.string().trim().max(120).optional(),
-    subject: z.string().trim().max(120).optional(),
+    assunto: z.string().trim().max(120).optional(),
     limit: LimitQuerySchema,
     cursor: CursorQuerySchema,
   })
   .strict();
 
-export const WorkPageSchema = z.object({
-  items: z.array(WorkSchema),
+export const PaginaDeObrasSchema = z.object({
+  items: z.array(ObraSchema),
   nextCursor: z.string().nullable(),
 });
-export type WorkPageDto = z.infer<typeof WorkPageSchema>;
+export type PaginaDeObrasDto = z.infer<typeof PaginaDeObrasSchema>;
 
-export const WorkIdParamsSchema = z.object({ workId: IdSchema }).strict();
+export const ObraIdParamsSchema = z.object({ obraId: IdSchema }).strict();
 
-// --- Internal Facade (Catalog Split Mode) ---
-export const InternalWorkSummarySchema = z.object({
+// --- Internal Facade (Acervo Split Mode) ---
+export const ResumoInternoDaObraSchema = z.object({
   id: IdSchema,
-  title: z.string(),
-  authors: z.array(z.string()),
-  subject: z.string(),
+  titulo: z.string(),
+  autores: z.array(z.string()),
+  assunto: z.string(),
   isbn: z.string().nullable(),
 });
-export type InternalWorkSummary = z.infer<typeof InternalWorkSummarySchema>;
+export type ResumoInternoDaObra = z.infer<typeof ResumoInternoDaObraSchema>;
 
-export const BatchWorksRequestSchema = z
+export const ObrasEmLoteRequestSchema = z
   .object({
     ids: z.array(z.string().min(1)).min(1).max(100),
   })
   .strict();
 
-// --- Circulation ---
-export const CopySchema = z.object({
+// --- Circulação ---
+export const ExemplarSchema = z.object({
   id: IdSchema,
-  workId: IdSchema,
-  workTitle: z.string(),
-  barcode: BarcodeSchema,
-  status: CopyStatusSchema,
-  version: z.number().int().min(1),
-  createdAt: TimestampSchema,
-  updatedAt: TimestampSchema,
+  obraId: IdSchema,
+  tituloObra: z.string(),
+  codigoDeBarras: CodigoDeBarrasSchema,
+  situacao: SituacaoDoExemplarSchema,
+  versao: z.number().int().min(1),
+  criadoEm: TimestampSchema,
+  atualizadoEm: TimestampSchema,
 });
-export type CopyDto = z.infer<typeof CopySchema>;
+export type ExemplarDto = z.infer<typeof ExemplarSchema>;
 
-export const CopyIdParamsSchema = z.object({ copyId: IdSchema }).strict();
-export const LoanIdParamsSchema = z.object({ loanId: IdSchema }).strict();
-export const HoldIdParamsSchema = z.object({ holdId: IdSchema }).strict();
-export const FineIdParamsSchema = z.object({ fineId: IdSchema }).strict();
-export const StudentRegistrationParamsSchema = z.object({ registration: StudentRegistrationSchema }).strict();
+export const ExemplarIdParamsSchema = z.object({ exemplarId: IdSchema }).strict();
+export const EmprestimoIdParamsSchema = z.object({ emprestimoId: IdSchema }).strict();
+export const ReservaIdParamsSchema = z.object({ reservaId: IdSchema }).strict();
+export const MultaIdParamsSchema = z.object({ multaId: IdSchema }).strict();
+export const MatriculaParamsSchema = z.object({ matricula: MatriculaSchema }).strict();
 
-export const ListCopiesQuerySchema = z
+export const ListarExemplaresQuerySchema = z
   .object({
-    workId: IdSchema.optional(),
-    status: CopyStatusSchema.optional(),
+    obraId: IdSchema.optional(),
+    situacao: SituacaoDoExemplarSchema.optional(),
     limit: LimitQuerySchema,
     cursor: CursorQuerySchema,
   })
   .strict();
 
-export const RegisterCopyRequestSchema = z
+export const CadastrarExemplarRequestSchema = z
   .object({
-    workId: IdSchema,
-    barcode: BarcodeSchema,
+    obraId: IdSchema,
+    codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type RegisterCopyRequest = z.infer<typeof RegisterCopyRequestSchema>;
+export type CadastrarExemplarRequest = z.infer<typeof CadastrarExemplarRequestSchema>;
 
-export const WorkAvailabilitySchema = z.object({
-  workId: IdSchema,
-  totalCopies: z.number().int().min(0),
-  availableCopies: z.number().int().min(0),
-  onLoanCopies: z.number().int().min(0),
-  reservedCopies: z.number().int().min(0),
-  retiredCopies: z.number().int().min(0),
-  waitingHolds: z.number().int().min(0),
-  canPlaceHold: z.boolean(),
+export const DisponibilidadeDaObraSchema = z.object({
+  obraId: IdSchema,
+  totalExemplares: z.number().int().min(0),
+  exemplaresDisponiveis: z.number().int().min(0),
+  exemplaresEmprestados: z.number().int().min(0),
+  exemplaresReservados: z.number().int().min(0),
+  exemplaresBaixados: z.number().int().min(0),
+  reservasAguardando: z.number().int().min(0),
+  podeReservar: z.boolean(),
 });
-export type WorkAvailabilityDto = z.infer<typeof WorkAvailabilitySchema>;
+export type DisponibilidadeDaObraDto = z.infer<typeof DisponibilidadeDaObraSchema>;
 
-export const LendCopyRequestSchema = z
+export const EmprestarExemplarRequestSchema = z
   .object({
-    studentRegistration: StudentRegistrationSchema,
-    barcode: BarcodeSchema,
+    matriculaAluno: MatriculaSchema,
+    codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type LendCopyRequest = z.infer<typeof LendCopyRequestSchema>;
+export type EmprestarExemplarRequest = z.infer<typeof EmprestarExemplarRequestSchema>;
 
-export const ReturnCopyRequestSchema = z
+export const DevolverExemplarRequestSchema = z
   .object({
-    barcode: BarcodeSchema,
+    codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type ReturnCopyRequest = z.infer<typeof ReturnCopyRequestSchema>;
+export type DevolverExemplarRequest = z.infer<typeof DevolverExemplarRequestSchema>;
 
-export const PlaceHoldRequestSchema = z
+export const ReservarObraRequestSchema = z
   .object({
-    workId: IdSchema,
-    studentRegistration: StudentRegistrationSchema.optional(),
+    obraId: IdSchema,
+    matriculaAluno: MatriculaSchema.optional(),
   })
   .strict();
-export type PlaceHoldRequest = z.infer<typeof PlaceHoldRequestSchema>;
+export type ReservarObraRequest = z.infer<typeof ReservarObraRequestSchema>;
 
-export const LoanSchema = z.object({
+export const EmprestimoSchema = z.object({
   id: IdSchema,
-  copyId: IdSchema,
-  barcode: BarcodeSchema,
-  workId: IdSchema,
-  workTitle: z.string(),
-  studentId: IdSchema,
-  studentRegistration: StudentRegistrationSchema,
-  loanDate: DateOnlySchema,
-  dueDate: DateOnlySchema,
-  returnedAt: DateOnlySchema.nullable(),
-  renewalsCount: z.number().int().min(0),
-  status: LoanStatusSchema,
-  version: z.number().int().min(1),
+  exemplarId: IdSchema,
+  codigoDeBarras: CodigoDeBarrasSchema,
+  obraId: IdSchema,
+  tituloObra: z.string(),
+  alunoId: IdSchema,
+  matriculaAluno: MatriculaSchema,
+  dataEmprestimo: DateOnlySchema,
+  dataPrevista: DateOnlySchema,
+  dataDevolucao: DateOnlySchema.nullable(),
+  quantidadeRenovacoes: z.number().int().min(0),
+  situacao: SituacaoDoEmprestimoSchema,
+  versao: z.number().int().min(1),
 });
-export type LoanDto = z.infer<typeof LoanSchema>;
+export type EmprestimoDto = z.infer<typeof EmprestimoSchema>;
 
-export const FineSchema = z.object({
+export const MultaSchema = z.object({
   id: IdSchema,
-  studentId: IdSchema,
-  loanId: IdSchema,
-  overdueDays: z.number().int().min(1),
-  dailyRateCents: z.number().int().min(1),
-  amountCents: z.number().int().min(1),
-  status: FineStatusSchema,
-  createdAt: TimestampSchema,
-  paidAt: TimestampSchema.nullable(),
-  version: z.number().int().min(1),
+  alunoId: IdSchema,
+  emprestimoId: IdSchema,
+  diasDeAtraso: z.number().int().min(1),
+  valorDiarioCentavos: z.number().int().min(1),
+  valorCentavos: z.number().int().min(1),
+  situacao: SituacaoDaMultaSchema,
+  criadoEm: TimestampSchema,
+  quitadaEm: TimestampSchema.nullable(),
+  versao: z.number().int().min(1),
 });
-export type FineDto = z.infer<typeof FineSchema>;
+export type MultaDto = z.infer<typeof MultaSchema>;
 
-export const HoldSchema = z.object({
+export const ReservaSchema = z.object({
   id: IdSchema,
-  workId: IdSchema,
-  workTitle: z.string(),
-  studentId: IdSchema,
-  studentRegistration: StudentRegistrationSchema,
-  assignedCopyId: IdSchema.nullable(),
-  assignedBarcode: BarcodeSchema.nullable(),
-  status: HoldStatusSchema,
-  createdAt: TimestampSchema,
-  expiresAt: TimestampSchema.nullable(),
-  version: z.number().int().min(1),
+  obraId: IdSchema,
+  tituloObra: z.string(),
+  alunoId: IdSchema,
+  matriculaAluno: MatriculaSchema,
+  exemplarAtribuidoId: IdSchema.nullable(),
+  codigoDeBarrasAtribuido: CodigoDeBarrasSchema.nullable(),
+  situacao: SituacaoDaReservaSchema,
+  criadoEm: TimestampSchema,
+  expiraEm: TimestampSchema.nullable(),
+  versao: z.number().int().min(1),
 });
-export type HoldDto = z.infer<typeof HoldSchema>;
+export type ReservaDto = z.infer<typeof ReservaSchema>;
 
-export interface ReturnCopyResultDto {
-  readonly loan: LoanDto;
-  readonly copy: CopyDto;
-  readonly fine: FineDto | null;
-  readonly assignedHold: HoldDto | null;
+export interface DevolverExemplarResultadoDto {
+  readonly emprestimo: EmprestimoDto;
+  readonly exemplar: ExemplarDto;
+  readonly multa: MultaDto | null;
+  readonly reservaAtendida: ReservaDto | null;
 }
 
-export interface WithdrawHoldResultDto {
-  readonly hold: HoldDto;
-  readonly loan: LoanDto;
-  readonly copy: CopyDto;
+export interface RetirarExemplarReservadoResultadoDto {
+  readonly reserva: ReservaDto;
+  readonly emprestimo: EmprestimoDto;
+  readonly exemplar: ExemplarDto;
 }
 
-export interface ExpireHoldResultDto {
-  readonly expiredHold: HoldDto;
-  readonly copy: CopyDto;
-  readonly promotedHold: HoldDto | null;
+export interface ExpirarReservaResultadoDto {
+  readonly reservaExpirada: ReservaDto;
+  readonly exemplar: ExemplarDto;
+  readonly reservaPromovida: ReservaDto | null;
 }
 
-export interface StudentSummaryDto {
+export interface ResumoDoAlunoDto {
   readonly id: string;
-  readonly registration: string;
-  readonly name: string;
+  readonly matricula: string;
+  readonly nome: string;
   readonly email: string;
-  readonly activeLoansCount: number;
-  readonly loanLimit: number;
-  readonly openLoans: readonly LoanDto[];
-  readonly holds: readonly HoldDto[];
-  readonly fines: readonly FineDto[];
+  readonly quantidadeEmprestimosAtivos: number;
+  readonly limiteEmprestimos: number;
+  readonly emprestimosAtivos: readonly EmprestimoDto[];
+  readonly reservas: readonly ReservaDto[];
+  readonly multas: readonly MultaDto[];
 }
 
-export interface CopyPageDto {
-  readonly items: readonly CopyDto[];
+export interface PaginaDeExemplaresDto {
+  readonly items: readonly ExemplarDto[];
   readonly nextCursor: string | null;
 }
 
-// --- Acquisitions (spec 006) ---
-export const OrderIdParamsSchema = z.object({ orderId: IdSchema }).strict();
+// --- Aquisição (spec 006) ---
+export const PedidoIdParamsSchema = z.object({ pedidoId: IdSchema }).strict();
 
-export const PurchaseItemInputSchema = z
+export const ItemDoPedidoInputSchema = z
   .object({
-    workId: IdSchema,
-    quantity: z
+    obraId: IdSchema,
+    quantidade: z
       .number()
       .int("quantidade deve ser inteira")
       .min(1, "quantidade mínima é 1")
       .max(2_147_483_647, "quantidade máxima é 2147483647"),
-    unitPriceCents: z
+    precoUnitarioCentavos: z
       .number()
       .int("preço deve ser inteiro em centavos")
       .min(1, "preço mínimo é 1 centavo")
       .max(2_147_483_647, "preço máximo é 2147483647 centavos"),
   })
   .strict();
-export type PurchaseItemInput = z.infer<typeof PurchaseItemInputSchema>;
+export type ItemDoPedidoInput = z.infer<typeof ItemDoPedidoInputSchema>;
 
-export const OpenPurchaseOrderRequestSchema = z
+export const AbrirPedidoRequestSchema = z
   .object({
-    supplierName: z
+    nomeFornecedor: z
       .string()
       .trim()
       .min(1, "fornecedor é obrigatório")
       .max(200, "fornecedor tem no máximo 200 caracteres"),
-    items: z
-      .array(PurchaseItemInputSchema)
+    itens: z
+      .array(ItemDoPedidoInputSchema)
       .min(1, "informe ao menos um item")
       .max(100, "máximo de 100 itens por pedido"),
   })
   .strict();
-export type OpenPurchaseOrderRequest = z.infer<typeof OpenPurchaseOrderRequestSchema>;
+export type AbrirPedidoRequest = z.infer<typeof AbrirPedidoRequestSchema>;
 
-export const ReceiveCopyInputSchema = z.object({ itemId: IdSchema, barcode: BarcodeSchema }).strict();
+export const ReceberExemplarInputSchema = z.object({ itemId: IdSchema, codigoDeBarras: CodigoDeBarrasSchema }).strict();
 
-export const ReceiveCopiesRequestSchema = z
+export const ReceberExemplaresRequestSchema = z
   .object({
-    version: z.number().int("versão deve ser inteira").min(1, "versão mínima é 1"),
-    copies: z
-      .array(ReceiveCopyInputSchema)
+    versao: z.number().int("versão deve ser inteira").min(1, "versão mínima é 1"),
+    exemplares: z
+      .array(ReceberExemplarInputSchema)
       .min(1, "informe ao menos um exemplar")
       .max(100, "máximo de 100 exemplares por recebimento"),
   })
   .strict()
   .superRefine((request, ctx) => {
-    // `barcode` já saiu normalizado do BarcodeSchema: ` ab-0001 ` e `AB-0001` são o mesmo código (ADR-0006).
-    const seen = new Set<string>();
-    request.copies.forEach((copy, index) => {
-      if (seen.has(copy.barcode)) {
+    // `codigoDeBarras` já saiu normalizado do CodigoDeBarrasSchema: ` ab-0001 ` e `AB-0001` são o mesmo código (ADR-0006).
+    const vistos = new Set<string>();
+    request.exemplares.forEach((exemplar, index) => {
+      if (vistos.has(exemplar.codigoDeBarras)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["copies", index, "barcode"],
+          path: ["exemplares", index, "codigoDeBarras"],
           message: "código de barras repetido na mesma confirmação",
         });
       }
-      seen.add(copy.barcode);
+      vistos.add(exemplar.codigoDeBarras);
     });
   });
-export type ReceiveCopiesRequest = z.infer<typeof ReceiveCopiesRequestSchema>;
+export type ReceberExemplaresRequest = z.infer<typeof ReceberExemplaresRequestSchema>;
 
-export const ListPurchaseOrdersQuerySchema = z
+export const ListarPedidosQuerySchema = z
   .object({
-    status: PurchaseOrderStatusSchema.optional(),
+    situacao: SituacaoDoPedidoSchema.optional(),
     limit: LimitQuerySchema,
     cursor: CursorQuerySchema,
   })
   .strict();
 
-export const PurchaseItemSchema = z.object({
+export const ItemDoPedidoSchema = z.object({
   id: IdSchema,
-  workId: IdSchema,
-  workTitle: z.string(),
-  quantity: z.number().int().min(1),
-  receivedQuantity: z.number().int().min(0),
-  remainingQuantity: z.number().int().min(0),
-  unitPriceCents: z.number().int().min(1),
-  totalCents: z.number().int().min(1),
+  obraId: IdSchema,
+  tituloObra: z.string(),
+  quantidade: z.number().int().min(1),
+  quantidadeRecebida: z.number().int().min(0),
+  saldo: z.number().int().min(0),
+  precoUnitarioCentavos: z.number().int().min(1),
+  totalCentavos: z.number().int().min(1),
 });
-export type PurchaseItemDto = z.infer<typeof PurchaseItemSchema>;
+export type ItemDoPedidoDto = z.infer<typeof ItemDoPedidoSchema>;
 
-export const ReceivedCopySchema = z.object({ itemId: IdSchema, workId: IdSchema, barcode: BarcodeSchema });
+export const ExemplarRecebidoSchema = z.object({ itemId: IdSchema, obraId: IdSchema, codigoDeBarras: CodigoDeBarrasSchema });
 
-export const ReceiptSchema = z.object({
+export const RecebimentoSchema = z.object({
   id: IdSchema,
-  receivedAt: TimestampSchema,
-  copies: z.array(ReceivedCopySchema),
+  recebidoEm: TimestampSchema,
+  exemplares: z.array(ExemplarRecebidoSchema),
 });
-export type ReceiptDto = z.infer<typeof ReceiptSchema>;
+export type RecebimentoDto = z.infer<typeof RecebimentoSchema>;
 
-export const PurchaseOrderSchema = z.object({
+export const PedidoSchema = z.object({
   id: IdSchema,
-  supplierName: z.string(),
-  status: PurchaseOrderStatusSchema,
-  version: z.number().int().min(1),
-  items: z.array(PurchaseItemSchema),
-  receipts: z.array(ReceiptSchema),
-  totalCents: z.number().int().min(1),
-  createdAt: TimestampSchema,
-  sentAt: TimestampSchema.nullable(),
-  cancelledAt: TimestampSchema.nullable(),
-  closedAt: TimestampSchema.nullable(),
-  updatedAt: TimestampSchema,
+  nomeFornecedor: z.string(),
+  situacao: SituacaoDoPedidoSchema,
+  versao: z.number().int().min(1),
+  itens: z.array(ItemDoPedidoSchema),
+  recebimentos: z.array(RecebimentoSchema),
+  totalCentavos: z.number().int().min(1),
+  criadoEm: TimestampSchema,
+  enviadoEm: TimestampSchema.nullable(),
+  canceladoEm: TimestampSchema.nullable(),
+  encerradoEm: TimestampSchema.nullable(),
+  atualizadoEm: TimestampSchema,
 });
-export type PurchaseOrderDto = z.infer<typeof PurchaseOrderSchema>;
+export type PedidoDto = z.infer<typeof PedidoSchema>;
 
-export const PurchaseOrderPageSchema = z.object({
-  items: z.array(PurchaseOrderSchema),
+export const PaginaDePedidosSchema = z.object({
+  items: z.array(PedidoSchema),
   nextCursor: z.string().nullable(),
 });
-export type PurchaseOrderPageDto = z.infer<typeof PurchaseOrderPageSchema>;
+export type PaginaDePedidosDto = z.infer<typeof PaginaDePedidosSchema>;
 
-export const ReceiveCopiesResultSchema = z.object({ receipt: ReceiptSchema, order: PurchaseOrderSchema });
-export type ReceiveCopiesResultDto = z.infer<typeof ReceiveCopiesResultSchema>;
+export const ReceberExemplaresResultadoSchema = z.object({ recebimento: RecebimentoSchema, pedido: PedidoSchema });
+export type ReceberExemplaresResultadoDto = z.infer<typeof ReceberExemplaresResultadoSchema>;
 
-// --- Domain Event CopiesReceived v1 (Aquisição -> Circulação, ADR-0031) ---
-export const CopiesReceivedEventV1Schema = z
+// --- Domain Event ExemplaresRecebidos v1 (Aquisição -> Circulação, ADR-0031) ---
+export const ExemplaresRecebidosEventV1Schema = z
   .object({
-    eventId: IdSchema,
-    schemaVersion: z.literal(1),
-    occurredAt: TimestampSchema,
-    purchaseOrderId: IdSchema,
-    receiptId: IdSchema,
-    copies: z
-      .array(z.object({ workId: IdSchema, barcode: BarcodeSchema }).strict())
+    eventoId: IdSchema,
+    versaoEsquema: z.literal(1),
+    ocorridoEm: TimestampSchema,
+    pedidoId: IdSchema,
+    recebimentoId: IdSchema,
+    exemplares: z
+      .array(z.object({ obraId: IdSchema, codigoDeBarras: CodigoDeBarrasSchema }).strict())
       .min(1)
       .max(100),
   })
   .strict();
-export type CopiesReceivedEventV1 = z.infer<typeof CopiesReceivedEventV1Schema>;
+export type ExemplaresRecebidosEventV1 = z.infer<typeof ExemplaresRecebidosEventV1Schema>;
 
-// --- Domain Event NewCopyReserved v1 (Circulação -> Avisos, ADR-0031, ADR-0032) ---
-export const NewCopyReservedEventV1Schema = z
+// --- Domain Event ExemplarNovoReservado v1 (Circulação -> Avisos, ADR-0031, ADR-0032) ---
+export const ExemplarNovoReservadoEventV1Schema = z
   .object({
-    eventId: IdSchema,
-    schemaVersion: z.literal(1),
-    occurredAt: TimestampSchema,
-    copyId: IdSchema,
-    barcode: BarcodeSchema,
-    workId: IdSchema,
-    workTitle: z.string().min(1),
-    assignedHold: z
+    eventoId: IdSchema,
+    versaoEsquema: z.literal(1),
+    ocorridoEm: TimestampSchema,
+    exemplarId: IdSchema,
+    codigoDeBarras: CodigoDeBarrasSchema,
+    obraId: IdSchema,
+    tituloObra: z.string().min(1),
+    reservaAtendida: z
       .object({
-        holdId: IdSchema,
-        studentId: IdSchema,
-        studentRegistration: StudentRegistrationSchema,
-        recipientEmail: z.string().email(),
-        expiresAt: TimestampSchema,
+        reservaId: IdSchema,
+        alunoId: IdSchema,
+        matriculaAluno: MatriculaSchema,
+        emailDestinatario: z.string().email(),
+        expiraEm: TimestampSchema,
       })
       .strict(),
   })
   .strict();
-export type NewCopyReservedEventV1 = z.infer<typeof NewCopyReservedEventV1Schema>;
+export type ExemplarNovoReservadoEventV1 = z.infer<typeof ExemplarNovoReservadoEventV1Schema>;
 
-// --- Domain Event CopyReturned v1 ---
-export const CopyReturnedEventV1Schema = z
+// --- Domain Event ExemplarDevolvido v1 ---
+export const ExemplarDevolvidoEventV1Schema = z
   .object({
-    eventId: IdSchema,
-    schemaVersion: z.literal(1),
-    occurredAt: TimestampSchema,
-    copyId: IdSchema,
-    barcode: BarcodeSchema,
-    workId: IdSchema,
-    workTitle: z.string().min(1),
-    assignedHold: z
+    eventoId: IdSchema,
+    versaoEsquema: z.literal(1),
+    ocorridoEm: TimestampSchema,
+    exemplarId: IdSchema,
+    codigoDeBarras: CodigoDeBarrasSchema,
+    obraId: IdSchema,
+    tituloObra: z.string().min(1),
+    reservaAtendida: z
       .object({
-        holdId: IdSchema,
-        studentId: IdSchema,
-        studentRegistration: StudentRegistrationSchema,
-        recipientEmail: z.string().email(),
-        expiresAt: TimestampSchema,
+        reservaId: IdSchema,
+        alunoId: IdSchema,
+        matriculaAluno: MatriculaSchema,
+        emailDestinatario: z.string().email(),
+        expiraEm: TimestampSchema,
       })
       .nullable(),
   })
   .strict();
-export type CopyReturnedEventV1 = z.infer<typeof CopyReturnedEventV1Schema>;
+export type ExemplarDevolvidoEventV1 = z.infer<typeof ExemplarDevolvidoEventV1Schema>;
 
-// --- Notices ---
-export const ListNoticesQuerySchema = z
+// --- Avisos ---
+export const ListarAvisosQuerySchema = z
   .object({
-    studentRegistration: StudentRegistrationSchema.optional(),
+    matriculaAluno: MatriculaSchema.optional(),
     limit: LimitQuerySchema,
     cursor: CursorQuerySchema,
   })
   .strict();
 
-export interface NoticeDispatchDto {
+export interface AvisoDto {
   readonly id: string;
-  readonly eventId: string;
-  readonly holdId: string;
-  readonly workId: string;
-  readonly workTitle: string;
-  readonly studentId: string;
-  readonly studentRegistration: string;
-  readonly recipientEmail: string;
-  readonly idempotencyKey: string;
-  readonly subject: string;
-  readonly body: string;
-  readonly status: NoticeStatus;
-  readonly createdAt: string;
+  readonly eventoId: string;
+  readonly reservaId: string;
+  readonly obraId: string;
+  readonly tituloObra: string;
+  readonly alunoId: string;
+  readonly matriculaAluno: string;
+  readonly emailDestinatario: string;
+  readonly chaveDeIdempotencia: string;
+  readonly assunto: string;
+  readonly corpo: string;
+  readonly situacao: SituacaoDoAviso;
+  readonly criadoEm: string;
 }
 
-export interface NoticePageDto {
-  readonly items: readonly NoticeDispatchDto[];
+export interface PaginaDeAvisosDto {
+  readonly items: readonly AvisoDto[];
   readonly nextCursor: string | null;
 }
 
-// --- Config ---
-export const UpdateFineRateRequestSchema = z
+// --- Configuração ---
+export const AtualizarTabelaDeMultaRequestSchema = z
   .object({
-    dailyRateCents: z
+    valorDiarioCentavos: z
       .number()
       .int("valor diário deve ser inteiro em centavos")
       .min(1, "valor diário mínimo é 1 centavo")
       .max(100_000, "valor diário máximo é R$ 1.000,00"),
-    version: z.number().int().min(1),
+    versao: z.number().int().min(1),
   })
   .strict();
-export type UpdateFineRateRequest = z.infer<typeof UpdateFineRateRequestSchema>;
+export type AtualizarTabelaDeMultaRequest = z.infer<typeof AtualizarTabelaDeMultaRequestSchema>;
 
-export interface FineRateConfigDto {
+export interface TabelaDeMultaDto {
   readonly id: string;
-  readonly dailyRateCents: number;
-  readonly version: number;
-  readonly updatedAt: string;
+  readonly valorDiarioCentavos: number;
+  readonly versao: number;
+  readonly atualizadoEm: string;
 }
 
-// --- Audit ---
-export const ListAuditEventsQuerySchema = z
+// --- Auditoria ---
+export const ListarEventosDeAuditoriaQuerySchema = z
   .object({
-    action: z
+    acao: z
       .string()
       .max(64)
       .regex(/^[a-z0-9_]+\.[a-z0-9_]+$/, "ação inválida")
       .optional(),
-    actorId: IdSchema.optional(),
-    resourceType: z
+    atorId: IdSchema.optional(),
+    tipoRecurso: z
       .string()
       .max(32)
       .regex(/^[a-z0-9_]+$/, "tipo de recurso inválido")
       .optional(),
-    resourceId: z.string().min(1).max(128).optional(),
-    result: AuditResultSchema.optional(),
-    from: TimestampSchema.optional(),
-    to: TimestampSchema.optional(),
+    recursoId: z.string().min(1).max(128).optional(),
+    resultado: ResultadoDaAuditoriaSchema.optional(),
+    de: TimestampSchema.optional(),
+    ate: TimestampSchema.optional(),
     limit: LimitQuerySchema,
     cursor: CursorQuerySchema,
   })
   .strict()
-  .refine((q) => !(q.from && q.to && q.from >= q.to), {
+  .refine((q) => !(q.de && q.ate && q.de >= q.ate), {
     message: "parâmetro 'from' deve ser anterior a 'to'",
-    path: ["from"],
+    path: ["de"],
   });
 
-export interface AuditEventDto {
+export interface EventoDeAuditoriaDto {
   readonly id: string;
-  readonly occurredAt: string;
+  readonly ocorridoEm: string;
   readonly requestId: string;
-  readonly actorId: string | null;
-  readonly actorRole: string | null;
-  readonly action: string;
-  readonly resourceType: string;
-  readonly resourceId: string | null;
-  readonly result: AuditResult;
-  readonly reason: string | null;
-  readonly changes: Record<string, unknown> | null;
+  readonly atorId: string | null;
+  readonly perfilAtor: string | null;
+  readonly acao: string;
+  readonly tipoRecurso: string;
+  readonly recursoId: string | null;
+  readonly resultado: ResultadoDaAuditoria;
+  readonly motivo: string | null;
+  readonly alteracoes: Record<string, unknown> | null;
 }
 
-export interface AuditEventPageDto {
-  readonly items: readonly AuditEventDto[];
+export interface PaginaDeEventosDeAuditoriaDto {
+  readonly items: readonly EventoDeAuditoriaDto[];
   readonly nextCursor: string | null;
 }

@@ -1,109 +1,109 @@
-// Entidade Reserva (Hold) em fila FIFO com janela de 3 dias para retirada (spec 003, RN-06, RN-07).
-import type { HoldStatus } from "@biblioteca/contract";
+// Entidade Reserva, em fila FIFO com janela de 3 dias para retirada (spec 003, RN-06, RN-07).
+import type { SituacaoDaReserva } from "@biblioteca/contract";
 import { newUuidV7, ProblemError } from "@biblioteca/core";
-import { addUtcDaysIso } from "./objetos-de-valor.ts";
+import { somarDiasUtcIso } from "./objetos-de-valor.ts";
 
-export const HOLD_PICKUP_DAYS = 3;
+export const DIAS_PARA_RETIRADA_DA_RESERVA = 3;
 
-export interface HoldProps {
+export interface ReservaProps {
   readonly id: string;
-  readonly workId: string;
-  readonly studentId: string;
-  readonly assignedCopyId: string | null;
-  readonly status: HoldStatus;
-  readonly createdAt: string;
-  readonly expiresAt: string | null;
-  readonly version: number;
+  readonly obraId: string;
+  readonly alunoId: string;
+  readonly exemplarAtribuidoId: string | null;
+  readonly situacao: SituacaoDaReserva;
+  readonly criadoEm: string;
+  readonly expiraEm: string | null;
+  readonly versao: number;
 }
 
-export class Hold {
-  readonly #props: HoldProps;
+export class Reserva {
+  readonly #props: ReservaProps;
 
-  private constructor(props: HoldProps) {
+  private constructor(props: ReservaProps) {
     this.#props = props;
   }
 
-  static place(input: { workId: string; studentId: string; nowIso: string }): Hold {
-    return new Hold({
+  static criar(input: { obraId: string; alunoId: string; nowIso: string }): Reserva {
+    return new Reserva({
       id: newUuidV7(),
-      workId: input.workId,
-      studentId: input.studentId,
-      assignedCopyId: null,
-      status: "waiting",
-      createdAt: input.nowIso,
-      expiresAt: null,
-      version: 1,
+      obraId: input.obraId,
+      alunoId: input.alunoId,
+      exemplarAtribuidoId: null,
+      situacao: "aguardando",
+      criadoEm: input.nowIso,
+      expiraEm: null,
+      versao: 1,
     });
   }
 
-  static reconstitute(props: HoldProps): Hold {
-    return new Hold(props);
+  static reconstituir(props: ReservaProps): Reserva {
+    return new Reserva(props);
   }
 
-  get props(): HoldProps {
+  get props(): ReservaProps {
     return this.#props;
   }
 
-  assignCopy(copyId: string, nowIso: string, pickupDays: number = HOLD_PICKUP_DAYS): Hold {
-    if (this.#props.status !== "waiting") {
-      throw new ProblemError("invalid-copy-state", {
+  atribuirExemplar(exemplarId: string, nowIso: string, diasParaRetirada: number = DIAS_PARA_RETIRADA_DA_RESERVA): Reserva {
+    if (this.#props.situacao !== "aguardando") {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
         detail: "Apenas reservas aguardando na fila podem receber exemplar devolvido.",
       });
     }
-    return new Hold({
+    return new Reserva({
       ...this.#props,
-      assignedCopyId: copyId,
-      status: "ready",
-      expiresAt: addUtcDaysIso(nowIso, pickupDays),
-      version: this.#props.version + 1,
+      exemplarAtribuidoId: exemplarId,
+      situacao: "pronta",
+      expiraEm: somarDiasUtcIso(nowIso, diasParaRetirada),
+      versao: this.#props.versao + 1,
     });
   }
 
-  fulfill(expectedVersion: number, nowIso: string): Hold {
-    if (this.#props.status !== "ready") {
-      throw new ProblemError("invalid-copy-state", {
+  concluir(versaoEsperada: number, nowIso: string): Reserva {
+    if (this.#props.situacao !== "pronta") {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
         detail: "A reserva não está pronta para retirada no balcão.",
       });
     }
-    if (this.#props.version !== expectedVersion) {
+    if (this.#props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "A reserva foi alterada em paralelo; recarregue os dados.",
-        currentVersion: this.#props.version,
+        currentVersion: this.#props.versao,
       });
     }
-    if (this.#props.expiresAt !== null && Date.parse(nowIso) > Date.parse(this.#props.expiresAt)) {
-      throw new ProblemError("hold-expired", {
+    if (this.#props.expiraEm !== null && Date.parse(nowIso) > Date.parse(this.#props.expiraEm)) {
+      throw new ProblemError("reserva-expirada", {
         detail: "O prazo de 3 dias para retirada desta reserva já expirou; dê baixa antes de liberar o exemplar.",
       });
     }
-    return new Hold({
+    return new Reserva({
       ...this.#props,
-      status: "fulfilled",
-      version: this.#props.version + 1,
+      situacao: "concluida",
+      versao: this.#props.versao + 1,
     });
   }
 
-  expire(expectedVersion: number, nowIso: string): Hold {
-    if (this.#props.status !== "ready") {
-      throw new ProblemError("invalid-copy-state", {
-        detail: "Apenas reservas com exemplar aguardando retirada ('ready') podem receber baixa por expiração.",
+  expirar(versaoEsperada: number, nowIso: string): Reserva {
+    if (this.#props.situacao !== "pronta") {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
+        detail: "Apenas reservas com exemplar aguardando retirada ('pronta') podem receber baixa por expiração.",
       });
     }
-    if (this.#props.version !== expectedVersion) {
+    if (this.#props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "A reserva foi alterada em paralelo; recarregue os dados.",
-        currentVersion: this.#props.version,
+        currentVersion: this.#props.versao,
       });
     }
-    if (this.#props.expiresAt !== null && Date.parse(nowIso) <= Date.parse(this.#props.expiresAt)) {
-      throw new ProblemError("invalid-copy-state", {
+    if (this.#props.expiraEm !== null && Date.parse(nowIso) <= Date.parse(this.#props.expiraEm)) {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
         detail: "O prazo limite de 3 dias para retirada ainda está em vigor.",
       });
     }
-    return new Hold({
+    return new Reserva({
       ...this.#props,
-      status: "expired",
-      version: this.#props.version + 1,
+      situacao: "expirada",
+      versao: this.#props.versao + 1,
     });
   }
 }

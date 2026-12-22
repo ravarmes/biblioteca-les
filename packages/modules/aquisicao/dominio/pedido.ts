@@ -1,314 +1,314 @@
-// Agregado Pedido de Compra (PurchaseOrder) com seus itens (PurchaseItem) e recebimentos (Receipt) — spec 006.
+// Pedido, o agregado do pedido de compra, com seus itens (ItemDoPedido) e recebimentos — spec 006.
 // A raiz guarda as invariantes (RN-09 a RN-14): a máquina de estados do pedido e "nunca recebe mais do que
-// encomendou". Cada operação devolve um agregado novo (o lido não muda) e confere, nesta ordem, a `version`
+// encomendou". Cada operação devolve um agregado novo (o lido não muda) e confere, nesta ordem, a `versao`
 // (ADR-0021), o estado, o item e o saldo, para o erro de cada falha ser sempre o mesmo.
 import { newUuidV7, ProblemError } from "@biblioteca/core";
-import { Money } from "./dinheiro.ts";
-import type { CopiesReceived } from "./eventos.ts";
-import { type Barcode, SupplierName } from "./objetos-de-valor.ts";
+import { Dinheiro } from "./dinheiro.ts";
+import type { ExemplaresRecebidos } from "./eventos.ts";
+import { type CodigoDeBarras, NomeDoFornecedor } from "./objetos-de-valor.ts";
 
-export const PURCHASE_ORDER_STATUSES = [
-  "open",
-  "sent",
-  "partially-received",
-  "received",
-  "cancelled",
-  "closed",
+export const SITUACOES_DO_PEDIDO = [
+  "aberto",
+  "enviado",
+  "recebido-em-parte",
+  "recebido",
+  "cancelado",
+  "encerrado",
 ] as const;
-export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number];
+export type SituacaoDoPedido = (typeof SITUACOES_DO_PEDIDO)[number];
 
 /** Teto de quantidade e de preço unitário: o maior `integer` do PostgreSQL, que é como as colunas guardam os dois. */
-export const INTEGER_CEILING = 2_147_483_647;
+export const TETO_DE_INTEIRO = 2_147_483_647;
 
-export interface PurchaseItemProps {
+export interface ItemDoPedidoProps {
   readonly id: string;
-  readonly workId: string;
-  readonly quantity: number;
-  readonly unitPrice: Money;
-  readonly receivedQuantity: number;
+  readonly obraId: string;
+  readonly quantidade: number;
+  readonly precoUnitario: Dinheiro;
+  readonly quantidadeRecebida: number;
 }
 
-/** Item do pedido: uma obra do Acervo (só o `workId`), a quantidade encomendada e o preço unitário. */
-export class PurchaseItem {
-  readonly props: PurchaseItemProps;
+/** Item do pedido: uma obra do Acervo (só o `obraId`), a quantidade encomendada e o preço unitário. */
+export class ItemDoPedido {
+  readonly props: ItemDoPedidoProps;
 
-  private constructor(props: PurchaseItemProps) {
+  private constructor(props: ItemDoPedidoProps) {
     this.props = props;
   }
 
   /**
-   * `index` é a posição do item no pedido, para apontar o campo (`items.0.quantity`) na recusa. Quantidade e
-   * preço têm teto (`INTEGER_CEILING`) e o total do item é calculado já aqui: um pedido que não consegue
+   * `index` é a posição do item no pedido, para apontar o campo (`itens.0.quantidade`) na recusa. Quantidade e
+   * preço têm teto (`TETO_DE_INTEIRO`) e o total do item é calculado já aqui: um pedido que não consegue
    * somar seus totais é recusado na abertura, em vez de ser gravado e ficar ilegível.
    */
-  static open(input: { workId: string; quantity: number; unitPriceCents: number }, index: number): PurchaseItem {
-    if (!Number.isSafeInteger(input.quantity) || input.quantity < 1) {
-      throw invalidItem(`items.${index}.quantity`, "quantidade deve ser um inteiro >= 1");
+  static abrir(input: { obraId: string; quantidade: number; precoUnitarioCentavos: number }, index: number): ItemDoPedido {
+    if (!Number.isSafeInteger(input.quantidade) || input.quantidade < 1) {
+      throw itemInvalido(`itens.${index}.quantidade`, "quantidade deve ser um inteiro >= 1");
     }
-    if (input.quantity > INTEGER_CEILING) {
-      throw invalidItem(`items.${index}.quantity`, `quantidade deve ser no máximo ${INTEGER_CEILING}`);
+    if (input.quantidade > TETO_DE_INTEIRO) {
+      throw itemInvalido(`itens.${index}.quantidade`, `quantidade deve ser no máximo ${TETO_DE_INTEIRO}`);
     }
-    if (!Number.isSafeInteger(input.unitPriceCents) || input.unitPriceCents < 1) {
-      throw invalidItem(`items.${index}.unitPriceCents`, "preço unitário deve ser um inteiro de centavos >= 1");
+    if (!Number.isSafeInteger(input.precoUnitarioCentavos) || input.precoUnitarioCentavos < 1) {
+      throw itemInvalido(`itens.${index}.precoUnitarioCentavos`, "preço unitário deve ser um inteiro de centavos >= 1");
     }
-    if (input.unitPriceCents > INTEGER_CEILING) {
-      throw invalidItem(`items.${index}.unitPriceCents`, `preço unitário deve ser no máximo ${INTEGER_CEILING} centavos`);
+    if (input.precoUnitarioCentavos > TETO_DE_INTEIRO) {
+      throw itemInvalido(`itens.${index}.precoUnitarioCentavos`, `preço unitário deve ser no máximo ${TETO_DE_INTEIRO} centavos`);
     }
-    const item = new PurchaseItem({
+    const item = new ItemDoPedido({
       id: newUuidV7(),
-      workId: input.workId,
-      quantity: input.quantity,
-      unitPrice: Money.ofCents(input.unitPriceCents),
-      receivedQuantity: 0,
+      obraId: input.obraId,
+      quantidade: input.quantidade,
+      precoUnitario: Dinheiro.deCentavos(input.precoUnitarioCentavos),
+      quantidadeRecebida: 0,
     });
     try {
       void item.total;
     } catch {
-      throw invalidItem(`items.${index}.unitPriceCents`, "total do item (quantidade x preço) passa do limite de dinheiro");
+      throw itemInvalido(`itens.${index}.precoUnitarioCentavos`, "total do item (quantidade x preço) passa do limite de dinheiro");
     }
     return item;
   }
 
-  static reconstitute(props: PurchaseItemProps): PurchaseItem {
-    return new PurchaseItem(props);
+  static reconstituir(props: ItemDoPedidoProps): ItemDoPedido {
+    return new ItemDoPedido(props);
   }
 
-  /** O que ainda falta chegar; num pedido `closed`, é o saldo não entregue (RN-14). */
-  get remaining(): number {
-    return this.props.quantity - this.props.receivedQuantity;
+  /** O que ainda falta chegar; num pedido `encerrado`, é o saldo não entregue (RN-14). */
+  get saldo(): number {
+    return this.props.quantidade - this.props.quantidadeRecebida;
   }
 
-  /** Total do item: `quantity * unitPrice`. */
-  get total(): Money {
-    return this.props.unitPrice.times(this.props.quantity);
+  /** Total do item: `quantidade * precoUnitario`. */
+  get total(): Dinheiro {
+    return this.props.precoUnitario.multiplicarPor(this.props.quantidade);
   }
 
-  withReceived(count: number): PurchaseItem {
-    return new PurchaseItem({ ...this.props, receivedQuantity: this.props.receivedQuantity + count });
+  comRecebidos(quantos: number): ItemDoPedido {
+    return new ItemDoPedido({ ...this.props, quantidadeRecebida: this.props.quantidadeRecebida + quantos });
   }
 }
 
 /** Um exemplar lido no balcão, já ligado ao item e à obra do pedido. */
-export interface ReceivedCopy {
+export interface ExemplarRecebido {
   readonly itemId: string;
-  readonly workId: string;
-  readonly barcode: Barcode;
+  readonly obraId: string;
+  readonly codigoDeBarras: CodigoDeBarras;
 }
 
 /** Uma confirmação de recebimento: tudo ou nada, só acréscimo (nunca se edita nem se apaga). */
-export interface Receipt {
+export interface Recebimento {
   readonly id: string;
-  readonly receivedAt: string;
-  readonly copies: readonly ReceivedCopy[];
+  readonly recebidoEm: string;
+  readonly exemplares: readonly ExemplarRecebido[];
 }
 
 /** O que a bibliotecária lê: o item de cada exemplar que chegou e o código de barras dele. */
-export interface ReceiptLine {
+export interface LinhaDoRecebimento {
   readonly itemId: string;
-  readonly barcode: Barcode;
+  readonly codigoDeBarras: CodigoDeBarras;
 }
 
-export interface PurchaseOrderProps {
+export interface PedidoProps {
   readonly id: string;
-  readonly supplierName: SupplierName;
-  readonly status: PurchaseOrderStatus;
-  readonly version: number;
-  readonly items: readonly PurchaseItem[];
-  readonly receipts: readonly Receipt[];
-  readonly createdAt: string;
-  readonly sentAt: string | null;
-  readonly cancelledAt: string | null;
-  readonly closedAt: string | null;
-  readonly updatedAt: string;
+  readonly nomeFornecedor: NomeDoFornecedor;
+  readonly situacao: SituacaoDoPedido;
+  readonly versao: number;
+  readonly itens: readonly ItemDoPedido[];
+  readonly recebimentos: readonly Recebimento[];
+  readonly criadoEm: string;
+  readonly enviadoEm: string | null;
+  readonly canceladoEm: string | null;
+  readonly encerradoEm: string | null;
+  readonly atualizadoEm: string;
 }
 
-export interface OpenPurchaseOrderInput {
-  readonly supplierName: string;
-  readonly items: readonly { readonly workId: string; readonly quantity: number; readonly unitPriceCents: number }[];
+export interface AbrirPedidoInput {
+  readonly nomeFornecedor: string;
+  readonly itens: readonly { readonly obraId: string; readonly quantidade: number; readonly precoUnitarioCentavos: number }[];
 }
 
-export interface ReceiveResult {
-  readonly order: PurchaseOrder;
-  readonly receipt: Receipt;
-  readonly event: CopiesReceived;
+export interface ResultadoDoRecebimento {
+  readonly pedido: Pedido;
+  readonly recebimento: Recebimento;
+  readonly evento: ExemplaresRecebidos;
 }
 
-// Estados em que o pedido aceita a conferência do recebimento; `received` entra porque lá nada falta e a
+// Estados em que o pedido aceita a conferência do recebimento; `recebido` entra porque lá nada falta e a
 // invariante do saldo é quem recusa o exemplar a mais (RN-11).
-const RECEIVING_STATUSES: readonly PurchaseOrderStatus[] = ["sent", "partially-received", "received"];
+const SITUACOES_QUE_RECEBEM: readonly SituacaoDoPedido[] = ["enviado", "recebido-em-parte", "recebido"];
 
-export class PurchaseOrder {
-  readonly #props: PurchaseOrderProps;
+export class Pedido {
+  readonly #props: PedidoProps;
 
-  private constructor(props: PurchaseOrderProps) {
+  private constructor(props: PedidoProps) {
     this.#props = props;
   }
 
-  static open(input: OpenPurchaseOrderInput, nowIso: string): PurchaseOrder {
-    const supplierName = SupplierName.of(input.supplierName);
-    if (input.items.length === 0) {
+  static abrir(input: AbrirPedidoInput, nowIso: string): Pedido {
+    const nomeFornecedor = NomeDoFornecedor.de(input.nomeFornecedor);
+    if (input.itens.length === 0) {
       throw new ProblemError("validation-error", {
         detail: "O pedido precisa de ao menos um item.",
-        errors: [{ field: "items", message: "informe ao menos um item" }],
+        errors: [{ field: "itens", message: "informe ao menos um item" }],
       });
     }
-    const order = new PurchaseOrder({
+    const pedido = new Pedido({
       id: newUuidV7(),
-      supplierName,
-      status: "open",
-      version: 1,
-      items: input.items.map((item, index) => PurchaseItem.open(item, index)),
-      receipts: [],
-      createdAt: nowIso,
-      sentAt: null,
-      cancelledAt: null,
-      closedAt: null,
-      updatedAt: nowIso,
+      nomeFornecedor,
+      situacao: "aberto",
+      versao: 1,
+      itens: input.itens.map((item, index) => ItemDoPedido.abrir(item, index)),
+      recebimentos: [],
+      criadoEm: nowIso,
+      enviadoEm: null,
+      canceladoEm: null,
+      encerradoEm: null,
+      atualizadoEm: nowIso,
     });
     try {
-      void order.total;
+      void pedido.total;
     } catch {
       throw new ProblemError("validation-error", {
         detail: "O total do pedido passa do limite de dinheiro.",
-        errors: [{ field: "items", message: "total do pedido passa do limite de dinheiro" }],
+        errors: [{ field: "itens", message: "total do pedido passa do limite de dinheiro" }],
       });
     }
-    return order;
+    return pedido;
   }
 
-  static reconstitute(props: PurchaseOrderProps): PurchaseOrder {
-    return new PurchaseOrder(props);
+  static reconstituir(props: PedidoProps): Pedido {
+    return new Pedido(props);
   }
 
-  get props(): PurchaseOrderProps {
+  get props(): PedidoProps {
     return this.#props;
   }
 
   /** Total do pedido (o encomendado, não o recebido): soma dos totais dos itens. */
-  get total(): Money {
-    return this.#props.items.reduce((sum, item) => sum.plus(item.total), Money.zero());
+  get total(): Dinheiro {
+    return this.#props.itens.reduce((soma, item) => soma.somar(item.total), Dinheiro.zero());
   }
 
-  /** `open` -> `sent`. */
-  send(expectedVersion: number, nowIso: string): PurchaseOrder {
-    this.#ensureVersion(expectedVersion);
-    this.#ensureStatus(["open"], "não pode ser enviado ao fornecedor");
-    return this.#next({ status: "sent", sentAt: nowIso }, nowIso);
+  /** `aberto` -> `enviado`. */
+  enviar(versaoEsperada: number, nowIso: string): Pedido {
+    this.#garantirVersao(versaoEsperada);
+    this.#garantirSituacao(["aberto"], "não pode ser enviado ao fornecedor");
+    return this.#proximo({ situacao: "enviado", enviadoEm: nowIso }, nowIso);
   }
 
-  /** `open` ou `sent` -> `cancelled`: só antes do primeiro recebimento. */
-  cancel(expectedVersion: number, nowIso: string): PurchaseOrder {
-    this.#ensureVersion(expectedVersion);
-    this.#ensureStatus(["open", "sent"], "não pode ser cancelado");
-    return this.#next({ status: "cancelled", cancelledAt: nowIso }, nowIso);
+  /** `aberto` ou `enviado` -> `cancelado`: só antes do primeiro recebimento. */
+  cancelar(versaoEsperada: number, nowIso: string): Pedido {
+    this.#garantirVersao(versaoEsperada);
+    this.#garantirSituacao(["aberto", "enviado"], "não pode ser cancelado");
+    return this.#proximo({ situacao: "cancelado", canceladoEm: nowIso }, nowIso);
   }
 
-  /** `partially-received` -> `closed`: o que já chegou fica como está e o saldo passa a ser não entregue (RN-14). */
-  close(expectedVersion: number, nowIso: string): PurchaseOrder {
-    this.#ensureVersion(expectedVersion);
-    this.#ensureStatus(["partially-received"], "não pode ser encerrado");
-    return this.#next({ status: "closed", closedAt: nowIso }, nowIso);
+  /** `recebido-em-parte` -> `encerrado`: o que já chegou fica como está e o saldo passa a ser não entregue (RN-14). */
+  encerrar(versaoEsperada: number, nowIso: string): Pedido {
+    this.#garantirVersao(versaoEsperada);
+    this.#garantirSituacao(["recebido-em-parte"], "não pode ser encerrado");
+    return this.#proximo({ situacao: "encerrado", encerradoEm: nowIso }, nowIso);
   }
 
   /**
    * Recebe exemplares (RN-11): o lote é tudo ou nada, e se algum item passar do encomendado o recebimento
-   * inteiro é recusado. Devolve o pedido novo, o `Receipt` e o evento `CopiesReceived` (RN-12).
+   * inteiro é recusado. Devolve o pedido novo, o `Recebimento` e o evento `ExemplaresRecebidos` (RN-12).
    */
-  receive(expectedVersion: number, lines: readonly ReceiptLine[], nowIso: string): ReceiveResult {
-    ensureLinesAreValid(lines);
-    this.#ensureVersion(expectedVersion);
-    this.#ensureStatus(RECEIVING_STATUSES, "não recebe exemplares");
+  receber(versaoEsperada: number, linhas: readonly LinhaDoRecebimento[], nowIso: string): ResultadoDoRecebimento {
+    garantirLinhasValidas(linhas);
+    this.#garantirVersao(versaoEsperada);
+    this.#garantirSituacao(SITUACOES_QUE_RECEBEM, "não recebe exemplares");
 
-    const countByItem = new Map<string, number>();
-    for (const line of lines) {
-      if (!this.#props.items.some((item) => item.props.id === line.itemId)) {
-        throw new ProblemError("not-found", { detail: `O item ${line.itemId} não pertence a este pedido.` });
+    const contagemPorItem = new Map<string, number>();
+    for (const linha of linhas) {
+      if (!this.#props.itens.some((item) => item.props.id === linha.itemId)) {
+        throw new ProblemError("not-found", { detail: `O item ${linha.itemId} não pertence a este pedido.` });
       }
-      countByItem.set(line.itemId, (countByItem.get(line.itemId) ?? 0) + 1);
+      contagemPorItem.set(linha.itemId, (contagemPorItem.get(linha.itemId) ?? 0) + 1);
     }
-    for (const item of this.#props.items) {
-      const count = countByItem.get(item.props.id) ?? 0;
-      if (count > item.remaining) {
-        throw new ProblemError("receipt-exceeds-order", {
-          detail: `O recebimento passa do encomendado: faltam ${item.remaining} exemplar(es) do item ${item.props.id}, mas vieram ${count}.`,
+    for (const item of this.#props.itens) {
+      const quantos = contagemPorItem.get(item.props.id) ?? 0;
+      if (quantos > item.saldo) {
+        throw new ProblemError("recebimento-excede-pedido", {
+          detail: `O recebimento passa do encomendado: faltam ${item.saldo} exemplar(es) do item ${item.props.id}, mas vieram ${quantos}.`,
         });
       }
     }
 
-    const items = this.#props.items.map((item) => item.withReceived(countByItem.get(item.props.id) ?? 0));
-    const receipt: Receipt = {
+    const itens = this.#props.itens.map((item) => item.comRecebidos(contagemPorItem.get(item.props.id) ?? 0));
+    const recebimento: Recebimento = {
       id: newUuidV7(),
-      receivedAt: nowIso,
-      copies: lines.map((line) => ({
-        itemId: line.itemId,
-        workId: this.#itemOf(line.itemId).props.workId,
-        barcode: line.barcode,
+      recebidoEm: nowIso,
+      exemplares: linhas.map((linha) => ({
+        itemId: linha.itemId,
+        obraId: this.#itemPorId(linha.itemId).props.obraId,
+        codigoDeBarras: linha.codigoDeBarras,
       })),
     };
-    const event: CopiesReceived = {
-      type: "CopiesReceived",
-      eventId: newUuidV7(),
-      occurredAt: nowIso,
-      purchaseOrderId: this.#props.id,
-      receiptId: receipt.id,
-      copies: receipt.copies.map((copy) => ({ workId: copy.workId, barcode: copy.barcode.value })),
+    const evento: ExemplaresRecebidos = {
+      type: "ExemplaresRecebidos",
+      eventoId: newUuidV7(),
+      ocorridoEm: nowIso,
+      pedidoId: this.#props.id,
+      recebimentoId: recebimento.id,
+      exemplares: recebimento.exemplares.map((exemplar) => ({ obraId: exemplar.obraId, codigoDeBarras: exemplar.codigoDeBarras.valor })),
     };
-    const status: PurchaseOrderStatus = items.every((item) => item.remaining === 0) ? "received" : "partially-received";
-    const order = this.#next({ status, items, receipts: [...this.#props.receipts, receipt] }, nowIso);
-    return { order, receipt, event };
+    const situacao: SituacaoDoPedido = itens.every((item) => item.saldo === 0) ? "recebido" : "recebido-em-parte";
+    const pedido = this.#proximo({ situacao, itens, recebimentos: [...this.#props.recebimentos, recebimento] }, nowIso);
+    return { pedido, recebimento, evento };
   }
 
-  #itemOf(itemId: string): PurchaseItem {
-    return this.#props.items.find((item) => item.props.id === itemId)!;
+  #itemPorId(itemId: string): ItemDoPedido {
+    return this.#props.itens.find((item) => item.props.id === itemId)!;
   }
 
-  #next(changes: Partial<PurchaseOrderProps>, nowIso: string): PurchaseOrder {
-    return new PurchaseOrder({
+  #proximo(mudancas: Partial<PedidoProps>, nowIso: string): Pedido {
+    return new Pedido({
       ...this.#props,
-      ...changes,
-      version: this.#props.version + 1,
-      updatedAt: nowIso,
+      ...mudancas,
+      versao: this.#props.versao + 1,
+      atualizadoEm: nowIso,
     });
   }
 
-  #ensureVersion(expectedVersion: number): void {
-    if (this.#props.version !== expectedVersion) {
+  #garantirVersao(versaoEsperada: number): void {
+    if (this.#props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "O pedido foi alterado por outra operação; recarregue antes de continuar.",
-        currentVersion: this.#props.version,
+        currentVersion: this.#props.versao,
       });
     }
   }
 
-  #ensureStatus(allowed: readonly PurchaseOrderStatus[], refusal: string): void {
-    if (!allowed.includes(this.#props.status)) {
-      throw new ProblemError("invalid-order-state", {
-        detail: `O pedido está em estado '${this.#props.status}' e ${refusal}.`,
+  #garantirSituacao(permitidas: readonly SituacaoDoPedido[], recusa: string): void {
+    if (!permitidas.includes(this.#props.situacao)) {
+      throw new ProblemError("situacao-do-pedido-invalida", {
+        detail: `O pedido está em estado '${this.#props.situacao}' e ${recusa}.`,
       });
     }
   }
 }
 
-function invalidItem(field: string, message: string): ProblemError {
+function itemInvalido(field: string, message: string): ProblemError {
   return new ProblemError("validation-error", { detail: "Item do pedido inválido.", errors: [{ field, message }] });
 }
 
 /** A confirmação traz ao menos um exemplar e nenhum código repetido (o código identifica o exemplar, ADR-0006). */
-function ensureLinesAreValid(lines: readonly ReceiptLine[]): void {
-  if (lines.length === 0) {
+function garantirLinhasValidas(linhas: readonly LinhaDoRecebimento[]): void {
+  if (linhas.length === 0) {
     throw new ProblemError("validation-error", {
       detail: "A confirmação de recebimento precisa de ao menos um exemplar.",
-      errors: [{ field: "copies", message: "informe ao menos um exemplar" }],
+      errors: [{ field: "exemplares", message: "informe ao menos um exemplar" }],
     });
   }
-  const seen = new Set<string>();
-  lines.forEach((line, index) => {
-    if (seen.has(line.barcode.value)) {
+  const vistos = new Set<string>();
+  linhas.forEach((linha, index) => {
+    if (vistos.has(linha.codigoDeBarras.valor)) {
       throw new ProblemError("validation-error", {
-        detail: `O código ${line.barcode.value} foi lido duas vezes na mesma confirmação.`,
-        errors: [{ field: `copies.${index}.barcode`, message: "código de barras repetido na mesma confirmação" }],
+        detail: `O código ${linha.codigoDeBarras.valor} foi lido duas vezes na mesma confirmação.`,
+        errors: [{ field: `exemplares.${index}.codigoDeBarras`, message: "código de barras repetido na mesma confirmação" }],
       });
     }
-    seen.add(line.barcode.value);
+    vistos.add(linha.codigoDeBarras.valor);
   });
 }

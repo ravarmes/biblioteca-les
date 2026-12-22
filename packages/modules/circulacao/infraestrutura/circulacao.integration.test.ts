@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import type { CopiesReceivedEventV1 } from "@biblioteca/contract";
+import type { ExemplaresRecebidosEventV1 } from "@biblioteca/contract";
 import {
   createManagedDatabase,
   type ManagedDatabase,
@@ -9,34 +9,34 @@ import {
 } from "@biblioteca/core";
 import { migrateDatabase } from "@biblioteca/core/migrator";
 import { aPrincipal } from "@biblioteca/core/testing";
-import { createInProcessCatalogFacade } from "@biblioteca/module-acervo/publico";
-import { createInProcessConfigHandlers, createInProcessFineRateFacade } from "@biblioteca/module-configuracao/publico";
-import { createInProcessNoticesFacade, type EmailMessage } from "@biblioteca/module-avisos/publico";
+import { criarAcervoFacadeEmProcesso } from "@biblioteca/module-acervo/publico";
+import { criarConfiguracaoHandlersEmProcesso, criarTabelaDeMultaFacadeEmProcesso } from "@biblioteca/module-configuracao/publico";
+import { criarAvisosFacadeEmProcesso, type MensagemDeEmail } from "@biblioteca/module-avisos/publico";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { Copy, type CopyProps } from "../dominio/exemplar.ts";
-import { CIRCULATION_SCOPE, type CirculationRepository } from "../dominio/ports.ts";
-import { Barcode, FixedClock } from "../dominio/objetos-de-valor.ts";
-import { InMemoryAcademicRegistry } from "./tradutor-da-secretaria.ts";
-import { ConformistCalendarClient, generateAcademicDaysRange } from "./calendario-client.ts";
-import { InMemoryCirculationRepository } from "./in-memory-circulacao-repo.ts";
-import { KyselyCirculationRepository, kyselyCirculationRepository } from "./kysely-circulacao-repo.ts";
-import { createInProcessCirculationFacade } from "../publico/index.ts";
-import { createGetStudentSummaryHandler } from "../fatias/consultar-resumo-do-aluno/handler.ts";
-import { createLendCopyHandler } from "../fatias/emprestar-exemplar/handler.ts";
-import { createPlaceHoldHandler } from "../fatias/reservar-obra/handler.ts";
-import { createRegisterCopyHandler } from "../fatias/cadastrar-exemplar/handler.ts";
-import { createReturnCopyHandler } from "../fatias/devolver-exemplar/handler.ts";
-import type { CirculationDeps } from "../fatias/compartilhado.ts";
+import { Exemplar, type ExemplarProps } from "../dominio/exemplar.ts";
+import { CIRCULACAO_SCOPE, type CirculacaoRepository } from "../dominio/ports.ts";
+import { CodigoDeBarras, FixedClock } from "../dominio/objetos-de-valor.ts";
+import { InMemorySecretaria } from "./tradutor-da-secretaria.ts";
+import { CalendarioConformistaClient, gerarDiasLetivos } from "./calendario-client.ts";
+import { InMemoryCirculacaoRepository } from "./in-memory-circulacao-repo.ts";
+import { KyselyCirculacaoRepository, kyselyCirculacaoRepository } from "./kysely-circulacao-repo.ts";
+import { criarCirculacaoFacadeEmProcesso } from "../publico/index.ts";
+import { criarConsultarResumoDoAlunoHandler } from "../fatias/consultar-resumo-do-aluno/handler.ts";
+import { criarEmprestarExemplarHandler } from "../fatias/emprestar-exemplar/handler.ts";
+import { criarReservarObraHandler } from "../fatias/reservar-obra/handler.ts";
+import { criarCadastrarExemplarHandler } from "../fatias/cadastrar-exemplar/handler.ts";
+import { criarDevolverExemplarHandler } from "../fatias/devolver-exemplar/handler.ts";
+import type { CirculacaoDeps } from "../fatias/compartilhado.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../../contracts/db/migrations");
 
-async function seedWork(db: ManagedDatabase["db"], title: string, author: string): Promise<string> {
+async function semearObra(db: ManagedDatabase["db"], titulo: string, autor: string): Promise<string> {
   const id = newUuidV7();
-  await runInUnitOfWork(db, { role: "mod_catalog", searchPath: "catalog" }, async (trx) => {
+  await runInUnitOfWork(db, { role: "mod_acervo", searchPath: "acervo" }, async (trx) => {
     await sql`
-      INSERT INTO catalog.works (id, title, authors, subject, isbn, version)
-      VALUES (${id}::uuid, ${title}, ${JSON.stringify([author])}::jsonb, 'Engenharia de Software', NULL, 1)
+      INSERT INTO acervo.obras (id, titulo, autores, assunto, isbn, versao)
+      VALUES (${id}::uuid, ${titulo}, ${JSON.stringify([autor])}::jsonb, 'Engenharia de Software', NULL, 1)
     `.execute(trx);
   });
   return id;
@@ -54,108 +54,108 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     await managed.close();
   });
 
-  test("[4.4] findCopiesByBarcodes devolve só os exemplares já registrados, igual no repositório em memória e no PostgreSQL", async () => {
-    const workId = await seedWork(managed.db, "Redes de Computadores", "Andrew Tanenbaum");
+  test("[4.4] buscarExemplaresPorCodigosDeBarras devolve só os exemplares já registrados, igual no repositório em memória e no PostgreSQL", async () => {
+    const obraId = await semearObra(managed.db, "Redes de Computadores", "Andrew Tanenbaum");
     const t0 = "2026-12-21T10:00:00.000Z";
 
-    const exercise = async (repo: CirculationRepository) => {
-      await repo.insertCopy(Copy.register({ workId, barcode: "BUS-01" }, t0).props);
-      await repo.insertCopy(Copy.registerReserved({ workId, barcode: "BUS-02" }, t0).props);
-      await repo.insertCopy(Copy.register({ workId, barcode: "BUS-03" }, t0).props);
+    const exercise = async (repo: CirculacaoRepository) => {
+      await repo.inserirExemplar(Exemplar.registrar({ obraId, codigoDeBarras: "BUS-01" }, t0).props);
+      await repo.inserirExemplar(Exemplar.registrarReservado({ obraId, codigoDeBarras: "BUS-02" }, t0).props);
+      await repo.inserirExemplar(Exemplar.registrar({ obraId, codigoDeBarras: "BUS-03" }, t0).props);
 
-      const found = await repo.findCopiesByBarcodes([
-        Barcode.of("bus-02"),
-        Barcode.of("BUS-01"),
-        Barcode.of("BUS-404"),
-        Barcode.of("BUS-01"),
+      const encontrado = await repo.buscarExemplaresPorCodigosDeBarras([
+        CodigoDeBarras.de("bus-02"),
+        CodigoDeBarras.de("BUS-01"),
+        CodigoDeBarras.de("BUS-404"),
+        CodigoDeBarras.de("BUS-01"),
       ]);
-      const none = await repo.findCopiesByBarcodes([]);
+      const none = await repo.buscarExemplaresPorCodigosDeBarras([]);
       return {
-        found: found.map((c) => ({ barcode: c.barcode.value, status: c.status, workId: c.workId })).sort((a, b) =>
-          a.barcode.localeCompare(b.barcode),
+        encontrado: encontrado.map((c) => ({ codigoDeBarras: c.codigoDeBarras.valor, situacao: c.situacao, obraId: c.obraId })).sort((a, b) =>
+          a.codigoDeBarras.localeCompare(b.codigoDeBarras),
         ),
         none,
       };
     };
 
     const expected = {
-      found: [
-        { barcode: "BUS-01", status: "available", workId },
-        { barcode: "BUS-02", status: "reserved", workId },
+      encontrado: [
+        { codigoDeBarras: "BUS-01", situacao: "disponivel", obraId },
+        { codigoDeBarras: "BUS-02", situacao: "reservado", obraId },
       ],
       none: [],
     };
-    expect(await exercise(new InMemoryCirculationRepository())).toEqual(expected);
+    expect(await exercise(new InMemoryCirculacaoRepository())).toEqual(expected);
     expect(
-      await runInUnitOfWork(managed.db, CIRCULATION_SCOPE, (trx) => exercise(kyselyCirculationRepository(trx))),
+      await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) => exercise(kyselyCirculacaoRepository(trx))),
     ).toEqual(expected);
   });
 
-  test("[4.4] insertCopyIfAbsent grava o exemplar novo e devolve null, sem erro, para um código já cadastrado; insertCopy continua recusando com barcode-taken (memória e PostgreSQL)", async () => {
-    const workId = await seedWork(managed.db, "Sistemas Distribuídos", "Andrew Tanenbaum");
+  test("[4.4] inserirExemplarSeAusente grava o exemplar novo e devolve null, sem erro, para um código já cadastrado; inserirExemplar continua recusando com codigo-de-barras-ja-cadastrado (memória e PostgreSQL)", async () => {
+    const obraId = await semearObra(managed.db, "Sistemas Distribuídos", "Andrew Tanenbaum");
     const t0 = "2026-12-21T10:00:00.000Z";
 
-    const exercise = async (repo: CirculationRepository) => {
-      const first = await repo.insertCopyIfAbsent(Copy.register({ workId, barcode: "ABS-01" }, t0).props);
+    const exercise = async (repo: CirculacaoRepository) => {
+      const first = await repo.inserirExemplarSeAusente(Exemplar.registrar({ obraId, codigoDeBarras: "ABS-01" }, t0).props);
       // Mesmo código (em outra caixa), com outro id e outro status: não grava nada e não falha
-      const again = await repo.insertCopyIfAbsent(Copy.registerReserved({ workId, barcode: "abs-01" }, t0).props);
-      const manual = await repo.insertCopy(Copy.register({ workId, barcode: "ABS-02" }, t0).props).then(
+      const again = await repo.inserirExemplarSeAusente(Exemplar.registrarReservado({ obraId, codigoDeBarras: "abs-01" }, t0).props);
+      const manual = await repo.inserirExemplar(Exemplar.registrar({ obraId, codigoDeBarras: "ABS-02" }, t0).props).then(
         () => "ok",
         (error: unknown) => error,
       );
-      const stored = await repo.findCopiesByBarcodes([Barcode.of("ABS-01"), Barcode.of("ABS-02")]);
+      const stored = await repo.buscarExemplaresPorCodigosDeBarras([CodigoDeBarras.de("ABS-01"), CodigoDeBarras.de("ABS-02")]);
       // Por último: no PostgreSQL a violação de unicidade aborta a transação
-      const manualAgain = await repo.insertCopy(Copy.register({ workId, barcode: "ABS-02" }, t0).props).then(
+      const manualAgain = await repo.inserirExemplar(Exemplar.registrar({ obraId, codigoDeBarras: "ABS-02" }, t0).props).then(
         () => "ok",
         (error: unknown) => error,
       );
       return {
-        first: first && { barcode: first.barcode.value, status: first.status, version: first.version },
+        first: first && { codigoDeBarras: first.codigoDeBarras.valor, situacao: first.situacao, versao: first.versao },
         again,
         manual,
         manualAgain: (manualAgain as { code?: string }).code,
-        stored: stored.map((c) => [c.barcode.value, c.status]).sort(),
+        stored: stored.map((c) => [c.codigoDeBarras.valor, c.situacao]).sort(),
       };
     };
 
     const expected = {
-      first: { barcode: "ABS-01", status: "available", version: 1 },
+      first: { codigoDeBarras: "ABS-01", situacao: "disponivel", versao: 1 },
       again: null,
       manual: "ok",
-      manualAgain: "barcode-taken",
+      manualAgain: "codigo-de-barras-ja-cadastrado",
       stored: [
-        ["ABS-01", "available"],
-        ["ABS-02", "available"],
+        ["ABS-01", "disponivel"],
+        ["ABS-02", "disponivel"],
       ],
     };
-    expect(await exercise(new InMemoryCirculationRepository())).toEqual(expected);
+    expect(await exercise(new InMemoryCirculacaoRepository())).toEqual(expected);
     expect(
-      await runInUnitOfWork(managed.db, CIRCULATION_SCOPE, (trx) => exercise(kyselyCirculationRepository(trx))),
+      await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) => exercise(kyselyCirculacaoRepository(trx))),
     ).toEqual(expected);
   });
 
-  test("[1.6] duas chamadas concorrentes lendCopy para o mesmo exemplar: apenas uma vence", async () => {
+  test("[1.6] duas chamadas concorrentes emprestarExemplar para o mesmo exemplar: apenas uma vence", async () => {
     const mediator = new Mediator({ db: managed.db });
-    const lib = aPrincipal({ role: "librarian" });
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const clock = new FixedClock("2026-11-10T10:00:00.000Z");
 
-    const workId = await seedWork(managed.db, "Concorrência em Bancos", "Martin Kleppmann");
+    const obraId = await semearObra(managed.db, "Concorrência em Bancos", "Martin Kleppmann");
 
-    const deps: CirculationDeps = {
-      catalog: createInProcessCatalogFacade(managed.db),
-      config: createInProcessFineRateFacade(managed.db),
-      notices: createInProcessNoticesFacade(mediator, { send: async () => undefined }),
-      academicRegistry: new InMemoryAcademicRegistry(),
-      calendar: new ConformistCalendarClient({ dias_letivos: generateAcademicDaysRange(2026, 2027) }),
+    const deps: CirculacaoDeps = {
+      acervo: criarAcervoFacadeEmProcesso(managed.db),
+      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managed.db),
+      avisos: criarAvisosFacadeEmProcesso(mediator, { enviar: async () => undefined }),
+      secretaria: new InMemorySecretaria(),
+      calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
 
-    await mediator.send(createRegisterCopyHandler(deps), { workId, barcode: "CONC-01" }, { principal: lib });
+    await mediator.send(criarCadastrarExemplarHandler(deps), { obraId, codigoDeBarras: "CONC-01" }, { principal: bibliotecaria });
 
-    const lend = createLendCopyHandler(deps);
+    const emprestar = criarEmprestarExemplarHandler(deps);
     const results = await Promise.allSettled([
-      mediator.send(lend, { studentRegistration: "2026-0001", barcode: "CONC-01" }, { principal: lib }),
-      mediator.send(lend, { studentRegistration: "2026-0002", barcode: "CONC-01" }, { principal: lib }),
+      mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "CONC-01" }, { principal: bibliotecaria }),
+      mediator.send(emprestar, { matriculaAluno: "2026-0002", codigoDeBarras: "CONC-01" }, { principal: bibliotecaria }),
     ]);
 
     const fulfilled = results.filter((r) => r.status === "fulfilled");
@@ -164,285 +164,285 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(rejected).toHaveLength(1);
   });
 
-  test("[1.2] [RN-02] dois pedidos ao mesmo tempo para o aluno com 2 em aberto: a versão do Student barra o segundo, que refaz e é recusado", async () => {
+  test("[1.2] [RN-02] dois pedidos ao mesmo tempo para o aluno com 2 ativos: a versão do Aluno barra o segundo, que refaz e é recusado", async () => {
     const mediator = new Mediator({ db: managed.db });
-    const lib = aPrincipal({ role: "librarian" });
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const clock = new FixedClock("2026-11-10T10:00:00.000Z");
-    const workId = await seedWork(managed.db, "Domain-Driven Design", "Eric Evans");
+    const obraId = await semearObra(managed.db, "Domain-Driven Design", "Eric Evans");
 
-    const deps: CirculationDeps = {
-      catalog: createInProcessCatalogFacade(managed.db),
-      config: createInProcessFineRateFacade(managed.db),
-      notices: createInProcessNoticesFacade(mediator, { send: async () => undefined }),
-      academicRegistry: new InMemoryAcademicRegistry(),
-      calendar: new ConformistCalendarClient({ dias_letivos: generateAcademicDaysRange(2026, 2027) }),
+    const deps: CirculacaoDeps = {
+      acervo: criarAcervoFacadeEmProcesso(managed.db),
+      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managed.db),
+      avisos: criarAvisosFacadeEmProcesso(mediator, { enviar: async () => undefined }),
+      secretaria: new InMemorySecretaria(),
+      calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
-    const register = createRegisterCopyHandler(deps);
-    const lend = createLendCopyHandler(deps);
-    for (const barcode of ["AGR-1", "AGR-2", "AGR-3", "AGR-4"]) {
-      await mediator.send(register, { workId, barcode }, { principal: lib });
+    const registrar = criarCadastrarExemplarHandler(deps);
+    const emprestar = criarEmprestarExemplarHandler(deps);
+    for (const codigoDeBarras of ["AGR-1", "AGR-2", "AGR-3", "AGR-4"]) {
+      await mediator.send(registrar, { obraId, codigoDeBarras }, { principal: bibliotecaria });
     }
-    const totemCopy = await runInUnitOfWork(managed.db, CIRCULATION_SCOPE, (trx) =>
-      kyselyCirculationRepository(trx).findCopyByBarcode(Barcode.of("AGR-4")),
+    const exemplarDoTotem = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
+      kyselyCirculacaoRepository(trx).buscarExemplarPorCodigoDeBarras(CodigoDeBarras.de("AGR-4")),
     );
-    await mediator.send(lend, { studentRegistration: "2026-0001", barcode: "AGR-1" }, { principal: lib });
-    const second = await mediator.send(lend, { studentRegistration: "2026-0001", barcode: "AGR-2" }, { principal: lib });
+    await mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-1" }, { principal: bibliotecaria });
+    const second = await mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-2" }, { principal: bibliotecaria });
 
-    // O totem lê o Student: 2 em aberto
-    const readByTotem = await runInUnitOfWork(managed.db, CIRCULATION_SCOPE, (trx) =>
-      kyselyCirculationRepository(trx).loadStudent(second.studentId),
+    // O totem lê o Aluno: 2 ativos
+    const readByTotem = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
+      kyselyCirculacaoRepository(trx).carregarAluno(second.alunoId),
     );
-    expect(readByTotem?.openLoans).toHaveLength(2);
+    expect(readByTotem?.emprestimosAtivos).toHaveLength(2);
 
-    // O balcão empresta o 3º antes de o totem gravar: a versão do Student sobe
-    await mediator.send(lend, { studentRegistration: "2026-0001", barcode: "AGR-3" }, { principal: lib });
+    // O balcão empresta o 3º antes de o totem gravar: a versão do Aluno sobe
+    await mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-3" }, { principal: bibliotecaria });
 
-    // O totem pede à raiz com o que leu (2 em aberto, a raiz aceita) e tenta gravar com a versão lida: recusado
-    const byTotem = readByTotem!.borrow(
-      { copyId: totemCopy!.id, workId, loanDate: "2026-11-10", dueDate: "2026-11-30" },
+    // O totem pede à raiz com o que leu (2 ativos, a raiz aceita) e tenta gravar com a versão lida: recusado
+    const byTotem = readByTotem!.tomarEmprestado(
+      { exemplarId: exemplarDoTotem!.id, obraId, dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" },
       clock.nowIso(),
     );
     await expect(
-      runInUnitOfWork(managed.db, CIRCULATION_SCOPE, (trx) =>
-        kyselyCirculationRepository(trx).saveStudent(byTotem.student, readByTotem!.props.version),
+      runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
+        kyselyCirculacaoRepository(trx).salvarAluno(byTotem.aluno, readByTotem!.props.versao),
       ),
-    ).rejects.toMatchObject({ code: "version-conflict", currentVersion: readByTotem!.props.version + 1 });
+    ).rejects.toMatchObject({ code: "version-conflict", currentVersion: readByTotem!.props.versao + 1 });
 
-    // Nada muda: continuam 3 em aberto; o totem refaz, a raiz conta 3 e recusa
-    const afterConflict = await runInUnitOfWork(managed.db, CIRCULATION_SCOPE, (trx) =>
-      kyselyCirculationRepository(trx).loadStudent(second.studentId),
+    // Nada muda: continuam 3 ativos; o totem refaz, a raiz conta 3 e recusa
+    const afterConflict = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
+      kyselyCirculacaoRepository(trx).carregarAluno(second.alunoId),
     );
-    expect(afterConflict?.openLoans).toHaveLength(3);
+    expect(afterConflict?.emprestimosAtivos).toHaveLength(3);
     await expect(
-      mediator.send(lend, { studentRegistration: "2026-0001", barcode: "AGR-4" }, { principal: lib }),
-    ).rejects.toMatchObject({ code: "loan-limit-reached" });
+      mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-4" }, { principal: bibliotecaria }),
+    ).rejects.toMatchObject({ code: "limite-de-emprestimos-atingido" });
   });
 
   test("[2.2] [1.3 spec 004] [1.5 spec 005] falha ao gravar multa faz rollback total e preserva afterCommit; tarifa antiga fica imutável", async () => {
-    const sentMessages: EmailMessage[] = [];
-    const emailSender = {
-      send: async (msg: EmailMessage) => {
-        sentMessages.push(msg);
+    const mensagensEnviadas: MensagemDeEmail[] = [];
+    const envioDeEmail = {
+      enviar: async (msg: MensagemDeEmail) => {
+        mensagensEnviadas.push(msg);
       },
     };
     const mediator = new Mediator({ db: managed.db });
-    const lib = aPrincipal({ role: "librarian" });
-    const bruno = aPrincipal({ role: "student", studentRegistration: "2026-0002" });
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
+    const bruno = aPrincipal({ role: "aluno", matriculaAluno: "2026-0002" });
     const clock = new FixedClock("2026-11-10T10:00:00.000Z");
 
-    const workId = await seedWork(managed.db, "Refactoring", "Martin Fowler");
+    const obraId = await semearObra(managed.db, "Refactoring", "Martin Fowler");
 
-    const baseDeps: CirculationDeps = {
-      catalog: createInProcessCatalogFacade(managed.db),
-      config: createInProcessFineRateFacade(managed.db),
-      notices: createInProcessNoticesFacade(mediator, emailSender),
-      academicRegistry: new InMemoryAcademicRegistry(),
-      calendar: new ConformistCalendarClient({ dias_letivos: generateAcademicDaysRange(2026, 2027) }),
+    const baseDeps: CirculacaoDeps = {
+      acervo: criarAcervoFacadeEmProcesso(managed.db),
+      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managed.db),
+      avisos: criarAvisosFacadeEmProcesso(mediator, envioDeEmail),
+      secretaria: new InMemorySecretaria(),
+      calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
 
-    await mediator.send(createRegisterCopyHandler(baseDeps), { workId, barcode: "REF-01" }, { principal: lib });
-    const loan1 = await mediator.send(
-      createLendCopyHandler(baseDeps),
-      { studentRegistration: "2026-0001", barcode: "REF-01" },
-      { principal: lib },
+    await mediator.send(criarCadastrarExemplarHandler(baseDeps), { obraId, codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
+    const emprestimo1 = await mediator.send(
+      criarEmprestarExemplarHandler(baseDeps),
+      { matriculaAluno: "2026-0001", codigoDeBarras: "REF-01" },
+      { principal: bibliotecaria },
     );
 
     // Bruno reserva para forçar também tentativa de agendar afterCommit caso a transação não falhasse
-    await mediator.send(createPlaceHoldHandler(baseDeps), { workId }, { principal: bruno });
+    await mediator.send(criarReservarObraHandler(baseDeps), { obraId }, { principal: bruno });
 
     // Avança 2 dias após o vencimento
-    clock.setNow(`${loan1.dueDate}T12:00:00.000Z`);
+    clock.setNow(`${emprestimo1.dataPrevista}T12:00:00.000Z`);
     clock.advanceDays(2);
 
-    // Repositório que falha exatamente ao tentar inserir a multa (após UPDATE loan -> returned)
-    const failingDeps: CirculationDeps = {
+    // Repositório que falha exatamente ao tentar inserir a multa (depois do UPDATE do empréstimo para devolvido)
+    const failingDeps: CirculacaoDeps = {
       ...baseDeps,
       repositoryFor: (trx) => {
-        const inner = kyselyCirculationRepository(trx);
+        const inner = kyselyCirculacaoRepository(trx);
         return {
           ...inner,
-          insertFine: async () => {
+          inserirMulta: async () => {
             throw new Error("falha simulada ao gravar multa");
           },
-          upsertStudentFromAcademic: (a, t) => inner.upsertStudentFromAcademic(a, t),
-          findStudentById: (id) => inner.findStudentById(id),
-          findStudentByRegistration: (reg) => inner.findStudentByRegistration(reg),
-          loadStudent: (sid) => inner.loadStudent(sid),
-          saveStudent: (st, v) => inner.saveStudent(st, v),
-          insertCopy: (c) => inner.insertCopy(c),
-          insertCopyIfAbsent: (c) => inner.insertCopyIfAbsent(c),
-          findCopyById: (id) => inner.findCopyById(id),
-          findCopiesByIds: (ids) => inner.findCopiesByIds(ids),
-          findCopyByBarcode: (b) => inner.findCopyByBarcode(b),
-          findCopiesByBarcodes: (bs) => inner.findCopiesByBarcodes(bs),
-          updateCopyWithVersion: (c, v) => inner.updateCopyWithVersion(c, v),
-          listCopies: (f) => inner.listCopies(f),
-          countByWork: (w) => inner.countByWork(w),
-          findLoanById: (id) => inner.findLoanById(id),
-          findOpenLoanByCopyId: (cid) => inner.findOpenLoanByCopyId(cid),
-          updateLoanWithVersion: (l, v) => inner.updateLoanWithVersion(l, v),
-          listOpenLoansByStudent: (sid) => inner.listOpenLoansByStudent(sid),
-          findFineById: (fid) => inner.findFineById(fid),
-          updateFineWithVersion: (f, v) => inner.updateFineWithVersion(f, v),
-          listFinesByStudent: (sid) => inner.listFinesByStudent(sid),
-          insertHold: (h) => inner.insertHold(h),
-          findHoldById: (hid) => inner.findHoldById(hid),
-          updateHoldWithVersion: (h, v) => inner.updateHoldWithVersion(h, v),
-          hasActiveHold: (sid, wid) => inner.hasActiveHold(sid, wid),
-          hasWaitingHoldForWork: (wid) => inner.hasWaitingHoldForWork(wid),
-          findNextWaitingHoldFifo: (wid) => inner.findNextWaitingHoldFifo(wid),
-          listActiveHoldsByStudent: (sid) => inner.listActiveHoldsByStudent(sid),
-          listHoldsByStudent: (sid) => inner.listHoldsByStudent(sid),
+          sincronizarAlunoDaSecretaria: (a, t) => inner.sincronizarAlunoDaSecretaria(a, t),
+          buscarAlunoPorId: (id) => inner.buscarAlunoPorId(id),
+          buscarAlunoPorMatricula: (matricula) => inner.buscarAlunoPorMatricula(matricula),
+          carregarAluno: (sid) => inner.carregarAluno(sid),
+          salvarAluno: (st, v) => inner.salvarAluno(st, v),
+          inserirExemplar: (c) => inner.inserirExemplar(c),
+          inserirExemplarSeAusente: (c) => inner.inserirExemplarSeAusente(c),
+          buscarExemplarPorId: (id) => inner.buscarExemplarPorId(id),
+          buscarExemplaresPorIds: (ids) => inner.buscarExemplaresPorIds(ids),
+          buscarExemplarPorCodigoDeBarras: (b) => inner.buscarExemplarPorCodigoDeBarras(b),
+          buscarExemplaresPorCodigosDeBarras: (bs) => inner.buscarExemplaresPorCodigosDeBarras(bs),
+          atualizarExemplarComVersao: (c, v) => inner.atualizarExemplarComVersao(c, v),
+          listarExemplares: (f) => inner.listarExemplares(f),
+          contarPorObra: (w) => inner.contarPorObra(w),
+          buscarEmprestimoPorId: (id) => inner.buscarEmprestimoPorId(id),
+          buscarEmprestimoAtivoPorExemplar: (cid) => inner.buscarEmprestimoAtivoPorExemplar(cid),
+          atualizarEmprestimoComVersao: (l, v) => inner.atualizarEmprestimoComVersao(l, v),
+          listarEmprestimosAtivosPorAluno: (sid) => inner.listarEmprestimosAtivosPorAluno(sid),
+          buscarMultaPorId: (fid) => inner.buscarMultaPorId(fid),
+          atualizarMultaComVersao: (f, v) => inner.atualizarMultaComVersao(f, v),
+          listarMultasPorAluno: (sid) => inner.listarMultasPorAluno(sid),
+          inserirReserva: (h) => inner.inserirReserva(h),
+          buscarReservaPorId: (hid) => inner.buscarReservaPorId(hid),
+          atualizarReservaComVersao: (h, v) => inner.atualizarReservaComVersao(h, v),
+          temReservaAtiva: (sid, wid) => inner.temReservaAtiva(sid, wid),
+          temReservaAguardandoNaObra: (wid) => inner.temReservaAguardandoNaObra(wid),
+          buscarProximaReservaDaFila: (wid) => inner.buscarProximaReservaDaFila(wid),
+          listarReservasAtivasPorAluno: (sid) => inner.listarReservasAtivasPorAluno(sid),
+          listarReservasPorAluno: (sid) => inner.listarReservasPorAluno(sid),
         };
       },
     };
 
     await expect(
-      mediator.send(createReturnCopyHandler(failingDeps), { barcode: "REF-01" }, { principal: lib }),
+      mediator.send(criarDevolverExemplarHandler(failingDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria }),
     ).rejects.toThrowError(/falha simulada/);
 
-    // Prova que o empréstimo continua open e NENHUM e-mail foi enviado pós-rollback!
-    expect(sentMessages).toHaveLength(0);
-    const summaryDuringRollback = await mediator.send(
-      createGetStudentSummaryHandler(baseDeps),
-      { registration: "2026-0001" },
-      { principal: lib },
+    // Prova que o empréstimo continua ativo e NENHUM e-mail foi enviado pós-rollback!
+    expect(mensagensEnviadas).toHaveLength(0);
+    const resumoDuranteRollback = await mediator.send(
+      criarConsultarResumoDoAlunoHandler(baseDeps),
+      { matricula: "2026-0001" },
+      { principal: bibliotecaria },
     );
-    expect(summaryDuringRollback.openLoans).toHaveLength(1);
-    expect(summaryDuringRollback.fines).toHaveLength(0);
+    expect(resumoDuranteRollback.emprestimosAtivos).toHaveLength(1);
+    expect(resumoDuranteRollback.multas).toHaveLength(0);
 
     // Agora devolve sem falha usando tarifa inicial de 100 centavos/dia -> gera multa de 200 centavos e envia 1 e-mail para Bruno
-    const res1 = await mediator.send(createReturnCopyHandler(baseDeps), { barcode: "REF-01" }, { principal: lib });
-    expect(res1.fine?.dailyRateCents).toBe(100);
-    expect(res1.fine?.amountCents).toBe(200);
-    expect(res1.assignedHold?.status).toBe("ready");
-    expect(sentMessages).toHaveLength(1);
+    const res1 = await mediator.send(criarDevolverExemplarHandler(baseDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
+    expect(res1.multa?.valorDiarioCentavos).toBe(100);
+    expect(res1.multa?.valorCentavos).toBe(200);
+    expect(res1.reservaAtendida?.situacao).toBe("pronta");
+    expect(mensagensEnviadas).toHaveLength(1);
 
     // Atualiza tarifa diária no Config para 250 centavos/dia e garante que a multa anterior de Ana continuou 200 centavos
-    const { updateFineRate } = createInProcessConfigHandlers();
-    await mediator.send(updateFineRate, { dailyRateCents: 250, version: 1 }, { principal: lib });
+    const { atualizarTabelaDeMulta } = criarConfiguracaoHandlersEmProcesso();
+    await mediator.send(atualizarTabelaDeMulta, { valorDiarioCentavos: 250, versao: 1 }, { principal: bibliotecaria });
 
-    const anaSummaryAfterConfig = await mediator.send(
-      createGetStudentSummaryHandler(baseDeps),
-      { registration: "2026-0001" },
-      { principal: lib },
+    const resumoDaAnaDepoisDaTabela = await mediator.send(
+      criarConsultarResumoDoAlunoHandler(baseDeps),
+      { matricula: "2026-0001" },
+      { principal: bibliotecaria },
     );
-    expect(anaSummaryAfterConfig.fines[0]?.dailyRateCents).toBe(100);
-    expect(anaSummaryAfterConfig.fines[0]?.amountCents).toBe(200);
-    expect(CIRCULATION_SCOPE.role).toBe("mod_circulation");
+    expect(resumoDaAnaDepoisDaTabela.multas[0]?.valorDiarioCentavos).toBe(100);
+    expect(resumoDaAnaDepoisDaTabela.multas[0]?.valorCentavos).toBe(200);
+    expect(CIRCULACAO_SCOPE.role).toBe("mod_circulacao");
   });
 
   /** Obra com o único exemplar (`EMP-01`) emprestado a Bruno e Ana na fila; e-mails e Avisos reais. */
-  async function aWorkWithAnaWaiting() {
-    const sentMessages: EmailMessage[] = [];
+  async function umaObraComAnaAguardando() {
+    const mensagensEnviadas: MensagemDeEmail[] = [];
     const mediator = new Mediator({ db: managed.db });
-    const lib = aPrincipal({ role: "librarian" });
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const clock = new FixedClock("2026-12-21T09:00:00.000Z");
-    const workId = await seedWork(managed.db, "Sistemas Distribuídos", "Maarten van Steen");
-    const deps: CirculationDeps = {
-      catalog: createInProcessCatalogFacade(managed.db),
-      config: createInProcessFineRateFacade(managed.db),
-      notices: createInProcessNoticesFacade(mediator, {
-        send: async (message) => {
-          sentMessages.push(message);
+    const obraId = await semearObra(managed.db, "Sistemas Distribuídos", "Maarten van Steen");
+    const deps: CirculacaoDeps = {
+      acervo: criarAcervoFacadeEmProcesso(managed.db),
+      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managed.db),
+      avisos: criarAvisosFacadeEmProcesso(mediator, {
+        enviar: async (mensagem) => {
+          mensagensEnviadas.push(mensagem);
         },
       }),
-      academicRegistry: new InMemoryAcademicRegistry(),
-      calendar: new ConformistCalendarClient({ dias_letivos: generateAcademicDaysRange(2026, 2027) }),
+      secretaria: new InMemorySecretaria(),
+      calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
-    await mediator.send(createRegisterCopyHandler(deps), { workId, barcode: "EMP-01" }, { principal: lib });
-    await mediator.send(createLendCopyHandler(deps), { studentRegistration: "2026-0002", barcode: "EMP-01" }, { principal: lib });
-    await mediator.send(createPlaceHoldHandler(deps), { workId, studentRegistration: "2026-0001" }, { principal: lib });
+    await mediator.send(criarCadastrarExemplarHandler(deps), { obraId, codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
+    await mediator.send(criarEmprestarExemplarHandler(deps), { matriculaAluno: "2026-0002", codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
+    await mediator.send(criarReservarObraHandler(deps), { obraId, matriculaAluno: "2026-0001" }, { principal: bibliotecaria });
     clock.setNow("2026-12-21T10:00:00.000Z");
 
-    const anaSummary = () =>
-      mediator.send(createGetStudentSummaryHandler(deps), { registration: "2026-0001" }, { principal: lib });
-    const auditOfAcquisition = () =>
-      runInUnitOfWork(managed.db, { role: "audit_reader", searchPath: "audit" }, async (trx) => {
-        const result = await sql<{ resource_id: string; changes: Record<string, unknown> }>`
-          SELECT resource_id, changes FROM audit.events
-          WHERE action = 'copy.registered' AND changes->>'source' = 'acquisition'
+    const resumoDaAna = () =>
+      mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula: "2026-0001" }, { principal: bibliotecaria });
+    const auditoriaDaAquisicao = () =>
+      runInUnitOfWork(managed.db, { role: "auditoria_reader", searchPath: "auditoria" }, async (trx) => {
+        const result = await sql<{ recurso_id: string; alteracoes: Record<string, unknown> }>`
+          SELECT recurso_id, alteracoes FROM auditoria.eventos
+          WHERE acao = 'exemplar.registrado' AND alteracoes->>'origem' = 'aquisicao'
           ORDER BY id
         `.execute(trx);
         return result.rows;
       });
-    const event = (barcodes: readonly string[]): CopiesReceivedEventV1 => ({
-      eventId: newUuidV7(),
-      schemaVersion: 1,
-      occurredAt: "2026-12-21T09:59:00.000Z",
-      purchaseOrderId: newUuidV7(),
-      receiptId: newUuidV7(),
-      copies: barcodes.map((barcode) => ({ workId, barcode })),
+    const evento = (codigosDeBarras: readonly string[]): ExemplaresRecebidosEventV1 => ({
+      eventoId: newUuidV7(),
+      versaoEsquema: 1,
+      ocorridoEm: "2026-12-21T09:59:00.000Z",
+      pedidoId: newUuidV7(),
+      recebimentoId: newUuidV7(),
+      exemplares: codigosDeBarras.map((codigoDeBarras) => ({ obraId, codigoDeBarras })),
     });
-    return { mediator, deps, sentMessages, anaSummary, auditOfAcquisition, event };
+    return { mediator, deps, mensagensEnviadas, resumoDaAna, auditoriaDaAquisicao, evento };
   }
 
-  test("[4.2] [4.4] [4.5] CirculationFacade em processo: findRegisteredBarcodes lê só o registrado e handleCopiesReceived atende a fila uma vez só", async () => {
-    const { mediator, deps, sentMessages, anaSummary, auditOfAcquisition, event } = await aWorkWithAnaWaiting();
-    const facade = createInProcessCirculationFacade(mediator, managed.db, deps);
+  test("[4.2] [4.4] [4.5] CirculacaoFacade em processo: buscarCodigosDeBarrasRegistrados lê só o registrado e tratarExemplaresRecebidos atende a fila uma vez só", async () => {
+    const { mediator, deps, mensagensEnviadas, resumoDaAna, auditoriaDaAquisicao, evento } = await umaObraComAnaAguardando();
+    const facade = criarCirculacaoFacadeEmProcesso(mediator, managed.db, deps);
 
-    await expect(facade.findRegisteredBarcodes([])).resolves.toEqual([]);
-    await expect(facade.findRegisteredBarcodes(["AQ-0002", "EMP-01", "AQ-0001"])).resolves.toEqual(["EMP-01"]);
+    await expect(facade.buscarCodigosDeBarrasRegistrados([])).resolves.toEqual([]);
+    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0002", "EMP-01", "AQ-0001"])).resolves.toEqual(["EMP-01"]);
 
-    const received = event(["AQ-0001", "AQ-0002"]);
-    await expect(facade.handleCopiesReceived(received)).resolves.toBeUndefined();
+    const recebido = evento(["AQ-0001", "AQ-0002"]);
+    await expect(facade.tratarExemplaresRecebidos(recebido)).resolves.toBeUndefined();
 
-    await expect(facade.findRegisteredBarcodes(["AQ-0002", "AQ-9999", "AQ-0001"])).resolves.toEqual(["AQ-0002", "AQ-0001"]);
-    const summary = await anaSummary();
-    expect(summary.holds).toMatchObject([{ status: "ready", assignedBarcode: "AQ-0001", expiresAt: "2026-12-24T10:00:00.000Z" }]);
-    expect(sentMessages).toHaveLength(1);
-    expect(sentMessages[0]).toMatchObject({
-      to: "ana@alu.edu.br",
-      subject: "Exemplar novo reservado para você: Sistemas Distribuídos",
-      idempotencyKey: `res-${summary.holds[0]!.id}`,
+    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0002", "AQ-9999", "AQ-0001"])).resolves.toEqual(["AQ-0002", "AQ-0001"]);
+    const resumo = await resumoDaAna();
+    expect(resumo.reservas).toMatchObject([{ situacao: "pronta", codigoDeBarrasAtribuido: "AQ-0001", expiraEm: "2026-12-24T10:00:00.000Z" }]);
+    expect(mensagensEnviadas).toHaveLength(1);
+    expect(mensagensEnviadas[0]).toMatchObject({
+      para: "ana@alu.edu.br",
+      assunto: "Exemplar novo reservado para você: Sistemas Distribuídos",
+      chaveDeIdempotencia: `res-${resumo.reservas[0]!.id}`,
     });
-    const audited = await auditOfAcquisition();
-    expect(audited.map((row) => [row.changes.barcode, row.changes.status, row.changes.assignedHoldId])).toEqual([
-      ["AQ-0001", "reserved", summary.holds[0]!.id],
-      ["AQ-0002", "available", null],
+    const auditados = await auditoriaDaAquisicao();
+    expect(auditados.map((row) => [row.alteracoes.codigoDeBarras, row.alteracoes.situacao, row.alteracoes.reservaAtendidaId])).toEqual([
+      ["AQ-0001", "reservado", resumo.reservas[0]!.id],
+      ["AQ-0002", "disponivel", null],
     ]);
-    expect(audited[0]?.changes).toMatchObject({ purchaseOrderId: received.purchaseOrderId, receiptId: received.receiptId });
+    expect(auditados[0]?.alteracoes).toMatchObject({ pedidoId: recebido.pedidoId, recebimentoId: recebido.recebimentoId });
 
     // [4.4] Reentrega do mesmo evento: nada muda, nenhum e-mail a mais
-    await facade.handleCopiesReceived(received);
-    expect(await auditOfAcquisition()).toHaveLength(2);
-    expect(sentMessages).toHaveLength(1);
+    await facade.tratarExemplaresRecebidos(recebido);
+    expect(await auditoriaDaAquisicao()).toHaveLength(2);
+    expect(mensagensEnviadas).toHaveLength(1);
 
     // [4.5] Fora do contrato v1: validation-error antes de qualquer gravação
-    const v2 = { ...event(["AQ-0003"]), schemaVersion: 2 } as unknown as CopiesReceivedEventV1;
-    await expect(facade.handleCopiesReceived(v2)).rejects.toMatchObject({ code: "validation-error" });
-    await expect(facade.findRegisteredBarcodes(["AQ-0003"])).resolves.toEqual([]);
+    const v2 = { ...evento(["AQ-0003"]), versaoEsquema: 2 } as unknown as ExemplaresRecebidosEventV1;
+    await expect(facade.tratarExemplaresRecebidos(v2)).rejects.toMatchObject({ code: "validation-error" });
+    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0003"])).resolves.toEqual([]);
   });
 
   test("[4.6] falha ao gravar o segundo exemplar no PostgreSQL: nenhum dos dois fica, a reserva não muda e ninguém é avisado; a reentrega registra os dois", async () => {
-    const { mediator, deps, sentMessages, anaSummary, auditOfAcquisition, event } = await aWorkWithAnaWaiting();
+    const { mediator, deps, mensagensEnviadas, resumoDaAna, auditoriaDaAquisicao, evento } = await umaObraComAnaAguardando();
 
-    class FailingSecondCopyRepository extends KyselyCirculationRepository {
-      override async insertCopyIfAbsent(copy: CopyProps): Promise<CopyProps | null> {
-        if (copy.barcode.value === "AQ-0602") throw new Error("falha simulada ao gravar o segundo exemplar");
-        return super.insertCopyIfAbsent(copy);
+    class FalhaNoSegundoExemplarRepository extends KyselyCirculacaoRepository {
+      override async inserirExemplarSeAusente(exemplar: ExemplarProps): Promise<ExemplarProps | null> {
+        if (exemplar.codigoDeBarras.valor === "AQ-0602") throw new Error("falha simulada ao gravar o segundo exemplar");
+        return super.inserirExemplarSeAusente(exemplar);
       }
     }
-    const failing = createInProcessCirculationFacade(mediator, managed.db, {
+    const failing = criarCirculacaoFacadeEmProcesso(mediator, managed.db, {
       ...deps,
-      repositoryFor: (trx) => new FailingSecondCopyRepository(trx),
+      repositoryFor: (trx) => new FalhaNoSegundoExemplarRepository(trx),
     });
-    const facade = createInProcessCirculationFacade(mediator, managed.db, deps);
-    const received = event(["AQ-0601", "AQ-0602"]);
+    const facade = criarCirculacaoFacadeEmProcesso(mediator, managed.db, deps);
+    const recebido = evento(["AQ-0601", "AQ-0602"]);
 
-    await expect(failing.handleCopiesReceived(received)).rejects.toThrowError(/falha simulada/);
+    await expect(failing.tratarExemplaresRecebidos(recebido)).rejects.toThrowError(/falha simulada/);
 
-    await expect(facade.findRegisteredBarcodes(["AQ-0601", "AQ-0602"])).resolves.toEqual([]);
-    expect((await anaSummary()).holds).toMatchObject([{ status: "waiting", assignedBarcode: null }]);
-    expect(await auditOfAcquisition()).toEqual([]);
-    expect(sentMessages).toEqual([]);
+    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0601", "AQ-0602"])).resolves.toEqual([]);
+    expect((await resumoDaAna()).reservas).toMatchObject([{ situacao: "aguardando", codigoDeBarrasAtribuido: null }]);
+    expect(await auditoriaDaAquisicao()).toEqual([]);
+    expect(mensagensEnviadas).toEqual([]);
 
-    await facade.handleCopiesReceived(received);
-    await expect(facade.findRegisteredBarcodes(["AQ-0601", "AQ-0602"])).resolves.toEqual(["AQ-0601", "AQ-0602"]);
-    expect((await anaSummary()).holds).toMatchObject([{ status: "ready", assignedBarcode: "AQ-0601" }]);
-    expect(sentMessages).toHaveLength(1);
+    await facade.tratarExemplaresRecebidos(recebido);
+    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0601", "AQ-0602"])).resolves.toEqual(["AQ-0601", "AQ-0602"]);
+    expect((await resumoDaAna()).reservas).toMatchObject([{ situacao: "pronta", codigoDeBarrasAtribuido: "AQ-0601" }]);
+    expect(mensagensEnviadas).toHaveLength(1);
   });
 });

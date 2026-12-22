@@ -1,119 +1,119 @@
-// Tipos de injeção, mapeadores de DTO e ajudantes compartilhados entre as fatias da Aquisição (fora de domain/).
+// Tipos de injeção, mapeadores de DTO e ajudantes compartilhados entre as fatias da Aquisição (fora de dominio/).
 // Os mapeadores recebem o agregado e entregam ao contrato valores primitivos (texto e centavos).
-import type { CopiesReceivedEventV1, PurchaseOrderDto, ReceiptDto } from "@biblioteca/contract";
+import type { ExemplaresRecebidosEventV1, PedidoDto, RecebimentoDto } from "@biblioteca/contract";
 import { ProblemError, type ScopedReader } from "@biblioteca/core";
-import type { CatalogFacade } from "@biblioteca/module-acervo/publico";
-import type { CirculationFacade } from "@biblioteca/module-circulacao/publico";
-import type { CopiesReceived } from "../dominio/eventos.ts";
-import type { PurchaseOrder, Receipt } from "../dominio/pedido.ts";
-import type { ClockPort, PurchaseOrderRepository } from "../dominio/ports.ts";
-import { ACQUISITIONS_SCOPE } from "../infraestrutura/aquisicao-scope.ts";
-import { kyselyPurchaseOrderRepository, type PurchaseOrderRepositoryFactory } from "../infraestrutura/kysely-pedido-repository.ts";
+import type { AcervoFacade } from "@biblioteca/module-acervo/publico";
+import type { CirculacaoFacade } from "@biblioteca/module-circulacao/publico";
+import type { ExemplaresRecebidos } from "../dominio/eventos.ts";
+import type { Pedido, Recebimento } from "../dominio/pedido.ts";
+import type { ClockPort, PedidoRepository } from "../dominio/ports.ts";
+import { AQUISICAO_SCOPE } from "../infraestrutura/aquisicao-scope.ts";
+import { kyselyPedidoRepository, type PedidoRepositoryFactory } from "../infraestrutura/kysely-pedido-repository.ts";
 import { SystemClock } from "../infraestrutura/system-clock.ts";
 
 /** O que a composição entrega ao módulo: as duas fachadas de que ele depende e, nos testes, relógio e repositório. */
-export interface AcquisitionsDeps {
-  readonly catalog: CatalogFacade;
-  readonly circulation: CirculationFacade;
+export interface AquisicaoDeps {
+  readonly acervo: AcervoFacade;
+  readonly circulacao: CirculacaoFacade;
   readonly clock?: ClockPort;
-  readonly repositoryFor?: PurchaseOrderRepositoryFactory;
+  readonly repositoryFor?: PedidoRepositoryFactory;
 }
 
-/** Entrada de `send`, `cancel` e `close`: o pedido e a versão que a bibliotecária viu. */
-export interface OrderActionInput {
-  readonly orderId: string;
-  readonly version: number;
+/** Entrada de `enviar`, `cancelar` e `encerrar`: o pedido e a versão que a bibliotecária viu. */
+export interface AcaoDoPedidoInput {
+  readonly pedidoId: string;
+  readonly versao: number;
 }
 
-/** Títulos das obras por `workId`, lidos do Acervo no `prepare` (o schema `acquisitions` não guarda título). */
-export type WorkTitles = ReadonlyMap<string, string>;
+/** Títulos das obras por `obraId`, lidos do Acervo no `prepare` (o schema `aquisicao` não guarda título). */
+export type TitulosDasObras = ReadonlyMap<string, string>;
 
-const UNKNOWN_WORK_TITLE = "Obra não identificada";
+const TITULO_DE_OBRA_DESCONHECIDA = "Obra não identificada";
 
-export function resolveClock(deps: AcquisitionsDeps): ClockPort {
+export function resolveClock(deps: AquisicaoDeps): ClockPort {
   return deps.clock ?? new SystemClock();
 }
 
-export function resolveRepoFactory(deps: AcquisitionsDeps): PurchaseOrderRepositoryFactory {
-  return deps.repositoryFor ?? kyselyPurchaseOrderRepository;
+export function resolveRepoFactory(deps: AquisicaoDeps): PedidoRepositoryFactory {
+  return deps.repositoryFor ?? kyselyPedidoRepository;
 }
 
-export async function loadWorkTitles(deps: AcquisitionsDeps, workIds: readonly string[]): Promise<WorkTitles> {
-  const works = await deps.catalog.getWorksByIds(workIds);
-  return new Map([...works].map(([id, summary]) => [id, summary.title]));
+export async function carregarTitulosDasObras(deps: AquisicaoDeps, obraIds: readonly string[]): Promise<TitulosDasObras> {
+  const obras = await deps.acervo.buscarObrasPorIds(obraIds);
+  return new Map([...obras].map(([id, resumo]) => [id, resumo.titulo]));
 }
 
 /** No `prepare`: o pedido, lido numa transação de leitura própria (`not-found` se não existe). */
-export async function readOrder(deps: AcquisitionsDeps, read: ScopedReader, orderId: string): Promise<PurchaseOrder> {
-  const order = await read(ACQUISITIONS_SCOPE, (trx) => resolveRepoFactory(deps)(trx).findById(orderId));
-  if (!order) throw orderNotFound(orderId);
-  return order;
+export async function lerPedido(deps: AquisicaoDeps, read: ScopedReader, pedidoId: string): Promise<Pedido> {
+  const pedido = await read(AQUISICAO_SCOPE, (trx) => resolveRepoFactory(deps)(trx).buscarPorId(pedidoId));
+  if (!pedido) throw pedidoNaoEncontrado(pedidoId);
+  return pedido;
 }
 
 /** `prepare` das fatias que respondem com o pedido: lê o pedido e, fora da transação, os títulos das obras dele. */
-export async function prepareWorkTitles(
-  deps: AcquisitionsDeps,
+export async function prepararTitulosDasObras(
+  deps: AquisicaoDeps,
   read: ScopedReader,
-  orderId: string,
-): Promise<WorkTitles> {
-  const order = await readOrder(deps, read, orderId);
-  return loadWorkTitles(deps, order.props.items.map((item) => item.props.workId));
+  pedidoId: string,
+): Promise<TitulosDasObras> {
+  const pedido = await lerPedido(deps, read, pedidoId);
+  return carregarTitulosDasObras(deps, pedido.props.itens.map((item) => item.props.obraId));
 }
 
 /** Dentro da transação: o pedido pelo id ou `not-found`. */
-export async function requireOrder(repo: PurchaseOrderRepository, orderId: string): Promise<PurchaseOrder> {
-  const order = await repo.findById(orderId);
-  if (!order) throw orderNotFound(orderId);
-  return order;
+export async function exigirPedido(repo: PedidoRepository, pedidoId: string): Promise<Pedido> {
+  const pedido = await repo.buscarPorId(pedidoId);
+  if (!pedido) throw pedidoNaoEncontrado(pedidoId);
+  return pedido;
 }
 
-function orderNotFound(orderId: string): ProblemError {
-  return new ProblemError("not-found", { detail: `Pedido de compra '${orderId}' não encontrado.` });
+function pedidoNaoEncontrado(pedidoId: string): ProblemError {
+  return new ProblemError("not-found", { detail: `Pedido de compra '${pedidoId}' não encontrado.` });
 }
 
-export function toPurchaseOrderDto(order: PurchaseOrder, titles: WorkTitles): PurchaseOrderDto {
-  const props = order.props;
+export function paraPedidoDto(pedido: Pedido, titulos: TitulosDasObras): PedidoDto {
+  const props = pedido.props;
   return {
     id: props.id,
-    supplierName: props.supplierName.value,
-    status: props.status,
-    version: props.version,
-    items: props.items.map((item) => ({
+    nomeFornecedor: props.nomeFornecedor.valor,
+    situacao: props.situacao,
+    versao: props.versao,
+    itens: props.itens.map((item) => ({
       id: item.props.id,
-      workId: item.props.workId,
-      workTitle: titles.get(item.props.workId) ?? UNKNOWN_WORK_TITLE,
-      quantity: item.props.quantity,
-      receivedQuantity: item.props.receivedQuantity,
-      remainingQuantity: item.remaining,
-      unitPriceCents: item.props.unitPrice.cents,
-      totalCents: item.total.cents,
+      obraId: item.props.obraId,
+      tituloObra: titulos.get(item.props.obraId) ?? TITULO_DE_OBRA_DESCONHECIDA,
+      quantidade: item.props.quantidade,
+      quantidadeRecebida: item.props.quantidadeRecebida,
+      saldo: item.saldo,
+      precoUnitarioCentavos: item.props.precoUnitario.centavos,
+      totalCentavos: item.total.centavos,
     })),
-    receipts: props.receipts.map(toReceiptDto),
-    totalCents: order.total.cents,
-    createdAt: props.createdAt,
-    sentAt: props.sentAt,
-    cancelledAt: props.cancelledAt,
-    closedAt: props.closedAt,
-    updatedAt: props.updatedAt,
+    recebimentos: props.recebimentos.map(paraRecebimentoDto),
+    totalCentavos: pedido.total.centavos,
+    criadoEm: props.criadoEm,
+    enviadoEm: props.enviadoEm,
+    canceladoEm: props.canceladoEm,
+    encerradoEm: props.encerradoEm,
+    atualizadoEm: props.atualizadoEm,
   };
 }
 
-export function toReceiptDto(receipt: Receipt): ReceiptDto {
+export function paraRecebimentoDto(recebimento: Recebimento): RecebimentoDto {
   return {
-    id: receipt.id,
-    receivedAt: receipt.receivedAt,
-    copies: receipt.copies.map((copy) => ({ itemId: copy.itemId, workId: copy.workId, barcode: copy.barcode.value })),
+    id: recebimento.id,
+    recebidoEm: recebimento.recebidoEm,
+    exemplares: recebimento.exemplares.map((exemplar) => ({ itemId: exemplar.itemId, obraId: exemplar.obraId, codigoDeBarras: exemplar.codigoDeBarras.valor })),
   };
 }
 
-/** Traduz o evento de domínio para o contrato `CopiesReceived` v1 que a Circulação valida (ADR-0031). */
-export function buildCopiesReceivedEventV1(event: CopiesReceived): CopiesReceivedEventV1 {
+/** Traduz o evento de domínio para o contrato `ExemplaresRecebidos` v1 que a Circulação valida (ADR-0031). */
+export function montarExemplaresRecebidosEventV1(evento: ExemplaresRecebidos): ExemplaresRecebidosEventV1 {
   return {
-    eventId: event.eventId,
-    schemaVersion: 1,
-    occurredAt: event.occurredAt,
-    purchaseOrderId: event.purchaseOrderId,
-    receiptId: event.receiptId,
-    copies: event.copies.map((copy) => ({ workId: copy.workId, barcode: copy.barcode })),
+    eventoId: evento.eventoId,
+    versaoEsquema: 1,
+    ocorridoEm: evento.ocorridoEm,
+    pedidoId: evento.pedidoId,
+    recebimentoId: evento.recebimentoId,
+    exemplares: evento.exemplares.map((exemplar) => ({ obraId: exemplar.obraId, codigoDeBarras: exemplar.codigoDeBarras })),
   };
 }

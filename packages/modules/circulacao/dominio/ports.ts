@@ -1,94 +1,94 @@
-// Portas do módulo Circulação (Clean Architecture: interfaces puras em domain/, sem dependência de Kysely ou HTTP).
-import type { CopyStatus } from "@biblioteca/contract";
+// Portas do módulo Circulação (Clean Architecture: interfaces puras em dominio/, sem dependência de Kysely ou HTTP).
+import type { SituacaoDoExemplar } from "@biblioteca/contract";
 import type { ModuleScope, PageResult } from "@biblioteca/core";
-import type { AcademicStudent, Student, StudentProps } from "./aluno.ts";
-import type { SchoolCalendar } from "./calendario.ts";
-import type { LoanProps } from "./emprestimo.ts";
-import type { CopyProps } from "./exemplar.ts";
-import type { FineProps } from "./multa.ts";
-import type { Barcode, StudentRegistration } from "./objetos-de-valor.ts";
-import type { HoldProps } from "./reserva.ts";
+import type { Aluno, AlunoDaSecretaria, AlunoProps } from "./aluno.ts";
+import type { CalendarioAcademico } from "./calendario.ts";
+import type { EmprestimoProps } from "./emprestimo.ts";
+import type { ExemplarProps } from "./exemplar.ts";
+import type { MultaProps } from "./multa.ts";
+import type { CodigoDeBarras, Matricula } from "./objetos-de-valor.ts";
+import type { ReservaProps } from "./reserva.ts";
 
-export type { AcademicStudent, StudentProps };
+export type { AlunoDaSecretaria, AlunoProps };
 
-export const CIRCULATION_SCOPE: ModuleScope = {
-  role: "mod_circulation",
-  searchPath: "circulation",
+export const CIRCULACAO_SCOPE: ModuleScope = {
+  role: "mod_circulacao",
+  searchPath: "circulacao",
 };
 
-export interface ListCopiesFilter {
-  readonly workId?: string;
-  readonly status?: CopyStatus;
+export interface FiltroDeExemplares {
+  readonly obraId?: string;
+  readonly situacao?: SituacaoDoExemplar;
   readonly limit: number;
   readonly cursor?: string;
 }
 
-export interface CopyCountsByWork {
-  readonly availableCopies: number;
-  readonly onLoanCopies: number;
-  readonly reservedCopies: number;
-  readonly retiredCopies: number;
-  readonly waitingHolds: number;
+export interface ContagemDeExemplaresPorObra {
+  readonly exemplaresDisponiveis: number;
+  readonly exemplaresEmprestados: number;
+  readonly exemplaresReservados: number;
+  readonly exemplaresBaixados: number;
+  readonly reservasAguardando: number;
 }
 
-export interface CirculationRepository {
-  // Students
-  upsertStudentFromAcademic(academic: AcademicStudent, nowIso: string): Promise<StudentProps>;
-  findStudentById(studentId: string): Promise<StudentProps | null>;
-  findStudentByRegistration(registration: StudentRegistration): Promise<StudentProps | null>;
-  /** O agregado Student inteiro: o aluno, os empréstimos em aberto e as multas pendentes; `null` se não existe. */
-  loadStudent(studentId: string): Promise<Student | null>;
+export interface CirculacaoRepository {
+  // Alunos
+  sincronizarAlunoDaSecretaria(alunoDaSecretaria: AlunoDaSecretaria, nowIso: string): Promise<AlunoProps>;
+  buscarAlunoPorId(alunoId: string): Promise<AlunoProps | null>;
+  buscarAlunoPorMatricula(matricula: Matricula): Promise<AlunoProps | null>;
+  /** O agregado Aluno inteiro: o aluno, os empréstimos ativos e as multas pendentes; `null` se não existe. */
+  carregarAluno(alunoId: string): Promise<Aluno | null>;
   /**
-   * Grava o agregado Student inteiro: a versão sobe 1 só se ainda for `expectedVersion` (senão
+   * Grava o agregado Aluno inteiro: a versão sobe 1 só se ainda for `versaoEsperada` (senão
    * `version-conflict`) e os empréstimos abertos pela raiz entram junto. É o único caminho para criar um
-   * empréstimo: não há `insertLoan` na porta, e a regra dos 3 em aberto mora só no `Student.borrow`.
+   * empréstimo: não há `inserirEmprestimo` na porta, e a regra dos 3 ativos mora só no `Aluno.tomarEmprestado`.
    */
-  saveStudent(student: Student, expectedVersion: number): Promise<Student>;
+  salvarAluno(aluno: Aluno, versaoEsperada: number): Promise<Aluno>;
 
-  // Copies
-  insertCopy(copy: CopyProps): Promise<CopyProps>;
+  // Exemplares
+  inserirExemplar(exemplar: ExemplarProps): Promise<ExemplarProps>;
   /**
-   * Insere o exemplar só se o código ainda não existir (`ON CONFLICT (barcode) DO NOTHING`): devolve `null`, sem
+   * Insere o exemplar só se o código ainda não existir (`ON CONFLICT (codigo_de_barras) DO NOTHING`): devolve `null`, sem
    * erro, quando o código já pertence a outro exemplar. Atômico no banco, então vale mesmo contra um cadastro
-   * manual concorrente (ADR-0031); o cadastro manual usa `insertCopy`, que recusa com `barcode-taken`.
+   * manual concorrente (ADR-0031); o cadastro manual usa `inserirExemplar`, que recusa com `codigo-de-barras-ja-cadastrado`.
    */
-  insertCopyIfAbsent(copy: CopyProps): Promise<CopyProps | null>;
-  findCopyById(copyId: string): Promise<CopyProps | null>;
-  findCopiesByIds(copyIds: readonly string[]): Promise<CopyProps[]>;
-  findCopyByBarcode(barcode: Barcode): Promise<CopyProps | null>;
+  inserirExemplarSeAusente(exemplar: ExemplarProps): Promise<ExemplarProps | null>;
+  buscarExemplarPorId(exemplarId: string): Promise<ExemplarProps | null>;
+  buscarExemplaresPorIds(exemplarIds: readonly string[]): Promise<ExemplarProps[]>;
+  buscarExemplarPorCodigoDeBarras(codigoDeBarras: CodigoDeBarras): Promise<ExemplarProps | null>;
   /** Os exemplares já registrados com algum dos códigos (sem ordem garantida); lista vazia não consulta nada. */
-  findCopiesByBarcodes(barcodes: readonly Barcode[]): Promise<CopyProps[]>;
-  updateCopyWithVersion(copy: CopyProps, expectedVersion: number): Promise<CopyProps>;
-  listCopies(filter: ListCopiesFilter): Promise<PageResult<CopyProps>>;
-  countByWork(workId: string): Promise<CopyCountsByWork>;
+  buscarExemplaresPorCodigosDeBarras(codigosDeBarras: readonly CodigoDeBarras[]): Promise<ExemplarProps[]>;
+  atualizarExemplarComVersao(exemplar: ExemplarProps, versaoEsperada: number): Promise<ExemplarProps>;
+  listarExemplares(filter: FiltroDeExemplares): Promise<PageResult<ExemplarProps>>;
+  contarPorObra(obraId: string): Promise<ContagemDeExemplaresPorObra>;
 
-  // Loans
-  findLoanById(loanId: string): Promise<LoanProps | null>;
-  findOpenLoanByCopyId(copyId: string): Promise<LoanProps | null>;
-  updateLoanWithVersion(loan: LoanProps, expectedVersion: number): Promise<LoanProps>;
-  listOpenLoansByStudent(studentId: string): Promise<LoanProps[]>;
+  // Empréstimos
+  buscarEmprestimoPorId(emprestimoId: string): Promise<EmprestimoProps | null>;
+  buscarEmprestimoAtivoPorExemplar(exemplarId: string): Promise<EmprestimoProps | null>;
+  atualizarEmprestimoComVersao(emprestimo: EmprestimoProps, versaoEsperada: number): Promise<EmprestimoProps>;
+  listarEmprestimosAtivosPorAluno(alunoId: string): Promise<EmprestimoProps[]>;
 
-  // Fines
-  insertFine(fine: FineProps): Promise<FineProps>;
-  findFineById(fineId: string): Promise<FineProps | null>;
-  updateFineWithVersion(fine: FineProps, expectedVersion: number): Promise<FineProps>;
-  listFinesByStudent(studentId: string): Promise<FineProps[]>;
+  // Multas
+  inserirMulta(multa: MultaProps): Promise<MultaProps>;
+  buscarMultaPorId(multaId: string): Promise<MultaProps | null>;
+  atualizarMultaComVersao(multa: MultaProps, versaoEsperada: number): Promise<MultaProps>;
+  listarMultasPorAluno(alunoId: string): Promise<MultaProps[]>;
 
-  // Holds
-  insertHold(hold: HoldProps): Promise<HoldProps>;
-  findHoldById(holdId: string): Promise<HoldProps | null>;
-  updateHoldWithVersion(hold: HoldProps, expectedVersion: number): Promise<HoldProps>;
-  hasActiveHold(studentId: string, workId: string): Promise<boolean>;
-  hasWaitingHoldForWork(workId: string): Promise<boolean>;
-  findNextWaitingHoldFifo(workId: string): Promise<HoldProps | null>;
-  listActiveHoldsByStudent(studentId: string): Promise<HoldProps[]>;
-  listHoldsByStudent(studentId: string): Promise<HoldProps[]>;
+  // Reservas
+  inserirReserva(reserva: ReservaProps): Promise<ReservaProps>;
+  buscarReservaPorId(reservaId: string): Promise<ReservaProps | null>;
+  atualizarReservaComVersao(reserva: ReservaProps, versaoEsperada: number): Promise<ReservaProps>;
+  temReservaAtiva(alunoId: string, obraId: string): Promise<boolean>;
+  temReservaAguardandoNaObra(obraId: string): Promise<boolean>;
+  buscarProximaReservaDaFila(obraId: string): Promise<ReservaProps | null>;
+  listarReservasAtivasPorAluno(alunoId: string): Promise<ReservaProps[]>;
+  listarReservasPorAluno(alunoId: string): Promise<ReservaProps[]>;
 }
 
-export interface AcademicRegistryPort {
-  findByRegistration(registration: StudentRegistration): Promise<AcademicStudent | null>;
+export interface SecretariaPort {
+  buscarPorMatricula(matricula: Matricula): Promise<AlunoDaSecretaria | null>;
 }
 
-export interface SchoolCalendarPort {
-  getCalendar(): Promise<SchoolCalendar>;
+export interface CalendarioAcademicoPort {
+  obterCalendario(): Promise<CalendarioAcademico>;
 }

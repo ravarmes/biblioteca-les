@@ -1,17 +1,17 @@
-// Mapeador de DTO compartilhado pelas fatias do Acervo (fora de domain/): entrega ao contrato o valor primitivo
-// dos objetos de valor (WorkTitle e Isbn).
-import type { WorkDto } from "@biblioteca/contract";
-import type { WorkProps } from "../dominio/obra.ts";
+// Mapeador de DTO compartilhado pelas fatias do Acervo (fora de dominio/): entrega ao contrato o valor primitivo
+// dos objetos de valor (TituloDaObra e Isbn).
+import type { ObraDto } from "@biblioteca/contract";
+import type { ObraProps } from "../dominio/obra.ts";
 
-export function toWorkDto(work: WorkProps): WorkDto {
+export function paraObraDto(obra: ObraProps): ObraDto {
   return {
-    id: work.id,
-    title: work.title.value,
-    authors: [...work.authors],
-    subject: work.subject,
-    isbn: work.isbn?.value ?? null,
-    version: work.version,
-    createdAt: work.createdAt,
-    updatedAt: work.updatedAt,
+    id: obra.id,
+    titulo: obra.titulo.valor,
+    autores: [...obra.autores],
+    assunto: obra.assunto,
+    isbn: obra.isbn?.valor ?? null,
+    versao: obra.versao,
+    criadoEm: obra.criadoEm,
+    atualizadoEm: obra.atualizadoEm,
   };
 }

@@ -1,21 +1,21 @@
-import { type WorkDto, WorkIdParamsSchema } from "@biblioteca/contract";
+import { type ObraDto, ObraIdParamsSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf } from "@biblioteca/core";
-import { createGetWorkHandler } from "./handler.ts";
-import { toWorkDto } from "../compartilhado.ts";
+import { criarConsultarObraHandler } from "./handler.ts";
+import { paraObraDto } from "../compartilhado.ts";
 
-export function registerGetWorkEndpoint(
+export function registrarConsultarObraEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  handler = createGetWorkHandler(),
+  handler = criarConsultarObraHandler(),
 ): void {
-  app.get("/api/v1/catalog/works/:workId", async (c) => {
-    const { workId } = parseInput(WorkIdParamsSchema, c.req.param());
-    const found = await mediator.send(
+  app.get("/api/v1/acervo/obras/:obraId", async (c) => {
+    const { obraId } = parseInput(ObraIdParamsSchema, c.req.param());
+    const encontrado = await mediator.send(
       handler,
-      { workId },
+      { obraId },
       { principal: principalOf(c), requestId: c.get("requestId") },
     );
-    const work: WorkDto = toWorkDto(found);
-    return c.json(work);
+    const obra: ObraDto = paraObraDto(encontrado);
+    return c.json(obra);
   });
 }

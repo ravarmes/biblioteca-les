@@ -12,12 +12,12 @@ import {
 import { useMemo, useState } from "react";
 import { useCurrentUser } from "./api/queries.ts";
 import { AppShell } from "./components/app-shell.tsx";
-import { CatalogPage } from "./pages/AcervoPage.tsx";
-import { AcquisitionsPage } from "./pages/AquisicaoPage.tsx";
-import { DeskPage } from "./pages/BalcaoPage.tsx";
-import { SettingsAndAuditPage } from "./pages/ConfiguracaoEAuditoriaPage.tsx";
+import { AcervoPage } from "./pages/AcervoPage.tsx";
+import { AquisicaoPage } from "./pages/AquisicaoPage.tsx";
+import { BalcaoPage } from "./pages/BalcaoPage.tsx";
+import { ConfiguracaoEAuditoriaPage } from "./pages/ConfiguracaoEAuditoriaPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
-import { MyLoansPage } from "./pages/MeusEmprestimosPage.tsx";
+import { MeusEmprestimosPage } from "./pages/MeusEmprestimosPage.tsx";
 
 interface RouterContext {
   getPrincipal: () => Principal | undefined;
@@ -45,10 +45,10 @@ function AuthenticatedLayout() {
   );
 }
 
-function RequireLibrarian({ children }: { children: (principal: Principal) => React.ReactNode }) {
+function ExigirBibliotecaria({ children }: { children: (principal: Principal) => React.ReactNode }) {
   const me = useCurrentUser();
   if (!me.data) return null;
-  if (me.data.role !== "librarian") {
+  if (me.data.role !== "bibliotecaria") {
     return (
       <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950">
         Esta área é exclusiva da bibliotecária.
@@ -58,7 +58,7 @@ function RequireLibrarian({ children }: { children: (principal: Principal) => Re
   return <>{children(me.data)}</>;
 }
 
-export function createLibraryRouter(history: RouterHistory = createBrowserHistory()) {
+export function criarBibliotecaRouter(history: RouterHistory = createBrowserHistory()) {
   const rootRoute = createRootRouteWithContext<RouterContext>()({
     component: AuthenticatedLayout,
   });
@@ -68,53 +68,53 @@ export function createLibraryRouter(history: RouterHistory = createBrowserHistor
     path: "/",
     component: () => {
       const me = useCurrentUser();
-      return me.data ? <CatalogPage principal={me.data} /> : null;
+      return me.data ? <AcervoPage principal={me.data} /> : null;
     },
   });
 
-  const catalogRoute = createRoute({
+  const acervoRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/catalogo",
     component: () => {
       const me = useCurrentUser();
-      return me.data ? <CatalogPage principal={me.data} /> : null;
+      return me.data ? <AcervoPage principal={me.data} /> : null;
     },
   });
 
-  const myLoansRoute = createRoute({
+  const meusEmprestimosRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/meus-emprestimos",
     component: () => {
       const me = useCurrentUser();
-      return me.data ? <MyLoansPage principal={me.data} /> : null;
+      return me.data ? <MeusEmprestimosPage principal={me.data} /> : null;
     },
   });
 
-  const deskRoute = createRoute({
+  const balcaoRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/balcao",
-    component: () => <RequireLibrarian>{() => <DeskPage />}</RequireLibrarian>,
+    component: () => <ExigirBibliotecaria>{() => <BalcaoPage />}</ExigirBibliotecaria>,
   });
 
-  const acquisitionsRoute = createRoute({
+  const aquisicaoRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/aquisicoes",
-    component: () => <RequireLibrarian>{() => <AcquisitionsPage />}</RequireLibrarian>,
+    component: () => <ExigirBibliotecaria>{() => <AquisicaoPage />}</ExigirBibliotecaria>,
   });
 
-  const settingsRoute = createRoute({
+  const configuracaoRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/configuracoes-auditoria",
-    component: () => <RequireLibrarian>{() => <SettingsAndAuditPage />}</RequireLibrarian>,
+    component: () => <ExigirBibliotecaria>{() => <ConfiguracaoEAuditoriaPage />}</ExigirBibliotecaria>,
   });
 
   const routeTree = rootRoute.addChildren([
     indexRoute,
-    catalogRoute,
-    myLoansRoute,
-    deskRoute,
-    acquisitionsRoute,
-    settingsRoute,
+    acervoRoute,
+    meusEmprestimosRoute,
+    balcaoRoute,
+    aquisicaoRoute,
+    configuracaoRoute,
   ]);
 
   return createRouter({
@@ -126,7 +126,7 @@ export function createLibraryRouter(history: RouterHistory = createBrowserHistor
   });
 }
 
-export function LibraryApp({
+export function BibliotecaApp({
   queryClient: providedQueryClient,
   history: providedHistory,
 }: {
@@ -145,7 +145,7 @@ export function LibraryApp({
   const [fallbackHistory] = useState(() => (providedHistory ? null : createBrowserHistory()));
   const queryClient = providedQueryClient ?? fallbackQueryClient!;
   const history = providedHistory ?? fallbackHistory!;
-  const router = useMemo(() => createLibraryRouter(history), [history]);
+  const router = useMemo(() => criarBibliotecaRouter(history), [history]);
 
   return (
     <QueryClientProvider client={queryClient}>

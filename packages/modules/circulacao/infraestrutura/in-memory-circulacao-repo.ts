@@ -1,143 +1,143 @@
 import { decodeCursor, type PageResult, ProblemError, toPage } from "@biblioteca/core";
-import { type AcademicStudent, Student, type StudentParts, type StudentProps } from "../dominio/aluno.ts";
-import type { LoanProps } from "../dominio/emprestimo.ts";
-import type { CopyProps } from "../dominio/exemplar.ts";
-import type { FineProps } from "../dominio/multa.ts";
-import type { Barcode, StudentRegistration } from "../dominio/objetos-de-valor.ts";
-import type { CirculationRepository, CopyCountsByWork, ListCopiesFilter } from "../dominio/ports.ts";
-import type { HoldProps } from "../dominio/reserva.ts";
+import { Aluno, type AlunoDaSecretaria, type AlunoProps, type PartesDoAluno } from "../dominio/aluno.ts";
+import type { EmprestimoProps } from "../dominio/emprestimo.ts";
+import type { ExemplarProps } from "../dominio/exemplar.ts";
+import type { MultaProps } from "../dominio/multa.ts";
+import type { CodigoDeBarras, Matricula } from "../dominio/objetos-de-valor.ts";
+import type { CirculacaoRepository, ContagemDeExemplaresPorObra, FiltroDeExemplares } from "../dominio/ports.ts";
+import type { ReservaProps } from "../dominio/reserva.ts";
 
-export class InMemoryCirculationRepository implements CirculationRepository {
-  readonly students = new Map<string, StudentProps>();
-  readonly copies = new Map<string, CopyProps>();
-  readonly loans = new Map<string, LoanProps>();
-  readonly fines = new Map<string, FineProps>();
-  readonly holds = new Map<string, HoldProps>();
+export class InMemoryCirculacaoRepository implements CirculacaoRepository {
+  readonly alunos = new Map<string, AlunoProps>();
+  readonly exemplares = new Map<string, ExemplarProps>();
+  readonly emprestimos = new Map<string, EmprestimoProps>();
+  readonly multas = new Map<string, MultaProps>();
+  readonly reservas = new Map<string, ReservaProps>();
 
-  async upsertStudentFromAcademic(academic: AcademicStudent, nowIso: string): Promise<StudentProps> {
-    const existing = await this.findStudentByRegistration(academic.registration);
-    if (!existing) {
-      const created = Student.fromAcademic(academic, nowIso).props;
-      this.students.set(created.id, created);
-      return created;
+  async sincronizarAlunoDaSecretaria(alunoDaSecretaria: AlunoDaSecretaria, nowIso: string): Promise<AlunoProps> {
+    const existente = await this.buscarAlunoPorMatricula(alunoDaSecretaria.matricula);
+    if (!existente) {
+      const criado = Aluno.daSecretaria(alunoDaSecretaria, nowIso).props;
+      this.alunos.set(criado.id, criado);
+      return criado;
     }
-    const synced = Student.reconstitute(existing, this.#partsOf(existing.id)).syncWithAcademic(academic, nowIso).props;
-    this.students.set(synced.id, synced);
-    return synced;
+    const sincronizado = Aluno.reconstituir(existente, this.#partesDe(existente.id)).sincronizarComSecretaria(alunoDaSecretaria, nowIso).props;
+    this.alunos.set(sincronizado.id, sincronizado);
+    return sincronizado;
   }
 
-  async findStudentById(studentId: string): Promise<StudentProps | null> {
-    return this.students.get(studentId) ?? null;
+  async buscarAlunoPorId(alunoId: string): Promise<AlunoProps | null> {
+    return this.alunos.get(alunoId) ?? null;
   }
 
-  async findStudentByRegistration(registration: StudentRegistration): Promise<StudentProps | null> {
-    for (const s of this.students.values()) {
-      if (s.registration.equals(registration)) return s;
+  async buscarAlunoPorMatricula(matricula: Matricula): Promise<AlunoProps | null> {
+    for (const s of this.alunos.values()) {
+      if (s.matricula.ehIgualA(matricula)) return s;
     }
     return null;
   }
 
-  async loadStudent(studentId: string): Promise<Student | null> {
-    const props = this.students.get(studentId);
-    return props ? Student.reconstitute(props, this.#partsOf(studentId)) : null;
+  async carregarAluno(alunoId: string): Promise<Aluno | null> {
+    const props = this.alunos.get(alunoId);
+    return props ? Aluno.reconstituir(props, this.#partesDe(alunoId)) : null;
   }
 
-  async saveStudent(student: Student, expectedVersion: number): Promise<Student> {
-    const current = this.students.get(student.props.id);
-    if (!current) {
+  async salvarAluno(aluno: Aluno, versaoEsperada: number): Promise<Aluno> {
+    const atual = this.alunos.get(aluno.props.id);
+    if (!atual) {
       throw new ProblemError("not-found", { detail: "Aluno não encontrado." });
     }
-    if (current.version !== expectedVersion) {
+    if (atual.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "O aluno foi alterado por outra operação; recarregue os dados.",
-        currentVersion: current.version,
+        currentVersion: atual.versao,
       });
     }
-    const newLoans = student.openLoans.map((loan) => loan.props).filter((loan) => !this.loans.has(loan.id));
-    for (const loan of newLoans) {
-      for (const existing of this.loans.values()) {
-        if (existing.copyId === loan.copyId && existing.status === "open") {
-          throw new ProblemError("invalid-copy-state", { detail: "Exemplar já possui empréstimo em aberto." });
+    const emprestimosNovos = aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props).filter((emprestimo) => !this.emprestimos.has(emprestimo.id));
+    for (const emprestimo of emprestimosNovos) {
+      for (const existente of this.emprestimos.values()) {
+        if (existente.exemplarId === emprestimo.exemplarId && existente.situacao === "ativo") {
+          throw new ProblemError("situacao-do-exemplar-invalida", { detail: "Exemplar já possui empréstimo em aberto." });
         }
       }
     }
-    this.students.set(student.props.id, student.props);
-    for (const loan of newLoans) this.loans.set(loan.id, loan);
-    return student;
+    this.alunos.set(aluno.props.id, aluno.props);
+    for (const emprestimo of emprestimosNovos) this.emprestimos.set(emprestimo.id, emprestimo);
+    return aluno;
   }
 
-  /** Os empréstimos em aberto e as multas pendentes do aluno (as partes do agregado). */
-  #partsOf(studentId: string): StudentParts {
+  /** Os empréstimos ativos e as multas pendentes do aluno (as partes do agregado). */
+  #partesDe(alunoId: string): PartesDoAluno {
     return {
-      openLoans: [...this.loans.values()].filter((l) => l.studentId === studentId && l.status === "open"),
-      pendingFines: [...this.fines.values()].filter((f) => f.studentId === studentId && f.status === "pending"),
+      emprestimosAtivos: [...this.emprestimos.values()].filter((l) => l.alunoId === alunoId && l.situacao === "ativo"),
+      multasPendentes: [...this.multas.values()].filter((f) => f.alunoId === alunoId && f.situacao === "pendente"),
     };
   }
 
-  async insertCopy(copy: CopyProps): Promise<CopyProps> {
-    for (const c of this.copies.values()) {
-      if (c.barcode.equals(copy.barcode)) {
-        throw new ProblemError("barcode-taken", { detail: `Código de barras '${copy.barcode.value}' já cadastrado.` });
+  async inserirExemplar(exemplar: ExemplarProps): Promise<ExemplarProps> {
+    for (const c of this.exemplares.values()) {
+      if (c.codigoDeBarras.ehIgualA(exemplar.codigoDeBarras)) {
+        throw new ProblemError("codigo-de-barras-ja-cadastrado", { detail: `Código de barras '${exemplar.codigoDeBarras.valor}' já cadastrado.` });
       }
     }
-    this.copies.set(copy.id, copy);
-    return copy;
+    this.exemplares.set(exemplar.id, exemplar);
+    return exemplar;
   }
 
-  async insertCopyIfAbsent(copy: CopyProps): Promise<CopyProps | null> {
-    for (const c of this.copies.values()) {
-      if (c.barcode.equals(copy.barcode)) return null;
+  async inserirExemplarSeAusente(exemplar: ExemplarProps): Promise<ExemplarProps | null> {
+    for (const c of this.exemplares.values()) {
+      if (c.codigoDeBarras.ehIgualA(exemplar.codigoDeBarras)) return null;
     }
-    this.copies.set(copy.id, copy);
-    return copy;
+    this.exemplares.set(exemplar.id, exemplar);
+    return exemplar;
   }
 
-  async findCopyById(copyId: string): Promise<CopyProps | null> {
-    return this.copies.get(copyId) ?? null;
+  async buscarExemplarPorId(exemplarId: string): Promise<ExemplarProps | null> {
+    return this.exemplares.get(exemplarId) ?? null;
   }
 
-  async findCopiesByIds(copyIds: readonly string[]): Promise<CopyProps[]> {
-    const out: CopyProps[] = [];
-    for (const id of new Set(copyIds)) {
-      const c = this.copies.get(id);
+  async buscarExemplaresPorIds(exemplarIds: readonly string[]): Promise<ExemplarProps[]> {
+    const out: ExemplarProps[] = [];
+    for (const id of new Set(exemplarIds)) {
+      const c = this.exemplares.get(id);
       if (c) out.push(c);
     }
     return out;
   }
 
-  async findCopyByBarcode(barcode: Barcode): Promise<CopyProps | null> {
-    for (const c of this.copies.values()) {
-      if (c.barcode.equals(barcode)) return c;
+  async buscarExemplarPorCodigoDeBarras(codigoDeBarras: CodigoDeBarras): Promise<ExemplarProps | null> {
+    for (const c of this.exemplares.values()) {
+      if (c.codigoDeBarras.ehIgualA(codigoDeBarras)) return c;
     }
     return null;
   }
 
-  async findCopiesByBarcodes(barcodes: readonly Barcode[]): Promise<CopyProps[]> {
-    const wanted = new Set(barcodes.map((barcode) => barcode.value));
-    return [...this.copies.values()].filter((c) => wanted.has(c.barcode.value));
+  async buscarExemplaresPorCodigosDeBarras(codigosDeBarras: readonly CodigoDeBarras[]): Promise<ExemplarProps[]> {
+    const procurados = new Set(codigosDeBarras.map((codigoDeBarras) => codigoDeBarras.valor));
+    return [...this.exemplares.values()].filter((c) => procurados.has(c.codigoDeBarras.valor));
   }
 
-  async updateCopyWithVersion(copy: CopyProps, expectedVersion: number): Promise<CopyProps> {
-    const current = this.copies.get(copy.id);
-    if (!current) {
+  async atualizarExemplarComVersao(exemplar: ExemplarProps, versaoEsperada: number): Promise<ExemplarProps> {
+    const atual = this.exemplares.get(exemplar.id);
+    if (!atual) {
       throw new ProblemError("not-found", { detail: "Exemplar não encontrado." });
     }
-    if (current.version !== expectedVersion) {
+    if (atual.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "Exemplar modificado em paralelo; recarregue os dados.",
-        currentVersion: current.version,
+        currentVersion: atual.versao,
       });
     }
-    this.copies.set(copy.id, copy);
-    return copy;
+    this.exemplares.set(exemplar.id, exemplar);
+    return exemplar;
   }
 
-  async listCopies(filter: ListCopiesFilter): Promise<PageResult<CopyProps>> {
+  async listarExemplares(filter: FiltroDeExemplares): Promise<PageResult<ExemplarProps>> {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : undefined;
-    const filtered = Array.from(this.copies.values())
+    const filtered = Array.from(this.exemplares.values())
       .filter((c) => {
-        if (filter.workId && c.workId !== filter.workId) return false;
-        if (filter.status && c.status !== filter.status) return false;
+        if (filter.obraId && c.obraId !== filter.obraId) return false;
+        if (filter.situacao && c.situacao !== filter.situacao) return false;
         if (cursorId && c.id >= cursorId) return false;
         return true;
       })
@@ -145,126 +145,126 @@ export class InMemoryCirculationRepository implements CirculationRepository {
     return toPage(filtered, filter.limit);
   }
 
-  async countByWork(workId: string): Promise<CopyCountsByWork> {
-    let availableCopies = 0;
-    let onLoanCopies = 0;
-    let reservedCopies = 0;
-    let retiredCopies = 0;
-    for (const c of this.copies.values()) {
-      if (c.workId !== workId) continue;
-      if (c.status === "available") availableCopies++;
-      else if (c.status === "on-loan") onLoanCopies++;
-      else if (c.status === "reserved") reservedCopies++;
-      else if (c.status === "retired") retiredCopies++;
+  async contarPorObra(obraId: string): Promise<ContagemDeExemplaresPorObra> {
+    let exemplaresDisponiveis = 0;
+    let exemplaresEmprestados = 0;
+    let exemplaresReservados = 0;
+    let exemplaresBaixados = 0;
+    for (const c of this.exemplares.values()) {
+      if (c.obraId !== obraId) continue;
+      if (c.situacao === "disponivel") exemplaresDisponiveis++;
+      else if (c.situacao === "emprestado") exemplaresEmprestados++;
+      else if (c.situacao === "reservado") exemplaresReservados++;
+      else if (c.situacao === "baixado") exemplaresBaixados++;
     }
-    let waitingHolds = 0;
-    for (const h of this.holds.values()) {
-      if (h.workId === workId && h.status === "waiting") waitingHolds++;
+    let reservasAguardando = 0;
+    for (const h of this.reservas.values()) {
+      if (h.obraId === obraId && h.situacao === "aguardando") reservasAguardando++;
     }
-    return { availableCopies, onLoanCopies, reservedCopies, retiredCopies, waitingHolds };
+    return { exemplaresDisponiveis, exemplaresEmprestados, exemplaresReservados, exemplaresBaixados, reservasAguardando };
   }
 
-  async findLoanById(loanId: string): Promise<LoanProps | null> {
-    return this.loans.get(loanId) ?? null;
+  async buscarEmprestimoPorId(emprestimoId: string): Promise<EmprestimoProps | null> {
+    return this.emprestimos.get(emprestimoId) ?? null;
   }
 
-  async findOpenLoanByCopyId(copyId: string): Promise<LoanProps | null> {
-    for (const loan of this.loans.values()) {
-      if (loan.copyId === copyId && loan.status === "open") return loan;
+  async buscarEmprestimoAtivoPorExemplar(exemplarId: string): Promise<EmprestimoProps | null> {
+    for (const emprestimo of this.emprestimos.values()) {
+      if (emprestimo.exemplarId === exemplarId && emprestimo.situacao === "ativo") return emprestimo;
     }
     return null;
   }
 
-  async updateLoanWithVersion(loan: LoanProps, expectedVersion: number): Promise<LoanProps> {
-    const current = this.loans.get(loan.id);
-    if (!current) {
+  async atualizarEmprestimoComVersao(emprestimo: EmprestimoProps, versaoEsperada: number): Promise<EmprestimoProps> {
+    const atual = this.emprestimos.get(emprestimo.id);
+    if (!atual) {
       throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
     }
-    if (current.version !== expectedVersion) {
+    if (atual.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "Empréstimo alterado em paralelo; recarregue os dados.",
-        currentVersion: current.version,
+        currentVersion: atual.versao,
       });
     }
-    this.loans.set(loan.id, loan);
-    return loan;
+    this.emprestimos.set(emprestimo.id, emprestimo);
+    return emprestimo;
   }
 
-  async listOpenLoansByStudent(studentId: string): Promise<LoanProps[]> {
-    return Array.from(this.loans.values())
-      .filter((l) => l.studentId === studentId && l.status === "open")
+  async listarEmprestimosAtivosPorAluno(alunoId: string): Promise<EmprestimoProps[]> {
+    return Array.from(this.emprestimos.values())
+      .filter((l) => l.alunoId === alunoId && l.situacao === "ativo")
       .sort((a, b) => (a.id > b.id ? -1 : 1));
   }
 
-  async insertFine(fine: FineProps): Promise<FineProps> {
-    this.fines.set(fine.id, fine);
-    return fine;
+  async inserirMulta(multa: MultaProps): Promise<MultaProps> {
+    this.multas.set(multa.id, multa);
+    return multa;
   }
 
-  async findFineById(fineId: string): Promise<FineProps | null> {
-    return this.fines.get(fineId) ?? null;
+  async buscarMultaPorId(multaId: string): Promise<MultaProps | null> {
+    return this.multas.get(multaId) ?? null;
   }
 
-  async updateFineWithVersion(fine: FineProps, expectedVersion: number): Promise<FineProps> {
-    const current = this.fines.get(fine.id);
-    if (!current) {
+  async atualizarMultaComVersao(multa: MultaProps, versaoEsperada: number): Promise<MultaProps> {
+    const atual = this.multas.get(multa.id);
+    if (!atual) {
       throw new ProblemError("not-found", { detail: "Multa não encontrada." });
     }
-    if (current.version !== expectedVersion) {
+    if (atual.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "Multa alterada em paralelo; recarregue os dados.",
-        currentVersion: current.version,
+        currentVersion: atual.versao,
       });
     }
-    this.fines.set(fine.id, fine);
-    return fine;
+    this.multas.set(multa.id, multa);
+    return multa;
   }
 
-  async listFinesByStudent(studentId: string): Promise<FineProps[]> {
-    return Array.from(this.fines.values())
-      .filter((f) => f.studentId === studentId)
+  async listarMultasPorAluno(alunoId: string): Promise<MultaProps[]> {
+    return Array.from(this.multas.values())
+      .filter((f) => f.alunoId === alunoId)
       .sort((a, b) => (a.id > b.id ? -1 : 1));
   }
 
-  async insertHold(hold: HoldProps): Promise<HoldProps> {
-    for (const h of this.holds.values()) {
+  async inserirReserva(reserva: ReservaProps): Promise<ReservaProps> {
+    for (const h of this.reservas.values()) {
       if (
-        h.studentId === hold.studentId &&
-        h.workId === hold.workId &&
-        (h.status === "waiting" || h.status === "ready")
+        h.alunoId === reserva.alunoId &&
+        h.obraId === reserva.obraId &&
+        (h.situacao === "aguardando" || h.situacao === "pronta")
       ) {
-        throw new ProblemError("hold-already-exists", { detail: "Aluno já possui reserva ativa para esta obra." });
+        throw new ProblemError("reserva-ja-existe", { detail: "Aluno já possui reserva ativa para esta obra." });
       }
     }
-    this.holds.set(hold.id, hold);
-    return hold;
+    this.reservas.set(reserva.id, reserva);
+    return reserva;
   }
 
-  async findHoldById(holdId: string): Promise<HoldProps | null> {
-    return this.holds.get(holdId) ?? null;
+  async buscarReservaPorId(reservaId: string): Promise<ReservaProps | null> {
+    return this.reservas.get(reservaId) ?? null;
   }
 
-  async updateHoldWithVersion(hold: HoldProps, expectedVersion: number): Promise<HoldProps> {
-    const current = this.holds.get(hold.id);
-    if (!current) {
+  async atualizarReservaComVersao(reserva: ReservaProps, versaoEsperada: number): Promise<ReservaProps> {
+    const atual = this.reservas.get(reserva.id);
+    if (!atual) {
       throw new ProblemError("not-found", { detail: "Reserva não encontrada." });
     }
-    if (current.version !== expectedVersion) {
+    if (atual.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "Reserva alterada em paralelo; recarregue os dados.",
-        currentVersion: current.version,
+        currentVersion: atual.versao,
       });
     }
-    this.holds.set(hold.id, hold);
-    return hold;
+    this.reservas.set(reserva.id, reserva);
+    return reserva;
   }
 
-  async hasActiveHold(studentId: string, workId: string): Promise<boolean> {
-    for (const h of this.holds.values()) {
+  async temReservaAtiva(alunoId: string, obraId: string): Promise<boolean> {
+    for (const h of this.reservas.values()) {
       if (
-        h.studentId === studentId &&
-        h.workId === workId &&
-        (h.status === "waiting" || h.status === "ready")
+        h.alunoId === alunoId &&
+        h.obraId === obraId &&
+        (h.situacao === "aguardando" || h.situacao === "pronta")
       ) {
         return true;
       }
@@ -272,32 +272,32 @@ export class InMemoryCirculationRepository implements CirculationRepository {
     return false;
   }
 
-  async hasWaitingHoldForWork(workId: string): Promise<boolean> {
-    for (const h of this.holds.values()) {
-      if (h.workId === workId && h.status === "waiting") return true;
+  async temReservaAguardandoNaObra(obraId: string): Promise<boolean> {
+    for (const h of this.reservas.values()) {
+      if (h.obraId === obraId && h.situacao === "aguardando") return true;
     }
     return false;
   }
 
-  async findNextWaitingHoldFifo(workId: string): Promise<HoldProps | null> {
-    const waiting = Array.from(this.holds.values())
-      .filter((h) => h.workId === workId && h.status === "waiting")
+  async buscarProximaReservaDaFila(obraId: string): Promise<ReservaProps | null> {
+    const aguardando = Array.from(this.reservas.values())
+      .filter((h) => h.obraId === obraId && h.situacao === "aguardando")
       .sort((a, b) => {
-        if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+        if (a.criadoEm !== b.criadoEm) return a.criadoEm < b.criadoEm ? -1 : 1;
         return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
       });
-    return waiting[0] ?? null;
+    return aguardando[0] ?? null;
   }
 
-  async listActiveHoldsByStudent(studentId: string): Promise<HoldProps[]> {
-    return Array.from(this.holds.values())
-      .filter((h) => h.studentId === studentId && (h.status === "waiting" || h.status === "ready"))
+  async listarReservasAtivasPorAluno(alunoId: string): Promise<ReservaProps[]> {
+    return Array.from(this.reservas.values())
+      .filter((h) => h.alunoId === alunoId && (h.situacao === "aguardando" || h.situacao === "pronta"))
       .sort((a, b) => (a.id > b.id ? -1 : 1));
   }
 
-  async listHoldsByStudent(studentId: string): Promise<HoldProps[]> {
-    return Array.from(this.holds.values())
-      .filter((h) => h.studentId === studentId)
+  async listarReservasPorAluno(alunoId: string): Promise<ReservaProps[]> {
+    return Array.from(this.reservas.values())
+      .filter((h) => h.alunoId === alunoId)
       .sort((a, b) => (a.id > b.id ? -1 : 1));
   }
 }

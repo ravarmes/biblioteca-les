@@ -4,17 +4,17 @@ import { logAfterCommitError } from "./after-commit-log.ts";
 
 describe("Registro das falhas do pós-commit (ADR-0031)", () => {
   const capture = (error: unknown): Record<string, string> => {
-    const lines: string[] = [];
-    logAfterCommitError("circulation.register-received-copies", error, (line) => lines.push(line));
-    expect(lines).toHaveLength(1);
-    return JSON.parse(lines[0]!) as Record<string, string>;
+    const linhas: string[] = [];
+    logAfterCommitError("circulacao.registrar-exemplares-recebidos", error, (linha) => linhas.push(linha));
+    expect(linhas).toHaveLength(1);
+    return JSON.parse(linhas[0]!) as Record<string, string>;
   };
 
   test("ProblemError: grava o caso de uso, o código do problema e a mensagem numa linha JSON", () => {
     const entry = capture(new ProblemError("version-conflict", { detail: "Reserva alterada em paralelo." }));
     expect(entry).toMatchObject({
       level: "error",
-      useCase: "circulation.register-received-copies",
+      useCase: "circulacao.registrar-exemplares-recebidos",
       errorCode: "version-conflict",
       errorMessage: "Reserva alterada em paralelo.",
     });

@@ -1,107 +1,107 @@
-// Caso de uso circulation.withdraw-reserved-copy (spec 003 História 3 [3.3], RN-01, RN-02, RN-03, RN-07).
-// O empréstimo da reserva também nasce pela raiz: `student.borrow` no Student inteiro, gravado com a versão lida.
-import type { WithdrawHoldResultDto } from "@biblioteca/contract";
+// Caso de uso circulacao.retirar-exemplar-reservado (spec 003 História 3 [3.3], RN-01, RN-02, RN-03, RN-07).
+// O empréstimo da reserva também nasce pela raiz: `aluno.tomarEmprestado` no Aluno inteiro, gravado com a versão lida.
+import type { RetirarExemplarReservadoResultadoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { Copy } from "../../dominio/exemplar.ts";
-import { CIRCULATION_SCOPE } from "../../dominio/ports.ts";
-import { Hold } from "../../dominio/reserva.ts";
-import { type CirculationDeps, resolveClock, resolveRepoFactory, toCopyDto, toHoldDto, toLoanDto } from "../compartilhado.ts";
+import { Exemplar } from "../../dominio/exemplar.ts";
+import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
+import { Reserva } from "../../dominio/reserva.ts";
+import { type CirculacaoDeps, paraEmprestimoDto, paraExemplarDto, paraReservaDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface WithdrawReservedCopyCommand {
-  readonly holdId: string;
-  readonly version: number;
+export interface RetirarExemplarReservadoCommand {
+  readonly reservaId: string;
+  readonly versao: number;
 }
 
-export interface PreparedWithdrawHold {
-  readonly loanDate: string;
-  readonly dueDate: string;
-  readonly workTitle: string;
+export interface RetirarExemplarReservadoPreparado {
+  readonly dataEmprestimo: string;
+  readonly dataPrevista: string;
+  readonly tituloObra: string;
 }
 
-export function createWithdrawReservedCopyHandler(
-  deps: CirculationDeps,
-): UseCase<WithdrawReservedCopyCommand, WithdrawHoldResultDto, PreparedWithdrawHold> {
+export function criarRetirarExemplarReservadoHandler(
+  deps: CirculacaoDeps,
+): UseCase<RetirarExemplarReservadoCommand, RetirarExemplarReservadoResultadoDto, RetirarExemplarReservadoPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulation.withdraw-reserved-copy",
-    scope: CIRCULATION_SCOPE,
-    allowedRoles: ["librarian"],
+    name: "circulacao.retirar-exemplar-reservado",
+    scope: CIRCULACAO_SCOPE,
+    allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {
-      const calendar = await deps.calendar.getCalendar();
-      const loanDate = clock.todayYmd();
-      const dueDate = calendar.computeDueDate(loanDate);
-      const hold = await read(CIRCULATION_SCOPE, (trx) => repositoryFor(trx).findHoldById(input.holdId));
-      if (!hold) {
+      const calendario = await deps.calendario.obterCalendario();
+      const dataEmprestimo = clock.todayYmd();
+      const dataPrevista = calendario.calcularDataPrevista(dataEmprestimo);
+      const reserva = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarReservaPorId(input.reservaId));
+      if (!reserva) {
         throw new ProblemError("not-found", { detail: "Reserva não encontrada." });
       }
-      const work = await deps.catalog.getWork(hold.workId);
+      const obra = await deps.acervo.buscarObra(reserva.obraId);
       return {
-        loanDate,
-        dueDate,
-        workTitle: work?.title ?? "Obra não identificada",
+        dataEmprestimo,
+        dataPrevista,
+        tituloObra: obra?.titulo ?? "Obra não identificada",
       };
     },
     handle: async ({ input, trx, emit, prepared }) => {
       const repo = repositoryFor(trx);
       const nowIso = clock.nowIso();
 
-      const holdProps = await repo.findHoldById(input.holdId);
-      if (!holdProps) {
+      const reservaProps = await repo.buscarReservaPorId(input.reservaId);
+      if (!reservaProps) {
         throw new ProblemError("not-found", { detail: "Reserva não encontrada." });
       }
 
-      const fulfilledHold = Hold.reconstitute(holdProps).fulfill(input.version, nowIso);
-      if (!holdProps.assignedCopyId) {
-        throw new ProblemError("invalid-copy-state", { detail: "A reserva não possui exemplar atribuído." });
+      const reservaConcluida = Reserva.reconstituir(reservaProps).concluir(input.versao, nowIso);
+      if (!reservaProps.exemplarAtribuidoId) {
+        throw new ProblemError("situacao-do-exemplar-invalida", { detail: "A reserva não possui exemplar atribuído." });
       }
 
-      const [student, copyProps] = await Promise.all([
-        repo.loadStudent(holdProps.studentId),
-        repo.findCopyById(holdProps.assignedCopyId),
+      const [aluno, exemplarProps] = await Promise.all([
+        repo.carregarAluno(reservaProps.alunoId),
+        repo.buscarExemplarPorId(reservaProps.exemplarAtribuidoId),
       ]);
 
-      if (!student || !copyProps) {
+      if (!aluno || !exemplarProps) {
         throw new ProblemError("internal-error", { detail: "Aluno ou exemplar da reserva não encontrado." });
       }
-      const studentProps = student.props;
+      const alunoProps = aluno.props;
 
-      const borrowed = student.borrow(
-        { copyId: copyProps.id, workId: copyProps.workId, loanDate: prepared.loanDate, dueDate: prepared.dueDate },
+      const emprestimoTomado = aluno.tomarEmprestado(
+        { exemplarId: exemplarProps.id, obraId: exemplarProps.obraId, dataEmprestimo: prepared.dataEmprestimo, dataPrevista: prepared.dataPrevista },
         nowIso,
       );
 
-      const nextCopy = Copy.reconstitute(copyProps).withdrawFromReservation(nowIso);
-      const savedHold = await repo.updateHoldWithVersion(fulfilledHold.props, input.version);
-      const savedCopy = await repo.updateCopyWithVersion(nextCopy.props, copyProps.version);
-      await repo.saveStudent(borrowed.student, studentProps.version);
-      const savedLoan = borrowed.loan.props;
+      const proximoExemplar = Exemplar.reconstituir(exemplarProps).retirarDaReserva(nowIso);
+      const reservaSalva = await repo.atualizarReservaComVersao(reservaConcluida.props, input.versao);
+      const exemplarSalvo = await repo.atualizarExemplarComVersao(proximoExemplar.props, exemplarProps.versao);
+      await repo.salvarAluno(emprestimoTomado.aluno, alunoProps.versao);
+      const emprestimoSalvo = emprestimoTomado.emprestimo.props;
 
       emit({
-        action: "hold.fulfilled",
-        resourceType: "hold",
-        resourceId: savedHold.id,
+        action: "reserva.concluida",
+        resourceType: "reserva",
+        resourceId: reservaSalva.id,
         changes: {
-          loanId: savedLoan.id,
-          barcode: savedCopy.barcode.value,
-          studentRegistration: studentProps.registration.value,
-          dueDate: savedLoan.dueDate,
+          emprestimoId: emprestimoSalvo.id,
+          codigoDeBarras: exemplarSalvo.codigoDeBarras.valor,
+          matriculaAluno: alunoProps.matricula.valor,
+          dataPrevista: emprestimoSalvo.dataPrevista,
         },
       });
 
       return {
-        hold: toHoldDto(savedHold, {
-          workTitle: prepared.workTitle,
-          studentRegistration: studentProps.registration,
-          assignedBarcode: savedCopy.barcode,
+        reserva: paraReservaDto(reservaSalva, {
+          tituloObra: prepared.tituloObra,
+          matriculaAluno: alunoProps.matricula,
+          codigoDeBarrasAtribuido: exemplarSalvo.codigoDeBarras,
         }),
-        loan: toLoanDto(savedLoan, {
-          barcode: savedCopy.barcode,
-          workTitle: prepared.workTitle,
-          studentRegistration: studentProps.registration,
+        emprestimo: paraEmprestimoDto(emprestimoSalvo, {
+          codigoDeBarras: exemplarSalvo.codigoDeBarras,
+          tituloObra: prepared.tituloObra,
+          matriculaAluno: alunoProps.matricula,
         }),
-        copy: toCopyDto(savedCopy, prepared.workTitle),
+        exemplar: paraExemplarDto(exemplarSalvo, prepared.tituloObra),
       };
     },
   };

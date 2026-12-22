@@ -1,37 +1,37 @@
-import type { NoticeDispatchDto } from "@biblioteca/contract";
+import type { AvisoDto } from "@biblioteca/contract";
 import { decodeCursor, type PageResult, toPage, typed } from "@biblioteca/core";
 import { type Kysely, sql } from "kysely";
-import type { EmailMessage, EmailSenderPort, ListNoticesFilter, NoticeRepository } from "../dominio/aviso-ports.ts";
+import type { AvisoRepository, EnvioDeEmailPort, FiltroDeAvisos, MensagemDeEmail } from "../dominio/aviso-ports.ts";
 
-export type NoticeRepositoryFactory = (trx: Kysely<unknown>) => NoticeRepository;
+export type AvisoRepositoryFactory = (trx: Kysely<unknown>) => AvisoRepository;
 
-export class InMemoryEmailSender implements EmailSenderPort {
-  readonly sentMessages: EmailMessage[] = [];
+export class InMemoryEnvioDeEmail implements EnvioDeEmailPort {
+  readonly mensagensEnviadas: MensagemDeEmail[] = [];
 
-  async send(message: EmailMessage): Promise<void> {
-    this.sentMessages.push(message);
+  async enviar(mensagem: MensagemDeEmail): Promise<void> {
+    this.mensagensEnviadas.push(mensagem);
   }
 }
 
-export class InMemoryNoticeRepository implements NoticeRepository {
-  readonly byKey = new Map<string, NoticeDispatchDto>();
+export class InMemoryAvisoRepository implements AvisoRepository {
+  readonly porChave = new Map<string, AvisoDto>();
 
-  async insertIfAbsent(
-    notice: NoticeDispatchDto,
-  ): Promise<{ readonly inserted: boolean; readonly record: NoticeDispatchDto }> {
-    const existing = this.byKey.get(notice.idempotencyKey);
-    if (existing) {
-      return { inserted: false, record: { ...existing, status: "skipped" } };
+  async inserirSeAusente(
+    aviso: AvisoDto,
+  ): Promise<{ readonly inserido: boolean; readonly registro: AvisoDto }> {
+    const existente = this.porChave.get(aviso.chaveDeIdempotencia);
+    if (existente) {
+      return { inserido: false, registro: { ...existente, situacao: "ignorado" } };
     }
-    this.byKey.set(notice.idempotencyKey, notice);
-    return { inserted: true, record: notice };
+    this.porChave.set(aviso.chaveDeIdempotencia, aviso);
+    return { inserido: true, registro: aviso };
   }
 
-  async list(filter: ListNoticesFilter): Promise<PageResult<NoticeDispatchDto>> {
+  async listar(filter: FiltroDeAvisos): Promise<PageResult<AvisoDto>> {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : undefined;
-    const filtered = Array.from(this.byKey.values())
+    const filtered = Array.from(this.porChave.values())
       .filter((n) => {
-        if (filter.studentRegistration && n.studentRegistration !== filter.studentRegistration) return false;
+        if (filter.matriculaAluno && n.matriculaAluno !== filter.matriculaAluno) return false;
         if (cursorId && n.id >= cursorId) return false;
         return true;
       })
@@ -41,102 +41,102 @@ export class InMemoryNoticeRepository implements NoticeRepository {
   }
 }
 
-interface NoticeRow {
+interface AvisoRow {
   readonly id: string;
-  readonly event_id: string;
-  readonly hold_id: string;
-  readonly work_id: string;
-  readonly work_title: string;
-  readonly student_id: string;
-  readonly student_registration: string;
-  readonly recipient_email: string;
-  readonly idempotency_key: string;
-  readonly subject: string;
-  readonly body: string;
-  readonly status: "sent" | "skipped";
-  readonly created_at: Date | string;
+  readonly evento_id: string;
+  readonly reserva_id: string;
+  readonly obra_id: string;
+  readonly titulo_obra: string;
+  readonly aluno_id: string;
+  readonly matricula_aluno: string;
+  readonly email_destinatario: string;
+  readonly chave_de_idempotencia: string;
+  readonly assunto: string;
+  readonly corpo: string;
+  readonly situacao: "enviado" | "ignorado";
+  readonly criado_em: Date | string;
 }
 
-interface NoticesDb {
-  "notices.dispatches": NoticeRow;
+interface AvisosDb {
+  "avisos.envios": AvisoRow;
 }
 
-function mapRow(row: NoticeRow): NoticeDispatchDto {
+function mapRow(row: AvisoRow): AvisoDto {
   return {
     id: row.id,
-    eventId: row.event_id,
-    holdId: row.hold_id,
-    workId: row.work_id,
-    workTitle: row.work_title,
-    studentId: row.student_id,
-    studentRegistration: row.student_registration,
-    recipientEmail: row.recipient_email,
-    idempotencyKey: row.idempotency_key,
-    subject: row.subject,
-    body: row.body,
-    status: row.status,
-    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : new Date(row.created_at).toISOString(),
+    eventoId: row.evento_id,
+    reservaId: row.reserva_id,
+    obraId: row.obra_id,
+    tituloObra: row.titulo_obra,
+    alunoId: row.aluno_id,
+    matriculaAluno: row.matricula_aluno,
+    emailDestinatario: row.email_destinatario,
+    chaveDeIdempotencia: row.chave_de_idempotencia,
+    assunto: row.assunto,
+    corpo: row.corpo,
+    situacao: row.situacao,
+    criadoEm: row.criado_em instanceof Date ? row.criado_em.toISOString() : new Date(row.criado_em).toISOString(),
   };
 }
 
-export class KyselyNoticeRepository implements NoticeRepository {
-  readonly #trx: Kysely<NoticesDb>;
+export class KyselyAvisoRepository implements AvisoRepository {
+  readonly #trx: Kysely<AvisosDb>;
 
   constructor(trx: Kysely<unknown>) {
-    this.#trx = typed<NoticesDb>(trx);
+    this.#trx = typed<AvisosDb>(trx);
   }
 
-  async insertIfAbsent(
-    notice: NoticeDispatchDto,
-  ): Promise<{ readonly inserted: boolean; readonly record: NoticeDispatchDto }> {
-    const res = await sql<NoticeRow>`
-      INSERT INTO notices.dispatches (
-        id, event_id, hold_id, work_id, work_title, student_id, student_registration,
-        recipient_email, idempotency_key, subject, body, status, created_at
+  async inserirSeAusente(
+    aviso: AvisoDto,
+  ): Promise<{ readonly inserido: boolean; readonly registro: AvisoDto }> {
+    const res = await sql<AvisoRow>`
+      INSERT INTO avisos.envios (
+        id, evento_id, reserva_id, obra_id, titulo_obra, aluno_id, matricula_aluno,
+        email_destinatario, chave_de_idempotencia, assunto, corpo, situacao, criado_em
       ) VALUES (
-        ${notice.id}::uuid,
-        ${notice.eventId}::uuid,
-        ${notice.holdId}::uuid,
-        ${notice.workId}::uuid,
-        ${notice.workTitle},
-        ${notice.studentId}::uuid,
-        ${notice.studentRegistration},
-        ${notice.recipientEmail},
-        ${notice.idempotencyKey},
-        ${notice.subject},
-        ${notice.body},
-        ${notice.status},
-        ${notice.createdAt}::timestamptz
+        ${aviso.id}::uuid,
+        ${aviso.eventoId}::uuid,
+        ${aviso.reservaId}::uuid,
+        ${aviso.obraId}::uuid,
+        ${aviso.tituloObra},
+        ${aviso.alunoId}::uuid,
+        ${aviso.matriculaAluno},
+        ${aviso.emailDestinatario},
+        ${aviso.chaveDeIdempotencia},
+        ${aviso.assunto},
+        ${aviso.corpo},
+        ${aviso.situacao},
+        ${aviso.criadoEm}::timestamptz
       )
-      ON CONFLICT (idempotency_key) DO NOTHING
-      RETURNING id, event_id, hold_id, work_id, work_title, student_id, student_registration,
-                recipient_email, idempotency_key, subject, body, status, created_at
+      ON CONFLICT (chave_de_idempotencia) DO NOTHING
+      RETURNING id, evento_id, reserva_id, obra_id, titulo_obra, aluno_id, matricula_aluno,
+                email_destinatario, chave_de_idempotencia, assunto, corpo, situacao, criado_em
     `.execute(this.#trx);
 
     if (res.rows[0]) {
-      return { inserted: true, record: mapRow(res.rows[0]) };
+      return { inserido: true, registro: mapRow(res.rows[0]) };
     }
 
-    const existing = await sql<NoticeRow>`
-      SELECT id, event_id, hold_id, work_id, work_title, student_id, student_registration,
-             recipient_email, idempotency_key, subject, body, status, created_at
-      FROM notices.dispatches
-      WHERE idempotency_key = ${notice.idempotencyKey}
+    const existente = await sql<AvisoRow>`
+      SELECT id, evento_id, reserva_id, obra_id, titulo_obra, aluno_id, matricula_aluno,
+             email_destinatario, chave_de_idempotencia, assunto, corpo, situacao, criado_em
+      FROM avisos.envios
+      WHERE chave_de_idempotencia = ${aviso.chaveDeIdempotencia}
       LIMIT 1
     `.execute(this.#trx);
 
-    const row = existing.rows[0]!;
+    const row = existente.rows[0]!;
     return {
-      inserted: false,
-      record: { ...mapRow(row), status: "skipped" },
+      inserido: false,
+      registro: { ...mapRow(row), situacao: "ignorado" },
     };
   }
 
-  async list(filter: ListNoticesFilter): Promise<PageResult<NoticeDispatchDto>> {
+  async listar(filter: FiltroDeAvisos): Promise<PageResult<AvisoDto>> {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : null;
     const conditions = [];
-    if (filter.studentRegistration) {
-      conditions.push(sql`student_registration = ${filter.studentRegistration}`);
+    if (filter.matriculaAluno) {
+      conditions.push(sql`matricula_aluno = ${filter.matriculaAluno}`);
     }
     if (cursorId) {
       conditions.push(sql`id < ${cursorId}::uuid`);
@@ -144,10 +144,10 @@ export class KyselyNoticeRepository implements NoticeRepository {
     const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
     const fetchLimit = filter.limit + 1;
 
-    const res = await sql<NoticeRow>`
-      SELECT id, event_id, hold_id, work_id, work_title, student_id, student_registration,
-             recipient_email, idempotency_key, subject, body, status, created_at
-      FROM notices.dispatches
+    const res = await sql<AvisoRow>`
+      SELECT id, evento_id, reserva_id, obra_id, titulo_obra, aluno_id, matricula_aluno,
+             email_destinatario, chave_de_idempotencia, assunto, corpo, situacao, criado_em
+      FROM avisos.envios
       ${whereClause}
       ORDER BY id DESC
       LIMIT ${fetchLimit}
@@ -157,4 +157,4 @@ export class KyselyNoticeRepository implements NoticeRepository {
   }
 }
 
-export const kyselyNoticeRepository: NoticeRepositoryFactory = (trx) => new KyselyNoticeRepository(trx);
+export const kyselyAvisoRepository: AvisoRepositoryFactory = (trx) => new KyselyAvisoRepository(trx);

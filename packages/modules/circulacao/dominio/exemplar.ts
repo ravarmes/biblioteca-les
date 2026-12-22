@@ -1,131 +1,131 @@
-// Entidade Exemplar físico (Copy) e sua máquina de estados (spec 003, RN-02, RN-07; entrada `reserved`: RN-13, ADR-0032).
-import type { CopyStatus } from "@biblioteca/contract";
+// Entidade Exemplar (o volume físico) e sua máquina de estados (spec 003, RN-02, RN-07; entrada `reservado`: RN-13, ADR-0032).
+import type { SituacaoDoExemplar } from "@biblioteca/contract";
 import { newUuidV7, ProblemError } from "@biblioteca/core";
-import { Barcode } from "./objetos-de-valor.ts";
+import { CodigoDeBarras } from "./objetos-de-valor.ts";
 
-export interface CopyProps {
+export interface ExemplarProps {
   readonly id: string;
-  readonly workId: string;
-  readonly barcode: Barcode;
-  readonly status: CopyStatus;
-  readonly version: number;
-  readonly createdAt: string;
-  readonly updatedAt: string;
+  readonly obraId: string;
+  readonly codigoDeBarras: CodigoDeBarras;
+  readonly situacao: SituacaoDoExemplar;
+  readonly versao: number;
+  readonly criadoEm: string;
+  readonly atualizadoEm: string;
 }
 
-export class Copy {
-  readonly #props: CopyProps;
+export class Exemplar {
+  readonly #props: ExemplarProps;
 
-  private constructor(props: CopyProps) {
+  private constructor(props: ExemplarProps) {
     this.#props = props;
   }
 
-  /** Exemplar novo de obra sem fila de reserva: nasce na estante, `available`. */
-  static register(input: { workId: string; barcode: string }, nowIso: string): Copy {
-    return Copy.#registerAs("available", input, nowIso);
+  /** Exemplar novo de obra sem fila de reserva: nasce na estante, `disponivel`. */
+  static registrar(input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
+    return Exemplar.#registrarComo("disponivel", input, nowIso);
   }
 
   /**
-   * Exemplar novo de obra com fila de reserva (ADR-0032): nasce `reserved` para a reserva mais antiga. É uma
-   * entrada própria da máquina (`[*] -> reserved`); `available -> reserved` continua proibida.
+   * Exemplar novo de obra com fila de reserva (ADR-0032): nasce `reservado` para a reserva mais antiga. É uma
+   * entrada própria da máquina (`[*] -> reservado`); `disponivel -> reservado` continua proibida.
    */
-  static registerReserved(input: { workId: string; barcode: string }, nowIso: string): Copy {
-    return Copy.#registerAs("reserved", input, nowIso);
+  static registrarReservado(input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
+    return Exemplar.#registrarComo("reservado", input, nowIso);
   }
 
-  static #registerAs(status: "available" | "reserved", input: { workId: string; barcode: string }, nowIso: string): Copy {
-    return new Copy({
+  static #registrarComo(situacao: "disponivel" | "reservado", input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
+    return new Exemplar({
       id: newUuidV7(),
-      workId: input.workId,
-      barcode: Barcode.of(input.barcode),
-      status,
-      version: 1,
-      createdAt: nowIso,
-      updatedAt: nowIso,
+      obraId: input.obraId,
+      codigoDeBarras: CodigoDeBarras.de(input.codigoDeBarras),
+      situacao,
+      versao: 1,
+      criadoEm: nowIso,
+      atualizadoEm: nowIso,
     });
   }
 
-  static reconstitute(props: CopyProps): Copy {
-    return new Copy(props);
+  static reconstituir(props: ExemplarProps): Exemplar {
+    return new Exemplar(props);
   }
 
-  get props(): CopyProps {
+  get props(): ExemplarProps {
     return this.#props;
   }
 
-  lend(nowIso: string): Copy {
-    if (this.#props.status !== "available") {
-      throw new ProblemError("invalid-copy-state", {
-        detail: `O exemplar ${this.#props.barcode.value} está em estado '${this.#props.status}' e não pode ser emprestado diretamente.`,
+  emprestar(nowIso: string): Exemplar {
+    if (this.#props.situacao !== "disponivel") {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
+        detail: `O exemplar ${this.#props.codigoDeBarras.valor} está em estado '${this.#props.situacao}' e não pode ser emprestado diretamente.`,
       });
     }
-    return new Copy({
+    return new Exemplar({
       ...this.#props,
-      status: "on-loan",
-      version: this.#props.version + 1,
-      updatedAt: nowIso,
+      situacao: "emprestado",
+      versao: this.#props.versao + 1,
+      atualizadoEm: nowIso,
     });
   }
 
-  returnToPool(hasWaitingHold: boolean, nowIso: string): Copy {
-    if (this.#props.status !== "on-loan") {
-      throw new ProblemError("no-active-loan", {
-        detail: `O exemplar ${this.#props.barcode.value} não está emprestado (estado atual: '${this.#props.status}').`,
+  devolver(haReservaAguardando: boolean, nowIso: string): Exemplar {
+    if (this.#props.situacao !== "emprestado") {
+      throw new ProblemError("sem-emprestimo-ativo", {
+        detail: `O exemplar ${this.#props.codigoDeBarras.valor} não está emprestado (estado atual: '${this.#props.situacao}').`,
       });
     }
-    return new Copy({
+    return new Exemplar({
       ...this.#props,
-      status: hasWaitingHold ? "reserved" : "available",
-      version: this.#props.version + 1,
-      updatedAt: nowIso,
+      situacao: haReservaAguardando ? "reservado" : "disponivel",
+      versao: this.#props.versao + 1,
+      atualizadoEm: nowIso,
     });
   }
 
-  withdrawFromReservation(nowIso: string): Copy {
-    if (this.#props.status !== "reserved") {
-      throw new ProblemError("invalid-copy-state", {
-        detail: `O exemplar ${this.#props.barcode.value} precisa estar reservado para retirada.`,
+  retirarDaReserva(nowIso: string): Exemplar {
+    if (this.#props.situacao !== "reservado") {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
+        detail: `O exemplar ${this.#props.codigoDeBarras.valor} precisa estar reservado para retirada.`,
       });
     }
-    return new Copy({
+    return new Exemplar({
       ...this.#props,
-      status: "on-loan",
-      version: this.#props.version + 1,
-      updatedAt: nowIso,
+      situacao: "emprestado",
+      versao: this.#props.versao + 1,
+      atualizadoEm: nowIso,
     });
   }
 
-  releaseReservation(hasNextWaitingHold: boolean, nowIso: string): Copy {
-    if (this.#props.status !== "reserved") {
-      throw new ProblemError("invalid-copy-state", {
-        detail: `O exemplar ${this.#props.barcode.value} não está no estado reservado.`,
+  liberarReserva(haProximaReserva: boolean, nowIso: string): Exemplar {
+    if (this.#props.situacao !== "reservado") {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
+        detail: `O exemplar ${this.#props.codigoDeBarras.valor} não está no estado reservado.`,
       });
     }
-    return new Copy({
+    return new Exemplar({
       ...this.#props,
-      status: hasNextWaitingHold ? "reserved" : "available",
-      version: this.#props.version + 1,
-      updatedAt: nowIso,
+      situacao: haProximaReserva ? "reservado" : "disponivel",
+      versao: this.#props.versao + 1,
+      atualizadoEm: nowIso,
     });
   }
 
-  retire(expectedVersion: number, nowIso: string): Copy {
-    if (this.#props.version !== expectedVersion) {
+  darBaixa(versaoEsperada: number, nowIso: string): Exemplar {
+    if (this.#props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "O exemplar foi alterado por outra operação; recarregue antes de dar baixa.",
-        currentVersion: this.#props.version,
+        currentVersion: this.#props.versao,
       });
     }
-    if (this.#props.status !== "available") {
-      throw new ProblemError("invalid-copy-state", {
-        detail: `Apenas exemplares disponíveis podem receber baixa definitiva (estado atual: '${this.#props.status}').`,
+    if (this.#props.situacao !== "disponivel") {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
+        detail: `Apenas exemplares disponíveis podem receber baixa definitiva (estado atual: '${this.#props.situacao}').`,
       });
     }
-    return new Copy({
+    return new Exemplar({
       ...this.#props,
-      status: "retired",
-      version: this.#props.version + 1,
-      updatedAt: nowIso,
+      situacao: "baixado",
+      versao: this.#props.versao + 1,
+      atualizadoEm: nowIso,
     });
   }
 }

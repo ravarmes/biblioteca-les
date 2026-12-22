@@ -1,18 +1,18 @@
-// Caso de uso audit.list-audit-events (spec 005 [2.1]-[2.3], ADR-0012, ADR-0016).
-import type { AuditEventDto } from "@biblioteca/contract";
+// Caso de uso auditoria.listar-eventos-de-auditoria (spec 005 [2.1]-[2.3], ADR-0012, ADR-0016).
+import type { EventoDeAuditoriaDto } from "@biblioteca/contract";
 import type { PageResult, UseCase } from "@biblioteca/core";
-import { AUDIT_READER_SCOPE, type AuditFilter, normalizeAuditFilter } from "../../dominio/consulta-de-auditoria.ts";
-import { type AuditReaderFactory, kyselyAuditReader } from "../../infraestrutura/kysely-auditoria-reader.ts";
+import { AUDITORIA_READER_SCOPE, type FiltroDeAuditoria, normalizarFiltroDeAuditoria } from "../../dominio/consulta-de-auditoria.ts";
+import { type AuditoriaReaderFactory, kyselyAuditoriaReader } from "../../infraestrutura/kysely-auditoria-reader.ts";
 
-export function createListAuditEventsHandler(
-  readerFor: AuditReaderFactory = kyselyAuditReader,
-): UseCase<AuditFilter, PageResult<AuditEventDto>, AuditFilter> {
+export function criarListarEventosDeAuditoriaHandler(
+  readerFor: AuditoriaReaderFactory = kyselyAuditoriaReader,
+): UseCase<FiltroDeAuditoria, PageResult<EventoDeAuditoriaDto>, FiltroDeAuditoria> {
   return {
-    name: "audit.list-audit-events",
-    scope: AUDIT_READER_SCOPE,
+    name: "auditoria.listar-eventos-de-auditoria",
+    scope: AUDITORIA_READER_SCOPE,
     readOnly: true,
-    allowedRoles: ["librarian"],
-    prepare: async ({ input }) => normalizeAuditFilter(input),
-    handle: async ({ prepared, trx }) => readerFor(trx).list(prepared),
+    allowedRoles: ["bibliotecaria"],
+    prepare: async ({ input }) => normalizarFiltroDeAuditoria(input),
+    handle: async ({ prepared, trx }) => readerFor(trx).listar(prepared),
   };
 }

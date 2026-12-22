@@ -1,69 +1,69 @@
-import type { ReturnCopyResultDto } from "@biblioteca/contract";
+import type { DevolverExemplarResultadoDto } from "@biblioteca/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblemError } from "../api/http.ts";
 import {
-  useExpireHoldMutation,
-  useLendCopyMutation,
-  useListCopies,
-  usePayFineMutation,
-  useRetireCopyMutation,
-  useReturnCopyMutation,
-  useStudentSummary,
-  useWithdrawHoldMutation,
+  useDarBaixaEmExemplarMutation,
+  useDevolverExemplarMutation,
+  useEmprestarExemplarMutation,
+  useExpirarReservaMutation,
+  useListarExemplares,
+  useQuitarMultaMutation,
+  useResumoDoAluno,
+  useRetirarExemplarReservadoMutation,
 } from "../api/queries.ts";
-import { Card, formatBrlFromCents, formatDateTimePtBr, ProblemAlert, StatusBadge } from "../components/ui.tsx";
+import { Card, formatarCentavosEmReais, formatDateTimePtBr, ProblemAlert, SituacaoBadge } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
 
-export function DeskPage() {
+export function BalcaoPage() {
   const { t } = useTranslation();
 
   // Empréstimo
-  const [lendRegistration, setLendRegistration] = useState("2026-0001");
-  const [lendBarcode, setLendBarcode] = useState("DDD-001");
-  const [lendSuccess, setLendSuccess] = useState<string | null>(null);
-  const lend = useLendCopyMutation();
+  const [matriculaDoEmprestimo, setMatriculaDoEmprestimo] = useState("2026-0001");
+  const [codigoDeBarrasDoEmprestimo, setCodigoDeBarrasDoEmprestimo] = useState("DDD-001");
+  const [sucessoDoEmprestimo, setSucessoDoEmprestimo] = useState<string | null>(null);
+  const emprestar = useEmprestarExemplarMutation();
 
   // Devolução
-  const [returnBarcode, setReturnBarcode] = useState("DDD-001");
-  const [returnResult, setReturnResult] = useState<ReturnCopyResultDto | null>(null);
-  const returnCopy = useReturnCopyMutation();
+  const [codigoDeBarrasDaDevolucao, setCodigoDeBarrasDaDevolucao] = useState("DDD-001");
+  const [resultadoDaDevolucao, setResultadoDaDevolucao] = useState<DevolverExemplarResultadoDto | null>(null);
+  const devolverExemplar = useDevolverExemplarMutation();
 
   // Consulta de aluno no balcão
-  const [lookupInput, setLookupInput] = useState("2026-0001");
-  const [activeRegistration, setActiveRegistration] = useState("2026-0001");
-  const summary = useStudentSummary(activeRegistration);
-  const withdrawHold = useWithdrawHoldMutation();
-  const expireHold = useExpireHoldMutation();
-  const payFine = usePayFineMutation();
+  const [matriculaDaConsulta, setMatriculaDaConsulta] = useState("2026-0001");
+  const [matriculaAtiva, setMatriculaAtiva] = useState("2026-0001");
+  const resumo = useResumoDoAluno(matriculaAtiva);
+  const retirarExemplarReservado = useRetirarExemplarReservadoMutation();
+  const expirarReserva = useExpirarReservaMutation();
+  const quitarMulta = useQuitarMultaMutation();
 
   // Lista de exemplares
-  const copies = useListCopies({ limit: 30 });
-  const retireCopy = useRetireCopyMutation();
+  const exemplares = useListarExemplares({ limit: 30 });
+  const darBaixaEmExemplar = useDarBaixaEmExemplarMutation();
 
-  function handleLend(e: React.FormEvent) {
+  function aoEmprestar(e: React.FormEvent) {
     e.preventDefault();
-    setLendSuccess(null);
-    lend.mutate(
-      { studentRegistration: lendRegistration, barcode: lendBarcode },
+    setSucessoDoEmprestimo(null);
+    emprestar.mutate(
+      { matriculaAluno: matriculaDoEmprestimo, codigoDeBarras: codigoDeBarrasDoEmprestimo },
       {
-        onSuccess: (created) => {
-          setLendSuccess(
-            `Empréstimo registrado para matrícula ${created.studentRegistration} (${created.barcode}). Devolução prevista em ${created.dueDate}.`,
+        onSuccess: (criado) => {
+          setSucessoDoEmprestimo(
+            `Empréstimo registrado para matrícula ${criado.matriculaAluno} (${criado.codigoDeBarras}). Devolução prevista em ${criado.dataPrevista}.`,
           );
-          setActiveRegistration(created.studentRegistration);
-          setLookupInput(created.studentRegistration);
+          setMatriculaAtiva(criado.matriculaAluno);
+          setMatriculaDaConsulta(criado.matriculaAluno);
         },
       },
     );
   }
 
-  function handleReturn(e: React.FormEvent) {
+  function aoDevolver(e: React.FormEvent) {
     e.preventDefault();
-    setReturnResult(null);
-    returnCopy.mutate(returnBarcode, {
+    setResultadoDaDevolucao(null);
+    devolverExemplar.mutate(codigoDeBarrasDaDevolucao, {
       onSuccess: (res) => {
-        setReturnResult(res);
+        setResultadoDaDevolucao(res);
       },
     });
   }
@@ -72,92 +72,92 @@ export function DeskPage() {
     <div className="space-y-6">
       <div className="grid gap-6 md:grid-cols-2">
         <Card title="Registrar Empréstimo" subtitle="Prazo automático de 14 dias letivos + validação na Secretaria.">
-          <ProblemAlert error={lend.error} onDismiss={() => lend.reset()} />
-          {lendSuccess ? (
+          <ProblemAlert error={emprestar.error} onDismiss={() => emprestar.reset()} />
+          {sucessoDoEmprestimo ? (
             <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-              {lendSuccess}
+              {sucessoDoEmprestimo}
             </div>
           ) : null}
-          <form onSubmit={handleLend} className="space-y-3">
+          <form onSubmit={aoEmprestar} className="space-y-3">
             <div>
-              <label htmlFor="lend-ra" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="matricula-do-emprestimo" className="block text-xs font-semibold text-slate-700">
                 Matrícula do aluno (ex.: 2026-0001)
               </label>
               <input
-                id="lend-ra"
+                id="matricula-do-emprestimo"
                 type="text"
                 required
-                value={lendRegistration}
-                onChange={(e) => setLendRegistration(e.target.value)}
+                value={matriculaDoEmprestimo}
+                onChange={(e) => setMatriculaDoEmprestimo(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label htmlFor="lend-barcode" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="codigo-de-barras-do-emprestimo" className="block text-xs font-semibold text-slate-700">
                 Código de barras do exemplar
               </label>
               <input
-                id="lend-barcode"
+                id="codigo-de-barras-do-emprestimo"
                 type="text"
                 required
-                value={lendBarcode}
-                onChange={(e) => setLendBarcode(e.target.value)}
+                value={codigoDeBarrasDoEmprestimo}
+                onChange={(e) => setCodigoDeBarrasDoEmprestimo(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <button
               type="submit"
-              disabled={lend.isPending}
+              disabled={emprestar.isPending}
               className="rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
             >
-              {lend.isPending ? "Emprestando..." : "Confirmar Empréstimo"}
+              {emprestar.isPending ? "Emprestando..." : "Confirmar Empréstimo"}
             </button>
           </form>
         </Card>
 
         <Card title="Registrar Devolução" subtitle="Calcula multa atômica em caso de atraso e atende a fila de reservas.">
-          <ProblemAlert error={returnCopy.error} onDismiss={() => returnCopy.reset()} />
-          <form onSubmit={handleReturn} className="space-y-3">
+          <ProblemAlert error={devolverExemplar.error} onDismiss={() => devolverExemplar.reset()} />
+          <form onSubmit={aoDevolver} className="space-y-3">
             <div>
-              <label htmlFor="return-barcode" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="codigo-de-barras-da-devolucao" className="block text-xs font-semibold text-slate-700">
                 Código de barras devolvido
               </label>
               <input
-                id="return-barcode"
+                id="codigo-de-barras-da-devolucao"
                 type="text"
                 required
-                value={returnBarcode}
-                onChange={(e) => setReturnBarcode(e.target.value)}
+                value={codigoDeBarrasDaDevolucao}
+                onChange={(e) => setCodigoDeBarrasDaDevolucao(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <button
               type="submit"
-              disabled={returnCopy.isPending}
+              disabled={devolverExemplar.isPending}
               className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
             >
-              {returnCopy.isPending ? "Devolvendo..." : "Registrar Devolução"}
+              {devolverExemplar.isPending ? "Devolvendo..." : "Registrar Devolução"}
             </button>
           </form>
 
-          {returnResult ? (
+          {resultadoDaDevolucao ? (
             <div className="mt-4 space-y-2 rounded-lg border border-teal-200 bg-teal-50/70 p-3 text-sm text-teal-950">
               <p className="font-semibold">
-                Devolução concluída: {returnResult.copy.barcode} ({t(`copyStatus.${returnResult.copy.status}`)})
+                Devolução concluída: {resultadoDaDevolucao.exemplar.codigoDeBarras} ({t(`situacaoDoExemplar.${resultadoDaDevolucao.exemplar.situacao}`)})
               </p>
-              {returnResult.fine ? (
+              {resultadoDaDevolucao.multa ? (
                 <p className="text-rose-800">
-                  Multa gerada por {returnResult.fine.overdueDays} dia(s) de atraso:{" "}
-                  <span className="font-semibold">{formatBrlFromCents(returnResult.fine.amountCents)}</span>
+                  Multa gerada por {resultadoDaDevolucao.multa.diasDeAtraso} dia(s) de atraso:{" "}
+                  <span className="font-semibold">{formatarCentavosEmReais(resultadoDaDevolucao.multa.valorCentavos)}</span>
                 </p>
               ) : (
                 <p>Sem multa por atraso.</p>
               )}
-              {returnResult.assignedHold ? (
+              {resultadoDaDevolucao.reservaAtendida ? (
                 <p className="text-sky-900">
                   Reserva promovida para matrícula{" "}
-                  <span className="font-semibold">{returnResult.assignedHold.studentRegistration}</span> (aviso enviado;
-                  expira em {formatDateTimePtBr(returnResult.assignedHold.expiresAt ?? "")}).
+                  <span className="font-semibold">{resultadoDaDevolucao.reservaAtendida.matriculaAluno}</span> (aviso enviado;
+                  expira em {formatDateTimePtBr(resultadoDaDevolucao.reservaAtendida.expiraEm ?? "")}).
                 </p>
               ) : null}
             </div>
@@ -172,18 +172,18 @@ export function DeskPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setActiveRegistration(lookupInput.trim());
+            setMatriculaAtiva(matriculaDaConsulta.trim());
           }}
           className="mb-4 flex flex-wrap gap-2"
         >
-          <label htmlFor="lookup-ra" className="sr-only">
+          <label htmlFor="matricula-da-consulta" className="sr-only">
             Matrícula para consulta
           </label>
           <input
-            id="lookup-ra"
+            id="matricula-da-consulta"
             type="text"
-            value={lookupInput}
-            onChange={(e) => setLookupInput(e.target.value)}
+            value={matriculaDaConsulta}
+            onChange={(e) => setMatriculaDaConsulta(e.target.value)}
             placeholder="Matrícula (ex.: 2026-0001)"
             className="w-64 rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
@@ -195,74 +195,74 @@ export function DeskPage() {
           </button>
         </form>
 
-        <ProblemAlert error={summary.error} />
+        <ProblemAlert error={resumo.error} />
         <VersionConflictBanner
           error={
-            payFine.error instanceof ApiProblemError && payFine.error.isVersionConflict
-              ? payFine.error
-              : withdrawHold.error instanceof ApiProblemError && withdrawHold.error.isVersionConflict
-                ? withdrawHold.error
-                : expireHold.error
+            quitarMulta.error instanceof ApiProblemError && quitarMulta.error.isVersionConflict
+              ? quitarMulta.error
+              : retirarExemplarReservado.error instanceof ApiProblemError && retirarExemplarReservado.error.isVersionConflict
+                ? retirarExemplarReservado.error
+                : expirarReserva.error
           }
-          isReloading={summary.isFetching}
+          isReloading={resumo.isFetching}
           onReloadCurrent={() => {
-            void summary.refetch();
-            payFine.reset();
-            withdrawHold.reset();
-            expireHold.reset();
+            void resumo.refetch();
+            quitarMulta.reset();
+            retirarExemplarReservado.reset();
+            expirarReserva.reset();
           }}
         />
-        {!(payFine.error instanceof ApiProblemError && payFine.error.isVersionConflict) ? (
-          <ProblemAlert error={payFine.error} onDismiss={() => payFine.reset()} />
+        {!(quitarMulta.error instanceof ApiProblemError && quitarMulta.error.isVersionConflict) ? (
+          <ProblemAlert error={quitarMulta.error} onDismiss={() => quitarMulta.reset()} />
         ) : null}
-        {!(withdrawHold.error instanceof ApiProblemError && withdrawHold.error.isVersionConflict) ? (
-          <ProblemAlert error={withdrawHold.error} onDismiss={() => withdrawHold.reset()} />
+        {!(retirarExemplarReservado.error instanceof ApiProblemError && retirarExemplarReservado.error.isVersionConflict) ? (
+          <ProblemAlert error={retirarExemplarReservado.error} onDismiss={() => retirarExemplarReservado.reset()} />
         ) : null}
-        {!(expireHold.error instanceof ApiProblemError && expireHold.error.isVersionConflict) ? (
-          <ProblemAlert error={expireHold.error} onDismiss={() => expireHold.reset()} />
+        {!(expirarReserva.error instanceof ApiProblemError && expirarReserva.error.isVersionConflict) ? (
+          <ProblemAlert error={expirarReserva.error} onDismiss={() => expirarReserva.reset()} />
         ) : null}
 
-        {summary.data ? (
+        {resumo.data ? (
           <div className="space-y-4">
             <div className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm">
-              <span className="font-semibold text-slate-900">{summary.data.name}</span> ({summary.data.registration}) •{" "}
-              {summary.data.email} • Empréstimos ativos: {summary.data.activeLoansCount}/{summary.data.loanLimit}
+              <span className="font-semibold text-slate-900">{resumo.data.nome}</span> ({resumo.data.matricula}) •{" "}
+              {resumo.data.email} • Empréstimos ativos: {resumo.data.quantidadeEmprestimosAtivos}/{resumo.data.limiteEmprestimos}
             </div>
 
-            {summary.data.holds.length > 0 ? (
+            {resumo.data.reservas.length > 0 ? (
               <div>
                 <h3 className="mb-2 text-sm font-semibold text-slate-800">Reservas</h3>
                 <div className="space-y-2">
-                  {summary.data.holds.map((hold) => (
+                  {resumo.data.reservas.map((reserva) => (
                     <div
-                      key={hold.id}
+                      key={reserva.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm"
                     >
                       <div>
-                        <span className="font-semibold">{hold.workTitle}</span>{" "}
-                        {hold.assignedBarcode ? <span className="font-mono text-xs">({hold.assignedBarcode})</span> : null}
-                        {hold.expiresAt ? (
+                        <span className="font-semibold">{reserva.tituloObra}</span>{" "}
+                        {reserva.codigoDeBarrasAtribuido ? <span className="font-mono text-xs">({reserva.codigoDeBarrasAtribuido})</span> : null}
+                        {reserva.expiraEm ? (
                           <span className="ml-2 text-xs text-slate-600">
-                            Limite: {formatDateTimePtBr(hold.expiresAt)}
+                            Limite: {formatDateTimePtBr(reserva.expiraEm)}
                           </span>
                         ) : null}
                       </div>
                       <div className="flex items-center gap-2">
-                        <StatusBadge status={hold.status} label={t(`holdStatus.${hold.status}`)} />
-                        {hold.status === "ready" ? (
+                        <SituacaoBadge situacao={reserva.situacao} label={t(`situacaoDaReserva.${reserva.situacao}`)} />
+                        {reserva.situacao === "pronta" ? (
                           <>
                             <button
                               type="button"
-                              disabled={withdrawHold.isPending || expireHold.isPending}
-                              onClick={() => withdrawHold.mutate({ holdId: hold.id, version: hold.version })}
+                              disabled={retirarExemplarReservado.isPending || expirarReserva.isPending}
+                              onClick={() => retirarExemplarReservado.mutate({ reservaId: reserva.id, versao: reserva.versao })}
                               className="rounded bg-teal-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
                             >
                               Retirar reserva
                             </button>
                             <button
                               type="button"
-                              disabled={withdrawHold.isPending || expireHold.isPending}
-                              onClick={() => expireHold.mutate({ holdId: hold.id, version: hold.version })}
+                              disabled={retirarExemplarReservado.isPending || expirarReserva.isPending}
+                              onClick={() => expirarReserva.mutate({ reservaId: reserva.id, versao: reserva.versao })}
                               className="rounded border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-60"
                             >
                               Dar baixa (expirada)
@@ -276,26 +276,26 @@ export function DeskPage() {
               </div>
             ) : null}
 
-            {summary.data.fines.length > 0 ? (
+            {resumo.data.multas.length > 0 ? (
               <div>
                 <h3 className="mb-2 text-sm font-semibold text-slate-800">Multas</h3>
                 <div className="space-y-2">
-                  {summary.data.fines.map((fine) => (
+                  {resumo.data.multas.map((multa) => (
                     <div
-                      key={fine.id}
+                      key={multa.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-sm"
                     >
                       <span>
-                        <span className="font-semibold">{formatBrlFromCents(fine.amountCents)}</span> ({fine.overdueDays}{" "}
+                        <span className="font-semibold">{formatarCentavosEmReais(multa.valorCentavos)}</span> ({multa.diasDeAtraso}{" "}
                         dias em atraso)
                       </span>
                       <div className="flex items-center gap-2">
-                        <StatusBadge status={fine.status} label={t(`fineStatus.${fine.status}`)} />
-                        {fine.status === "pending" ? (
+                        <SituacaoBadge situacao={multa.situacao} label={t(`situacaoDaMulta.${multa.situacao}`)} />
+                        {multa.situacao === "pendente" ? (
                           <button
                             type="button"
-                            disabled={payFine.isPending}
-                            onClick={() => payFine.mutate({ fineId: fine.id, version: fine.version })}
+                            disabled={quitarMulta.isPending}
+                            onClick={() => quitarMulta.mutate({ multaId: multa.id, versao: multa.versao })}
                             className="rounded bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800"
                           >
                             Quitar multa
@@ -314,15 +314,15 @@ export function DeskPage() {
       <Card title="Exemplares Físicos Cadastrados" subtitle="Inventário com código de barras e baixa definitiva.">
         <div className="mb-3 space-y-2">
           <VersionConflictBanner
-            error={retireCopy.error}
-            isReloading={copies.isFetching}
+            error={darBaixaEmExemplar.error}
+            isReloading={exemplares.isFetching}
             onReloadCurrent={() => {
-              void copies.refetch();
-              retireCopy.reset();
+              void exemplares.refetch();
+              darBaixaEmExemplar.reset();
             }}
           />
-          {!(retireCopy.error instanceof ApiProblemError && retireCopy.error.isVersionConflict) ? (
-            <ProblemAlert error={retireCopy.error} onDismiss={() => retireCopy.reset()} />
+          {!(darBaixaEmExemplar.error instanceof ApiProblemError && darBaixaEmExemplar.error.isVersionConflict) ? (
+            <ProblemAlert error={darBaixaEmExemplar.error} onDismiss={() => darBaixaEmExemplar.reset()} />
           ) : null}
         </div>
         <div className="overflow-x-auto">
@@ -336,19 +336,19 @@ export function DeskPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {copies.data?.items.map((copy) => (
-                <tr key={copy.id}>
-                  <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900">{copy.barcode}</td>
-                  <td className="py-2.5 pr-3 text-slate-700">{copy.workTitle}</td>
+              {exemplares.data?.items.map((exemplar) => (
+                <tr key={exemplar.id}>
+                  <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900">{exemplar.codigoDeBarras}</td>
+                  <td className="py-2.5 pr-3 text-slate-700">{exemplar.tituloObra}</td>
                   <td className="py-2.5 pr-3">
-                    <StatusBadge status={copy.status} label={t(`copyStatus.${copy.status}`)} />
+                    <SituacaoBadge situacao={exemplar.situacao} label={t(`situacaoDoExemplar.${exemplar.situacao}`)} />
                   </td>
                   <td className="py-2.5">
-                    {copy.status === "available" ? (
+                    {exemplar.situacao === "disponivel" ? (
                       <button
                         type="button"
-                        disabled={retireCopy.isPending}
-                        onClick={() => retireCopy.mutate({ copyId: copy.id, version: copy.version })}
+                        disabled={darBaixaEmExemplar.isPending}
+                        onClick={() => darBaixaEmExemplar.mutate({ exemplarId: exemplar.id, versao: exemplar.versao })}
                         className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                       >
                         Dar baixa

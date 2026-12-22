@@ -4,15 +4,15 @@ import { aPrincipal } from "@biblioteca/core/testing";
 import { migrateDatabase } from "@biblioteca/core/migrator";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { PurchaseItem, PurchaseOrder } from "../dominio/pedido.ts";
-import { Barcode } from "../dominio/objetos-de-valor.ts";
-import { createOpenPurchaseOrderHandler } from "../fatias/abrir-pedido/handler.ts";
-import { createReceiveCopiesHandler } from "../fatias/receber-exemplares/handler.ts";
-import { createSendPurchaseOrderHandler } from "../fatias/enviar-pedido/handler.ts";
-import type { AcquisitionsDeps } from "../fatias/compartilhado.ts";
-import { FakeCirculationFacade } from "../testing/fakes.ts";
-import { ACQUISITIONS_SCOPE } from "./aquisicao-scope.ts";
-import { kyselyPurchaseOrderRepository } from "./kysely-pedido-repository.ts";
+import { ItemDoPedido, Pedido } from "../dominio/pedido.ts";
+import { CodigoDeBarras } from "../dominio/objetos-de-valor.ts";
+import { criarAbrirPedidoHandler } from "../fatias/abrir-pedido/handler.ts";
+import { criarReceberExemplaresHandler } from "../fatias/receber-exemplares/handler.ts";
+import { criarEnviarPedidoHandler } from "../fatias/enviar-pedido/handler.ts";
+import type { AquisicaoDeps } from "../fatias/compartilhado.ts";
+import { FakeCirculacaoFacade } from "../testing/fakes.ts";
+import { AQUISICAO_SCOPE } from "./aquisicao-scope.ts";
+import { kyselyPedidoRepository } from "./kysely-pedido-repository.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../../contracts/db/migrations");
 
@@ -29,208 +29,208 @@ describe("Banco da Aquisição: migration 0007, CHECKs, UNIQUE e privilégios da
   });
 
   // Cada comando roda na própria unidade de trabalho: um erro de SQL aborta a transação inteira.
-  const asAcquisitions = <T>(fn: (trx: Parameters<Parameters<typeof runInUnitOfWork>[2]>[0]) => Promise<T>) =>
-    runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, fn);
+  const comoAquisicao = <T>(fn: (trx: Parameters<Parameters<typeof runInUnitOfWork>[2]>[0]) => Promise<T>) =>
+    runInUnitOfWork(managed.db, AQUISICAO_SCOPE, fn);
 
-  async function insertOrder(overrides: { status?: string; supplierName?: string } = {}): Promise<string> {
+  async function inserirPedido(overrides: { situacao?: string; nomeFornecedor?: string } = {}): Promise<string> {
     const id = newUuidV7();
-    await asAcquisitions(async (trx) => {
+    await comoAquisicao(async (trx) => {
       await sql`
-        INSERT INTO purchase_orders (id, supplier_name, status)
-        VALUES (${id}::uuid, ${overrides.supplierName ?? "Livraria Central"}, ${overrides.status ?? "open"})
+        INSERT INTO pedidos (id, nome_fornecedor, situacao)
+        VALUES (${id}::uuid, ${overrides.nomeFornecedor ?? "Livraria Central"}, ${overrides.situacao ?? "aberto"})
       `.execute(trx);
     });
     return id;
   }
 
-  async function insertItem(
-    orderId: string,
-    values: { quantity: number; unitPriceCents: number; receivedQuantity: number },
+  async function inserirItem(
+    pedidoId: string,
+    values: { quantidade: number; precoUnitarioCentavos: number; quantidadeRecebida: number },
   ): Promise<string> {
     const id = newUuidV7();
-    await asAcquisitions(async (trx) => {
+    await comoAquisicao(async (trx) => {
       await sql`
-        INSERT INTO purchase_items (id, purchase_order_id, work_id, quantity, unit_price_cents, received_quantity)
-        VALUES (${id}::uuid, ${orderId}::uuid, ${newUuidV7()}::uuid, ${values.quantity}, ${values.unitPriceCents}, ${values.receivedQuantity})
+        INSERT INTO itens_do_pedido (id, pedido_id, obra_id, quantidade, preco_unitario_centavos, quantidade_recebida)
+        VALUES (${id}::uuid, ${pedidoId}::uuid, ${newUuidV7()}::uuid, ${values.quantidade}, ${values.precoUnitarioCentavos}, ${values.quantidadeRecebida})
       `.execute(trx);
     });
     return id;
   }
 
-  test("[1.1] [1.3] pedido nasce open com version 1 e o CHECK recusa estado fora dos 6 valores e fornecedor vazio ou com 201 caracteres", async () => {
-    const orderId = await insertOrder();
-    const row = await asAcquisitions(async (trx) => {
-      const result = await sql<{ status: string; version: number }>`
-        SELECT status, version FROM purchase_orders WHERE id = ${orderId}::uuid
+  test("[1.1] [1.3] pedido nasce aberto com versão 1 e o CHECK recusa estado fora dos 6 valores e fornecedor vazio ou com 201 caracteres", async () => {
+    const pedidoId = await inserirPedido();
+    const row = await comoAquisicao(async (trx) => {
+      const result = await sql<{ situacao: string; versao: number }>`
+        SELECT situacao, versao FROM pedidos WHERE id = ${pedidoId}::uuid
       `.execute(trx);
       return result.rows[0];
     });
-    expect(row).toEqual({ status: "open", version: 1 });
+    expect(row).toEqual({ situacao: "aberto", versao: 1 });
 
-    for (const status of ["open", "sent", "partially-received", "received", "cancelled", "closed"]) {
-      await expect(insertOrder({ status })).resolves.toBeTruthy();
+    for (const situacao of ["aberto", "enviado", "recebido-em-parte", "recebido", "cancelado", "encerrado"]) {
+      await expect(inserirPedido({ situacao })).resolves.toBeTruthy();
     }
-    await expect(insertOrder({ status: "draft" })).rejects.toThrow(/purchase_orders_status_check/);
-    await expect(insertOrder({ supplierName: "" })).rejects.toThrow(/purchase_orders_supplier_name_length/);
-    await expect(insertOrder({ supplierName: "F".repeat(201) })).rejects.toThrow(/purchase_orders_supplier_name_length/);
-    await expect(insertOrder({ supplierName: "F".repeat(200) })).resolves.toBeTruthy();
+    await expect(inserirPedido({ situacao: "draft" })).rejects.toThrow(/pedidos_situacao_check/);
+    await expect(inserirPedido({ nomeFornecedor: "" })).rejects.toThrow(/pedidos_nome_fornecedor_tamanho/);
+    await expect(inserirPedido({ nomeFornecedor: "F".repeat(201) })).rejects.toThrow(/pedidos_nome_fornecedor_tamanho/);
+    await expect(inserirPedido({ nomeFornecedor: "F".repeat(200) })).resolves.toBeTruthy();
   });
 
-  test("[1.2] [3.3] [3.6] [CS-002] CHECK do item: quantidade e preço >= 1 e received_quantity entre 0 e quantity (a segunda barreira da invariante)", async () => {
-    const orderId = await insertOrder();
+  test("[1.2] [3.3] [3.6] [CS-002] CHECK do item: quantidade e preço >= 1 e quantidade_recebida entre 0 e quantidade (a segunda barreira da invariante)", async () => {
+    const pedidoId = await inserirPedido();
 
     // Limites aceitos: 1 e 1, e recebido igual à quantidade
-    await expect(insertItem(orderId, { quantity: 1, unitPriceCents: 1, receivedQuantity: 0 })).resolves.toBeTruthy();
-    await expect(insertItem(orderId, { quantity: 3, unitPriceCents: 4500, receivedQuantity: 3 })).resolves.toBeTruthy();
+    await expect(inserirItem(pedidoId, { quantidade: 1, precoUnitarioCentavos: 1, quantidadeRecebida: 0 })).resolves.toBeTruthy();
+    await expect(inserirItem(pedidoId, { quantidade: 3, precoUnitarioCentavos: 4500, quantidadeRecebida: 3 })).resolves.toBeTruthy();
 
-    await expect(insertItem(orderId, { quantity: 0, unitPriceCents: 1, receivedQuantity: 0 })).rejects.toThrow(
-      /purchase_items_quantity_check/,
+    await expect(inserirItem(pedidoId, { quantidade: 0, precoUnitarioCentavos: 1, quantidadeRecebida: 0 })).rejects.toThrow(
+      /itens_do_pedido_quantidade_check/,
     );
-    await expect(insertItem(orderId, { quantity: 1, unitPriceCents: 0, receivedQuantity: 0 })).rejects.toThrow(
-      /purchase_items_unit_price_cents_check/,
+    await expect(inserirItem(pedidoId, { quantidade: 1, precoUnitarioCentavos: 0, quantidadeRecebida: 0 })).rejects.toThrow(
+      /itens_do_pedido_preco_unitario_centavos_check/,
     );
-    await expect(insertItem(orderId, { quantity: 3, unitPriceCents: 100, receivedQuantity: 4 })).rejects.toThrow(
-      /purchase_items_received_within_quantity/,
+    await expect(inserirItem(pedidoId, { quantidade: 3, precoUnitarioCentavos: 100, quantidadeRecebida: 4 })).rejects.toThrow(
+      /itens_do_pedido_recebida_ate_quantidade/,
     );
-    await expect(insertItem(orderId, { quantity: 3, unitPriceCents: 100, receivedQuantity: -1 })).rejects.toThrow(
-      /purchase_items_received_within_quantity/,
+    await expect(inserirItem(pedidoId, { quantidade: 3, precoUnitarioCentavos: 100, quantidadeRecebida: -1 })).rejects.toThrow(
+      /itens_do_pedido_recebida_ate_quantidade/,
     );
 
     // O teto do contrato (2147483647) é o maior valor que as colunas `integer` guardam; um a mais o banco recusa
-    await expect(insertItem(orderId, { quantity: 2_147_483_647, unitPriceCents: 2_147_483_647, receivedQuantity: 0 })).resolves.toBeTruthy();
-    await expect(insertItem(orderId, { quantity: 2_147_483_648, unitPriceCents: 1, receivedQuantity: 0 })).rejects.toThrow(
+    await expect(inserirItem(pedidoId, { quantidade: 2_147_483_647, precoUnitarioCentavos: 2_147_483_647, quantidadeRecebida: 0 })).resolves.toBeTruthy();
+    await expect(inserirItem(pedidoId, { quantidade: 2_147_483_648, precoUnitarioCentavos: 1, quantidadeRecebida: 0 })).rejects.toThrow(
       /out of range/i,
     );
 
     // A mesma barreira vale no UPDATE: receber além do encomendado falha mesmo que o domínio deixasse passar
-    const itemId = await insertItem(orderId, { quantity: 2, unitPriceCents: 100, receivedQuantity: 1 });
+    const itemId = await inserirItem(pedidoId, { quantidade: 2, precoUnitarioCentavos: 100, quantidadeRecebida: 1 });
     await expect(
-      asAcquisitions(async (trx) => {
-        await sql`UPDATE purchase_items SET received_quantity = 3 WHERE id = ${itemId}::uuid`.execute(trx);
+      comoAquisicao(async (trx) => {
+        await sql`UPDATE itens_do_pedido SET quantidade_recebida = 3 WHERE id = ${itemId}::uuid`.execute(trx);
       }),
-    ).rejects.toThrow(/purchase_items_received_within_quantity/);
+    ).rejects.toThrow(/itens_do_pedido_recebida_ate_quantidade/);
   });
 
-  test("[3.5] UNIQUE (barcode) em received_copies recusa o mesmo código em dois recebimentos, deste ou de outro pedido", async () => {
-    const orderId = await insertOrder({ status: "sent" });
-    const itemId = await insertItem(orderId, { quantity: 5, unitPriceCents: 100, receivedQuantity: 0 });
-    const otherOrderId = await insertOrder({ status: "sent" });
-    const otherItemId = await insertItem(otherOrderId, { quantity: 5, unitPriceCents: 100, receivedQuantity: 0 });
+  test("[3.5] UNIQUE (codigo_de_barras) em exemplares_recebidos recusa o mesmo código em dois recebimentos, deste ou de outro pedido", async () => {
+    const pedidoId = await inserirPedido({ situacao: "enviado" });
+    const itemId = await inserirItem(pedidoId, { quantidade: 5, precoUnitarioCentavos: 100, quantidadeRecebida: 0 });
+    const outroPedidoId = await inserirPedido({ situacao: "enviado" });
+    const outroItemId = await inserirItem(outroPedidoId, { quantidade: 5, precoUnitarioCentavos: 100, quantidadeRecebida: 0 });
 
-    const receive = (receiptOrderId: string, purchaseItemId: string, barcode: string) =>
-      asAcquisitions(async (trx) => {
-        const receiptId = newUuidV7();
-        await sql`INSERT INTO receipts (id, purchase_order_id) VALUES (${receiptId}::uuid, ${receiptOrderId}::uuid)`.execute(
+    const receber = (pedidoDoRecebimentoId: string, itemDoPedidoId: string, codigoDeBarras: string) =>
+      comoAquisicao(async (trx) => {
+        const recebimentoId = newUuidV7();
+        await sql`INSERT INTO recebimentos (id, pedido_id) VALUES (${recebimentoId}::uuid, ${pedidoDoRecebimentoId}::uuid)`.execute(
           trx,
         );
         await sql`
-          INSERT INTO received_copies (id, receipt_id, purchase_item_id, barcode)
-          VALUES (${newUuidV7()}::uuid, ${receiptId}::uuid, ${purchaseItemId}::uuid, ${barcode})
+          INSERT INTO exemplares_recebidos (id, recebimento_id, item_do_pedido_id, codigo_de_barras)
+          VALUES (${newUuidV7()}::uuid, ${recebimentoId}::uuid, ${itemDoPedidoId}::uuid, ${codigoDeBarras})
         `.execute(trx);
       });
 
-    await receive(orderId, itemId, "AB-0001");
-    await expect(receive(orderId, itemId, "AB-0001")).rejects.toThrow(/received_copies_barcode_key/);
-    await expect(receive(otherOrderId, otherItemId, "AB-0001")).rejects.toThrow(/received_copies_barcode_key/);
-    await expect(receive(otherOrderId, otherItemId, "AB-0002")).resolves.toBeUndefined();
+    await receber(pedidoId, itemId, "AB-0001");
+    await expect(receber(pedidoId, itemId, "AB-0001")).rejects.toThrow(/exemplares_recebidos_codigo_de_barras_key/);
+    await expect(receber(outroPedidoId, outroItemId, "AB-0001")).rejects.toThrow(/exemplares_recebidos_codigo_de_barras_key/);
+    await expect(receber(outroPedidoId, outroItemId, "AB-0002")).resolves.toBeUndefined();
   });
 
-  test("[CS-004] mod_acquisitions grava a trilha, mas recebe permission denied em circulation.copies e catalog.works", async () => {
+  test("[CS-004] mod_aquisicao grava a trilha, mas recebe permission denied em circulacao.exemplares e acervo.obras", async () => {
     await expect(
-      asAcquisitions(async (trx) => {
-        await sql`SELECT count(*) FROM circulation.copies`.execute(trx);
+      comoAquisicao(async (trx) => {
+        await sql`SELECT count(*) FROM circulacao.exemplares`.execute(trx);
       }),
     ).rejects.toThrow(/permission denied/i);
 
     await expect(
-      asAcquisitions(async (trx) => {
-        await sql`SELECT count(*) FROM catalog.works`.execute(trx);
+      comoAquisicao(async (trx) => {
+        await sql`SELECT count(*) FROM acervo.obras`.execute(trx);
       }),
     ).rejects.toThrow(/permission denied/i);
 
     // A trilha de auditoria aceita INSERT (RN de auditoria na mesma transação), mas não leitura
-    await asAcquisitions(async (trx) => {
+    await comoAquisicao(async (trx) => {
       await sql`
-        INSERT INTO audit.events (id, request_id, action, resource_type, result)
-        VALUES (${newUuidV7()}::uuid, 'req-acq', 'purchase_order.opened', 'purchase_order', 'success')
+        INSERT INTO auditoria.eventos (id, request_id, acao, tipo_recurso, resultado)
+        VALUES (${newUuidV7()}::uuid, 'req-acq', 'pedido.aberto', 'pedido', 'sucesso')
       `.execute(trx);
     });
     await expect(
-      asAcquisitions(async (trx) => {
-        await sql`SELECT count(*) FROM audit.events`.execute(trx);
+      comoAquisicao(async (trx) => {
+        await sql`SELECT count(*) FROM auditoria.eventos`.execute(trx);
       }),
     ).rejects.toThrow(/permission denied/i);
   });
 
-  test("[CS-004] a outra direção também fecha: Circulação e Acervo não leem o schema acquisitions", async () => {
+  test("[CS-004] a outra direção também fecha: Circulação e Acervo não leem o schema aquisicao", async () => {
     for (const scope of [
-      { role: "mod_circulation", searchPath: "circulation" },
-      { role: "mod_catalog", searchPath: "catalog" },
+      { role: "mod_circulacao", searchPath: "circulacao" },
+      { role: "mod_acervo", searchPath: "acervo" },
     ]) {
       await expect(
         runInUnitOfWork(managed.db, scope, async (trx) => {
-          await sql`SELECT count(*) FROM acquisitions.purchase_orders`.execute(trx);
+          await sql`SELECT count(*) FROM aquisicao.pedidos`.execute(trx);
         }),
       ).rejects.toThrow(/permission denied/i);
     }
   });
 
-  test("recebimentos só acrescentam: a role não atualiza nem apaga receipts e received_copies, e não apaga pedidos", async () => {
-    const orderId = await insertOrder({ status: "sent" });
-    const itemId = await insertItem(orderId, { quantity: 2, unitPriceCents: 100, receivedQuantity: 0 });
-    const receiptId = newUuidV7();
-    await asAcquisitions(async (trx) => {
-      await sql`INSERT INTO receipts (id, purchase_order_id) VALUES (${receiptId}::uuid, ${orderId}::uuid)`.execute(trx);
+  test("recebimentos só acrescentam: a role não atualiza nem apaga recebimentos e exemplares_recebidos, e não apaga pedidos", async () => {
+    const pedidoId = await inserirPedido({ situacao: "enviado" });
+    const itemId = await inserirItem(pedidoId, { quantidade: 2, precoUnitarioCentavos: 100, quantidadeRecebida: 0 });
+    const recebimentoId = newUuidV7();
+    await comoAquisicao(async (trx) => {
+      await sql`INSERT INTO recebimentos (id, pedido_id) VALUES (${recebimentoId}::uuid, ${pedidoId}::uuid)`.execute(trx);
       await sql`
-        INSERT INTO received_copies (id, receipt_id, purchase_item_id, barcode)
-        VALUES (${newUuidV7()}::uuid, ${receiptId}::uuid, ${itemId}::uuid, 'ZZ-0001')
+        INSERT INTO exemplares_recebidos (id, recebimento_id, item_do_pedido_id, codigo_de_barras)
+        VALUES (${newUuidV7()}::uuid, ${recebimentoId}::uuid, ${itemId}::uuid, 'ZZ-0001')
       `.execute(trx);
     });
 
     const forbidden = [
-      sql`UPDATE receipts SET received_at = now()`,
-      sql`DELETE FROM receipts`,
-      sql`UPDATE received_copies SET barcode = 'ZZ-9999'`,
-      sql`DELETE FROM received_copies`,
-      sql`DELETE FROM purchase_items`,
-      sql`DELETE FROM purchase_orders`,
+      sql`UPDATE recebimentos SET recebido_em = now()`,
+      sql`DELETE FROM recebimentos`,
+      sql`UPDATE exemplares_recebidos SET codigo_de_barras = 'ZZ-9999'`,
+      sql`DELETE FROM exemplares_recebidos`,
+      sql`DELETE FROM itens_do_pedido`,
+      sql`DELETE FROM pedidos`,
     ];
     for (const statement of forbidden) {
       await expect(
-        asAcquisitions(async (trx) => {
+        comoAquisicao(async (trx) => {
           await statement.execute(trx);
         }),
       ).rejects.toThrow(/permission denied/i);
     }
 
     // Pedido e item, ao contrário, se atualizam (estado, versão e saldo recebido)
-    await asAcquisitions(async (trx) => {
-      await sql`UPDATE purchase_orders SET status = 'sent', version = version + 1 WHERE id = ${orderId}::uuid`.execute(trx);
-      await sql`UPDATE purchase_items SET received_quantity = 1 WHERE id = ${itemId}::uuid`.execute(trx);
+    await comoAquisicao(async (trx) => {
+      await sql`UPDATE pedidos SET situacao = 'enviado', versao = versao + 1 WHERE id = ${pedidoId}::uuid`.execute(trx);
+      await sql`UPDATE itens_do_pedido SET quantidade_recebida = 1 WHERE id = ${itemId}::uuid`.execute(trx);
     });
   });
 });
 
-const WORK_A = "0193b2c0-0000-7000-8000-00000000000a";
-const WORK_B = "0193b2c0-0000-7000-8000-00000000000b";
+const OBRA_A = "0193b2c0-0000-7000-8000-00000000000a";
+const OBRA_B = "0193b2c0-0000-7000-8000-00000000000b";
 const NOW = "2026-12-21T10:00:00.000Z";
 const LATER = "2026-12-21T11:30:00.000Z";
 
-/** Pedido `open` com o item A (3 exemplares a R$ 89,90) e o item B (1 exemplar a R$ 45,00): o cenário de [3.1]. */
-function anOpenOrder(): PurchaseOrder {
-  return PurchaseOrder.open(
+/** Pedido `aberto` com o item A (3 exemplares a R$ 89,90) e o item B (1 exemplar a R$ 45,00): o cenário de [3.1]. */
+function umPedidoAberto(): Pedido {
+  return Pedido.abrir(
     {
-      supplierName: "Livraria Central",
-      items: [
-        { workId: WORK_A, quantity: 3, unitPriceCents: 8990 },
-        { workId: WORK_B, quantity: 1, unitPriceCents: 4500 },
+      nomeFornecedor: "Livraria Central",
+      itens: [
+        { obraId: OBRA_A, quantidade: 3, precoUnitarioCentavos: 8990 },
+        { obraId: OBRA_B, quantidade: 1, precoUnitarioCentavos: 4500 },
       ],
     },
     NOW,
   );
 }
 
-describe("KyselyPurchaseOrderRepository: gravação do agregado, versão, códigos e rollback (PostgreSQL / PGlite)", () => {
+describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e rollback (PostgreSQL / PGlite)", () => {
   let managed: ManagedDatabase;
 
   beforeAll(async () => {
@@ -242,241 +242,241 @@ describe("KyselyPurchaseOrderRepository: gravação do agregado, versão, códig
     await managed.close();
   });
 
-  const inUnitOfWork = <T>(fn: (repo: ReturnType<typeof kyselyPurchaseOrderRepository>) => Promise<T>) =>
-    runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, (trx) => fn(kyselyPurchaseOrderRepository(trx)));
+  const inUnitOfWork = <T>(fn: (repo: ReturnType<typeof kyselyPedidoRepository>) => Promise<T>) =>
+    runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) => fn(kyselyPedidoRepository(trx)));
 
-  /** Grava um pedido `sent` e devolve o que o banco guardou. */
-  async function aSentOrder(): Promise<PurchaseOrder> {
-    const open = anOpenOrder();
-    await inUnitOfWork((repo) => repo.insert(open));
-    const sent = open.send(1, NOW);
-    await inUnitOfWork((repo) => repo.save(sent, 1));
-    return sent;
+  /** Grava um pedido `enviado` e devolve o que o banco guardou. */
+  async function umPedidoEnviado(): Promise<Pedido> {
+    const aberto = umPedidoAberto();
+    await inUnitOfWork((repo) => repo.inserir(aberto));
+    const enviado = aberto.enviar(1, NOW);
+    await inUnitOfWork((repo) => repo.salvar(enviado, 1));
+    return enviado;
   }
 
-  const lineOf = (order: PurchaseOrder, itemIndex: number, code: string) => ({
-    itemId: order.props.items[itemIndex]!.props.id,
-    barcode: Barcode.of(code),
+  const linhaDe = (pedido: Pedido, indiceDoItem: number, code: string) => ({
+    itemId: pedido.props.itens[indiceDoItem]!.props.id,
+    codigoDeBarras: CodigoDeBarras.de(code),
   });
 
-  test("[1.1] insert grava o pedido com os itens e findById devolve o mesmo agregado; id inexistente devolve null", async () => {
-    const order = anOpenOrder();
-    await inUnitOfWork((repo) => repo.insert(order));
+  test("[1.1] inserir grava o pedido com os itens e buscarPorId devolve o mesmo agregado; id inexistente devolve null", async () => {
+    const pedido = umPedidoAberto();
+    await inUnitOfWork((repo) => repo.inserir(pedido));
 
-    const found = await inUnitOfWork((repo) => repo.findById(order.props.id));
-    expect(found?.props.supplierName.value).toBe("Livraria Central");
-    expect(found?.props.status).toBe("open");
-    expect(found?.props.version).toBe(1);
-    expect(found?.props.createdAt).toBe(NOW);
-    expect(found?.props.sentAt).toBeNull();
-    expect(found?.props.receipts).toEqual([]);
+    const encontrado = await inUnitOfWork((repo) => repo.buscarPorId(pedido.props.id));
+    expect(encontrado?.props.nomeFornecedor.valor).toBe("Livraria Central");
+    expect(encontrado?.props.situacao).toBe("aberto");
+    expect(encontrado?.props.versao).toBe(1);
+    expect(encontrado?.props.criadoEm).toBe(NOW);
+    expect(encontrado?.props.enviadoEm).toBeNull();
+    expect(encontrado?.props.recebimentos).toEqual([]);
     // Os itens voltam na ordem em que o pedido os abriu, com os totais recalculados
-    expect(found?.props.items.map((item) => item.props.workId)).toEqual([WORK_A, WORK_B]);
-    expect(found?.props.items.map((item) => item.total.cents)).toEqual([26970, 4500]);
-    expect(found?.total.cents).toBe(31470);
+    expect(encontrado?.props.itens.map((item) => item.props.obraId)).toEqual([OBRA_A, OBRA_B]);
+    expect(encontrado?.props.itens.map((item) => item.total.centavos)).toEqual([26970, 4500]);
+    expect(encontrado?.total.centavos).toBe(31470);
 
-    await expect(inUnitOfWork((repo) => repo.findById(newUuidV7()))).resolves.toBeNull();
+    await expect(inUnitOfWork((repo) => repo.buscarPorId(newUuidV7()))).resolves.toBeNull();
   });
 
-  test("[2.1] [2.3] save grava só se a version do banco for a esperada; a defasada vira version-conflict com currentVersion", async () => {
-    const order = anOpenOrder();
-    await inUnitOfWork((repo) => repo.insert(order));
+  test("[2.1] [2.3] salvar grava só se a versão do banco for a esperada; a defasada vira version-conflict com currentVersion", async () => {
+    const pedido = umPedidoAberto();
+    await inUnitOfWork((repo) => repo.inserir(pedido));
 
-    const sent = order.send(1, LATER);
-    await inUnitOfWork((repo) => repo.save(sent, 1));
-    const saved = await inUnitOfWork((repo) => repo.findById(order.props.id));
-    expect(saved?.props).toMatchObject({ status: "sent", version: 2, sentAt: LATER, updatedAt: LATER });
+    const enviado = pedido.enviar(1, LATER);
+    await inUnitOfWork((repo) => repo.salvar(enviado, 1));
+    const salvo = await inUnitOfWork((repo) => repo.buscarPorId(pedido.props.id));
+    expect(salvo?.props).toMatchObject({ situacao: "enviado", versao: 2, enviadoEm: LATER, atualizadoEm: LATER });
 
-    // Segunda gravação com a version antiga: o banco já está na 2
-    await expect(inUnitOfWork((repo) => repo.save(order.cancel(1, LATER), 1))).rejects.toMatchObject({
+    // Segunda gravação com a versão antiga: o banco já está na 2
+    await expect(inUnitOfWork((repo) => repo.salvar(pedido.cancelar(1, LATER), 1))).rejects.toMatchObject({
       code: "version-conflict",
       currentVersion: 2,
     });
-    const unchanged = await inUnitOfWork((repo) => repo.findById(order.props.id));
-    expect(unchanged?.props.status).toBe("sent");
+    const unchanged = await inUnitOfWork((repo) => repo.buscarPorId(pedido.props.id));
+    expect(unchanged?.props.situacao).toBe("enviado");
 
     // Pedido que não existe mais: not-found, não conflito
-    const ghost = anOpenOrder();
-    await expect(inUnitOfWork((repo) => repo.save(ghost.send(1, LATER), 1))).rejects.toMatchObject({ code: "not-found" });
+    const ghost = umPedidoAberto();
+    await expect(inUnitOfWork((repo) => repo.salvar(ghost.enviar(1, LATER), 1))).rejects.toMatchObject({ code: "not-found" });
   });
 
-  test("[3.1] [7.2] o recebimento grava o Receipt, os códigos e o saldo do item, e findById devolve os recebimentos em ordem", async () => {
-    const sent = await aSentOrder();
-    const first = sent.receive(2, [lineOf(sent, 0, "ab-0001"), lineOf(sent, 0, "AB-0002")], LATER);
-    await inUnitOfWork((repo) => repo.save(first.order, 2, first.receipt));
-    const second = first.order.receive(3, [lineOf(sent, 1, "BB-0001")], LATER);
-    await inUnitOfWork((repo) => repo.save(second.order, 3, second.receipt));
+  test("[3.1] [7.2] salvar com recebimento novo grava o recebimento, os códigos e o saldo do item, e buscarPorId devolve os recebimentos em ordem", async () => {
+    const enviado = await umPedidoEnviado();
+    const first = enviado.receber(2, [linhaDe(enviado, 0, "ab-0001"), linhaDe(enviado, 0, "AB-0002")], LATER);
+    await inUnitOfWork((repo) => repo.salvar(first.pedido, 2, first.recebimento));
+    const second = first.pedido.receber(3, [linhaDe(enviado, 1, "BB-0001")], LATER);
+    await inUnitOfWork((repo) => repo.salvar(second.pedido, 3, second.recebimento));
 
-    const found = await inUnitOfWork((repo) => repo.findById(sent.props.id));
-    expect(found?.props).toMatchObject({ status: "partially-received", version: 4 });
-    expect(found?.props.items.map((item) => [item.props.receivedQuantity, item.remaining])).toEqual([
+    const encontrado = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
+    expect(encontrado?.props).toMatchObject({ situacao: "recebido-em-parte", versao: 4 });
+    expect(encontrado?.props.itens.map((item) => [item.props.quantidadeRecebida, item.saldo])).toEqual([
       [2, 1],
       [1, 0],
     ]);
-    expect(found?.props.receipts.map((receipt) => receipt.id)).toEqual([first.receipt.id, second.receipt.id]);
-    expect(found?.props.receipts[0]?.receivedAt).toBe(LATER);
-    expect(found?.props.receipts[0]?.copies.map((copy) => [copy.barcode.value, copy.workId])).toEqual([
-      ["AB-0001", WORK_A],
-      ["AB-0002", WORK_A],
+    expect(encontrado?.props.recebimentos.map((recebimento) => recebimento.id)).toEqual([first.recebimento.id, second.recebimento.id]);
+    expect(encontrado?.props.recebimentos[0]?.recebidoEm).toBe(LATER);
+    expect(encontrado?.props.recebimentos[0]?.exemplares.map((exemplar) => [exemplar.codigoDeBarras.valor, exemplar.obraId])).toEqual([
+      ["AB-0001", OBRA_A],
+      ["AB-0002", OBRA_A],
     ]);
-    expect(found?.props.receipts[1]?.copies.map((copy) => copy.itemId)).toEqual([sent.props.items[1]?.props.id]);
+    expect(encontrado?.props.recebimentos[1]?.exemplares.map((exemplar) => exemplar.itemId)).toEqual([enviado.props.itens[1]?.props.id]);
   });
 
-  test("[3.5] findReceivedBarcodes devolve só os códigos já recebidos, e o mesmo código em outro recebimento vira barcode-taken sem gravar nada", async () => {
-    const sent = await aSentOrder();
-    const first = sent.receive(2, [lineOf(sent, 0, "DUP-0001")], LATER);
-    await inUnitOfWork((repo) => repo.save(first.order, 2, first.receipt));
+  test("[3.5] buscarCodigosDeBarrasRecebidos devolve só os códigos já recebidos, e o mesmo código em outro recebimento vira codigo-de-barras-ja-cadastrado sem gravar nada", async () => {
+    const enviado = await umPedidoEnviado();
+    const first = enviado.receber(2, [linhaDe(enviado, 0, "DUP-0001")], LATER);
+    await inUnitOfWork((repo) => repo.salvar(first.pedido, 2, first.recebimento));
 
     await expect(
-      inUnitOfWork((repo) => repo.findReceivedBarcodes([Barcode.of("DUP-0001"), Barcode.of("NEW-0001")])),
-    ).resolves.toEqual([Barcode.of("DUP-0001")]);
-    await expect(inUnitOfWork((repo) => repo.findReceivedBarcodes([]))).resolves.toEqual([]);
+      inUnitOfWork((repo) => repo.buscarCodigosDeBarrasRecebidos([CodigoDeBarras.de("DUP-0001"), CodigoDeBarras.de("NEW-0001")])),
+    ).resolves.toEqual([CodigoDeBarras.de("DUP-0001")]);
+    await expect(inUnitOfWork((repo) => repo.buscarCodigosDeBarrasRecebidos([]))).resolves.toEqual([]);
 
-    // O mesmo código lido de novo (neste ou em outro pedido) esbarra no UNIQUE (barcode)
-    const again = first.order.receive(3, [lineOf(sent, 0, "dup-0001")], LATER);
-    await expect(inUnitOfWork((repo) => repo.save(again.order, 3, again.receipt))).rejects.toMatchObject({
-      code: "barcode-taken",
+    // O mesmo código lido de novo (neste ou em outro pedido) esbarra no UNIQUE (codigo_de_barras)
+    const again = first.pedido.receber(3, [linhaDe(enviado, 0, "dup-0001")], LATER);
+    await expect(inUnitOfWork((repo) => repo.salvar(again.pedido, 3, again.recebimento))).rejects.toMatchObject({
+      code: "codigo-de-barras-ja-cadastrado",
     });
-    const other = await aSentOrder();
-    const stolen = other.receive(2, [lineOf(other, 0, "DUP-0001")], LATER);
-    await expect(inUnitOfWork((repo) => repo.save(stolen.order, 2, stolen.receipt))).rejects.toMatchObject({
-      code: "barcode-taken",
+    const outro = await umPedidoEnviado();
+    const stolen = outro.receber(2, [linhaDe(outro, 0, "DUP-0001")], LATER);
+    await expect(inUnitOfWork((repo) => repo.salvar(stolen.pedido, 2, stolen.recebimento))).rejects.toMatchObject({
+      code: "codigo-de-barras-ja-cadastrado",
     });
 
     // A transação do recebimento recusado voltou inteira: pedido, saldo e recebimentos como estavam
-    const unchanged = await inUnitOfWork((repo) => repo.findById(sent.props.id));
-    expect(unchanged?.props.version).toBe(3);
-    expect(unchanged?.props.items[0]?.props.receivedQuantity).toBe(1);
-    expect(unchanged?.props.receipts).toHaveLength(1);
-    const untouched = await inUnitOfWork((repo) => repo.findById(other.props.id));
-    expect(untouched?.props).toMatchObject({ status: "sent", version: 2 });
-    expect(untouched?.props.receipts).toEqual([]);
+    const unchanged = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
+    expect(unchanged?.props.versao).toBe(3);
+    expect(unchanged?.props.itens[0]?.props.quantidadeRecebida).toBe(1);
+    expect(unchanged?.props.recebimentos).toHaveLength(1);
+    const untouched = await inUnitOfWork((repo) => repo.buscarPorId(outro.props.id));
+    expect(untouched?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+    expect(untouched?.props.recebimentos).toEqual([]);
   });
 
-  test("[3.5] outra violação de unicidade (o mesmo id de recebimento) não vira barcode-taken: o erro do banco sobe como está", async () => {
-    const sent = await aSentOrder();
-    const first = sent.receive(2, [lineOf(sent, 0, "ID-0001")], LATER);
-    await inUnitOfWork((repo) => repo.save(first.order, 2, first.receipt));
+  test("[3.5] outra violação de unicidade (o mesmo id de recebimento) não vira codigo-de-barras-ja-cadastrado: o erro do banco sobe como está", async () => {
+    const enviado = await umPedidoEnviado();
+    const first = enviado.receber(2, [linhaDe(enviado, 0, "ID-0001")], LATER);
+    await inUnitOfWork((repo) => repo.salvar(first.pedido, 2, first.recebimento));
 
-    // Mesmo recebimento (mesmo id) gravado de novo, com um código novo: esbarra no PK de receipts, não no UNIQUE (barcode)
-    const second = first.order.receive(3, [lineOf(sent, 1, "ID-0002")], LATER);
-    const failure = await inUnitOfWork((repo) => repo.save(second.order, 3, first.receipt)).then(
+    // Mesmo recebimento (mesmo id) gravado de novo, com um código novo: esbarra no PK de recebimentos, não no UNIQUE (codigo_de_barras)
+    const second = first.pedido.receber(3, [linhaDe(enviado, 1, "ID-0002")], LATER);
+    const failure = await inUnitOfWork((repo) => repo.salvar(second.pedido, 3, first.recebimento)).then(
       () => null,
       (error: unknown) => error,
     );
 
-    expect(failure).toMatchObject({ code: "23505", constraint: "receipts_pkey" });
-    expect(failure).not.toMatchObject({ code: "barcode-taken" });
+    expect(failure).toMatchObject({ code: "23505", constraint: "recebimentos_pkey" });
+    expect(failure).not.toMatchObject({ code: "codigo-de-barras-ja-cadastrado" });
   });
 
-  test("[3.3] [CS-002] se o domínio deixasse passar, o CHECK do banco recusa o saldo acima do encomendado e vira receipt-exceeds-order", async () => {
-    const sent = await aSentOrder();
+  test("[3.3] [CS-002] se o domínio deixasse passar, o CHECK do banco recusa o saldo acima do encomendado e vira recebimento-excede-pedido", async () => {
+    const enviado = await umPedidoEnviado();
     // Agregado montado à mão, fora das regras do domínio: o item B (1 encomendado) com 2 recebidos
-    const overReceived = PurchaseOrder.reconstitute({
-      ...sent.props,
-      version: 3,
-      items: [
-        sent.props.items[0]!,
-        PurchaseItem.reconstitute({ ...sent.props.items[1]!.props, receivedQuantity: 2 }),
+    const recebidoAlem = Pedido.reconstituir({
+      ...enviado.props,
+      versao: 3,
+      itens: [
+        enviado.props.itens[0]!,
+        ItemDoPedido.reconstituir({ ...enviado.props.itens[1]!.props, quantidadeRecebida: 2 }),
       ],
     });
-    const receipt = {
+    const recebimento = {
       id: newUuidV7(),
-      receivedAt: LATER,
-      copies: [
-        { itemId: sent.props.items[1]!.props.id, workId: WORK_B, barcode: Barcode.of("CHK-0001") },
-        { itemId: sent.props.items[1]!.props.id, workId: WORK_B, barcode: Barcode.of("CHK-0002") },
+      recebidoEm: LATER,
+      exemplares: [
+        { itemId: enviado.props.itens[1]!.props.id, obraId: OBRA_B, codigoDeBarras: CodigoDeBarras.de("CHK-0001") },
+        { itemId: enviado.props.itens[1]!.props.id, obraId: OBRA_B, codigoDeBarras: CodigoDeBarras.de("CHK-0002") },
       ],
     };
-    const forged = PurchaseOrder.reconstitute({ ...overReceived.props, receipts: [receipt] });
+    const forged = Pedido.reconstituir({ ...recebidoAlem.props, recebimentos: [recebimento] });
 
-    await expect(inUnitOfWork((repo) => repo.save(forged, 2, receipt))).rejects.toMatchObject({
-      code: "receipt-exceeds-order",
+    await expect(inUnitOfWork((repo) => repo.salvar(forged, 2, recebimento))).rejects.toMatchObject({
+      code: "recebimento-excede-pedido",
     });
-    const unchanged = await inUnitOfWork((repo) => repo.findById(sent.props.id));
-    expect(unchanged?.props).toMatchObject({ status: "sent", version: 2 });
-    expect(unchanged?.props.items[1]?.props.receivedQuantity).toBe(0);
+    const unchanged = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
+    expect(unchanged?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+    expect(unchanged?.props.itens[1]?.props.quantidadeRecebida).toBe(0);
   });
 
-  test("[3.6] [CS-002] duas confirmações em paralelo com a mesma version: só uma grava, a outra recebe version-conflict e o saldo não passa do encomendado", async () => {
-    const sent = await aSentOrder();
-    // Cada bibliotecária leu o pedido na version 2 e confirma o único exemplar que falta do item B (códigos diferentes)
+  test("[3.6] [CS-002] duas confirmações em paralelo com a mesma versão: só uma grava, a outra recebe version-conflict e o saldo não passa do encomendado", async () => {
+    const enviado = await umPedidoEnviado();
+    // Cada bibliotecária leu o pedido na versão 2 e confirma o único exemplar que falta do item B (códigos diferentes)
     const [readByAna, readByBia] = await Promise.all([
-      inUnitOfWork((repo) => repo.findById(sent.props.id)),
-      inUnitOfWork((repo) => repo.findById(sent.props.id)),
+      inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id)),
+      inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id)),
     ]);
-    const byAna = readByAna!.receive(2, [lineOf(sent, 1, "ANA-0001")], LATER);
-    const byBia = readByBia!.receive(2, [lineOf(sent, 1, "BIA-0001")], LATER);
+    const byAna = readByAna!.receber(2, [linhaDe(enviado, 1, "ANA-0001")], LATER);
+    const byBia = readByBia!.receber(2, [linhaDe(enviado, 1, "BIA-0001")], LATER);
 
     const results = await Promise.allSettled([
-      inUnitOfWork((repo) => repo.save(byAna.order, 2, byAna.receipt)),
-      inUnitOfWork((repo) => repo.save(byBia.order, 2, byBia.receipt)),
+      inUnitOfWork((repo) => repo.salvar(byAna.pedido, 2, byAna.recebimento)),
+      inUnitOfWork((repo) => repo.salvar(byBia.pedido, 2, byBia.recebimento)),
     ]);
 
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     const rejected = results.find((result) => result.status === "rejected") as PromiseRejectedResult;
     expect(rejected.reason).toMatchObject({ code: "version-conflict", currentVersion: 3 });
-    const final = await inUnitOfWork((repo) => repo.findById(sent.props.id));
-    expect(final?.props.items[1]?.props.receivedQuantity).toBe(1);
-    expect(final?.props.receipts).toHaveLength(1);
+    const final = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
+    expect(final?.props.itens[1]?.props.quantidadeRecebida).toBe(1);
+    expect(final?.props.recebimentos).toHaveLength(1);
   });
 
   test("[3.7] falha depois de gravar os códigos, antes do COMMIT: pedido, itens e códigos ficam como estavam", async () => {
-    const sent = await aSentOrder();
-    const received = sent.receive(2, [lineOf(sent, 0, "ROLL-0001"), lineOf(sent, 0, "ROLL-0002")], LATER);
+    const enviado = await umPedidoEnviado();
+    const recebido = enviado.receber(2, [linhaDe(enviado, 0, "ROLL-0001"), linhaDe(enviado, 0, "ROLL-0002")], LATER);
 
     await expect(
       inUnitOfWork(async (repo) => {
-        await repo.save(received.order, 2, received.receipt);
+        await repo.salvar(recebido.pedido, 2, recebido.recebimento);
         throw new Error("falha injetada antes do COMMIT");
       }),
     ).rejects.toThrow("falha injetada");
 
-    const unchanged = await inUnitOfWork((repo) => repo.findById(sent.props.id));
-    expect(unchanged?.props).toMatchObject({ status: "sent", version: 2 });
-    expect(unchanged?.props.items.map((item) => item.props.receivedQuantity)).toEqual([0, 0]);
-    expect(unchanged?.props.receipts).toEqual([]);
+    const unchanged = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
+    expect(unchanged?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+    expect(unchanged?.props.itens.map((item) => item.props.quantidadeRecebida)).toEqual([0, 0]);
+    expect(unchanged?.props.recebimentos).toEqual([]);
     await expect(
-      inUnitOfWork((repo) => repo.findReceivedBarcodes([Barcode.of("ROLL-0001"), Barcode.of("ROLL-0002")])),
+      inUnitOfWork((repo) => repo.buscarCodigosDeBarrasRecebidos([CodigoDeBarras.de("ROLL-0001"), CodigoDeBarras.de("ROLL-0002")])),
     ).resolves.toEqual([]);
   });
 
-  test("[7.1] list filtra por status, ordena por id DESC e o cursor percorre cada pedido uma única vez", async () => {
+  test("[7.1] listar filtra por situação, ordena por id DESC e o cursor percorre cada pedido uma única vez", async () => {
     const isolated = createManagedDatabase({ databaseUrl: "pglite://memory" });
     try {
       await migrateDatabase(isolated, MIGRATIONS_DIR);
-      const inIsolated = <T>(fn: (repo: ReturnType<typeof kyselyPurchaseOrderRepository>) => Promise<T>) =>
-        runInUnitOfWork(isolated.db, ACQUISITIONS_SCOPE, (trx) => fn(kyselyPurchaseOrderRepository(trx)));
+      const inIsolated = <T>(fn: (repo: ReturnType<typeof kyselyPedidoRepository>) => Promise<T>) =>
+        runInUnitOfWork(isolated.db, AQUISICAO_SCOPE, (trx) => fn(kyselyPedidoRepository(trx)));
 
       const ids: string[] = [];
       for (let index = 0; index < 5; index += 1) {
-        const order = anOpenOrder();
-        await inIsolated((repo) => repo.insert(order));
+        const pedido = umPedidoAberto();
+        await inIsolated((repo) => repo.inserir(pedido));
         // pedidos 1 e 3 são enviados; os outros ficam abertos
-        if (index % 2 === 1) await inIsolated((repo) => repo.save(order.send(1, LATER), 1));
-        ids.push(order.props.id);
+        if (index % 2 === 1) await inIsolated((repo) => repo.salvar(pedido.enviar(1, LATER), 1));
+        ids.push(pedido.props.id);
       }
 
-      const sent = await inIsolated((repo) => repo.list({ status: "sent", limit: 20 }));
-      expect(sent.items.map((order) => order.props.id)).toEqual([ids[3], ids[1]]);
-      expect(sent.items.every((order) => order.props.status === "sent")).toBe(true);
-      expect(sent.nextCursor).toBeNull();
+      const enviado = await inIsolated((repo) => repo.listar({ situacao: "enviado", limit: 20 }));
+      expect(enviado.items.map((pedido) => pedido.props.id)).toEqual([ids[3], ids[1]]);
+      expect(enviado.items.every((pedido) => pedido.props.situacao === "enviado")).toBe(true);
+      expect(enviado.nextCursor).toBeNull();
       // Cada página já traz os itens do pedido
-      expect(sent.items[0]?.props.items).toHaveLength(2);
+      expect(enviado.items[0]?.props.itens).toHaveLength(2);
 
-      const seen: string[] = [];
+      const vistos: string[] = [];
       let cursor: string | undefined;
       let pages = 0;
       do {
-        const page = await inIsolated((repo) => repo.list({ limit: 2, ...(cursor ? { cursor } : {}) }));
-        seen.push(...page.items.map((order) => order.props.id));
+        const page = await inIsolated((repo) => repo.listar({ limit: 2, ...(cursor ? { cursor } : {}) }));
+        vistos.push(...page.items.map((pedido) => pedido.props.id));
         cursor = page.nextCursor ?? undefined;
         pages += 1;
       } while (cursor);
       expect(pages).toBe(3);
-      expect(seen).toEqual([...ids].reverse());
+      expect(vistos).toEqual([...ids].reverse());
 
-      await expect(inIsolated((repo) => repo.list({ limit: 2, cursor: "lixo" }))).rejects.toMatchObject({
+      await expect(inIsolated((repo) => repo.listar({ limit: 2, cursor: "lixo" }))).rejects.toMatchObject({
         code: "validation-error",
       });
     } finally {
@@ -487,22 +487,22 @@ describe("KyselyPurchaseOrderRepository: gravação do agregado, versão, códig
 
 describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo do mediador, atomicidade e concorrência", () => {
   let managed: ManagedDatabase;
-  let circulation: FakeCirculationFacade;
-  let deps: AcquisitionsDeps;
+  let circulacao: FakeCirculacaoFacade;
+  let deps: AquisicaoDeps;
   let mediator: Mediator;
-  const librarian = aPrincipal({ role: "librarian" });
+  const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
 
   beforeEach(async () => {
     managed = createManagedDatabase({ databaseUrl: "pglite://memory" });
     await migrateDatabase(managed, MIGRATIONS_DIR);
-    circulation = new FakeCirculationFacade();
+    circulacao = new FakeCirculacaoFacade();
     deps = {
-      catalog: {
-        getWork: async (id) => ({ id, title: "Obra do Acervo", authors: [], subject: "Teste", isbn: null }),
-        getWorksByIds: async (ids) =>
-          new Map(ids.map((id) => [id, { id, title: "Obra do Acervo", authors: [], subject: "Teste", isbn: null }])),
+      acervo: {
+        buscarObra: async (id) => ({ id, titulo: "Obra do Acervo", autores: [], assunto: "Teste", isbn: null }),
+        buscarObrasPorIds: async (ids) =>
+          new Map(ids.map((id) => [id, { id, titulo: "Obra do Acervo", autores: [], assunto: "Teste", isbn: null }])),
       },
-      circulation,
+      circulacao,
     };
     mediator = new Mediator({ db: managed.db });
   });
@@ -511,77 +511,77 @@ describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo d
     await managed.close();
   });
 
-  /** Abre e envia um pedido de 1 exemplar pelas fatias reais; devolve o pedido `sent` (version 2). */
-  async function aSentOrderOfOneCopy() {
-    const opened = await mediator.send(
-      createOpenPurchaseOrderHandler(deps),
-      { supplierName: "Livraria Central", items: [{ workId: WORK_A, quantity: 1, unitPriceCents: 8990 }] },
-      { principal: librarian },
+  /** Abre e envia um pedido de 1 exemplar pelas fatias reais; devolve o pedido `enviado` (versão 2). */
+  async function umPedidoEnviadoDeUmExemplar() {
+    const aberto = await mediator.send(
+      criarAbrirPedidoHandler(deps),
+      { nomeFornecedor: "Livraria Central", itens: [{ obraId: OBRA_A, quantidade: 1, precoUnitarioCentavos: 8990 }] },
+      { principal: bibliotecaria },
     );
-    return mediator.send(createSendPurchaseOrderHandler(deps), { orderId: opened.id, version: 1 }, { principal: librarian });
+    return mediator.send(criarEnviarPedidoHandler(deps), { pedidoId: aberto.id, versao: 1 }, { principal: bibliotecaria });
   }
 
-  const auditActions = () =>
-    runInUnitOfWork(managed.db, { role: "audit_reader", searchPath: "audit" }, async (trx) => {
-      const result = await sql<{ action: string }>`SELECT action FROM audit.events ORDER BY id`.execute(trx);
-      return result.rows.map((row) => row.action);
+  const acoesAuditadas = () =>
+    runInUnitOfWork(managed.db, { role: "auditoria_reader", searchPath: "auditoria" }, async (trx) => {
+      const result = await sql<{ acao: string }>`SELECT acao FROM auditoria.eventos ORDER BY id`.execute(trx);
+      return result.rows.map((row) => row.acao);
     });
 
   test("[3.1] [1.1] abre, envia e recebe pelo mediador: o pedido e o recebimento ficam no banco e a auditoria entra na mesma transação", async () => {
-    const sent = await aSentOrderOfOneCopy();
+    const enviado = await umPedidoEnviadoDeUmExemplar();
     const result = await mediator.send(
-      createReceiveCopiesHandler(deps),
-      { orderId: sent.id, version: 2, copies: [{ itemId: sent.items[0]!.id, barcode: "AB-0001" }] },
-      { principal: librarian },
+      criarReceberExemplaresHandler(deps),
+      { pedidoId: enviado.id, versao: 2, exemplares: [{ itemId: enviado.itens[0]!.id, codigoDeBarras: "AB-0001" }] },
+      { principal: bibliotecaria },
     );
 
-    expect(result.order).toMatchObject({ status: "received", version: 3 });
-    const stored = await runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, (trx) =>
-      kyselyPurchaseOrderRepository(trx).findById(sent.id),
+    expect(result.pedido).toMatchObject({ situacao: "recebido", versao: 3 });
+    const stored = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
+      kyselyPedidoRepository(trx).buscarPorId(enviado.id),
     );
-    expect(stored?.props.receipts[0]?.copies.map((copy) => copy.barcode.value)).toEqual(["AB-0001"]);
-    await expect(auditActions()).resolves.toEqual([
-      "purchase_order.opened",
-      "purchase_order.sent",
-      "purchase_order.copies_received",
+    expect(stored?.props.recebimentos[0]?.exemplares.map((exemplar) => exemplar.codigoDeBarras.valor)).toEqual(["AB-0001"]);
+    await expect(acoesAuditadas()).resolves.toEqual([
+      "pedido.aberto",
+      "pedido.enviado",
+      "pedido.exemplares_recebidos",
     ]);
-    expect(circulation.receivedEvents).toHaveLength(1);
+    expect(circulacao.eventosRecebidos).toHaveLength(1);
   });
 
   test("[3.6] [CS-002] duas bibliotecárias confirmam o último exemplar ao mesmo tempo: só uma vence, a outra recebe version-conflict e o saldo fica em 1 de 1", async () => {
-    const sent = await aSentOrderOfOneCopy();
-    const receive = createReceiveCopiesHandler(deps);
-    const byCopy = (barcode: string) => ({ orderId: sent.id, version: 2, copies: [{ itemId: sent.items[0]!.id, barcode }] });
+    const enviado = await umPedidoEnviadoDeUmExemplar();
+    const receber = criarReceberExemplaresHandler(deps);
+    const porExemplar = (codigoDeBarras: string) => ({ pedidoId: enviado.id, versao: 2, exemplares: [{ itemId: enviado.itens[0]!.id, codigoDeBarras }] });
 
     const results = await Promise.allSettled([
-      mediator.send(receive, byCopy("ANA-0001"), { principal: librarian }),
-      mediator.send(receive, byCopy("BIA-0001"), { principal: librarian }),
+      mediator.send(receber, porExemplar("ANA-0001"), { principal: bibliotecaria }),
+      mediator.send(receber, porExemplar("BIA-0001"), { principal: bibliotecaria }),
     ]);
 
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     const rejected = results.find((result) => result.status === "rejected") as PromiseRejectedResult;
     expect(rejected.reason).toMatchObject({ code: "version-conflict" });
-    const stored = await runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, (trx) =>
-      kyselyPurchaseOrderRepository(trx).findById(sent.id),
+    const stored = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
+      kyselyPedidoRepository(trx).buscarPorId(enviado.id),
     );
-    expect(stored?.props.items[0]?.props.receivedQuantity).toBe(1);
-    expect(stored?.props.receipts).toHaveLength(1);
-    expect(circulation.receivedEvents).toHaveLength(1);
+    expect(stored?.props.itens[0]?.props.quantidadeRecebida).toBe(1);
+    expect(stored?.props.recebimentos).toHaveLength(1);
+    expect(circulacao.eventosRecebidos).toHaveLength(1);
   });
 
   test("[3.7] falha ao gravar os códigos, depois do UPDATE do pedido: nada fica no banco, a auditoria do recebimento não entra e a Circulação não é chamada", async () => {
-    const sent = await aSentOrderOfOneCopy();
-    const failing: AcquisitionsDeps = {
+    const enviado = await umPedidoEnviadoDeUmExemplar();
+    const failing: AquisicaoDeps = {
       ...deps,
       repositoryFor: (trx) => {
-        const real = kyselyPurchaseOrderRepository(trx);
+        const real = kyselyPedidoRepository(trx);
         return {
-          insert: (order) => real.insert(order),
-          findById: (id) => real.findById(id),
-          findReceivedBarcodes: (barcodes) => real.findReceivedBarcodes(barcodes),
-          list: (filter) => real.list(filter),
-          save: async (order, expectedVersion, receipt) => {
-            await real.save(order, expectedVersion, receipt);
+          inserir: (pedido) => real.inserir(pedido),
+          buscarPorId: (id) => real.buscarPorId(id),
+          buscarCodigosDeBarrasRecebidos: (codigosDeBarras) => real.buscarCodigosDeBarrasRecebidos(codigosDeBarras),
+          listar: (filter) => real.listar(filter),
+          salvar: async (pedido, versaoEsperada, recebimento) => {
+            await real.salvar(pedido, versaoEsperada, recebimento);
             throw new Error("falha simulada depois de gravar os códigos");
           },
         };
@@ -590,27 +590,27 @@ describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo d
 
     await expect(
       mediator.send(
-        createReceiveCopiesHandler(failing),
-        { orderId: sent.id, version: 2, copies: [{ itemId: sent.items[0]!.id, barcode: "ROLL-0001" }] },
-        { principal: librarian },
+        criarReceberExemplaresHandler(failing),
+        { pedidoId: enviado.id, versao: 2, exemplares: [{ itemId: enviado.itens[0]!.id, codigoDeBarras: "ROLL-0001" }] },
+        { principal: bibliotecaria },
       ),
     ).rejects.toThrow("falha simulada");
 
-    const stored = await runInUnitOfWork(managed.db, ACQUISITIONS_SCOPE, (trx) =>
-      kyselyPurchaseOrderRepository(trx).findById(sent.id),
+    const stored = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
+      kyselyPedidoRepository(trx).buscarPorId(enviado.id),
     );
-    expect(stored?.props).toMatchObject({ status: "sent", version: 2 });
-    expect(stored?.props.receipts).toEqual([]);
-    await expect(auditActions()).resolves.not.toContain("purchase_order.copies_received");
-    expect(circulation.receivedEvents).toEqual([]);
+    expect(stored?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+    expect(stored?.props.recebimentos).toEqual([]);
+    await expect(acoesAuditadas()).resolves.not.toContain("pedido.exemplares_recebidos");
+    expect(circulacao.eventosRecebidos).toEqual([]);
 
     // A mesma confirmação, sem a falha, passa: o rollback não deixou o código preso
     await expect(
       mediator.send(
-        createReceiveCopiesHandler(deps),
-        { orderId: sent.id, version: 2, copies: [{ itemId: sent.items[0]!.id, barcode: "ROLL-0001" }] },
-        { principal: librarian },
+        criarReceberExemplaresHandler(deps),
+        { pedidoId: enviado.id, versao: 2, exemplares: [{ itemId: enviado.itens[0]!.id, codigoDeBarras: "ROLL-0001" }] },
+        { principal: bibliotecaria },
       ),
-    ).resolves.toMatchObject({ order: { status: "received" } });
+    ).resolves.toMatchObject({ pedido: { situacao: "recebido" } });
   });
 });

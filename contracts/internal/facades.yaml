@@ -4,8 +4,8 @@ info:
   version: 0.1.0
   summary: Contrato interno entre processos quando um módulo é extraído (ADR-0009, ADR-0015).
   description: |
-    Usado pelo `CatalogHttpClient` quando a aplicação sobe no modo separado (`MODULES=catalog` num
-    processo e `MODULES=circulation,notices,config,audit` + `CATALOG_ADAPTER=http` noutro).
+    Usado pelo `AcervoHttpClient` quando a aplicação sobe no modo separado (`MODULES=acervo` num
+    processo e `MODULES=circulacao,avisos,configuracao,auditoria` + `ACERVO_ADAPTER=http` noutro).
     Fora da rede interna, rotas `/internal/v1/*` exigem token de serviço.
   license:
     name: MIT
@@ -14,18 +14,18 @@ servers:
   - url: http://localhost:3001
     description: Processo do módulo Acervo no modo separado
 tags:
-  - name: catalog-internal
-    description: Fachada interna do módulo Acervo (`CatalogFacade`)
+  - name: acervo-interno
+    description: Fachada interna do módulo Acervo (`AcervoFacade`)
 security:
   - serviceAuth: []
 paths:
-  /internal/v1/catalog/works/{workId}:
+  /internal/v1/acervo/obras/{obraId}:
     get:
-      operationId: internalGetWorkSummary
-      tags: [catalog-internal]
-      summary: Consulta resumo de uma obra (`CatalogFacade.getWork`)
+      operationId: consultarResumoDaObraInterno
+      tags: [acervo-interno]
+      summary: Consulta resumo de uma obra (`AcervoFacade.consultarObra`)
       parameters:
-        - name: workId
+        - name: obraId
           in: path
           required: true
           schema:
@@ -40,22 +40,22 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InternalWorkResult'
+                $ref: '#/components/schemas/ObraInternaResultado'
         '401':
           $ref: ../openapi/components/common.yaml#/responses/Unauthenticated
         '500':
           $ref: ../openapi/components/common.yaml#/responses/InternalError
-  /internal/v1/catalog/works/batch:
+  /internal/v1/acervo/obras/lote:
     post:
-      operationId: internalBatchGetWorks
-      tags: [catalog-internal]
-      summary: Consulta lote de resumos de obras por ids (`CatalogFacade.getWorksByIds`)
+      operationId: consultarObrasEmLoteInterno
+      tags: [acervo-interno]
+      summary: Consulta lote de resumos de obras por ids (`AcervoFacade.buscarObrasPorIds`)
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/BatchWorksRequest'
+              $ref: '#/components/schemas/ObrasEmLoteRequest'
       responses:
         '200':
           description: Resumos encontrados (pode conter menos itens que a lista recebida).
@@ -65,7 +65,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BatchWorksResult'
+                $ref: '#/components/schemas/ObrasEmLoteResultado'
         '400':
           $ref: ../openapi/components/common.yaml#/responses/ValidationError
         '401':
@@ -85,35 +85,35 @@ components:
         type: string
         enum: [no-store]
   schemas:
-    InternalWorkSummary:
+    ResumoInternoDaObra:
       type: object
       additionalProperties: false
-      required: [id, title, authors, subject, isbn]
+      required: [id, titulo, autores, assunto, isbn]
       properties:
         id:
           $ref: ../openapi/components/schemas.yaml#/Id
-        title:
+        titulo:
           type: string
-        authors:
+        autores:
           type: array
           items:
             type: string
-        subject:
+        assunto:
           type: string
         isbn:
           oneOf:
             - type: string
             - type: 'null'
-    InternalWorkResult:
+    ObraInternaResultado:
       type: object
       additionalProperties: false
-      required: [work]
+      required: [obra]
       properties:
-        work:
+        obra:
           oneOf:
-            - $ref: '#/components/schemas/InternalWorkSummary'
+            - $ref: '#/components/schemas/ResumoInternoDaObra'
             - type: 'null'
-    BatchWorksRequest:
+    ObrasEmLoteRequest:
       type: object
       additionalProperties: false
       required: [ids]
@@ -124,7 +124,7 @@ components:
           maxItems: 100
           items:
             type: string
-    BatchWorksResult:
+    ObrasEmLoteResultado:
       type: object
       additionalProperties: false
       required: [items]
@@ -132,4 +132,4 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/InternalWorkSummary'
+            $ref: '#/components/schemas/ResumoInternoDaObra'

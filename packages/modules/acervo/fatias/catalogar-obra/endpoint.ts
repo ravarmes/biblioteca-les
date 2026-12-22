@@ -1,22 +1,22 @@
-import { CreateWorkRequestSchema, type WorkDto } from "@biblioteca/contract";
+import { CatalogarObraRequestSchema, type ObraDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import { createCreateWorkHandler } from "./handler.ts";
-import { toWorkDto } from "../compartilhado.ts";
+import { criarCatalogarObraHandler } from "./handler.ts";
+import { paraObraDto } from "../compartilhado.ts";
 
-export function registerCreateWorkEndpoint(
+export function registrarCatalogarObraEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  handler = createCreateWorkHandler(),
+  handler = criarCatalogarObraHandler(),
 ): void {
-  app.post("/api/v1/catalog/works", async (c) => {
-    const body = parseInput(CreateWorkRequestSchema, await readJsonBody(c));
-    const saved = await mediator.send(handler, body, {
+  app.post("/api/v1/acervo/obras", async (c) => {
+    const body = parseInput(CatalogarObraRequestSchema, await readJsonBody(c));
+    const salvo = await mediator.send(handler, body, {
       principal: principalOf(c),
       requestId: c.get("requestId"),
     });
-    const created: WorkDto = toWorkDto(saved);
-    return c.json(created, 201, {
-      Location: `/api/v1/catalog/works/${created.id}`,
+    const criado: ObraDto = paraObraDto(salvo);
+    return c.json(criado, 201, {
+      Location: `/api/v1/acervo/obras/${criado.id}`,
     });
   });
 }

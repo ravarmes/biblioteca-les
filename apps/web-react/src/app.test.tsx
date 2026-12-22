@@ -5,12 +5,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import "./i18n/index.ts";
 import { mockState } from "./mocks/handlers.ts";
-import { LibraryApp } from "./router.tsx";
+import { BibliotecaApp } from "./router.tsx";
 
 function renderApp(initialPath = "/") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const history = createMemoryHistory({ initialEntries: [initialPath] });
-  render(<LibraryApp queryClient={qc} history={history} />);
+  render(<BibliotecaApp queryClient={qc} history={history} />);
 }
 
 describe("Frontend React da Biblioteca Universitária (MSW + Testing Library)", () => {
@@ -35,10 +35,10 @@ describe("Frontend React da Biblioteca Universitária (MSW + Testing Library)", 
     const user = userEvent.setup();
     mockState.currentUser = {
       userId: "0193b2c0-0000-7000-8000-000000000001",
-      role: "librarian",
+      role: "bibliotecaria",
       displayName: "Helena — Bibliotecária",
       email: "bibliotecaria@bib.edu.br",
-      studentRegistration: null,
+      matriculaAluno: null,
     };
     renderApp("/balcao");
 
@@ -61,19 +61,19 @@ describe("Frontend React da Biblioteca Universitária (MSW + Testing Library)", 
     const user = userEvent.setup();
     mockState.currentUser = {
       userId: "0193b2c0-0000-7000-8000-000000000001",
-      role: "librarian",
+      role: "bibliotecaria",
       displayName: "Helena — Bibliotecária",
       email: "bibliotecaria@bib.edu.br",
-      studentRegistration: null,
+      matriculaAluno: null,
     };
-    mockState.forceConflictOnNextFineRatePatch = true;
+    mockState.forcarConflitoNoProximoPatchDaTabelaDeMulta = true;
     renderApp("/configuracoes-auditoria");
 
     expect(await screen.findByText(/Tarifa vigente:/i)).toBeInTheDocument();
 
-    const rateInput = screen.getByLabelText("Novo valor diário (em centavos)");
-    await user.clear(rateInput);
-    await user.type(rateInput, "250");
+    const valorDiarioInput = screen.getByLabelText("Novo valor diário (em centavos)");
+    await user.clear(valorDiarioInput);
+    await user.type(valorDiarioInput, "250");
     await user.click(screen.getByRole("button", { name: "Atualizar tarifa" }));
 
     expect(await screen.findByText(/Conflito de edição detectado/i)).toBeInTheDocument();
@@ -84,12 +84,12 @@ describe("Frontend React da Biblioteca Universitária (MSW + Testing Library)", 
       expect(screen.getByText(/Versão atual:/)).toHaveTextContent("v2");
     });
 
-    await user.clear(rateInput);
-    await user.type(rateInput, "300");
+    await user.clear(valorDiarioInput);
+    await user.type(valorDiarioInput, "300");
     await user.click(screen.getByRole("button", { name: "Atualizar tarifa" }));
 
     expect(await screen.findByText(/Valor diário atualizado para/i)).toBeInTheDocument();
-    expect(await screen.findByText("fine_rate.updated")).toBeInTheDocument();
+    expect(await screen.findByText("tabela_de_multa.atualizada")).toBeInTheDocument();
   });
 
   test("[spec 001 [2.5] [2.6]] botão Sair encerra sessão na tela, limpa cache e permite novo login em outro perfil", async () => {

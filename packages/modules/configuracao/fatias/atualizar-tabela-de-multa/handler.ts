@@ -1,36 +1,36 @@
 import type { UseCase } from "@biblioteca/core";
-import { DEFAULT_FINE_RATE_ID, FineRate, type FineRateProps } from "../../dominio/tabela-de-multa.ts";
-import { CONFIG_SCOPE } from "../../dominio/tabela-de-multa-repository.ts";
-import { type FineRateRepositoryFactory, kyselyFineRateRepository } from "../../infraestrutura/tabela-de-multa-repository.ts";
+import { TABELA_DE_MULTA_PADRAO_ID, TabelaDeMulta, type TabelaDeMultaProps } from "../../dominio/tabela-de-multa.ts";
+import { CONFIGURACAO_SCOPE } from "../../dominio/tabela-de-multa-repository.ts";
+import { kyselyTabelaDeMultaRepository, type TabelaDeMultaRepositoryFactory } from "../../infraestrutura/tabela-de-multa-repository.ts";
 
-export interface UpdateFineRateCommand {
-  readonly dailyRateCents: number;
-  readonly version: number;
+export interface AtualizarTabelaDeMultaCommand {
+  readonly valorDiarioCentavos: number;
+  readonly versao: number;
 }
 
-export function createUpdateFineRateHandler(
-  repositoryFor: FineRateRepositoryFactory = kyselyFineRateRepository,
-): UseCase<UpdateFineRateCommand, FineRateProps> {
+export function criarAtualizarTabelaDeMultaHandler(
+  repositoryFor: TabelaDeMultaRepositoryFactory = kyselyTabelaDeMultaRepository,
+): UseCase<AtualizarTabelaDeMultaCommand, TabelaDeMultaProps> {
   return {
-    name: "config.update-fine-rate",
-    scope: CONFIG_SCOPE,
-    allowedRoles: ["librarian"],
+    name: "configuracao.atualizar-tabela-de-multa",
+    scope: CONFIGURACAO_SCOPE,
+    allowedRoles: ["bibliotecaria"],
     handle: async ({ input, trx, emit }) => {
       const repo = repositoryFor(trx);
-      const current = await repo.getCurrent();
-      const { fineRate, changed, before, after } = FineRate.reconstitute(current).updateDailyRate(
-        input.dailyRateCents,
-        input.version,
+      const atual = await repo.obterAtual();
+      const { tabelaDeMulta, mudou, antes, depois } = TabelaDeMulta.reconstituir(atual).atualizarValorDiario(
+        input.valorDiarioCentavos,
+        input.versao,
       );
-      if (!changed) return current;
-      const saved = await repo.updateWithVersion(fineRate.props, input.version);
+      if (!mudou) return atual;
+      const salvo = await repo.atualizarComVersao(tabelaDeMulta.props, input.versao);
       emit({
-        action: "fine_rate.updated",
-        resourceType: "fine_rate",
-        resourceId: DEFAULT_FINE_RATE_ID,
-        changes: { dailyRateCents: { before, after } },
+        action: "tabela_de_multa.atualizada",
+        resourceType: "tabela_de_multa",
+        resourceId: TABELA_DE_MULTA_PADRAO_ID,
+        changes: { valorDiarioCentavos: { antes, depois } },
       });
-      return saved;
+      return salvo;
     },
   };
 }

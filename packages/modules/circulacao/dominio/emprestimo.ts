@@ -1,87 +1,87 @@
-// Entidade Empréstimo (Loan) e regras de renovação e devolução (spec 003).
-import type { LoanStatus } from "@biblioteca/contract";
+// Entidade Emprestimo e regras de renovação e devolução (spec 003).
+import type { SituacaoDoEmprestimo } from "@biblioteca/contract";
 import { newUuidV7, ProblemError } from "@biblioteca/core";
 
-export interface LoanProps {
+export interface EmprestimoProps {
   readonly id: string;
-  readonly copyId: string;
-  readonly studentId: string;
-  readonly workId: string;
-  readonly loanDate: string;
-  readonly dueDate: string;
-  readonly returnedAt: string | null;
-  readonly renewalsCount: number;
-  readonly status: LoanStatus;
-  readonly version: number;
+  readonly exemplarId: string;
+  readonly alunoId: string;
+  readonly obraId: string;
+  readonly dataEmprestimo: string;
+  readonly dataPrevista: string;
+  readonly dataDevolucao: string | null;
+  readonly quantidadeRenovacoes: number;
+  readonly situacao: SituacaoDoEmprestimo;
+  readonly versao: number;
 }
 
-export class Loan {
-  readonly #props: LoanProps;
+export class Emprestimo {
+  readonly #props: EmprestimoProps;
 
-  private constructor(props: LoanProps) {
+  private constructor(props: EmprestimoProps) {
     this.#props = props;
   }
 
-  static open(input: {
-    copyId: string;
-    studentId: string;
-    workId: string;
-    loanDate: string;
-    dueDate: string;
-  }): Loan {
-    return new Loan({
+  static abrir(input: {
+    exemplarId: string;
+    alunoId: string;
+    obraId: string;
+    dataEmprestimo: string;
+    dataPrevista: string;
+  }): Emprestimo {
+    return new Emprestimo({
       id: newUuidV7(),
-      copyId: input.copyId,
-      studentId: input.studentId,
-      workId: input.workId,
-      loanDate: input.loanDate,
-      dueDate: input.dueDate,
-      returnedAt: null,
-      renewalsCount: 0,
-      status: "open",
-      version: 1,
+      exemplarId: input.exemplarId,
+      alunoId: input.alunoId,
+      obraId: input.obraId,
+      dataEmprestimo: input.dataEmprestimo,
+      dataPrevista: input.dataPrevista,
+      dataDevolucao: null,
+      quantidadeRenovacoes: 0,
+      situacao: "ativo",
+      versao: 1,
     });
   }
 
-  static reconstitute(props: LoanProps): Loan {
-    return new Loan(props);
+  static reconstituir(props: EmprestimoProps): Emprestimo {
+    return new Emprestimo(props);
   }
 
-  get props(): LoanProps {
+  get props(): EmprestimoProps {
     return this.#props;
   }
 
-  renew(newDueDate: string, expectedVersion: number): Loan {
-    if (this.#props.status !== "open") {
-      throw new ProblemError("no-active-loan", {
+  renovar(novaDataPrevista: string, versaoEsperada: number): Emprestimo {
+    if (this.#props.situacao !== "ativo") {
+      throw new ProblemError("sem-emprestimo-ativo", {
         detail: "Empréstimos já devolvidos não podem ser renovados.",
       });
     }
-    if (this.#props.version !== expectedVersion) {
+    if (this.#props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "Este empréstimo foi modificado em paralelo; recarregue os dados.",
-        currentVersion: this.#props.version,
+        currentVersion: this.#props.versao,
       });
     }
-    return new Loan({
+    return new Emprestimo({
       ...this.#props,
-      dueDate: newDueDate,
-      renewalsCount: this.#props.renewalsCount + 1,
-      version: this.#props.version + 1,
+      dataPrevista: novaDataPrevista,
+      quantidadeRenovacoes: this.#props.quantidadeRenovacoes + 1,
+      versao: this.#props.versao + 1,
     });
   }
 
-  close(returnedDateYmd: string): Loan {
-    if (this.#props.status !== "open") {
-      throw new ProblemError("no-active-loan", {
+  encerrar(dataDevolucaoYmd: string): Emprestimo {
+    if (this.#props.situacao !== "ativo") {
+      throw new ProblemError("sem-emprestimo-ativo", {
         detail: "Este empréstimo já foi encerrado anteriormente.",
       });
     }
-    return new Loan({
+    return new Emprestimo({
       ...this.#props,
-      status: "returned",
-      returnedAt: returnedDateYmd,
-      version: this.#props.version + 1,
+      situacao: "devolvido",
+      dataDevolucao: dataDevolucaoYmd,
+      versao: this.#props.versao + 1,
     });
   }
 }

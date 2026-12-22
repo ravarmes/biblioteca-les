@@ -1,17 +1,17 @@
-import { type WorkAvailabilityDto, WorkIdParamsSchema } from "@biblioteca/contract";
+import { type DisponibilidadeDaObraDto, ObraIdParamsSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf } from "@biblioteca/core";
-import type { CirculationDeps } from "../compartilhado.ts";
-import { createWorkAvailabilityHandler } from "./handler.ts";
+import type { CirculacaoDeps } from "../compartilhado.ts";
+import { criarConsultarDisponibilidadeDaObraHandler } from "./handler.ts";
 
-export function registerWorkAvailabilityEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculationDeps): void {
-  const handler = createWorkAvailabilityHandler(deps);
-  app.get("/api/v1/circulation/works/:workId/availability", async (c) => {
-    const { workId } = parseInput(WorkIdParamsSchema, { workId: c.req.param("workId") });
-    const availability: WorkAvailabilityDto = await mediator.send(
+export function registrarConsultarDisponibilidadeDaObraEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculacaoDeps): void {
+  const handler = criarConsultarDisponibilidadeDaObraHandler(deps);
+  app.get("/api/v1/circulacao/obras/:obraId/disponibilidade", async (c) => {
+    const { obraId } = parseInput(ObraIdParamsSchema, { obraId: c.req.param("obraId") });
+    const disponibilidade: DisponibilidadeDaObraDto = await mediator.send(
       handler,
-      { workId },
+      { obraId },
       { principal: principalOf(c), requestId: c.get("requestId") },
     );
-    return c.json(availability);
+    return c.json(disponibilidade);
   });
 }

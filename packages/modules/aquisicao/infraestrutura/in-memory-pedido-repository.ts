@@ -1,61 +1,61 @@
-// Repositório em memória do agregado PurchaseOrder: o dublê das fatias nos testes sem banco (ADR-0028).
-// Reproduz o que o PostgreSQL garante: versão otimista, UNIQUE (barcode) e o CHECK do saldo.
+// Repositório em memória do agregado Pedido: o dublê das fatias nos testes sem banco (ADR-0028).
+// Reproduz o que o PostgreSQL garante: versão otimista, UNIQUE (codigo_de_barras) e o CHECK do saldo.
 import { decodeCursor, type PageResult, ProblemError, toPage } from "@biblioteca/core";
-import type { Barcode } from "../dominio/objetos-de-valor.ts";
-import type { PurchaseOrder, Receipt } from "../dominio/pedido.ts";
-import type { ListPurchaseOrdersFilter, PurchaseOrderRepository } from "../dominio/ports.ts";
+import type { CodigoDeBarras } from "../dominio/objetos-de-valor.ts";
+import type { Pedido, Recebimento } from "../dominio/pedido.ts";
+import type { FiltroDePedidos, PedidoRepository } from "../dominio/ports.ts";
 
-export class InMemoryPurchaseOrderRepository implements PurchaseOrderRepository {
-  readonly orders = new Map<string, PurchaseOrder>();
+export class InMemoryPedidoRepository implements PedidoRepository {
+  readonly pedidos = new Map<string, Pedido>();
 
-  async insert(order: PurchaseOrder): Promise<void> {
-    this.orders.set(order.props.id, order);
+  async inserir(pedido: Pedido): Promise<void> {
+    this.pedidos.set(pedido.props.id, pedido);
   }
 
-  async findById(orderId: string): Promise<PurchaseOrder | null> {
-    return this.orders.get(orderId) ?? null;
+  async buscarPorId(pedidoId: string): Promise<Pedido | null> {
+    return this.pedidos.get(pedidoId) ?? null;
   }
 
-  async save(order: PurchaseOrder, expectedVersion: number, newReceipt?: Receipt): Promise<void> {
-    const current = this.orders.get(order.props.id);
-    if (!current) throw new ProblemError("not-found", { detail: "Pedido de compra não encontrado." });
-    if (current.props.version !== expectedVersion) {
+  async salvar(pedido: Pedido, versaoEsperada: number, recebimentoNovo?: Recebimento): Promise<void> {
+    const atual = this.pedidos.get(pedido.props.id);
+    if (!atual) throw new ProblemError("not-found", { detail: "Pedido de compra não encontrado." });
+    if (atual.props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "O pedido foi alterado por outra operação; recarregue os dados.",
-        currentVersion: current.props.version,
+        currentVersion: atual.props.versao,
       });
     }
-    if (newReceipt) {
-      const taken = new Set(this.#receivedBarcodes());
-      if (newReceipt.copies.some((copy) => taken.has(copy.barcode.value))) {
-        throw new ProblemError("barcode-taken", { detail: "Um dos códigos de barras já foi recebido." });
+    if (recebimentoNovo) {
+      const jaRecebidos = new Set(this.#codigosDeBarrasRecebidos());
+      if (recebimentoNovo.exemplares.some((exemplar) => jaRecebidos.has(exemplar.codigoDeBarras.valor))) {
+        throw new ProblemError("codigo-de-barras-ja-cadastrado", { detail: "Um dos códigos de barras já foi recebido." });
       }
-      if (order.props.items.some((item) => item.remaining < 0)) {
-        throw new ProblemError("receipt-exceeds-order", { detail: "O recebimento passa do encomendado." });
+      if (pedido.props.itens.some((item) => item.saldo < 0)) {
+        throw new ProblemError("recebimento-excede-pedido", { detail: "O recebimento passa do encomendado." });
       }
     }
-    this.orders.set(order.props.id, order);
+    this.pedidos.set(pedido.props.id, pedido);
   }
 
-  async findReceivedBarcodes(barcodes: readonly Barcode[]): Promise<Barcode[]> {
-    const taken = new Set(this.#receivedBarcodes());
-    return barcodes.filter((barcode) => taken.has(barcode.value));
+  async buscarCodigosDeBarrasRecebidos(codigosDeBarras: readonly CodigoDeBarras[]): Promise<CodigoDeBarras[]> {
+    const jaRecebidos = new Set(this.#codigosDeBarrasRecebidos());
+    return codigosDeBarras.filter((codigoDeBarras) => jaRecebidos.has(codigoDeBarras.valor));
   }
 
-  async list(filter: ListPurchaseOrdersFilter): Promise<PageResult<PurchaseOrder>> {
+  async listar(filter: FiltroDePedidos): Promise<PageResult<Pedido>> {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : null;
-    const rows = [...this.orders.values()]
-      .filter((order) => !filter.status || order.props.status === filter.status)
-      .map((order) => ({ id: order.props.id, order }))
+    const rows = [...this.pedidos.values()]
+      .filter((pedido) => !filter.situacao || pedido.props.situacao === filter.situacao)
+      .map((pedido) => ({ id: pedido.props.id, pedido }))
       .filter((row) => !cursorId || row.id < cursorId)
       .sort((a, b) => (a.id < b.id ? 1 : -1));
     const page = toPage(rows, filter.limit);
-    return { items: page.items.map((row) => row.order), nextCursor: page.nextCursor };
+    return { items: page.items.map((row) => row.pedido), nextCursor: page.nextCursor };
   }
 
-  #receivedBarcodes(): string[] {
-    return [...this.orders.values()].flatMap((order) =>
-      order.props.receipts.flatMap((receipt) => receipt.copies.map((copy) => copy.barcode.value)),
+  #codigosDeBarrasRecebidos(): string[] {
+    return [...this.pedidos.values()].flatMap((pedido) =>
+      pedido.props.recebimentos.flatMap((recebimento) => recebimento.exemplares.map((exemplar) => exemplar.codigoDeBarras.valor)),
     );
   }
 }

@@ -1,93 +1,93 @@
 import { describe, expect, test } from "vitest";
-import { buildHoldReadyNotice, buildNewCopyReservedNotice, formatHoldIdempotencyKey } from "./aviso.ts";
+import { formatarChaveDeIdempotenciaDaReserva, montarAvisoDeExemplarNovoReservado, montarAvisoDeReservaPronta } from "./aviso.ts";
 
 describe("Domínio de Avisos (spec 004, ADR-0008, ADR-0024)", () => {
-  test("[1.1] [1.2] gera chave idempotente res-<holdId> e texto em pt-BR quando há reserva", () => {
-    const holdId = "0193b2c0-0000-7000-8000-000000000777";
-    expect(formatHoldIdempotencyKey(holdId)).toBe(`res-${holdId}`);
+  test("[1.1] [1.2] gera chave idempotente res-<reservaId> e texto em pt-BR quando há reserva", () => {
+    const reservaId = "0193b2c0-0000-7000-8000-000000000777";
+    expect(formatarChaveDeIdempotenciaDaReserva(reservaId)).toBe(`res-${reservaId}`);
 
-    const withoutHold = buildHoldReadyNotice({
-      eventId: "0193b2c0-0000-7000-8000-000000000001",
-      schemaVersion: 1,
-      occurredAt: "2026-11-10T10:00:00Z",
-      copyId: "0193b2c0-0000-7000-8000-000000000002",
-      barcode: "LIB-001",
-      workId: "0193b2c0-0000-7000-8000-000000000003",
-      workTitle: "Estruturas de Dados",
-      assignedHold: null,
+    const semReserva = montarAvisoDeReservaPronta({
+      eventoId: "0193b2c0-0000-7000-8000-000000000001",
+      versaoEsquema: 1,
+      ocorridoEm: "2026-11-10T10:00:00Z",
+      exemplarId: "0193b2c0-0000-7000-8000-000000000002",
+      codigoDeBarras: "LIB-001",
+      obraId: "0193b2c0-0000-7000-8000-000000000003",
+      tituloObra: "Estruturas de Dados",
+      reservaAtendida: null,
     });
-    expect(withoutHold).toBeNull();
+    expect(semReserva).toBeNull();
 
-    const built = buildHoldReadyNotice({
-      eventId: "0193b2c0-0000-7000-8000-000000000001",
-      schemaVersion: 1,
-      occurredAt: "2026-11-10T10:00:00Z",
-      copyId: "0193b2c0-0000-7000-8000-000000000002",
-      barcode: "LIB-001",
-      workId: "0193b2c0-0000-7000-8000-000000000003",
-      workTitle: "Estruturas de Dados",
-      assignedHold: {
-        holdId,
-        studentId: "0193b2c0-0000-7000-8000-000000000004",
-        studentRegistration: "2026-0001",
-        recipientEmail: "aluno@alu.edu.br",
-        expiresAt: "2026-11-13T10:00:00Z",
+    const built = montarAvisoDeReservaPronta({
+      eventoId: "0193b2c0-0000-7000-8000-000000000001",
+      versaoEsquema: 1,
+      ocorridoEm: "2026-11-10T10:00:00Z",
+      exemplarId: "0193b2c0-0000-7000-8000-000000000002",
+      codigoDeBarras: "LIB-001",
+      obraId: "0193b2c0-0000-7000-8000-000000000003",
+      tituloObra: "Estruturas de Dados",
+      reservaAtendida: {
+        reservaId,
+        alunoId: "0193b2c0-0000-7000-8000-000000000004",
+        matriculaAluno: "2026-0001",
+        emailDestinatario: "aluno@alu.edu.br",
+        expiraEm: "2026-11-13T10:00:00Z",
       },
     });
     expect(built).not.toBeNull();
-    expect(built!.idempotencyKey).toBe(`res-${holdId}`);
-    expect(built!.subject).toContain("Estruturas de Dados");
-    expect(built!.body).toContain("LIB-001");
+    expect(built!.chaveDeIdempotencia).toBe(`res-${reservaId}`);
+    expect(built!.assunto).toContain("Estruturas de Dados");
+    expect(built!.corpo).toContain("LIB-001");
   });
 });
 
 describe("Aviso de exemplar novo reservado (spec 006 História 5, ADR-0031)", () => {
-  const holdId = "0193b2c0-0000-7000-8000-000000000777";
-  const event = {
-    eventId: "0193b2c0-0000-7000-8000-000000000011",
-    schemaVersion: 1 as const,
-    occurredAt: "2026-12-21T10:00:00.000Z",
-    copyId: "0193b2c0-0000-7000-8000-000000000012",
-    barcode: "AQ-0001",
-    workId: "0193b2c0-0000-7000-8000-000000000013",
-    workTitle: "Estruturas de Dados",
-    assignedHold: {
-      holdId,
-      studentId: "0193b2c0-0000-7000-8000-000000000014",
-      studentRegistration: "2026-0001",
-      recipientEmail: "aluno@alu.edu.br",
-      expiresAt: "2026-12-24T10:00:00.000Z",
+  const reservaId = "0193b2c0-0000-7000-8000-000000000777";
+  const evento = {
+    eventoId: "0193b2c0-0000-7000-8000-000000000011",
+    versaoEsquema: 1 as const,
+    ocorridoEm: "2026-12-21T10:00:00.000Z",
+    exemplarId: "0193b2c0-0000-7000-8000-000000000012",
+    codigoDeBarras: "AQ-0001",
+    obraId: "0193b2c0-0000-7000-8000-000000000013",
+    tituloObra: "Estruturas de Dados",
+    reservaAtendida: {
+      reservaId,
+      alunoId: "0193b2c0-0000-7000-8000-000000000014",
+      matriculaAluno: "2026-0001",
+      emailDestinatario: "aluno@alu.edu.br",
+      expiraEm: "2026-12-24T10:00:00.000Z",
     },
   };
 
   test("[5.1] o texto diz que chegou um exemplar novo, com título, código e prazo, e nunca que foi devolvido", () => {
-    const notice = buildNewCopyReservedNotice(event, "2026-12-21T10:00:01.000Z");
+    const aviso = montarAvisoDeExemplarNovoReservado(evento, "2026-12-21T10:00:01.000Z");
 
-    expect(notice.subject).toBe("Exemplar novo reservado para você: Estruturas de Dados");
-    expect(notice.body).toContain("exemplar novo");
-    expect(notice.body).toContain('"Estruturas de Dados"');
-    expect(notice.body).toContain("código AQ-0001");
-    expect(notice.body).toContain("até 2026-12-24T10:00:00.000Z");
-    expect(notice.body).toContain("2026-0001");
-    expect(`${notice.subject} ${notice.body}`).not.toMatch(/devolvid/i);
+    expect(aviso.assunto).toBe("Exemplar novo reservado para você: Estruturas de Dados");
+    expect(aviso.corpo).toContain("exemplar novo");
+    expect(aviso.corpo).toContain('"Estruturas de Dados"');
+    expect(aviso.corpo).toContain("código AQ-0001");
+    expect(aviso.corpo).toContain("até 2026-12-24T10:00:00.000Z");
+    expect(aviso.corpo).toContain("2026-0001");
+    expect(`${aviso.assunto} ${aviso.corpo}`).not.toMatch(/devolvid/i);
   });
 
-  test("[5.1] [5.2] usa a chave res-<holdId>, a mesma do aviso de devolução, e copia do evento os dados do despacho", () => {
-    const notice = buildNewCopyReservedNotice(event, "2026-12-21T10:00:01.000Z");
+  test("[5.1] [5.2] usa a chave res-<reservaId>, a mesma do aviso de devolução, e copia do evento os dados do despacho", () => {
+    const aviso = montarAvisoDeExemplarNovoReservado(evento, "2026-12-21T10:00:01.000Z");
 
-    expect(notice.idempotencyKey).toBe(`res-${holdId}`);
-    expect(notice.idempotencyKey).toBe(formatHoldIdempotencyKey(holdId));
-    expect(notice).toMatchObject({
-      eventId: event.eventId,
-      holdId,
-      workId: event.workId,
-      workTitle: "Estruturas de Dados",
-      studentId: event.assignedHold.studentId,
-      studentRegistration: "2026-0001",
-      recipientEmail: "aluno@alu.edu.br",
-      status: "sent",
-      createdAt: "2026-12-21T10:00:01.000Z",
+    expect(aviso.chaveDeIdempotencia).toBe(`res-${reservaId}`);
+    expect(aviso.chaveDeIdempotencia).toBe(formatarChaveDeIdempotenciaDaReserva(reservaId));
+    expect(aviso).toMatchObject({
+      eventoId: evento.eventoId,
+      reservaId,
+      obraId: evento.obraId,
+      tituloObra: "Estruturas de Dados",
+      alunoId: evento.reservaAtendida.alunoId,
+      matriculaAluno: "2026-0001",
+      emailDestinatario: "aluno@alu.edu.br",
+      situacao: "enviado",
+      criadoEm: "2026-12-21T10:00:01.000Z",
     });
-    expect(notice.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(aviso.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 });

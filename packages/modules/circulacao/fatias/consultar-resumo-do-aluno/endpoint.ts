@@ -1,19 +1,19 @@
-import { StudentRegistrationParamsSchema, type StudentSummaryDto } from "@biblioteca/contract";
+import { MatriculaParamsSchema, type ResumoDoAlunoDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf } from "@biblioteca/core";
-import type { CirculationDeps } from "../compartilhado.ts";
-import { createGetStudentSummaryHandler } from "./handler.ts";
+import type { CirculacaoDeps } from "../compartilhado.ts";
+import { criarConsultarResumoDoAlunoHandler } from "./handler.ts";
 
-export function registerGetStudentSummaryEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculationDeps): void {
-  const handler = createGetStudentSummaryHandler(deps);
-  app.get("/api/v1/circulation/students/:registration/summary", async (c) => {
-    const { registration } = parseInput(StudentRegistrationParamsSchema, {
-      registration: c.req.param("registration"),
+export function registrarConsultarResumoDoAlunoEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculacaoDeps): void {
+  const handler = criarConsultarResumoDoAlunoHandler(deps);
+  app.get("/api/v1/circulacao/alunos/:matricula/resumo", async (c) => {
+    const { matricula } = parseInput(MatriculaParamsSchema, {
+      matricula: c.req.param("matricula"),
     });
-    const summary: StudentSummaryDto = await mediator.send(
+    const resumo: ResumoDoAlunoDto = await mediator.send(
       handler,
-      { registration },
+      { matricula },
       { principal: principalOf(c), requestId: c.get("requestId") },
     );
-    return c.json(summary);
+    return c.json(resumo);
   });
 }

@@ -1,89 +1,89 @@
 import { ProblemError, typed } from "@biblioteca/core";
 import { type Kysely, sql } from "kysely";
-import { DEFAULT_FINE_RATE_ID, FineRate, type FineRateProps } from "../dominio/tabela-de-multa.ts";
-import type { FineRateRepository } from "../dominio/tabela-de-multa-repository.ts";
+import { TABELA_DE_MULTA_PADRAO_ID, TabelaDeMulta, type TabelaDeMultaProps } from "../dominio/tabela-de-multa.ts";
+import type { TabelaDeMultaRepository } from "../dominio/tabela-de-multa-repository.ts";
 
-export type FineRateRepositoryFactory = (trx: Kysely<unknown>) => FineRateRepository;
+export type TabelaDeMultaRepositoryFactory = (trx: Kysely<unknown>) => TabelaDeMultaRepository;
 
-interface FineRateRow {
+interface TabelaDeMultaRow {
   readonly id: string;
-  readonly daily_rate_cents: number;
-  readonly version: number;
-  readonly updated_at: Date | string;
+  readonly valor_diario_centavos: number;
+  readonly versao: number;
+  readonly atualizado_em: Date | string;
 }
 
-interface ConfigDb {
-  "config.fine_rates": FineRateRow;
+interface ConfiguracaoDb {
+  "configuracao.tabelas_de_multa": TabelaDeMultaRow;
 }
 
-function mapRow(row: FineRateRow): FineRateProps {
+function mapRow(row: TabelaDeMultaRow): TabelaDeMultaProps {
   return {
     id: row.id,
-    dailyRateCents: row.daily_rate_cents,
-    version: row.version,
-    updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : new Date(row.updated_at).toISOString(),
+    valorDiarioCentavos: row.valor_diario_centavos,
+    versao: row.versao,
+    atualizadoEm: row.atualizado_em instanceof Date ? row.atualizado_em.toISOString() : new Date(row.atualizado_em).toISOString(),
   };
 }
 
-export class InMemoryFineRateRepository implements FineRateRepository {
-  current: FineRateProps = FineRate.defaultSeed().props;
+export class InMemoryTabelaDeMultaRepository implements TabelaDeMultaRepository {
+  atual: TabelaDeMultaProps = TabelaDeMulta.padrao().props;
 
-  async getCurrent(): Promise<FineRateProps> {
-    return this.current;
+  async obterAtual(): Promise<TabelaDeMultaProps> {
+    return this.atual;
   }
 
-  async updateWithVersion(next: FineRateProps, expectedVersion: number): Promise<FineRateProps> {
-    if (this.current.version !== expectedVersion) {
+  async atualizarComVersao(proximo: TabelaDeMultaProps, versaoEsperada: number): Promise<TabelaDeMultaProps> {
+    if (this.atual.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "O valor diário da multa foi alterado por outra pessoa; recarregue para continuar.",
-        currentVersion: this.current.version,
+        currentVersion: this.atual.versao,
       });
     }
-    this.current = next;
-    return this.current;
+    this.atual = proximo;
+    return this.atual;
   }
 }
 
-export class KyselyFineRateRepository implements FineRateRepository {
-  readonly #trx: Kysely<ConfigDb>;
+export class KyselyTabelaDeMultaRepository implements TabelaDeMultaRepository {
+  readonly #trx: Kysely<ConfiguracaoDb>;
 
   constructor(trx: Kysely<unknown>) {
-    this.#trx = typed<ConfigDb>(trx);
+    this.#trx = typed<ConfiguracaoDb>(trx);
   }
 
-  async getCurrent(): Promise<FineRateProps> {
-    const res = await sql<FineRateRow>`
-      SELECT id, daily_rate_cents, version, updated_at
-      FROM config.fine_rates
-      WHERE id = ${DEFAULT_FINE_RATE_ID}
+  async obterAtual(): Promise<TabelaDeMultaProps> {
+    const res = await sql<TabelaDeMultaRow>`
+      SELECT id, valor_diario_centavos, versao, atualizado_em
+      FROM configuracao.tabelas_de_multa
+      WHERE id = ${TABELA_DE_MULTA_PADRAO_ID}
       LIMIT 1
     `.execute(this.#trx);
 
     const row = res.rows[0];
     if (row) return mapRow(row);
-    return FineRate.defaultSeed().props;
+    return TabelaDeMulta.padrao().props;
   }
 
-  async updateWithVersion(next: FineRateProps, expectedVersion: number): Promise<FineRateProps> {
-    const res = await sql<FineRateRow>`
-      UPDATE config.fine_rates
+  async atualizarComVersao(proximo: TabelaDeMultaProps, versaoEsperada: number): Promise<TabelaDeMultaProps> {
+    const res = await sql<TabelaDeMultaRow>`
+      UPDATE configuracao.tabelas_de_multa
       SET
-        daily_rate_cents = ${next.dailyRateCents},
-        version = version + 1,
-        updated_at = ${next.updatedAt}::timestamptz
-      WHERE id = ${DEFAULT_FINE_RATE_ID} AND version = ${expectedVersion}
-      RETURNING id, daily_rate_cents, version, updated_at
+        valor_diario_centavos = ${proximo.valorDiarioCentavos},
+        versao = versao + 1,
+        atualizado_em = ${proximo.atualizadoEm}::timestamptz
+      WHERE id = ${TABELA_DE_MULTA_PADRAO_ID} AND versao = ${versaoEsperada}
+      RETURNING id, valor_diario_centavos, versao, atualizado_em
     `.execute(this.#trx);
 
-    const updated = res.rows[0];
-    if (updated) return mapRow(updated);
+    const atualizado = res.rows[0];
+    if (atualizado) return mapRow(atualizado);
 
-    const current = await this.getCurrent();
+    const atual = await this.obterAtual();
     throw new ProblemError("version-conflict", {
       detail: "O valor diário da multa foi alterado por outra pessoa; recarregue para continuar.",
-      currentVersion: current.version,
+      currentVersion: atual.versao,
     });
   }
 }
 
-export const kyselyFineRateRepository: FineRateRepositoryFactory = (trx) => new KyselyFineRateRepository(trx);
+export const kyselyTabelaDeMultaRepository: TabelaDeMultaRepositoryFactory = (trx) => new KyselyTabelaDeMultaRepository(trx);

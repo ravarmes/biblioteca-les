@@ -1,16 +1,16 @@
-import { type HoldDto, PlaceHoldRequestSchema } from "@biblioteca/contract";
+import { type ReservaDto, ReservarObraRequestSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import type { CirculationDeps } from "../compartilhado.ts";
-import { createPlaceHoldHandler } from "./handler.ts";
+import type { CirculacaoDeps } from "../compartilhado.ts";
+import { criarReservarObraHandler } from "./handler.ts";
 
-export function registerPlaceHoldEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculationDeps): void {
-  const handler = createPlaceHoldHandler(deps);
-  app.post("/api/v1/circulation/holds", async (c) => {
-    const body = parseInput(PlaceHoldRequestSchema, await readJsonBody(c));
-    const hold: HoldDto = await mediator.send(handler, body, {
+export function registrarReservarObraEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculacaoDeps): void {
+  const handler = criarReservarObraHandler(deps);
+  app.post("/api/v1/circulacao/reservas", async (c) => {
+    const body = parseInput(ReservarObraRequestSchema, await readJsonBody(c));
+    const reserva: ReservaDto = await mediator.send(handler, body, {
       principal: principalOf(c),
       requestId: c.get("requestId"),
     });
-    return c.json(hold, 201, { Location: `/api/v1/circulation/holds/${hold.id}` });
+    return c.json(reserva, 201, { Location: `/api/v1/circulacao/reservas/${reserva.id}` });
   });
 }

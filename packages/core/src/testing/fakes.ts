@@ -5,16 +5,16 @@ import type { AuditEventInput } from "../audit/audit.ts";
 import { Mediator } from "../mediator/mediator.ts";
 
 export function aPrincipal(overrides: Partial<Principal> = {}): Principal {
-  const role: Role = overrides.role ?? "librarian";
+  const role: Role = overrides.role ?? "bibliotecaria";
   return {
     userId: overrides.userId ?? "0193b2c0-0000-7000-8000-000000000010",
     role,
-    displayName: overrides.displayName ?? (role === "librarian" ? "Ana Bibliotecária" : "Carlos Aluno"),
-    email: overrides.email ?? (role === "librarian" ? "ana@bib.edu.br" : "carlos@alu.edu.br"),
-    studentRegistration:
-      overrides.studentRegistration !== undefined
-        ? overrides.studentRegistration
-        : role === "student"
+    displayName: overrides.displayName ?? (role === "bibliotecaria" ? "Ana Bibliotecária" : "Carlos Aluno"),
+    email: overrides.email ?? (role === "bibliotecaria" ? "ana@bib.edu.br" : "carlos@alu.edu.br"),
+    matriculaAluno:
+      overrides.matriculaAluno !== undefined
+        ? overrides.matriculaAluno
+        : role === "aluno"
           ? "2026-0001"
           : null,
   };

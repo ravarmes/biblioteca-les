@@ -1,8 +1,8 @@
 import type { ApiRouter, Mediator } from "@biblioteca/core";
-import { registerUpdateFineRateEndpoint } from "./fatias/atualizar-tabela-de-multa/endpoint.ts";
-import { registerGetFineRateEndpoint } from "./fatias/consultar-tabela-de-multa/endpoint.ts";
+import { registrarAtualizarTabelaDeMultaEndpoint } from "./fatias/atualizar-tabela-de-multa/endpoint.ts";
+import { registrarConsultarTabelaDeMultaEndpoint } from "./fatias/consultar-tabela-de-multa/endpoint.ts";
 
-export function registerConfigModule(app: ApiRouter, mediator: Mediator): void {
-  registerGetFineRateEndpoint(app, mediator);
-  registerUpdateFineRateEndpoint(app, mediator);
+export function registrarConfiguracaoModule(app: ApiRouter, mediator: Mediator): void {
+  registrarConsultarTabelaDeMultaEndpoint(app, mediator);
+  registrarAtualizarTabelaDeMultaEndpoint(app, mediator);
 }

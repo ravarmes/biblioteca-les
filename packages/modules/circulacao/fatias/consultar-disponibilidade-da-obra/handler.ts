@@ -1,43 +1,43 @@
-// Caso de uso circulation.work-availability (consulta disponibilidade de exemplares e fila).
-import type { WorkAvailabilityDto } from "@biblioteca/contract";
+// Caso de uso circulacao.consultar-disponibilidade-da-obra (consulta disponibilidade de exemplares e fila).
+import type { DisponibilidadeDaObraDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { CIRCULATION_SCOPE } from "../../dominio/ports.ts";
-import { type CirculationDeps, resolveRepoFactory } from "../compartilhado.ts";
+import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
+import { type CirculacaoDeps, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface WorkAvailabilityQuery {
-  readonly workId: string;
+export interface ConsultarDisponibilidadeDaObraQuery {
+  readonly obraId: string;
 }
 
-export function createWorkAvailabilityHandler(
-  deps: CirculationDeps,
-): UseCase<WorkAvailabilityQuery, WorkAvailabilityDto> {
+export function criarConsultarDisponibilidadeDaObraHandler(
+  deps: CirculacaoDeps,
+): UseCase<ConsultarDisponibilidadeDaObraQuery, DisponibilidadeDaObraDto> {
   const repositoryFor = resolveRepoFactory(deps);
 
   return {
-    name: "circulation.work-availability",
-    scope: CIRCULATION_SCOPE,
+    name: "circulacao.consultar-disponibilidade-da-obra",
+    scope: CIRCULACAO_SCOPE,
     readOnly: true,
-    allowedRoles: ["librarian", "student"],
+    allowedRoles: ["bibliotecaria", "aluno"],
     prepare: async ({ input }) => {
-      const work = await deps.catalog.getWork(input.workId);
-      if (!work) {
+      const obra = await deps.acervo.buscarObra(input.obraId);
+      if (!obra) {
         throw new ProblemError("not-found", { detail: "Obra não encontrada no catálogo." });
       }
       return undefined;
     },
     handle: async ({ input, trx }) => {
-      const counts = await repositoryFor(trx).countByWork(input.workId);
-      const totalCopies = counts.availableCopies + counts.onLoanCopies + counts.reservedCopies + counts.retiredCopies;
-      const canPlaceHold = counts.availableCopies === 0 && totalCopies - counts.retiredCopies > 0;
+      const contagem = await repositoryFor(trx).contarPorObra(input.obraId);
+      const totalExemplares = contagem.exemplaresDisponiveis + contagem.exemplaresEmprestados + contagem.exemplaresReservados + contagem.exemplaresBaixados;
+      const podeReservar = contagem.exemplaresDisponiveis === 0 && totalExemplares - contagem.exemplaresBaixados > 0;
       return {
-        workId: input.workId,
-        totalCopies,
-        availableCopies: counts.availableCopies,
-        onLoanCopies: counts.onLoanCopies,
-        reservedCopies: counts.reservedCopies,
-        retiredCopies: counts.retiredCopies,
-        waitingHolds: counts.waitingHolds,
-        canPlaceHold,
+        obraId: input.obraId,
+        totalExemplares,
+        exemplaresDisponiveis: contagem.exemplaresDisponiveis,
+        exemplaresEmprestados: contagem.exemplaresEmprestados,
+        exemplaresReservados: contagem.exemplaresReservados,
+        exemplaresBaixados: contagem.exemplaresBaixados,
+        reservasAguardando: contagem.reservasAguardando,
+        podeReservar,
       };
     },
   };

@@ -1,71 +1,71 @@
--- Schema acquisitions: pedidos de compra, itens e recebimentos de exemplares (spec 006, ADR-0016, ADR-0017, ADR-0031).
--- `work_id` guarda somente o identificador UUID da obra, sem FK para `catalog.works` (ADR-0016); o mesmo vale para
--- o código de barras, que só vira exemplar na Circulação, depois do COMMIT, pelo evento `CopiesReceived` v1.
+-- Schema aquisicao: pedidos de compra, itens e recebimentos de exemplares (spec 006, ADR-0016, ADR-0017, ADR-0031).
+-- `obra_id` guarda somente o identificador UUID da obra, sem FK para `acervo.obras` (ADR-0016); o mesmo vale para
+-- o código de barras, que só vira exemplar na Circulação, depois do COMMIT, pelo evento `ExemplaresRecebidos` v1.
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_acquisitions') THEN
-    CREATE ROLE mod_acquisitions NOLOGIN;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_aquisicao') THEN
+    CREATE ROLE mod_aquisicao NOLOGIN;
   END IF;
 END
 $$;
 
-GRANT mod_acquisitions TO app;
+GRANT mod_aquisicao TO app;
 
-CREATE SCHEMA IF NOT EXISTS acquisitions;
+CREATE SCHEMA IF NOT EXISTS aquisicao;
 
-GRANT USAGE ON SCHEMA acquisitions TO mod_acquisitions;
-GRANT USAGE ON SCHEMA audit TO mod_acquisitions;
+GRANT USAGE ON SCHEMA aquisicao TO mod_aquisicao;
+GRANT USAGE ON SCHEMA auditoria TO mod_aquisicao;
 
-CREATE TABLE acquisitions.purchase_orders (
-  id            uuid        PRIMARY KEY,
-  supplier_name text        NOT NULL,
-  status        text        NOT NULL CHECK (status IN ('open', 'sent', 'partially-received', 'received', 'cancelled', 'closed')),
-  version       integer     NOT NULL DEFAULT 1 CHECK (version >= 1),
-  created_at    timestamptz NOT NULL DEFAULT now(),
-  sent_at       timestamptz,
-  cancelled_at  timestamptz,
-  closed_at     timestamptz,
-  updated_at    timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT purchase_orders_supplier_name_length CHECK (char_length(supplier_name) BETWEEN 1 AND 200)
+CREATE TABLE aquisicao.pedidos (
+  id              uuid        PRIMARY KEY,
+  nome_fornecedor text        NOT NULL,
+  situacao        text        NOT NULL CHECK (situacao IN ('aberto', 'enviado', 'recebido-em-parte', 'recebido', 'cancelado', 'encerrado')),
+  versao          integer     NOT NULL DEFAULT 1 CHECK (versao >= 1),
+  criado_em       timestamptz NOT NULL DEFAULT now(),
+  enviado_em      timestamptz,
+  cancelado_em    timestamptz,
+  encerrado_em    timestamptz,
+  atualizado_em   timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT pedidos_nome_fornecedor_tamanho CHECK (char_length(nome_fornecedor) BETWEEN 1 AND 200)
 );
 
 -- Listagem por estado, do mais novo para o mais antigo (UUIDv7 ordena no tempo).
-CREATE INDEX purchase_orders_status_idx ON acquisitions.purchase_orders (status, id DESC);
+CREATE INDEX pedidos_situacao_idx ON aquisicao.pedidos (situacao, id DESC);
 
-CREATE TABLE acquisitions.purchase_items (
-  id                uuid    PRIMARY KEY,
-  purchase_order_id uuid    NOT NULL REFERENCES acquisitions.purchase_orders(id),
-  work_id           uuid    NOT NULL,
-  quantity          integer NOT NULL CHECK (quantity >= 1),
-  unit_price_cents  integer NOT NULL CHECK (unit_price_cents >= 1),
-  received_quantity integer NOT NULL DEFAULT 0,
-  -- Segunda barreira da invariante "nunca recebe mais do que encomendou" (a primeira é o agregado PurchaseOrder).
-  CONSTRAINT purchase_items_received_within_quantity CHECK (received_quantity BETWEEN 0 AND quantity)
+CREATE TABLE aquisicao.itens_do_pedido (
+  id                      uuid    PRIMARY KEY,
+  pedido_id               uuid    NOT NULL REFERENCES aquisicao.pedidos(id),
+  obra_id                 uuid    NOT NULL,
+  quantidade              integer NOT NULL CHECK (quantidade >= 1),
+  preco_unitario_centavos integer NOT NULL CHECK (preco_unitario_centavos >= 1),
+  quantidade_recebida     integer NOT NULL DEFAULT 0,
+  -- Segunda barreira da invariante "nunca recebe mais do que encomendou" (a primeira é o agregado Pedido).
+  CONSTRAINT itens_do_pedido_recebida_ate_quantidade CHECK (quantidade_recebida BETWEEN 0 AND quantidade)
 );
 
-CREATE INDEX purchase_items_order_idx ON acquisitions.purchase_items (purchase_order_id);
+CREATE INDEX itens_do_pedido_pedido_idx ON aquisicao.itens_do_pedido (pedido_id);
 
--- Cada confirmação de recebimento é um Receipt; as tabelas de recebimento só recebem acréscimos.
-CREATE TABLE acquisitions.receipts (
-  id                uuid        PRIMARY KEY,
-  purchase_order_id uuid        NOT NULL REFERENCES acquisitions.purchase_orders(id),
-  received_at       timestamptz NOT NULL DEFAULT now()
+-- Cada leva de exemplares confirmada é um Recebimento; as tabelas de recebimento só recebem acréscimos.
+CREATE TABLE aquisicao.recebimentos (
+  id          uuid        PRIMARY KEY,
+  pedido_id   uuid        NOT NULL REFERENCES aquisicao.pedidos(id),
+  recebido_em timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX receipts_order_idx ON acquisitions.receipts (purchase_order_id, id);
+CREATE INDEX recebimentos_pedido_idx ON aquisicao.recebimentos (pedido_id, id);
 
-CREATE TABLE acquisitions.received_copies (
-  id               uuid PRIMARY KEY,
-  receipt_id       uuid NOT NULL REFERENCES acquisitions.receipts(id),
-  purchase_item_id uuid NOT NULL REFERENCES acquisitions.purchase_items(id),
+CREATE TABLE aquisicao.exemplares_recebidos (
+  id                uuid PRIMARY KEY,
+  recebimento_id    uuid NOT NULL REFERENCES aquisicao.recebimentos(id),
+  item_do_pedido_id uuid NOT NULL REFERENCES aquisicao.itens_do_pedido(id),
   -- Código de barras único em todo o acervo físico (ADR-0006): o mesmo código não é recebido duas vezes.
-  barcode          text NOT NULL UNIQUE
+  codigo_de_barras  text NOT NULL UNIQUE
 );
 
-CREATE INDEX received_copies_receipt_idx ON acquisitions.received_copies (receipt_id);
+CREATE INDEX exemplares_recebidos_recebimento_idx ON aquisicao.exemplares_recebidos (recebimento_id);
 
-GRANT SELECT, INSERT, UPDATE ON acquisitions.purchase_orders TO mod_acquisitions;
-GRANT SELECT, INSERT, UPDATE ON acquisitions.purchase_items TO mod_acquisitions;
-GRANT SELECT, INSERT ON acquisitions.receipts TO mod_acquisitions;
-GRANT SELECT, INSERT ON acquisitions.received_copies TO mod_acquisitions;
-GRANT INSERT ON audit.events TO mod_acquisitions;
+GRANT SELECT, INSERT, UPDATE ON aquisicao.pedidos TO mod_aquisicao;
+GRANT SELECT, INSERT, UPDATE ON aquisicao.itens_do_pedido TO mod_aquisicao;
+GRANT SELECT, INSERT ON aquisicao.recebimentos TO mod_aquisicao;
+GRANT SELECT, INSERT ON aquisicao.exemplares_recebidos TO mod_aquisicao;
+GRANT INSERT ON auditoria.eventos TO mod_aquisicao;

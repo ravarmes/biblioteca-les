@@ -10,12 +10,12 @@ import { migrateDatabase } from "@biblioteca/core/migrator";
 import { aPrincipal } from "@biblioteca/core/testing";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { AUDIT_READER_SCOPE } from "../dominio/consulta-de-auditoria.ts";
-import { createListAuditEventsHandler } from "../fatias/listar-eventos-de-auditoria/handler.ts";
+import { AUDITORIA_READER_SCOPE } from "../dominio/consulta-de-auditoria.ts";
+import { criarListarEventosDeAuditoriaHandler } from "../fatias/listar-eventos-de-auditoria/handler.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../../contracts/db/migrations");
 
-describe("Integração SQL do módulo Auditoria (role audit_reader somente leitura)", () => {
+describe("Integração SQL do módulo Auditoria (role auditoria_reader somente leitura)", () => {
   let managed: ManagedDatabase;
 
   beforeAll(async () => {
@@ -27,58 +27,58 @@ describe("Integração SQL do módulo Auditoria (role audit_reader somente leitu
     await managed.close();
   });
 
-  test("[2.1] [2.2] [2.3] audit_reader lê eventos paginados e é barrada ao tentar INSERT em audit.events", async () => {
+  test("[2.1] [2.2] [2.3] auditoria_reader lê eventos paginados e é barrada ao tentar INSERT em auditoria.eventos", async () => {
     const mediator = new Mediator({ db: managed.db });
-    const lib = aPrincipal({ role: "librarian" });
-    const student = aPrincipal({ role: "student" });
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
+    const aluno = aPrincipal({ role: "aluno" });
 
     // Grava três eventos simulando módulos autorizados
-    await runInUnitOfWork(managed.db, { role: "mod_config", searchPath: "config" }, async (trx) => {
+    await runInUnitOfWork(managed.db, { role: "mod_configuracao", searchPath: "configuracao" }, async (trx) => {
       await writeAuditEvents(trx, [
-        { action: "work.created", resourceType: "work", resourceId: "w1", actorId: lib.userId, actorRole: "librarian" },
+        { action: "obra.catalogada", resourceType: "obra", resourceId: "w1", actorId: bibliotecaria.userId, actorRole: "bibliotecaria" },
         {
-          action: "fine_rate.updated",
-          resourceType: "fine_rate",
-          resourceId: "default",
-          actorId: lib.userId,
-          actorRole: "librarian",
-          changes: { dailyRateCents: { before: 100, after: 250 } },
+          action: "tabela_de_multa.atualizada",
+          resourceType: "tabela_de_multa",
+          resourceId: "padrao",
+          actorId: bibliotecaria.userId,
+          actorRole: "bibliotecaria",
+          changes: { valorDiarioCentavos: { antes: 100, depois: 250 } },
         },
-        { action: "loan.created", resourceType: "loan", resourceId: "l1", actorId: lib.userId, actorRole: "librarian" },
+        { action: "emprestimo.criado", resourceType: "emprestimo", resourceId: "l1", actorId: bibliotecaria.userId, actorRole: "bibliotecaria" },
       ]);
     });
 
-    // Aluno recebe forbidden e Mediator grava authz.denied sem falhar mesmo com scope audit_reader
-    const handler = createListAuditEventsHandler();
-    await expect(mediator.send(handler, { limit: 20 }, { principal: student })).rejects.toMatchObject({
+    // Aluno recebe forbidden e Mediator grava authz.denied sem falhar mesmo com scope auditoria_reader
+    const handler = criarListarEventosDeAuditoriaHandler();
+    await expect(mediator.send(handler, { limit: 20 }, { principal: aluno })).rejects.toMatchObject({
       code: "forbidden",
     });
 
     // Bibliotecária lista ordenando id DESC e paginando por cursor
-    const page1 = await mediator.send(handler, { limit: 2 }, { principal: lib });
+    const page1 = await mediator.send(handler, { limit: 2 }, { principal: bibliotecaria });
     expect(page1.items).toHaveLength(2);
     expect(page1.nextCursor).toBeTruthy();
 
-    const page2 = await mediator.send(handler, { limit: 2, cursor: page1.nextCursor! }, { principal: lib });
+    const page2 = await mediator.send(handler, { limit: 2, cursor: page1.nextCursor! }, { principal: bibliotecaria });
     expect(page2.items.length).toBeGreaterThanOrEqual(2);
-    const seen = new Set(page1.items.map((e) => e.id));
-    expect(page2.items.some((e) => seen.has(e.id))).toBe(false);
+    const vistos = new Set(page1.items.map((e) => e.id));
+    expect(page2.items.some((e) => vistos.has(e.id))).toBe(false);
 
     // Verifica que filtro por ação funciona no SQL real
     const filtered = await mediator.send(
       handler,
-      { action: "fine_rate.updated", result: "success", limit: 20 },
-      { principal: lib },
+      { acao: "tabela_de_multa.atualizada", resultado: "sucesso", limit: 20 },
+      { principal: bibliotecaria },
     );
     expect(filtered.items).toHaveLength(1);
-    expect(filtered.items[0]?.changes).toEqual({ dailyRateCents: { before: 100, after: 250 } });
+    expect(filtered.items[0]?.alteracoes).toEqual({ valorDiarioCentavos: { antes: 100, depois: 250 } });
 
-    // Prova que o PostgreSQL recusa INSERT sob audit_reader
+    // Prova que o PostgreSQL recusa INSERT sob auditoria_reader
     await expect(
-      runInUnitOfWork(managed.db, AUDIT_READER_SCOPE, async (trx) => {
+      runInUnitOfWork(managed.db, AUDITORIA_READER_SCOPE, async (trx) => {
         await sql`
-          INSERT INTO audit.events (id, request_id, action, resource_type, result)
-          VALUES (gen_random_uuid(), 'req-bad', 'fake.action', 'fake', 'success')
+          INSERT INTO auditoria.eventos (id, request_id, acao, tipo_recurso, resultado)
+          VALUES (gen_random_uuid(), 'req-bad', 'fake.action', 'fake', 'sucesso')
         `.execute(trx);
       }),
     ).rejects.toThrow();

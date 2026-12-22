@@ -1,13 +1,13 @@
--- Schema config: valor diário da multa configurável em tabela (spec 005, ADR-0007).
-CREATE TABLE config.fine_rates (
-  id               text        PRIMARY KEY,
-  daily_rate_cents integer     NOT NULL CHECK (daily_rate_cents >= 1),
-  version          integer     NOT NULL DEFAULT 1 CHECK (version >= 1),
-  updated_at       timestamptz NOT NULL DEFAULT now()
+-- Schema configuracao: valor diário da multa configurável em tabela (spec 005, ADR-0007).
+CREATE TABLE configuracao.tabelas_de_multa (
+  id                    text        PRIMARY KEY,
+  valor_diario_centavos integer     NOT NULL CHECK (valor_diario_centavos >= 1),
+  versao                integer     NOT NULL DEFAULT 1 CHECK (versao >= 1),
+  atualizado_em         timestamptz NOT NULL DEFAULT now()
 );
 
-INSERT INTO config.fine_rates (id, daily_rate_cents, version)
-VALUES ('default', 100, 1)
+INSERT INTO configuracao.tabelas_de_multa (id, valor_diario_centavos, versao)
+VALUES ('padrao', 100, 1)
 ON CONFLICT (id) DO NOTHING;
 
-GRANT SELECT, INSERT, UPDATE ON config.fine_rates TO mod_config;
+GRANT SELECT, INSERT, UPDATE ON configuracao.tabelas_de_multa TO mod_configuracao;

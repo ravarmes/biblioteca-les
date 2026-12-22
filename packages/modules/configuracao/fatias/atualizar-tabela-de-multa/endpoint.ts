@@ -1,18 +1,18 @@
-import { type FineRateConfigDto, UpdateFineRateRequestSchema } from "@biblioteca/contract";
+import { AtualizarTabelaDeMultaRequestSchema, type TabelaDeMultaDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import { createUpdateFineRateHandler } from "./handler.ts";
+import { criarAtualizarTabelaDeMultaHandler } from "./handler.ts";
 
-export function registerUpdateFineRateEndpoint(
+export function registrarAtualizarTabelaDeMultaEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  handler = createUpdateFineRateHandler(),
+  handler = criarAtualizarTabelaDeMultaHandler(),
 ): void {
-  app.patch("/api/v1/config/fine-rate", async (c) => {
-    const body = parseInput(UpdateFineRateRequestSchema, await readJsonBody(c));
-    const updated: FineRateConfigDto = await mediator.send(handler, body, {
+  app.patch("/api/v1/configuracao/tabela-de-multa", async (c) => {
+    const body = parseInput(AtualizarTabelaDeMultaRequestSchema, await readJsonBody(c));
+    const atualizado: TabelaDeMultaDto = await mediator.send(handler, body, {
       principal: principalOf(c),
       requestId: c.get("requestId"),
     });
-    return c.json(updated);
+    return c.json(atualizado);
   });
 }

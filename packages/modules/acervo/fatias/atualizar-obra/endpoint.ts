@@ -1,25 +1,25 @@
-import { UpdateWorkRequestSchema, type WorkDto, WorkIdParamsSchema } from "@biblioteca/contract";
+import { AtualizarObraRequestSchema, type ObraDto, ObraIdParamsSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import { createUpdateWorkHandler } from "./handler.ts";
-import { toWorkDto } from "../compartilhado.ts";
+import { criarAtualizarObraHandler } from "./handler.ts";
+import { paraObraDto } from "../compartilhado.ts";
 
-export function registerUpdateWorkEndpoint(
+export function registrarAtualizarObraEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  handler = createUpdateWorkHandler(),
+  handler = criarAtualizarObraHandler(),
 ): void {
-  app.patch("/api/v1/catalog/works/:workId", async (c) => {
-    const { workId } = parseInput(WorkIdParamsSchema, c.req.param());
-    const body = parseInput(UpdateWorkRequestSchema, await readJsonBody(c));
-    const saved = await mediator.send(
+  app.patch("/api/v1/acervo/obras/:obraId", async (c) => {
+    const { obraId } = parseInput(ObraIdParamsSchema, c.req.param());
+    const body = parseInput(AtualizarObraRequestSchema, await readJsonBody(c));
+    const salvo = await mediator.send(
       handler,
-      { workId, ...body },
+      { obraId, ...body },
       {
         principal: principalOf(c),
         requestId: c.get("requestId"),
       },
     );
-    const updated: WorkDto = toWorkDto(saved);
-    return c.json(updated);
+    const atualizado: ObraDto = paraObraDto(salvo);
+    return c.json(atualizado);
   });
 }

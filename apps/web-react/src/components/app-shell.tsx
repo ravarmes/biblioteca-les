@@ -20,11 +20,11 @@ export function AppShell({ principal, children }: { principal: Principal; childr
   }
 
   const navItems = [
-    { to: "/catalogo", label: t("nav.catalog"), show: true },
-    { to: "/meus-emprestimos", label: t("nav.myLoans"), show: principal.role === "student" },
-    { to: "/balcao", label: t("nav.desk"), show: principal.role === "librarian" },
-    { to: "/aquisicoes", label: t("nav.acquisitions"), show: principal.role === "librarian" },
-    { to: "/configuracoes-auditoria", label: t("nav.settings"), show: principal.role === "librarian" },
+    { to: "/catalogo", label: t("nav.acervo"), show: true },
+    { to: "/meus-emprestimos", label: t("nav.meusEmprestimos"), show: principal.role === "aluno" },
+    { to: "/balcao", label: t("nav.balcao"), show: principal.role === "bibliotecaria" },
+    { to: "/aquisicoes", label: t("nav.aquisicao"), show: principal.role === "bibliotecaria" },
+    { to: "/configuracoes-auditoria", label: t("nav.configuracao"), show: principal.role === "bibliotecaria" },
   ].filter((item) => item.show);
 
   return (
@@ -39,8 +39,8 @@ export function AppShell({ principal, children }: { principal: Principal; childr
             <div className="text-right text-xs">
               <p className="font-semibold">{principal.displayName}</p>
               <p className="text-teal-200">
-                {t(`roles.${principal.role}`)}
-                {principal.studentRegistration ? ` • Matrícula ${principal.studentRegistration}` : ""}
+                {t(`perfis.${principal.role}`)}
+                {principal.matriculaAluno ? ` • Matrícula ${principal.matriculaAluno}` : ""}
               </p>
             </div>
             <button

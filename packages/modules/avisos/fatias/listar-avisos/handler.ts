@@ -1,34 +1,34 @@
-// Caso de uso notices.list-notices (spec 004 [2.1], [2.2], ADR-0008).
-import type { NoticeDispatchDto } from "@biblioteca/contract";
+// Caso de uso avisos.listar-avisos (spec 004 [2.1], [2.2], ADR-0008).
+import type { AvisoDto } from "@biblioteca/contract";
 import type { PageResult, UseCase } from "@biblioteca/core";
-import { NOTICES_SCOPE } from "../../dominio/aviso-ports.ts";
-import { kyselyNoticeRepository, type NoticeRepositoryFactory } from "../../infraestrutura/aviso-adapters.ts";
+import { AVISOS_SCOPE } from "../../dominio/aviso-ports.ts";
+import { type AvisoRepositoryFactory, kyselyAvisoRepository } from "../../infraestrutura/aviso-adapters.ts";
 
-export interface ListNoticesInput {
-  readonly studentRegistration?: string;
+export interface ListarAvisosInput {
+  readonly matriculaAluno?: string;
   readonly limit: number;
   readonly cursor?: string;
 }
 
-export function createListNoticesHandler(
-  repositoryFor: NoticeRepositoryFactory = kyselyNoticeRepository,
-): UseCase<ListNoticesInput, PageResult<NoticeDispatchDto>> {
+export function criarListarAvisosHandler(
+  repositoryFor: AvisoRepositoryFactory = kyselyAvisoRepository,
+): UseCase<ListarAvisosInput, PageResult<AvisoDto>> {
   return {
-    name: "notices.list-notices",
-    scope: NOTICES_SCOPE,
+    name: "avisos.listar-avisos",
+    scope: AVISOS_SCOPE,
     readOnly: true,
-    allowedRoles: ["librarian", "student"],
+    allowedRoles: ["bibliotecaria", "aluno"],
     authorize: (input, principal) => {
-      if (principal.role === "librarian") return true;
-      if (!principal.studentRegistration) return false;
-      return !input.studentRegistration || input.studentRegistration === principal.studentRegistration;
+      if (principal.role === "bibliotecaria") return true;
+      if (!principal.matriculaAluno) return false;
+      return !input.matriculaAluno || input.matriculaAluno === principal.matriculaAluno;
     },
     handle: async ({ input, principal, trx }) => {
-      const effectiveRegistration =
-        principal?.role === "student" ? (principal.studentRegistration ?? undefined) : input.studentRegistration;
+      const matriculaEfetiva =
+        principal?.role === "aluno" ? (principal.matriculaAluno ?? undefined) : input.matriculaAluno;
 
-      return repositoryFor(trx).list({
-        studentRegistration: effectiveRegistration,
+      return repositoryFor(trx).listar({
+        matriculaAluno: matriculaEfetiva,
         limit: input.limit,
         cursor: input.cursor,
       });

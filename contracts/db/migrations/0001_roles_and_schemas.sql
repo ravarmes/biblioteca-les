@@ -7,61 +7,61 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_auth') THEN
     CREATE ROLE mod_auth NOLOGIN;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_catalog') THEN
-    CREATE ROLE mod_catalog NOLOGIN;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_acervo') THEN
+    CREATE ROLE mod_acervo NOLOGIN;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_circulation') THEN
-    CREATE ROLE mod_circulation NOLOGIN;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_circulacao') THEN
+    CREATE ROLE mod_circulacao NOLOGIN;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_notices') THEN
-    CREATE ROLE mod_notices NOLOGIN;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_avisos') THEN
+    CREATE ROLE mod_avisos NOLOGIN;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_config') THEN
-    CREATE ROLE mod_config NOLOGIN;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mod_configuracao') THEN
+    CREATE ROLE mod_configuracao NOLOGIN;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'audit_reader') THEN
-    CREATE ROLE audit_reader NOLOGIN;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'auditoria_reader') THEN
+    CREATE ROLE auditoria_reader NOLOGIN;
   END IF;
 END
 $$;
 
-GRANT mod_auth, mod_catalog, mod_circulation, mod_notices, mod_config, audit_reader TO app;
+GRANT mod_auth, mod_acervo, mod_circulacao, mod_avisos, mod_configuracao, auditoria_reader TO app;
 
 CREATE SCHEMA IF NOT EXISTS auth;
-CREATE SCHEMA IF NOT EXISTS catalog;
-CREATE SCHEMA IF NOT EXISTS circulation;
-CREATE SCHEMA IF NOT EXISTS notices;
-CREATE SCHEMA IF NOT EXISTS config;
-CREATE SCHEMA IF NOT EXISTS audit;
+CREATE SCHEMA IF NOT EXISTS acervo;
+CREATE SCHEMA IF NOT EXISTS circulacao;
+CREATE SCHEMA IF NOT EXISTS avisos;
+CREATE SCHEMA IF NOT EXISTS configuracao;
+CREATE SCHEMA IF NOT EXISTS auditoria;
 
 GRANT USAGE ON SCHEMA auth TO mod_auth;
-GRANT USAGE ON SCHEMA catalog TO mod_catalog;
-GRANT USAGE ON SCHEMA circulation TO mod_circulation;
-GRANT USAGE ON SCHEMA notices TO mod_notices;
-GRANT USAGE ON SCHEMA config TO mod_config;
-GRANT USAGE ON SCHEMA audit TO mod_auth, mod_catalog, mod_circulation, mod_notices, mod_config, audit_reader;
+GRANT USAGE ON SCHEMA acervo TO mod_acervo;
+GRANT USAGE ON SCHEMA circulacao TO mod_circulacao;
+GRANT USAGE ON SCHEMA avisos TO mod_avisos;
+GRANT USAGE ON SCHEMA configuracao TO mod_configuracao;
+GRANT USAGE ON SCHEMA auditoria TO mod_auth, mod_acervo, mod_circulacao, mod_avisos, mod_configuracao, auditoria_reader;
 
 -- Tabelas mínimas do login da universidade (spec 001, ADR-0011).
 CREATE TABLE auth.accounts (
-  id                   uuid        PRIMARY KEY,
-  email                text        NOT NULL UNIQUE,
-  display_name         text        NOT NULL,
-  role                 text        NOT NULL CHECK (role IN ('librarian', 'student')),
-  student_registration text        UNIQUE,
-  active               boolean     NOT NULL DEFAULT true,
-  created_at           timestamptz NOT NULL DEFAULT now()
+  id              uuid        PRIMARY KEY,
+  email           text        NOT NULL UNIQUE,
+  display_name    text        NOT NULL,
+  role            text        NOT NULL CHECK (role IN ('bibliotecaria', 'aluno')),
+  matricula_aluno text        UNIQUE,
+  active          boolean     NOT NULL DEFAULT true,
+  created_at      timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE auth.sessions (
-  id                   text        PRIMARY KEY,
-  user_id              uuid        NOT NULL REFERENCES auth.accounts(id),
-  csrf_token           text        NOT NULL,
-  role                 text        NOT NULL CHECK (role IN ('librarian', 'student')),
-  display_name         text        NOT NULL,
-  email                text        NOT NULL,
-  student_registration text,
-  created_at           timestamptz NOT NULL DEFAULT now(),
-  expires_at           timestamptz NOT NULL
+  id              text        PRIMARY KEY,
+  user_id         uuid        NOT NULL REFERENCES auth.accounts(id),
+  csrf_token      text        NOT NULL,
+  role            text        NOT NULL CHECK (role IN ('bibliotecaria', 'aluno')),
+  display_name    text        NOT NULL,
+  email           text        NOT NULL,
+  matricula_aluno text,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  expires_at      timestamptz NOT NULL
 );
 
 CREATE INDEX sessions_user_idx ON auth.sessions (user_id);

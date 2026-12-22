@@ -1,98 +1,98 @@
-// Caso de uso circulation.renew-loan (spec 003 História 4 [4.1]-[4.4], RN-03, RN-06).
-import type { LoanDto } from "@biblioteca/contract";
+// Caso de uso circulacao.renovar-emprestimo (spec 003 História 4 [4.1]-[4.4], RN-03, RN-06).
+import type { EmprestimoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { Loan } from "../../dominio/emprestimo.ts";
-import { CIRCULATION_SCOPE } from "../../dominio/ports.ts";
-import { type CirculationDeps, resolveClock, resolveRepoFactory, toLoanDto } from "../compartilhado.ts";
+import { Emprestimo } from "../../dominio/emprestimo.ts";
+import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
+import { type CirculacaoDeps, paraEmprestimoDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface RenewLoanCommand {
-  readonly loanId: string;
-  readonly version: number;
+export interface RenovarEmprestimoCommand {
+  readonly emprestimoId: string;
+  readonly versao: number;
 }
 
-export interface PreparedRenewLoan {
-  readonly newDueDate: string;
-  readonly workTitle: string;
+export interface RenovarEmprestimoPreparado {
+  readonly novaDataPrevista: string;
+  readonly tituloObra: string;
 }
 
-export function createRenewLoanHandler(
-  deps: CirculationDeps,
-): UseCase<RenewLoanCommand, LoanDto, PreparedRenewLoan> {
+export function criarRenovarEmprestimoHandler(
+  deps: CirculacaoDeps,
+): UseCase<RenovarEmprestimoCommand, EmprestimoDto, RenovarEmprestimoPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulation.renew-loan",
-    scope: CIRCULATION_SCOPE,
-    allowedRoles: ["librarian", "student"],
+    name: "circulacao.renovar-emprestimo",
+    scope: CIRCULACAO_SCOPE,
+    allowedRoles: ["bibliotecaria", "aluno"],
     authorize: async (input, principal, read) => {
-      if (principal.role === "librarian") return true;
-      if (!principal.studentRegistration) return false;
-      return read(CIRCULATION_SCOPE, async (trx) => {
+      if (principal.role === "bibliotecaria") return true;
+      if (!principal.matriculaAluno) return false;
+      return read(CIRCULACAO_SCOPE, async (trx) => {
         const repo = repositoryFor(trx);
-        const loan = await repo.findLoanById(input.loanId);
-        if (!loan) return true; // deixa `prepare` responder 404 em vez de mascarar com 403
-        const owner = await repo.findStudentById(loan.studentId);
-        return owner?.registration.value === principal.studentRegistration;
+        const emprestimo = await repo.buscarEmprestimoPorId(input.emprestimoId);
+        if (!emprestimo) return true; // deixa `prepare` responder 404 em vez de mascarar com 403
+        const alunoDoEmprestimo = await repo.buscarAlunoPorId(emprestimo.alunoId);
+        return alunoDoEmprestimo?.matricula.valor === principal.matriculaAluno;
       });
     },
     prepare: async ({ input, read }) => {
-      const calendar = await deps.calendar.getCalendar();
-      const newDueDate = calendar.computeDueDate(clock.todayYmd());
-      const loan = await read(CIRCULATION_SCOPE, (trx) => repositoryFor(trx).findLoanById(input.loanId));
-      if (!loan) {
+      const calendario = await deps.calendario.obterCalendario();
+      const novaDataPrevista = calendario.calcularDataPrevista(clock.todayYmd());
+      const emprestimo = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarEmprestimoPorId(input.emprestimoId));
+      if (!emprestimo) {
         throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
       }
-      const work = await deps.catalog.getWork(loan.workId);
+      const obra = await deps.acervo.buscarObra(emprestimo.obraId);
       return {
-        newDueDate,
-        workTitle: work?.title ?? "Obra não identificada",
+        novaDataPrevista,
+        tituloObra: obra?.titulo ?? "Obra não identificada",
       };
     },
     handle: async ({ input, trx, emit, prepared }) => {
       const repo = repositoryFor(trx);
-      const loanProps = await repo.findLoanById(input.loanId);
-      if (!loanProps) {
+      const emprestimoProps = await repo.buscarEmprestimoPorId(input.emprestimoId);
+      if (!emprestimoProps) {
         throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
       }
 
-      const [student, copyProps, hasWaitingHold] = await Promise.all([
-        repo.loadStudent(loanProps.studentId),
-        repo.findCopyById(loanProps.copyId),
-        repo.hasWaitingHoldForWork(loanProps.workId),
+      const [aluno, exemplarProps, haReservaAguardando] = await Promise.all([
+        repo.carregarAluno(emprestimoProps.alunoId),
+        repo.buscarExemplarPorId(emprestimoProps.exemplarId),
+        repo.temReservaAguardandoNaObra(emprestimoProps.obraId),
       ]);
 
-      if (!student || !copyProps) {
+      if (!aluno || !exemplarProps) {
         throw new ProblemError("internal-error", { detail: "Registro vinculado ao empréstimo não encontrado." });
       }
-      const studentProps = student.props;
+      const alunoProps = aluno.props;
 
       // Multa pendente recusa a renovação (RN-01): a raiz confere pelas multas que guarda.
-      student.ensureCanRenew();
+      aluno.garantirQuePodeRenovar();
 
-      if (hasWaitingHold) {
-        throw new ProblemError("active-hold-blocks-renewal", {
+      if (haReservaAguardando) {
+        throw new ProblemError("reserva-ativa-impede-renovacao", {
           detail: "Há alunos na fila de espera desta obra; devolva o exemplar sem renovar.",
         });
       }
 
-      const renewed = Loan.reconstitute(loanProps).renew(prepared.newDueDate, input.version);
-      const saved = await repo.updateLoanWithVersion(renewed.props, input.version);
+      const renovado = Emprestimo.reconstituir(emprestimoProps).renovar(prepared.novaDataPrevista, input.versao);
+      const salvo = await repo.atualizarEmprestimoComVersao(renovado.props, input.versao);
 
       emit({
-        action: "loan.renewed",
-        resourceType: "loan",
-        resourceId: saved.id,
+        action: "emprestimo.renovado",
+        resourceType: "emprestimo",
+        resourceId: salvo.id,
         changes: {
-          dueDate: { before: loanProps.dueDate, after: saved.dueDate },
-          renewalsCount: saved.renewalsCount,
+          dataPrevista: { antes: emprestimoProps.dataPrevista, depois: salvo.dataPrevista },
+          quantidadeRenovacoes: salvo.quantidadeRenovacoes,
         },
       });
 
-      return toLoanDto(saved, {
-        barcode: copyProps.barcode,
-        workTitle: prepared.workTitle,
-        studentRegistration: studentProps.registration,
+      return paraEmprestimoDto(salvo, {
+        codigoDeBarras: exemplarProps.codigoDeBarras,
+        tituloObra: prepared.tituloObra,
+        matriculaAluno: alunoProps.matricula,
       });
     },
   };

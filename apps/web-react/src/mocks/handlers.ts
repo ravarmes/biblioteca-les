@@ -1,47 +1,47 @@
 import type {
-  AuditEventDto,
-  CopyDto,
-  FineDto,
-  FineRateConfigDto,
-  HoldDto,
-  LoanDto,
-  NoticeDispatchDto,
+  AvisoDto,
+  EmprestimoDto,
+  EventoDeAuditoriaDto,
+  ExemplarDto,
+  ItemDoPedidoDto,
+  MultaDto,
+  ObraDto,
+  PedidoDto,
   Principal,
-  PurchaseItemDto,
-  PurchaseOrderDto,
-  ReceiptDto,
-  WorkDto,
+  RecebimentoDto,
+  ReservaDto,
+  TabelaDeMultaDto,
 } from "@biblioteca/contract";
 import { HttpResponse, http } from "msw";
 
 interface MockState {
   currentUser: Principal | null;
-  works: WorkDto[];
-  copies: CopyDto[];
-  loans: LoanDto[];
-  holds: HoldDto[];
-  fines: FineDto[];
-  notices: NoticeDispatchDto[];
-  fineRate: FineRateConfigDto;
-  auditEvents: AuditEventDto[];
-  purchaseOrders: PurchaseOrderDto[];
-  forceConflictOnNextFineRatePatch: boolean;
+  obras: ObraDto[];
+  exemplares: ExemplarDto[];
+  emprestimos: EmprestimoDto[];
+  reservas: ReservaDto[];
+  multas: MultaDto[];
+  avisos: AvisoDto[];
+  tabelaDeMulta: TabelaDeMultaDto;
+  eventosDeAuditoria: EventoDeAuditoriaDto[];
+  pedidos: PedidoDto[];
+  forcarConflitoNoProximoPatchDaTabelaDeMulta: boolean;
 }
 
 const ACCOUNTS: Principal[] = [
   {
     userId: "0193b2c0-0000-7000-8000-000000000001",
-    role: "librarian",
+    role: "bibliotecaria",
     displayName: "Helena — Bibliotecária",
     email: "bibliotecaria@bib.edu.br",
-    studentRegistration: null,
+    matriculaAluno: null,
   },
   {
     userId: "0193b2c0-0000-7000-8000-000000000002",
-    role: "student",
+    role: "aluno",
     displayName: "Ana Beatriz Silva (RA 2026-0001)",
     email: "ana@alu.edu.br",
-    studentRegistration: "2026-0001",
+    matriculaAluno: "2026-0001",
   },
 ];
 
@@ -53,75 +53,75 @@ function nextId(): string {
 
 export const mockState: MockState = {
   currentUser: null,
-  works: [],
-  copies: [],
-  loans: [],
-  holds: [],
-  fines: [],
-  notices: [],
-  fineRate: {
-    id: "default",
-    dailyRateCents: 100,
-    version: 1,
-    updatedAt: "2026-11-10T10:00:00.000Z",
+  obras: [],
+  exemplares: [],
+  emprestimos: [],
+  reservas: [],
+  multas: [],
+  avisos: [],
+  tabelaDeMulta: {
+    id: "padrao",
+    valorDiarioCentavos: 100,
+    versao: 1,
+    atualizadoEm: "2026-11-10T10:00:00.000Z",
   },
-  auditEvents: [],
-  purchaseOrders: [],
-  forceConflictOnNextFineRatePatch: false,
+  eventosDeAuditoria: [],
+  pedidos: [],
+  forcarConflitoNoProximoPatchDaTabelaDeMulta: false,
 };
 
 export function resetMockState(): void {
   idSeq = 100;
   mockState.currentUser = null;
-  mockState.forceConflictOnNextFineRatePatch = false;
-  mockState.works = [
+  mockState.forcarConflitoNoProximoPatchDaTabelaDeMulta = false;
+  mockState.obras = [
     {
       id: "0193b2c0-0000-7100-8000-000000000001",
-      title: "Domain-Driven Design",
-      authors: ["Eric Evans"],
-      subject: "Arquitetura de Software",
+      titulo: "Domain-Driven Design",
+      autores: ["Eric Evans"],
+      assunto: "Arquitetura de Software",
       isbn: "9780321125217",
-      version: 1,
-      createdAt: "2026-11-10T09:00:00.000Z",
-      updatedAt: "2026-11-10T09:00:00.000Z",
+      versao: 1,
+      criadoEm: "2026-11-10T09:00:00.000Z",
+      atualizadoEm: "2026-11-10T09:00:00.000Z",
     },
   ];
-  mockState.copies = [
+  mockState.exemplares = [
     {
       id: "0193b2c0-0000-7200-8000-000000000001",
-      workId: "0193b2c0-0000-7100-8000-000000000001",
-      workTitle: "Domain-Driven Design",
-      barcode: "DDD-001",
-      status: "available",
-      version: 1,
-      createdAt: "2026-11-10T09:00:00.000Z",
-      updatedAt: "2026-11-10T09:00:00.000Z",
+      obraId: "0193b2c0-0000-7100-8000-000000000001",
+      tituloObra: "Domain-Driven Design",
+      codigoDeBarras: "DDD-001",
+      situacao: "disponivel",
+      versao: 1,
+      criadoEm: "2026-11-10T09:00:00.000Z",
+      atualizadoEm: "2026-11-10T09:00:00.000Z",
     },
   ];
-  mockState.purchaseOrders = [];
-  mockState.loans = [];
-  mockState.holds = [];
-  mockState.fines = [];
-  mockState.notices = [];
-  mockState.fineRate = {
-    id: "default",
-    dailyRateCents: 100,
-    version: 1,
-    updatedAt: "2026-11-10T10:00:00.000Z",
+  mockState.pedidos = [];
+  mockState.emprestimos = [];
+  mockState.reservas = [];
+  mockState.multas = [];
+  mockState.avisos = [];
+  mockState.tabelaDeMulta = {
+    id: "padrao",
+    valorDiarioCentavos: 100,
+    versao: 1,
+    atualizadoEm: "2026-11-10T10:00:00.000Z",
   };
-  mockState.auditEvents = [
+  mockState.eventosDeAuditoria = [
     {
       id: nextId(),
-      occurredAt: "2026-11-10T09:05:00.000Z",
+      ocorridoEm: "2026-11-10T09:05:00.000Z",
       requestId: "req-seed-1",
-      actorId: ACCOUNTS[0]!.userId,
-      actorRole: "librarian",
-      action: "work.created",
-      resourceType: "work",
-      resourceId: "0193b2c0-0000-7100-8000-000000000001",
-      result: "success",
-      reason: null,
-      changes: { title: "Domain-Driven Design" },
+      atorId: ACCOUNTS[0]!.userId,
+      perfilAtor: "bibliotecaria",
+      acao: "obra.catalogada",
+      tipoRecurso: "obra",
+      recursoId: "0193b2c0-0000-7100-8000-000000000001",
+      resultado: "sucesso",
+      motivo: null,
+      alteracoes: { titulo: "Domain-Driven Design" },
     },
   ];
 }
@@ -137,30 +137,30 @@ function problem(status: number, code: string, title: string, detail: string, ex
 
 const MOCK_NOW = "2026-12-21T10:00:00.000Z";
 
-function toPurchaseItem(item: PurchaseItemDto): PurchaseItemDto {
-  return { ...item, remainingQuantity: item.quantity - item.receivedQuantity, totalCents: item.quantity * item.unitPriceCents };
+function paraItemDoPedido(item: ItemDoPedidoDto): ItemDoPedidoDto {
+  return { ...item, saldo: item.quantidade - item.quantidadeRecebida, totalCentavos: item.quantidade * item.precoUnitarioCentavos };
 }
 
 /** Estado do pedido derivado dos itens, como na Aquisição real (a recebida em parte ou por inteiro). */
-function receivedStatus(items: PurchaseItemDto[]): PurchaseOrderDto["status"] {
-  return items.every((item) => item.remainingQuantity === 0) ? "received" : "partially-received";
+function situacaoRecebida(itens: ItemDoPedidoDto[]): PedidoDto["situacao"] {
+  return itens.every((item) => item.saldo === 0) ? "recebido" : "recebido-em-parte";
 }
 
-/** Confere `version` e o estado permitido; devolve o problema (409) ou `null` se a ação pode seguir. */
-function refuseOrderAction(order: PurchaseOrderDto, version: number, allowed: PurchaseOrderDto["status"][]) {
-  if (version !== order.version) {
+/** Confere `versao` e o estado permitido; devolve o problema (409) ou `null` se a ação pode seguir. */
+function recusarAcaoDoPedido(pedido: PedidoDto, versao: number, permitidas: PedidoDto["situacao"][]) {
+  if (versao !== pedido.versao) {
     return problem(409, "version-conflict", "Conflito de versão", "Outra pessoa alterou este pedido agora há pouco.", {
-      currentVersion: order.version,
+      currentVersion: pedido.versao,
     });
   }
-  if (!allowed.includes(order.status)) {
-    return problem(409, "invalid-order-state", "Estado do pedido de compra não permite a operação", "O estado atual do pedido não permite esta operação.");
+  if (!permitidas.includes(pedido.situacao)) {
+    return problem(409, "situacao-do-pedido-invalida", "Estado do pedido de compra não permite a operação", "O estado atual do pedido não permite esta operação.");
   }
   return null;
 }
 
-function touch(order: PurchaseOrderDto, status: PurchaseOrderDto["status"], extra: Partial<PurchaseOrderDto> = {}): void {
-  Object.assign(order, { status, version: order.version + 1, updatedAt: MOCK_NOW, ...extra });
+function touch(pedido: PedidoDto, situacao: PedidoDto["situacao"], extra: Partial<PedidoDto> = {}): void {
+  Object.assign(pedido, { situacao, versao: pedido.versao + 1, atualizadoEm: MOCK_NOW, ...extra });
 }
 
 export const handlers = [
@@ -177,15 +177,15 @@ export const handlers = [
 
   http.post("/api/v1/auth/login", async ({ request }) => {
     const body = (await request.json()) as { email: string };
-    const found = ACCOUNTS.find((a) => a.email.toLowerCase() === body.email.toLowerCase());
-    if (!found) {
+    const encontrado = ACCOUNTS.find((a) => a.email.toLowerCase() === body.email.toLowerCase());
+    if (!encontrado) {
       return problem(401, "unauthenticated", "Não autenticado", "Conta não encontrada.");
     }
-    mockState.currentUser = found;
+    mockState.currentUser = encontrado;
     if (typeof document !== "undefined") {
       document.cookie = "lib_csrf=mock-csrf-token; path=/";
     }
-    return HttpResponse.json({ principal: found, accessToken: `tok-${found.userId}` });
+    return HttpResponse.json({ principal: encontrado, accessToken: `tok-${encontrado.userId}` });
   }),
 
   http.post("/api/v1/auth/logout", () => {
@@ -196,343 +196,343 @@ export const handlers = [
     return HttpResponse.json({ ok: true });
   }),
 
-  http.get("/api/v1/catalog/works", ({ request }) => {
+  http.get("/api/v1/acervo/obras", ({ request }) => {
     if (!mockState.currentUser) return problem(401, "unauthenticated", "Não autenticado", "Sessão ausente.");
     const url = new URL(request.url);
     const q = url.searchParams.get("q")?.toLowerCase() ?? "";
-    const items = mockState.works.filter(
+    const items = mockState.obras.filter(
       (w) =>
         !q ||
-        w.title.toLowerCase().includes(q) ||
-        w.authors.some((a) => a.toLowerCase().includes(q)) ||
-        w.subject.toLowerCase().includes(q),
+        w.titulo.toLowerCase().includes(q) ||
+        w.autores.some((a) => a.toLowerCase().includes(q)) ||
+        w.assunto.toLowerCase().includes(q),
     );
     return HttpResponse.json({ items, nextCursor: null });
   }),
 
-  http.post("/api/v1/catalog/works", async ({ request }) => {
+  http.post("/api/v1/acervo/obras", async ({ request }) => {
     if (!mockState.currentUser) return problem(401, "unauthenticated", "Não autenticado", "Sessão ausente.");
-    const body = (await request.json()) as { title: string; authors: string[]; subject: string; isbn?: string | null };
-    const work: WorkDto = {
+    const body = (await request.json()) as { titulo: string; autores: string[]; assunto: string; isbn?: string | null };
+    const obra: ObraDto = {
       id: nextId(),
-      title: body.title,
-      authors: body.authors,
-      subject: body.subject,
+      titulo: body.titulo,
+      autores: body.autores,
+      assunto: body.assunto,
       isbn: body.isbn ?? null,
-      version: 1,
-      createdAt: "2026-11-10T11:00:00.000Z",
-      updatedAt: "2026-11-10T11:00:00.000Z",
+      versao: 1,
+      criadoEm: "2026-11-10T11:00:00.000Z",
+      atualizadoEm: "2026-11-10T11:00:00.000Z",
     };
-    mockState.works.unshift(work);
-    return HttpResponse.json(work, { status: 201 });
+    mockState.obras.unshift(obra);
+    return HttpResponse.json(obra, { status: 201 });
   }),
 
-  http.get("/api/v1/circulation/works/:workId/availability", ({ params }) => {
-    const workId = String(params.workId);
-    const copies = mockState.copies.filter((c) => c.workId === workId);
-    const availableCopies = copies.filter((c) => c.status === "available").length;
-    const onLoanCopies = copies.filter((c) => c.status === "on-loan").length;
-    const reservedCopies = copies.filter((c) => c.status === "reserved").length;
-    const retiredCopies = copies.filter((c) => c.status === "retired").length;
-    const waitingHolds = mockState.holds.filter((h) => h.workId === workId && h.status === "waiting").length;
+  http.get("/api/v1/circulacao/obras/:obraId/disponibilidade", ({ params }) => {
+    const obraId = String(params.obraId);
+    const exemplares = mockState.exemplares.filter((c) => c.obraId === obraId);
+    const exemplaresDisponiveis = exemplares.filter((c) => c.situacao === "disponivel").length;
+    const exemplaresEmprestados = exemplares.filter((c) => c.situacao === "emprestado").length;
+    const exemplaresReservados = exemplares.filter((c) => c.situacao === "reservado").length;
+    const exemplaresBaixados = exemplares.filter((c) => c.situacao === "baixado").length;
+    const reservasAguardando = mockState.reservas.filter((h) => h.obraId === obraId && h.situacao === "aguardando").length;
     return HttpResponse.json({
-      workId,
-      totalCopies: copies.length,
-      availableCopies,
-      onLoanCopies,
-      reservedCopies,
-      retiredCopies,
-      waitingHolds,
-      canPlaceHold: availableCopies === 0 && onLoanCopies + reservedCopies > 0,
+      obraId,
+      totalExemplares: exemplares.length,
+      exemplaresDisponiveis,
+      exemplaresEmprestados,
+      exemplaresReservados,
+      exemplaresBaixados,
+      reservasAguardando,
+      podeReservar: exemplaresDisponiveis === 0 && exemplaresEmprestados + exemplaresReservados > 0,
     });
   }),
 
-  http.get("/api/v1/circulation/copies", () => {
-    return HttpResponse.json({ items: mockState.copies, nextCursor: null });
+  http.get("/api/v1/circulacao/exemplares", () => {
+    return HttpResponse.json({ items: mockState.exemplares, nextCursor: null });
   }),
 
-  http.post("/api/v1/circulation/copies", async ({ request }) => {
-    const body = (await request.json()) as { workId: string; barcode: string };
-    const work = mockState.works.find((w) => w.id === body.workId);
-    if (!work) return problem(404, "not-found", "Obra não encontrada", "Obra inexistente.");
-    const copy: CopyDto = {
+  http.post("/api/v1/circulacao/exemplares", async ({ request }) => {
+    const body = (await request.json()) as { obraId: string; codigoDeBarras: string };
+    const obra = mockState.obras.find((w) => w.id === body.obraId);
+    if (!obra) return problem(404, "not-found", "Obra não encontrada", "Obra inexistente.");
+    const exemplar: ExemplarDto = {
       id: nextId(),
-      workId: work.id,
-      workTitle: work.title,
-      barcode: body.barcode.trim().toUpperCase(),
-      status: "available",
-      version: 1,
-      createdAt: "2026-11-10T11:00:00.000Z",
-      updatedAt: "2026-11-10T11:00:00.000Z",
+      obraId: obra.id,
+      tituloObra: obra.titulo,
+      codigoDeBarras: body.codigoDeBarras.trim().toUpperCase(),
+      situacao: "disponivel",
+      versao: 1,
+      criadoEm: "2026-11-10T11:00:00.000Z",
+      atualizadoEm: "2026-11-10T11:00:00.000Z",
     };
-    mockState.copies.unshift(copy);
-    return HttpResponse.json(copy, { status: 201 });
+    mockState.exemplares.unshift(exemplar);
+    return HttpResponse.json(exemplar, { status: 201 });
   }),
 
-  http.post("/api/v1/circulation/loans", async ({ request }) => {
-    const body = (await request.json()) as { studentRegistration: string; barcode: string };
-    const copy = mockState.copies.find((c) => c.barcode === body.barcode.trim().toUpperCase());
-    if (!copy) return problem(404, "not-found", "Não encontrado", "Exemplar não encontrado.");
-    if (copy.status !== "available") return problem(409, "invalid-copy-state", "Indisponível", "Exemplar não disponível.");
-    copy.status = "on-loan";
-    copy.version++;
-    const loan: LoanDto = {
+  http.post("/api/v1/circulacao/emprestimos", async ({ request }) => {
+    const body = (await request.json()) as { matriculaAluno: string; codigoDeBarras: string };
+    const exemplar = mockState.exemplares.find((c) => c.codigoDeBarras === body.codigoDeBarras.trim().toUpperCase());
+    if (!exemplar) return problem(404, "not-found", "Não encontrado", "Exemplar não encontrado.");
+    if (exemplar.situacao !== "disponivel") return problem(409, "situacao-do-exemplar-invalida", "Indisponível", "Exemplar não disponível.");
+    exemplar.situacao = "emprestado";
+    exemplar.versao++;
+    const emprestimo: EmprestimoDto = {
       id: nextId(),
-      copyId: copy.id,
-      barcode: copy.barcode,
-      workId: copy.workId,
-      workTitle: copy.workTitle,
-      studentId: "0193b2c0-0000-7000-8000-000000000002",
-      studentRegistration: body.studentRegistration,
-      loanDate: "2026-11-10",
-      dueDate: "2026-11-30",
-      returnedAt: null,
-      renewalsCount: 0,
-      status: "open",
-      version: 1,
+      exemplarId: exemplar.id,
+      codigoDeBarras: exemplar.codigoDeBarras,
+      obraId: exemplar.obraId,
+      tituloObra: exemplar.tituloObra,
+      alunoId: "0193b2c0-0000-7000-8000-000000000002",
+      matriculaAluno: body.matriculaAluno,
+      dataEmprestimo: "2026-11-10",
+      dataPrevista: "2026-11-30",
+      dataDevolucao: null,
+      quantidadeRenovacoes: 0,
+      situacao: "ativo",
+      versao: 1,
     };
-    mockState.loans.unshift(loan);
-    return HttpResponse.json(loan, { status: 201 });
+    mockState.emprestimos.unshift(emprestimo);
+    return HttpResponse.json(emprestimo, { status: 201 });
   }),
 
-  http.post("/api/v1/circulation/returns", async ({ request }) => {
-    const body = (await request.json()) as { barcode: string };
-    const copy = mockState.copies.find((c) => c.barcode === body.barcode.trim().toUpperCase());
-    if (!copy) return problem(404, "not-found", "Não encontrado", "Exemplar não encontrado.");
-    const loan = mockState.loans.find((l) => l.copyId === copy.id && l.status === "open");
-    if (!loan) return problem(409, "no-active-loan", "Sem empréstimo", "Exemplar não está emprestado.");
+  http.post("/api/v1/circulacao/devolucoes", async ({ request }) => {
+    const body = (await request.json()) as { codigoDeBarras: string };
+    const exemplar = mockState.exemplares.find((c) => c.codigoDeBarras === body.codigoDeBarras.trim().toUpperCase());
+    if (!exemplar) return problem(404, "not-found", "Não encontrado", "Exemplar não encontrado.");
+    const emprestimo = mockState.emprestimos.find((l) => l.exemplarId === exemplar.id && l.situacao === "ativo");
+    if (!emprestimo) return problem(409, "sem-emprestimo-ativo", "Sem empréstimo", "Exemplar não está emprestado.");
 
-    loan.status = "returned";
-    loan.returnedAt = "2026-12-03";
-    loan.version++;
-    copy.status = "available";
-    copy.version++;
+    emprestimo.situacao = "devolvido";
+    emprestimo.dataDevolucao = "2026-12-03";
+    emprestimo.versao++;
+    exemplar.situacao = "disponivel";
+    exemplar.versao++;
 
-    const fine: FineDto = {
+    const multa: MultaDto = {
       id: nextId(),
-      studentId: loan.studentId,
-      loanId: loan.id,
-      overdueDays: 3,
-      dailyRateCents: mockState.fineRate.dailyRateCents,
-      amountCents: 3 * mockState.fineRate.dailyRateCents,
-      status: "pending",
-      createdAt: "2026-12-03T14:00:00.000Z",
-      paidAt: null,
-      version: 1,
+      alunoId: emprestimo.alunoId,
+      emprestimoId: emprestimo.id,
+      diasDeAtraso: 3,
+      valorDiarioCentavos: mockState.tabelaDeMulta.valorDiarioCentavos,
+      valorCentavos: 3 * mockState.tabelaDeMulta.valorDiarioCentavos,
+      situacao: "pendente",
+      criadoEm: "2026-12-03T14:00:00.000Z",
+      quitadaEm: null,
+      versao: 1,
     };
-    mockState.fines.unshift(fine);
-    return HttpResponse.json({ loan, copy, fine, assignedHold: null });
+    mockState.multas.unshift(multa);
+    return HttpResponse.json({ emprestimo, exemplar, multa, reservaAtendida: null });
   }),
 
-  http.post("/api/v1/circulation/fines/:fineId/pay", ({ params }) => {
-    const fine = mockState.fines.find((f) => f.id === String(params.fineId));
-    if (!fine) return problem(404, "not-found", "Não encontrada", "Multa não encontrada.");
-    fine.status = "paid";
-    fine.paidAt = "2026-12-04T10:00:00.000Z";
-    fine.version++;
-    return HttpResponse.json(fine);
+  http.post("/api/v1/circulacao/multas/:multaId/quitar", ({ params }) => {
+    const multa = mockState.multas.find((f) => f.id === String(params.multaId));
+    if (!multa) return problem(404, "not-found", "Não encontrada", "Multa não encontrada.");
+    multa.situacao = "quitada";
+    multa.quitadaEm = "2026-12-04T10:00:00.000Z";
+    multa.versao++;
+    return HttpResponse.json(multa);
   }),
 
-  http.get("/api/v1/circulation/students/:registration/summary", ({ params }) => {
-    const reg = String(params.registration);
+  http.get("/api/v1/circulacao/alunos/:matricula/resumo", ({ params }) => {
+    const matricula = String(params.matricula);
     return HttpResponse.json({
       id: "0193b2c0-0000-7000-8000-000000000002",
-      registration: reg,
-      name: "Ana Beatriz Silva",
+      matricula,
+      nome: "Ana Beatriz Silva",
       email: "ana@alu.edu.br",
-      activeLoansCount: mockState.loans.filter((l) => l.studentRegistration === reg && l.status === "open").length,
-      loanLimit: 3,
-      openLoans: mockState.loans.filter((l) => l.studentRegistration === reg && l.status === "open"),
-      holds: mockState.holds.filter((h) => h.studentRegistration === reg),
-      fines: mockState.fines,
+      quantidadeEmprestimosAtivos: mockState.emprestimos.filter((l) => l.matriculaAluno === matricula && l.situacao === "ativo").length,
+      limiteEmprestimos: 3,
+      emprestimosAtivos: mockState.emprestimos.filter((l) => l.matriculaAluno === matricula && l.situacao === "ativo"),
+      reservas: mockState.reservas.filter((h) => h.matriculaAluno === matricula),
+      multas: mockState.multas,
     });
   }),
 
-  http.get("/api/v1/notices", ({ request }) => {
+  http.get("/api/v1/avisos", ({ request }) => {
     const url = new URL(request.url);
-    const reg = url.searchParams.get("studentRegistration");
-    const items = reg ? mockState.notices.filter((n) => n.studentRegistration === reg) : mockState.notices;
+    const matricula = url.searchParams.get("matriculaAluno");
+    const items = matricula ? mockState.avisos.filter((n) => n.matriculaAluno === matricula) : mockState.avisos;
     return HttpResponse.json({ items, nextCursor: null });
   }),
 
-  http.get("/api/v1/config/fine-rate", () => {
-    return HttpResponse.json(mockState.fineRate);
+  http.get("/api/v1/configuracao/tabela-de-multa", () => {
+    return HttpResponse.json(mockState.tabelaDeMulta);
   }),
 
-  http.patch("/api/v1/config/fine-rate", async ({ request }) => {
-    const body = (await request.json()) as { dailyRateCents: number; version: number };
-    if (mockState.forceConflictOnNextFineRatePatch || body.version !== mockState.fineRate.version) {
-      mockState.forceConflictOnNextFineRatePatch = false;
-      mockState.fineRate = {
-        ...mockState.fineRate,
-        dailyRateCents: 200,
-        version: mockState.fineRate.version + 1,
+  http.patch("/api/v1/configuracao/tabela-de-multa", async ({ request }) => {
+    const body = (await request.json()) as { valorDiarioCentavos: number; versao: number };
+    if (mockState.forcarConflitoNoProximoPatchDaTabelaDeMulta || body.versao !== mockState.tabelaDeMulta.versao) {
+      mockState.forcarConflitoNoProximoPatchDaTabelaDeMulta = false;
+      mockState.tabelaDeMulta = {
+        ...mockState.tabelaDeMulta,
+        valorDiarioCentavos: 200,
+        versao: mockState.tabelaDeMulta.versao + 1,
       };
       return problem(409, "version-conflict", "Conflito de versão", "Outra bibliotecária alterou a multa agora há pouco.", {
-        currentVersion: mockState.fineRate.version,
+        currentVersion: mockState.tabelaDeMulta.versao,
       });
     }
-    const before = mockState.fineRate.dailyRateCents;
-    mockState.fineRate = {
-      id: "default",
-      dailyRateCents: body.dailyRateCents,
-      version: mockState.fineRate.version + 1,
-      updatedAt: "2026-11-10T15:00:00.000Z",
+    const antes = mockState.tabelaDeMulta.valorDiarioCentavos;
+    mockState.tabelaDeMulta = {
+      id: "padrao",
+      valorDiarioCentavos: body.valorDiarioCentavos,
+      versao: mockState.tabelaDeMulta.versao + 1,
+      atualizadoEm: "2026-11-10T15:00:00.000Z",
     };
-    mockState.auditEvents.unshift({
+    mockState.eventosDeAuditoria.unshift({
       id: nextId(),
-      occurredAt: "2026-11-10T15:00:00.000Z",
+      ocorridoEm: "2026-11-10T15:00:00.000Z",
       requestId: "req-patch-1",
-      actorId: ACCOUNTS[0]!.userId,
-      actorRole: "librarian",
-      action: "fine_rate.updated",
-      resourceType: "fine_rate",
-      resourceId: "default",
-      result: "success",
-      reason: null,
-      changes: { dailyRateCents: { before, after: body.dailyRateCents } },
+      atorId: ACCOUNTS[0]!.userId,
+      perfilAtor: "bibliotecaria",
+      acao: "tabela_de_multa.atualizada",
+      tipoRecurso: "tabela_de_multa",
+      recursoId: "padrao",
+      resultado: "sucesso",
+      motivo: null,
+      alteracoes: { valorDiarioCentavos: { antes, depois: body.valorDiarioCentavos } },
     });
-    return HttpResponse.json(mockState.fineRate);
+    return HttpResponse.json(mockState.tabelaDeMulta);
   }),
 
-  http.get("/api/v1/audit-events", ({ request }) => {
+  http.get("/api/v1/eventos-de-auditoria", ({ request }) => {
     const url = new URL(request.url);
-    const action = url.searchParams.get("action");
-    const items = action ? mockState.auditEvents.filter((e) => e.action === action) : mockState.auditEvents;
+    const acao = url.searchParams.get("acao");
+    const items = acao ? mockState.eventosDeAuditoria.filter((e) => e.acao === acao) : mockState.eventosDeAuditoria;
     return HttpResponse.json({ items, nextCursor: null });
   }),
 
-  http.get("/api/v1/acquisitions/purchase-orders", ({ request }) => {
+  http.get("/api/v1/aquisicao/pedidos", ({ request }) => {
     const params = new URL(request.url).searchParams;
-    const status = params.get("status");
+    const situacao = params.get("situacao");
     const limit = Number(params.get("limit") ?? 20);
     const offset = Number(params.get("cursor") ?? 0);
-    const matching = mockState.purchaseOrders.filter((order) => !status || order.status === status);
+    const matching = mockState.pedidos.filter((pedido) => !situacao || pedido.situacao === situacao);
     const items = matching.slice(offset, offset + limit);
     // O cursor do mock é a posição na lista; a API real devolve um cursor opaco
     return HttpResponse.json({ items, nextCursor: offset + limit < matching.length ? String(offset + limit) : null });
   }),
 
-  http.post("/api/v1/acquisitions/purchase-orders", async ({ request }) => {
+  http.post("/api/v1/aquisicao/pedidos", async ({ request }) => {
     const body = (await request.json()) as {
-      supplierName: string;
-      items: Array<{ workId: string; quantity: number; unitPriceCents: number }>;
+      nomeFornecedor: string;
+      itens: Array<{ obraId: string; quantidade: number; precoUnitarioCentavos: number }>;
     };
-    const items: PurchaseItemDto[] = [];
-    for (const [index, input] of body.items.entries()) {
-      const work = mockState.works.find((w) => w.id === input.workId);
-      if (!work) return problem(404, "not-found", "Obra não encontrada", `Obra '${input.workId}' não encontrada no Acervo.`);
-      if (input.quantity < 1 || input.unitPriceCents < 1) {
+    const itens: ItemDoPedidoDto[] = [];
+    for (const [index, input] of body.itens.entries()) {
+      const obra = mockState.obras.find((w) => w.id === input.obraId);
+      if (!obra) return problem(404, "not-found", "Obra não encontrada", `Obra '${input.obraId}' não encontrada no Acervo.`);
+      if (input.quantidade < 1 || input.precoUnitarioCentavos < 1) {
         return problem(400, "validation-error", "Dados inválidos", "Quantidade e preço devem ser de pelo menos 1.", {
-          errors: [{ field: `items.${index}.quantity`, message: "quantidade mínima é 1" }],
+          errors: [{ field: `itens.${index}.quantidade`, message: "quantidade mínima é 1" }],
         });
       }
-      items.push(
-        toPurchaseItem({
+      itens.push(
+        paraItemDoPedido({
           id: nextId(),
-          workId: work.id,
-          workTitle: work.title,
-          quantity: input.quantity,
-          receivedQuantity: 0,
-          remainingQuantity: 0,
-          unitPriceCents: input.unitPriceCents,
-          totalCents: 0,
+          obraId: obra.id,
+          tituloObra: obra.titulo,
+          quantidade: input.quantidade,
+          quantidadeRecebida: 0,
+          saldo: 0,
+          precoUnitarioCentavos: input.precoUnitarioCentavos,
+          totalCentavos: 0,
         }),
       );
     }
-    const order: PurchaseOrderDto = {
+    const pedido: PedidoDto = {
       id: nextId(),
-      supplierName: body.supplierName.trim(),
-      status: "open",
-      version: 1,
-      items,
-      receipts: [],
-      totalCents: items.reduce((sum, item) => sum + item.totalCents, 0),
-      createdAt: MOCK_NOW,
-      sentAt: null,
-      cancelledAt: null,
-      closedAt: null,
-      updatedAt: MOCK_NOW,
+      nomeFornecedor: body.nomeFornecedor.trim(),
+      situacao: "aberto",
+      versao: 1,
+      itens,
+      recebimentos: [],
+      totalCentavos: itens.reduce((soma, item) => soma + item.totalCentavos, 0),
+      criadoEm: MOCK_NOW,
+      enviadoEm: null,
+      canceladoEm: null,
+      encerradoEm: null,
+      atualizadoEm: MOCK_NOW,
     };
-    mockState.purchaseOrders.unshift(order);
-    return HttpResponse.json(order, { status: 201 });
+    mockState.pedidos.unshift(pedido);
+    return HttpResponse.json(pedido, { status: 201 });
   }),
 
-  http.post("/api/v1/acquisitions/purchase-orders/:orderId/send", async ({ params, request }) => {
-    const order = mockState.purchaseOrders.find((o) => o.id === String(params.orderId));
-    if (!order) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
-    const { version } = (await request.json()) as { version: number };
-    const refusal = refuseOrderAction(order, version, ["open"]);
-    if (refusal) return refusal;
-    touch(order, "sent", { sentAt: MOCK_NOW });
-    return HttpResponse.json(order);
+  http.post("/api/v1/aquisicao/pedidos/:pedidoId/enviar", async ({ params, request }) => {
+    const pedido = mockState.pedidos.find((o) => o.id === String(params.pedidoId));
+    if (!pedido) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
+    const { versao } = (await request.json()) as { versao: number };
+    const recusa = recusarAcaoDoPedido(pedido, versao, ["aberto"]);
+    if (recusa) return recusa;
+    touch(pedido, "enviado", { enviadoEm: MOCK_NOW });
+    return HttpResponse.json(pedido);
   }),
 
-  http.post("/api/v1/acquisitions/purchase-orders/:orderId/cancel", async ({ params, request }) => {
-    const order = mockState.purchaseOrders.find((o) => o.id === String(params.orderId));
-    if (!order) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
-    const { version } = (await request.json()) as { version: number };
-    const refusal = refuseOrderAction(order, version, ["open", "sent"]);
-    if (refusal) return refusal;
-    touch(order, "cancelled", { cancelledAt: MOCK_NOW });
-    return HttpResponse.json(order);
+  http.post("/api/v1/aquisicao/pedidos/:pedidoId/cancelar", async ({ params, request }) => {
+    const pedido = mockState.pedidos.find((o) => o.id === String(params.pedidoId));
+    if (!pedido) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
+    const { versao } = (await request.json()) as { versao: number };
+    const recusa = recusarAcaoDoPedido(pedido, versao, ["aberto", "enviado"]);
+    if (recusa) return recusa;
+    touch(pedido, "cancelado", { canceladoEm: MOCK_NOW });
+    return HttpResponse.json(pedido);
   }),
 
-  http.post("/api/v1/acquisitions/purchase-orders/:orderId/close", async ({ params, request }) => {
-    const order = mockState.purchaseOrders.find((o) => o.id === String(params.orderId));
-    if (!order) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
-    const { version } = (await request.json()) as { version: number };
-    const refusal = refuseOrderAction(order, version, ["partially-received"]);
-    if (refusal) return refusal;
-    touch(order, "closed", { closedAt: MOCK_NOW });
-    return HttpResponse.json(order);
+  http.post("/api/v1/aquisicao/pedidos/:pedidoId/encerrar", async ({ params, request }) => {
+    const pedido = mockState.pedidos.find((o) => o.id === String(params.pedidoId));
+    if (!pedido) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
+    const { versao } = (await request.json()) as { versao: number };
+    const recusa = recusarAcaoDoPedido(pedido, versao, ["recebido-em-parte"]);
+    if (recusa) return recusa;
+    touch(pedido, "encerrado", { encerradoEm: MOCK_NOW });
+    return HttpResponse.json(pedido);
   }),
 
-  http.post("/api/v1/acquisitions/purchase-orders/:orderId/receipts", async ({ params, request }) => {
-    const order = mockState.purchaseOrders.find((o) => o.id === String(params.orderId));
-    if (!order) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
-    const body = (await request.json()) as { version: number; copies: Array<{ itemId: string; barcode: string }> };
-    const copies = body.copies.map((copy) => ({ itemId: copy.itemId, barcode: copy.barcode.trim().toUpperCase() }));
+  http.post("/api/v1/aquisicao/pedidos/:pedidoId/recebimentos", async ({ params, request }) => {
+    const pedido = mockState.pedidos.find((o) => o.id === String(params.pedidoId));
+    if (!pedido) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
+    const body = (await request.json()) as { versao: number; exemplares: Array<{ itemId: string; codigoDeBarras: string }> };
+    const exemplares = body.exemplares.map((exemplar) => ({ itemId: exemplar.itemId, codigoDeBarras: exemplar.codigoDeBarras.trim().toUpperCase() }));
 
-    const seen = new Set<string>();
-    for (const [index, copy] of copies.entries()) {
-      if (seen.has(copy.barcode)) {
+    const vistos = new Set<string>();
+    for (const [index, exemplar] of exemplares.entries()) {
+      if (vistos.has(exemplar.codigoDeBarras)) {
         return problem(400, "validation-error", "Dados inválidos", "Há dados inválidos na requisição.", {
-          errors: [{ field: `copies.${index}.barcode`, message: "código de barras repetido na mesma confirmação" }],
+          errors: [{ field: `exemplares.${index}.codigoDeBarras`, message: "código de barras repetido na mesma confirmação" }],
         });
       }
-      seen.add(copy.barcode);
+      vistos.add(exemplar.codigoDeBarras);
     }
 
-    const refusal = refuseOrderAction(order, body.version, ["sent", "partially-received"]);
-    if (refusal) return refusal;
+    const recusa = recusarAcaoDoPedido(pedido, body.versao, ["enviado", "recebido-em-parte"]);
+    if (recusa) return recusa;
 
-    const alreadyKnown = (barcode: string) =>
-      mockState.copies.some((c) => c.barcode === barcode) ||
-      mockState.purchaseOrders.some((o) => o.receipts.some((r) => r.copies.some((c) => c.barcode === barcode)));
-    const taken = copies.find((copy) => alreadyKnown(copy.barcode));
-    if (taken) {
-      return problem(409, "barcode-taken", "Código de barras já cadastrado", `O código '${taken.barcode}' já pertence a um exemplar.`);
+    const alreadyKnown = (codigoDeBarras: string) =>
+      mockState.exemplares.some((c) => c.codigoDeBarras === codigoDeBarras) ||
+      mockState.pedidos.some((o) => o.recebimentos.some((r) => r.exemplares.some((c) => c.codigoDeBarras === codigoDeBarras)));
+    const jaRecebidos = exemplares.find((exemplar) => alreadyKnown(exemplar.codigoDeBarras));
+    if (jaRecebidos) {
+      return problem(409, "codigo-de-barras-ja-cadastrado", "Código de barras já cadastrado", `O código '${jaRecebidos.codigoDeBarras}' já pertence a um exemplar.`);
     }
 
-    for (const item of order.items) {
-      const read = copies.filter((copy) => copy.itemId === item.id).length;
-      if (item.receivedQuantity + read > item.quantity) {
-        return problem(409, "receipt-exceeds-order", "Recebimento maior do que o encomendado", `O item '${item.workTitle}' tem ${item.remainingQuantity} exemplar(es) a receber, e foram lidos ${read}.`);
+    for (const item of pedido.itens) {
+      const read = exemplares.filter((exemplar) => exemplar.itemId === item.id).length;
+      if (item.quantidadeRecebida + read > item.quantidade) {
+        return problem(409, "recebimento-excede-pedido", "Recebimento maior do que o encomendado", `O item '${item.tituloObra}' tem ${item.saldo} exemplar(es) a receber, e foram lidos ${read}.`);
       }
     }
 
-    const receivedCopies = copies.map((copy) => ({
-      itemId: copy.itemId,
-      workId: order.items.find((item) => item.id === copy.itemId)!.workId,
-      barcode: copy.barcode,
+    const exemplaresRecebidos = exemplares.map((exemplar) => ({
+      itemId: exemplar.itemId,
+      obraId: pedido.itens.find((item) => item.id === exemplar.itemId)!.obraId,
+      codigoDeBarras: exemplar.codigoDeBarras,
     }));
-    const receipt: ReceiptDto = { id: nextId(), receivedAt: MOCK_NOW, copies: receivedCopies };
-    const items = order.items.map((item) =>
-      toPurchaseItem({ ...item, receivedQuantity: item.receivedQuantity + copies.filter((copy) => copy.itemId === item.id).length }),
+    const recebimento: RecebimentoDto = { id: nextId(), recebidoEm: MOCK_NOW, exemplares: exemplaresRecebidos };
+    const itens = pedido.itens.map((item) =>
+      paraItemDoPedido({ ...item, quantidadeRecebida: item.quantidadeRecebida + exemplares.filter((exemplar) => exemplar.itemId === item.id).length }),
     );
-    Object.assign(order, { items, receipts: [...order.receipts, receipt] });
-    touch(order, receivedStatus(items));
-    return HttpResponse.json({ receipt, order }, { status: 201 });
+    Object.assign(pedido, { itens, recebimentos: [...pedido.recebimentos, recebimento] });
+    touch(pedido, situacaoRecebida(itens));
+    return HttpResponse.json({ recebimento, pedido }, { status: 201 });
   }),
 ];

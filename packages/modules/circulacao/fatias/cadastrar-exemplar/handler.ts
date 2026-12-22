@@ -1,51 +1,51 @@
-// Caso de uso circulation.register-copy (spec 003 [5.1], ADR-0006; atende a fila de reserva: spec 006 [9.1], ADR-0032).
-import type { CopyDto, RegisterCopyRequest } from "@biblioteca/contract";
+// Caso de uso circulacao.cadastrar-exemplar (spec 003 [5.1], ADR-0006; atende a fila de reserva: spec 006 [9.1], ADR-0032).
+import type { CadastrarExemplarRequest, ExemplarDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { CIRCULATION_SCOPE } from "../../dominio/ports.ts";
-import { type CirculationDeps, registerNewCopy, resolveClock, resolveRepoFactory, toCopyDto } from "../compartilhado.ts";
+import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
+import { type CirculacaoDeps, paraExemplarDto, registrarExemplarNovo, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface PreparedRegisterCopy {
-  readonly workTitle: string;
+export interface CadastrarExemplarPreparado {
+  readonly tituloObra: string;
 }
 
-export function createRegisterCopyHandler(
-  deps: CirculationDeps,
-): UseCase<RegisterCopyRequest, CopyDto, PreparedRegisterCopy> {
+export function criarCadastrarExemplarHandler(
+  deps: CirculacaoDeps,
+): UseCase<CadastrarExemplarRequest, ExemplarDto, CadastrarExemplarPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulation.register-copy",
-    scope: CIRCULATION_SCOPE,
-    allowedRoles: ["librarian"],
+    name: "circulacao.cadastrar-exemplar",
+    scope: CIRCULACAO_SCOPE,
+    allowedRoles: ["bibliotecaria"],
     prepare: async ({ input }) => {
-      const work = await deps.catalog.getWork(input.workId);
-      if (!work) {
+      const obra = await deps.acervo.buscarObra(input.obraId);
+      if (!obra) {
         throw new ProblemError("not-found", {
           detail: "Obra não encontrada no catálogo para vincular exemplar.",
         });
       }
-      return { workTitle: work.title };
+      return { tituloObra: obra.titulo };
     },
     handle: async ({ input, trx, emit, afterCommit, prepared }) => {
-      // Todo exemplar novo atende a fila: com reserva waiting nasce reserved para a mais antiga (RN-13).
-      const { copy, assignedHold } = await registerNewCopy(
-        { repo: repositoryFor(trx), notices: deps.notices, afterCommit },
-        { workId: input.workId, barcode: input.barcode, workTitle: prepared.workTitle },
+      // Todo exemplar novo atende a fila: com reserva aguardando nasce reservado para a mais antiga (RN-13).
+      const { exemplar, reservaAtendida } = await registrarExemplarNovo(
+        { repo: repositoryFor(trx), avisos: deps.avisos, afterCommit },
+        { obraId: input.obraId, codigoDeBarras: input.codigoDeBarras, tituloObra: prepared.tituloObra },
         clock.nowIso(),
       );
       emit({
-        action: "copy.registered",
-        resourceType: "copy",
-        resourceId: copy.id,
+        action: "exemplar.registrado",
+        resourceType: "exemplar",
+        resourceId: exemplar.id,
         changes: {
-          workId: copy.workId,
-          barcode: copy.barcode.value,
-          status: copy.status,
-          assignedHoldId: assignedHold?.id ?? null,
+          obraId: exemplar.obraId,
+          codigoDeBarras: exemplar.codigoDeBarras.valor,
+          situacao: exemplar.situacao,
+          reservaAtendidaId: reservaAtendida?.id ?? null,
         },
       });
-      return toCopyDto(copy, prepared.workTitle);
+      return paraExemplarDto(exemplar, prepared.tituloObra);
     },
   };
 }

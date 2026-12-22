@@ -1,14 +1,14 @@
-import type { FineRateConfigDto } from "@biblioteca/contract";
+import type { TabelaDeMultaDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, principalOf } from "@biblioteca/core";
-import { createGetFineRateHandler } from "./handler.ts";
+import { criarConsultarTabelaDeMultaHandler } from "./handler.ts";
 
-export function registerGetFineRateEndpoint(
+export function registrarConsultarTabelaDeMultaEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  handler = createGetFineRateHandler(),
+  handler = criarConsultarTabelaDeMultaHandler(),
 ): void {
-  app.get("/api/v1/config/fine-rate", async (c) => {
-    const res: FineRateConfigDto = await mediator.send(handler, {}, {
+  app.get("/api/v1/configuracao/tabela-de-multa", async (c) => {
+    const res: TabelaDeMultaDto = await mediator.send(handler, {}, {
       principal: principalOf(c),
       requestId: c.get("requestId"),
     });

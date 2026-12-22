@@ -2,119 +2,119 @@
   "appTitle": "Biblioteca Universitária",
   "appSubtitle": "Monólito Modular com Fatias Verticais e SDD",
   "nav": {
-    "catalog": "Acervo",
-    "myLoans": "Meus Empréstimos e Avisos",
-    "desk": "Balcão de Circulação",
-    "acquisitions": "Aquisições",
-    "settings": "Multa e Auditoria",
+    "acervo": "Acervo",
+    "meusEmprestimos": "Meus Empréstimos e Avisos",
+    "balcao": "Balcão de Circulação",
+    "aquisicao": "Aquisições",
+    "configuracao": "Multa e Auditoria",
     "logout": "Sair"
   },
-  "roles": {
-    "librarian": "Bibliotecária",
-    "student": "Estudante"
+  "perfis": {
+    "bibliotecaria": "Bibliotecária",
+    "aluno": "Estudante"
   },
-  "copyStatus": {
-    "available": "Disponível",
-    "on-loan": "Emprestado",
-    "reserved": "Reservado",
-    "retired": "Baixado"
+  "situacaoDoExemplar": {
+    "disponivel": "Disponível",
+    "emprestado": "Emprestado",
+    "reservado": "Reservado",
+    "baixado": "Baixado"
   },
-  "loanStatus": {
-    "open": "Em aberto",
-    "returned": "Devolvido"
+  "situacaoDoEmprestimo": {
+    "ativo": "Em aberto",
+    "devolvido": "Devolvido"
   },
-  "holdStatus": {
-    "waiting": "Na fila de espera",
-    "ready": "Pronta para retirada",
-    "fulfilled": "Retirada efetuada",
-    "expired": "Expirada",
-    "cancelled": "Cancelada"
+  "situacaoDaReserva": {
+    "aguardando": "Na fila de espera",
+    "pronta": "Pronta para retirada",
+    "concluida": "Retirada efetuada",
+    "expirada": "Expirada",
+    "cancelada": "Cancelada"
   },
-  "fineStatus": {
-    "pending": "Pendente",
-    "paid": "Quitada"
+  "situacaoDaMulta": {
+    "pendente": "Pendente",
+    "quitada": "Quitada"
   },
-  "auditResult": {
-    "success": "Sucesso",
-    "denied": "Negado",
-    "error": "Erro"
+  "resultadoDaAuditoria": {
+    "sucesso": "Sucesso",
+    "negado": "Negado",
+    "erro": "Erro"
   },
-  "purchaseOrderStatus": {
-    "open": "Aberto",
-    "sent": "Enviado",
-    "partially-received": "Recebido em parte",
-    "received": "Recebido",
-    "cancelled": "Cancelado",
-    "closed": "Encerrado"
+  "situacaoDoPedido": {
+    "aberto": "Aberto",
+    "enviado": "Enviado",
+    "recebido-em-parte": "Recebido em parte",
+    "recebido": "Recebido",
+    "cancelado": "Cancelado",
+    "encerrado": "Encerrado"
   },
-  "acquisitions": {
-    "title": "Aquisições",
-    "open": {
-      "title": "Abrir pedido de compra",
-      "subtitle": "Escolha as obras do catálogo. O preço é digitado em reais (R$) e enviado ao servidor em centavos.",
-      "supplier": "Fornecedor",
-      "work": "Obra do catálogo",
-      "selectWork": "Selecione a obra",
-      "quantity": "Quantidade",
-      "unitPrice": "Preço unitário (R$)",
-      "unitPriceHint": "ex.: 89,90",
-      "addItem": "Adicionar item ao pedido",
-      "draftItems": "Itens do pedido",
-      "draftItem": "{{title}} — {{quantity}} × {{price}}",
-      "draftTotal": "Total do pedido: {{total}}",
-      "removeItem": "Remover item {{title}}",
-      "submit": "Abrir pedido",
-      "submitting": "Abrindo...",
-      "opened": "Pedido de {{supplier}} aberto.",
-      "errors": {
-        "work": "Escolha a obra do item.",
-        "quantity": "Informe uma quantidade inteira, a partir de 1.",
-        "price": "Informe o preço em reais, a partir de R$ 0,01, como 89,90."
+  "aquisicao": {
+    "titulo": "Aquisições",
+    "abrir": {
+      "titulo": "Abrir pedido de compra",
+      "subtitulo": "Escolha as obras do catálogo. O preço é digitado em reais (R$) e enviado ao servidor em centavos.",
+      "fornecedor": "Fornecedor",
+      "obra": "Obra do catálogo",
+      "selecionarObra": "Selecione a obra",
+      "quantidade": "Quantidade",
+      "precoUnitario": "Preço unitário (R$)",
+      "dicaDoPrecoUnitario": "ex.: 89,90",
+      "adicionarItem": "Adicionar item ao pedido",
+      "itensDoRascunho": "Itens do pedido",
+      "itemDoRascunho": "{{titulo}} — {{quantidade}} × {{preco}}",
+      "totalDoRascunho": "Total do pedido: {{total}}",
+      "removerItem": "Remover item {{titulo}}",
+      "confirmar": "Abrir pedido",
+      "confirmando": "Abrindo...",
+      "aberto": "Pedido de {{fornecedor}} aberto.",
+      "erros": {
+        "obra": "Escolha a obra do item.",
+        "quantidade": "Informe uma quantidade inteira, a partir de 1.",
+        "preco": "Informe o preço em reais, a partir de R$ 0,01, como 89,90."
       }
     },
-    "orders": {
-      "title": "Pedidos de compra",
-      "subtitle": "Do mais recente ao mais antigo. Cada ação envia a versão que você está vendo.",
-      "filter": "Filtrar por estado",
-      "allStatuses": "Todos",
-      "empty": "Nenhum pedido encontrado.",
-      "more": "Ver mais pedidos",
-      "article": "Pedido de {{supplier}}",
-      "summary": "Total {{total}} • versão v{{version}} • aberto em {{createdAt}}",
-      "columns": {
-        "work": "Obra",
-        "quantity": "Pedido",
-        "received": "Recebido",
-        "balance": "Saldo",
-        "price": "Preço unitário",
+    "pedidos": {
+      "titulo": "Pedidos de compra",
+      "subtitulo": "Do mais recente ao mais antigo. Cada ação envia a versão que você está vendo.",
+      "filtro": "Filtrar por estado",
+      "todasAsSituacoes": "Todos",
+      "vazio": "Nenhum pedido encontrado.",
+      "verMais": "Ver mais pedidos",
+      "pedidoDe": "Pedido de {{fornecedor}}",
+      "resumo": "Total {{total}} • versão v{{versao}} • aberto em {{criadoEm}}",
+      "colunas": {
+        "obra": "Obra",
+        "quantidade": "Pedido",
+        "recebido": "Recebido",
+        "saldo": "Saldo",
+        "preco": "Preço unitário",
         "total": "Total"
       },
-      "remaining": "falta {{count}}",
-      "notDelivered": "não entregue: {{count}}",
-      "receipts": "Recebimentos",
-      "receiptLine": "{{receivedAt}}: {{barcodes}}"
+      "saldo": "falta {{count}}",
+      "naoEntregue": "não entregue: {{count}}",
+      "recebimentos": "Recebimentos",
+      "linhaDoRecebimento": "{{recebidoEm}}: {{codigosDeBarras}}"
     },
-    "actions": {
-      "send": "Enviar pedido",
-      "sending": "Enviando...",
-      "cancel": "Cancelar pedido",
-      "cancelling": "Cancelando...",
-      "close": "Encerrar pedido",
-      "closing": "Encerrando...",
-      "receive": "Receber exemplares"
+    "acoes": {
+      "enviar": "Enviar pedido",
+      "enviando": "Enviando...",
+      "cancelar": "Cancelar pedido",
+      "cancelando": "Cancelando...",
+      "encerrar": "Encerrar pedido",
+      "encerrando": "Encerrando...",
+      "receber": "Receber exemplares"
     },
-    "reader": {
-      "title": "Leitura dos códigos de barras",
+    "leitor": {
+      "titulo": "Leitura dos códigos de barras",
       "item": "Item do pedido",
-      "barcode": "Código de barras do exemplar",
-      "read": "Ler código",
-      "missing": "{{title}}: faltam {{count}}",
-      "readList": "Códigos lidos",
-      "remove": "Remover código {{barcode}}",
-      "confirm": "Confirmar recebimento",
-      "confirming": "Registrando...",
-      "close": "Fechar leitura",
-      "received": "Recebimento registrado: {{count}} exemplar(es) no pedido de {{supplier}}."
+      "codigoDeBarras": "Código de barras do exemplar",
+      "ler": "Ler código",
+      "faltam": "{{titulo}}: faltam {{count}}",
+      "lidos": "Códigos lidos",
+      "remover": "Remover código {{codigoDeBarras}}",
+      "confirmar": "Confirmar recebimento",
+      "confirmando": "Registrando...",
+      "fechar": "Fechar leitura",
+      "recebido": "Recebimento registrado: {{count}} exemplar(es) no pedido de {{fornecedor}}."
     }
   }
 }

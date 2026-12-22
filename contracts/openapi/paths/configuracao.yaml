@@ -1,8 +1,8 @@
-# Configuração administrativa da tabela de multa (spec 005, ADR-0007, mod_config).
-fineRate:
+# Configuração administrativa da tabela de multa (spec 005, ADR-0007, mod_configuracao).
+tabelaDeMulta:
   get:
-    operationId: getFineRate
-    tags: [config]
+    operationId: consultarTabelaDeMulta
+    tags: [configuracao]
     summary: Consulta o valor diário vigente da multa
     security:
       - cookieAuth: []
@@ -18,12 +18,12 @@ fineRate:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/FineRateConfig
+              $ref: ../components/schemas.yaml#/TabelaDeMulta
       '401':
         $ref: ../components/common.yaml#/responses/Unauthenticated
   patch:
-    operationId: updateFineRate
-    tags: [config]
+    operationId: atualizarTabelaDeMulta
+    tags: [configuracao]
     summary: Atualiza o valor diário da multa com registro obrigatório na auditoria (ADR-0007)
     security:
       - cookieAuth: []
@@ -36,17 +36,17 @@ fineRate:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/UpdateFineRateRequest
+            $ref: ../components/schemas.yaml#/AtualizarTabelaDeMultaRequest
     responses:
       '200':
-        description: Valor diário atualizado e auditado (`fine_rate.updated`).
+        description: Valor diário atualizado e auditado (`tabela_de_multa.atualizada`).
         headers:
           X-Request-Id:
             $ref: ../components/common.yaml#/headers/RequestId
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/FineRateConfig
+              $ref: ../components/schemas.yaml#/TabelaDeMulta
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':

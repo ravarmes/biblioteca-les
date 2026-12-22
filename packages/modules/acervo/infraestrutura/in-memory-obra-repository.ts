@@ -1,71 +1,71 @@
 import { decodeCursor, type PageResult, ProblemError, toPage } from "@biblioteca/core";
-import type { WorkProps } from "../dominio/obra.ts";
-import type { SearchWorksFilter, WorkRepository } from "../dominio/obra-repository.ts";
+import type { ObraProps } from "../dominio/obra.ts";
+import type { FiltroDeObras, ObraRepository } from "../dominio/obra-repository.ts";
 
-export class InMemoryWorkRepository implements WorkRepository {
-  readonly items = new Map<string, WorkProps>();
+export class InMemoryObraRepository implements ObraRepository {
+  readonly items = new Map<string, ObraProps>();
 
-  async insert(work: WorkProps): Promise<WorkProps> {
-    if (work.isbn) {
-      for (const existing of this.items.values()) {
-        if (existing.isbn?.equals(work.isbn)) {
-          throw new ProblemError("isbn-taken", { detail: `Já existe obra com ISBN ${work.isbn.value}.` });
+  async inserir(obra: ObraProps): Promise<ObraProps> {
+    if (obra.isbn) {
+      for (const existente of this.items.values()) {
+        if (existente.isbn?.ehIgualA(obra.isbn)) {
+          throw new ProblemError("isbn-ja-cadastrado", { detail: `Já existe obra com ISBN ${obra.isbn.valor}.` });
         }
       }
     }
-    this.items.set(work.id, work);
-    return work;
+    this.items.set(obra.id, obra);
+    return obra;
   }
 
-  async updateWithVersion(work: WorkProps, expectedVersion: number): Promise<WorkProps> {
-    const current = this.items.get(work.id);
-    if (!current) {
+  async atualizarComVersao(obra: ObraProps, versaoEsperada: number): Promise<ObraProps> {
+    const atual = this.items.get(obra.id);
+    if (!atual) {
       throw new ProblemError("not-found", { detail: "Obra não encontrada." });
     }
-    if (current.version !== expectedVersion) {
+    if (atual.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "Esta obra foi alterada por outra pessoa; recarregue para continuar.",
-        currentVersion: current.version,
+        currentVersion: atual.versao,
       });
     }
-    if (work.isbn) {
-      for (const existing of this.items.values()) {
-        if (existing.id !== work.id && existing.isbn?.equals(work.isbn)) {
-          throw new ProblemError("isbn-taken", { detail: `Já existe obra com ISBN ${work.isbn.value}.` });
+    if (obra.isbn) {
+      for (const existente of this.items.values()) {
+        if (existente.id !== obra.id && existente.isbn?.ehIgualA(obra.isbn)) {
+          throw new ProblemError("isbn-ja-cadastrado", { detail: `Já existe obra com ISBN ${obra.isbn.valor}.` });
         }
       }
     }
-    this.items.set(work.id, work);
-    return work;
+    this.items.set(obra.id, obra);
+    return obra;
   }
 
-  async findById(workId: string): Promise<WorkProps | null> {
-    return this.items.get(workId) ?? null;
+  async buscarPorId(obraId: string): Promise<ObraProps | null> {
+    return this.items.get(obraId) ?? null;
   }
 
-  async findByIds(workIds: readonly string[]): Promise<WorkProps[]> {
-    const wanted = new Set(workIds);
+  async buscarPorIds(obraIds: readonly string[]): Promise<ObraProps[]> {
+    const procurados = new Set(obraIds);
     return Array.from(this.items.values())
-      .filter((w) => wanted.has(w.id))
+      .filter((w) => procurados.has(w.id))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
-  async search(filter: SearchWorksFilter): Promise<PageResult<WorkProps>> {
+  async buscar(filter: FiltroDeObras): Promise<PageResult<ObraProps>> {
     const q = filter.q?.toLowerCase();
-    const subject = filter.subject?.toLowerCase();
+    const assunto = filter.assunto?.toLowerCase();
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : undefined;
 
     const sorted = Array.from(this.items.values())
       .filter((w) => {
         if (q) {
           const matches =
-            w.title.value.toLowerCase().includes(q) ||
-            w.subject.toLowerCase().includes(q) ||
-            (w.isbn?.value.toLowerCase().includes(q) ?? false) ||
-            w.authors.some((a) => a.toLowerCase().includes(q));
+            w.titulo.valor.toLowerCase().includes(q) ||
+            w.assunto.toLowerCase().includes(q) ||
+            (w.isbn?.valor.toLowerCase().includes(q) ?? false) ||
+            w.autores.some((a) => a.toLowerCase().includes(q));
           if (!matches) return false;
         }
-        if (subject && !w.subject.toLowerCase().includes(subject)) return false;
+        if (assunto && !w.assunto.toLowerCase().includes(assunto)) return false;
         if (cursorId && w.id >= cursorId) return false;
         return true;
       })

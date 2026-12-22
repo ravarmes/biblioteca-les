@@ -1,16 +1,16 @@
-import { OrderIdParamsSchema, ReceiveCopiesRequestSchema, type ReceiveCopiesResultDto } from "@biblioteca/contract";
+import { PedidoIdParamsSchema, ReceberExemplaresRequestSchema, type ReceberExemplaresResultadoDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import type { AcquisitionsDeps } from "../compartilhado.ts";
-import { createReceiveCopiesHandler } from "./handler.ts";
+import type { AquisicaoDeps } from "../compartilhado.ts";
+import { criarReceberExemplaresHandler } from "./handler.ts";
 
-export function registerReceiveCopiesEndpoint(app: ApiRouter, mediator: Mediator, deps: AcquisitionsDeps): void {
-  const handler = createReceiveCopiesHandler(deps);
-  app.post("/api/v1/acquisitions/purchase-orders/:orderId/receipts", async (c) => {
-    const { orderId } = parseInput(OrderIdParamsSchema, { orderId: c.req.param("orderId") });
-    const body = parseInput(ReceiveCopiesRequestSchema, await readJsonBody(c));
-    const result: ReceiveCopiesResultDto = await mediator.send(
+export function registrarReceberExemplaresEndpoint(app: ApiRouter, mediator: Mediator, deps: AquisicaoDeps): void {
+  const handler = criarReceberExemplaresHandler(deps);
+  app.post("/api/v1/aquisicao/pedidos/:pedidoId/recebimentos", async (c) => {
+    const { pedidoId } = parseInput(PedidoIdParamsSchema, { pedidoId: c.req.param("pedidoId") });
+    const body = parseInput(ReceberExemplaresRequestSchema, await readJsonBody(c));
+    const result: ReceberExemplaresResultadoDto = await mediator.send(
       handler,
-      { orderId, ...body },
+      { pedidoId, ...body },
       { principal: principalOf(c), requestId: c.get("requestId") },
     );
     return c.json(result, 201);

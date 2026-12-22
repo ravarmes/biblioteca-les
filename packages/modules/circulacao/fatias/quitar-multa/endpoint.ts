@@ -1,18 +1,18 @@
-import { type FineDto, FineIdParamsSchema, VersionInputSchema } from "@biblioteca/contract";
+import { type MultaDto, MultaIdParamsSchema, VersaoInputSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import type { CirculationDeps } from "../compartilhado.ts";
-import { createPayFineHandler } from "./handler.ts";
+import type { CirculacaoDeps } from "../compartilhado.ts";
+import { criarQuitarMultaHandler } from "./handler.ts";
 
-export function registerPayFineEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculationDeps): void {
-  const handler = createPayFineHandler(deps);
-  app.post("/api/v1/circulation/fines/:fineId/pay", async (c) => {
-    const { fineId } = parseInput(FineIdParamsSchema, { fineId: c.req.param("fineId") });
-    const body = parseInput(VersionInputSchema, await readJsonBody(c));
-    const fine: FineDto = await mediator.send(
+export function registrarQuitarMultaEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculacaoDeps): void {
+  const handler = criarQuitarMultaHandler(deps);
+  app.post("/api/v1/circulacao/multas/:multaId/quitar", async (c) => {
+    const { multaId } = parseInput(MultaIdParamsSchema, { multaId: c.req.param("multaId") });
+    const body = parseInput(VersaoInputSchema, await readJsonBody(c));
+    const multa: MultaDto = await mediator.send(
       handler,
-      { fineId, version: body.version },
+      { multaId, versao: body.versao },
       { principal: principalOf(c), requestId: c.get("requestId") },
     );
-    return c.json(fine);
+    return c.json(multa);
   });
 }

@@ -1,23 +1,23 @@
-# Circulação (spec 003, mod_circulation, schema circulation).
-copies:
+# Circulação (spec 003, mod_circulacao, schema circulacao).
+exemplares:
   get:
-    operationId: listCopies
-    tags: [circulation]
+    operationId: listarExemplares
+    tags: [circulacao]
     summary: Lista exemplares com filtro opcional por obra e estado
     security:
       - cookieAuth: []
       - bearerAuth: []
     parameters:
-      - name: workId
+      - name: obraId
         in: query
         required: false
         schema:
           $ref: ../components/schemas.yaml#/Id
-      - name: status
+      - name: situacao
         in: query
         required: false
         schema:
-          $ref: ../components/schemas.yaml#/CopyStatus
+          $ref: ../components/schemas.yaml#/SituacaoDoExemplar
       - $ref: ../components/common.yaml#/parameters/Limit
       - $ref: ../components/common.yaml#/parameters/Cursor
       - $ref: ../components/common.yaml#/parameters/RequestId
@@ -30,14 +30,14 @@ copies:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/CopyPage
+              $ref: ../components/schemas.yaml#/PaginaDeExemplares
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
         $ref: ../components/common.yaml#/responses/Unauthenticated
   post:
-    operationId: registerCopy
-    tags: [circulation]
+    operationId: cadastrarExemplar
+    tags: [circulacao]
     summary: Cadastra um exemplar com código de barras único (ADR-0006)
     security:
       - cookieAuth: []
@@ -50,11 +50,11 @@ copies:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/RegisterCopyRequest
+            $ref: ../components/schemas.yaml#/CadastrarExemplarRequest
     responses:
       '201':
         description: |
-          Exemplar cadastrado no estado `available`, ou `reserved` quando a obra tem reserva `waiting`: o
+          Exemplar cadastrado no estado `disponivel`, ou `reservado` quando a obra tem reserva `aguardando`: o
           exemplar novo vai para a reserva mais antiga (RN-13, ADR-0032).
         headers:
           X-Request-Id:
@@ -64,7 +64,7 @@ copies:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Copy
+              $ref: ../components/schemas.yaml#/Exemplar
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -76,13 +76,13 @@ copies:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-copyRetire:
+exemplarDarBaixa:
   parameters:
-    - $ref: ../components/common.yaml#/parameters/CopyId
+    - $ref: ../components/common.yaml#/parameters/ExemplarId
   post:
-    operationId: retireCopy
-    tags: [circulation]
-    summary: Dá baixa definitiva em exemplar disponível (`available` -> `retired`)
+    operationId: darBaixaEmExemplar
+    tags: [circulacao]
+    summary: Dá baixa definitiva em exemplar disponível (`disponivel` -> `baixado`)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -94,14 +94,14 @@ copyRetire:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/VersionInput
+            $ref: ../components/schemas.yaml#/VersaoInput
     responses:
       '200':
-        description: Exemplar marcado como baixado (`retired`).
+        description: Exemplar na situação `baixado`.
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Copy
+              $ref: ../components/schemas.yaml#/Exemplar
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -113,12 +113,12 @@ copyRetire:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-workAvailability:
+obraDisponibilidade:
   parameters:
-    - $ref: ../components/common.yaml#/parameters/WorkId
+    - $ref: ../components/common.yaml#/parameters/ObraId
   get:
-    operationId: getWorkAvailability
-    tags: [circulation]
+    operationId: consultarDisponibilidadeDaObra
+    tags: [circulacao]
     summary: Consulta disponibilidade de exemplares e fila de espera de uma obra
     security:
       - cookieAuth: []
@@ -131,7 +131,7 @@ workAvailability:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/WorkAvailability
+              $ref: ../components/schemas.yaml#/DisponibilidadeDaObra
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -139,10 +139,10 @@ workAvailability:
       '404':
         $ref: ../components/common.yaml#/responses/NotFound
 
-loans:
+emprestimos:
   post:
-    operationId: lendCopy
-    tags: [circulation]
+    operationId: emprestarExemplar
+    tags: [circulacao]
     summary: Empresta um exemplar a um aluno (RN-01, RN-02, RN-03, RN-05, RN-06, ACL + Calendário)
     security:
       - cookieAuth: []
@@ -155,7 +155,7 @@ loans:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/LendCopyRequest
+            $ref: ../components/schemas.yaml#/EmprestarExemplarRequest
     responses:
       '201':
         description: Empréstimo registrado por 14 dias letivos.
@@ -167,7 +167,7 @@ loans:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Loan
+              $ref: ../components/schemas.yaml#/Emprestimo
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -179,12 +179,12 @@ loans:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-loanRenew:
+emprestimoRenovar:
   parameters:
-    - $ref: ../components/common.yaml#/parameters/LoanId
+    - $ref: ../components/common.yaml#/parameters/EmprestimoId
   post:
-    operationId: renewLoan
-    tags: [circulation]
+    operationId: renovarEmprestimo
+    tags: [circulacao]
     summary: Renova empréstimo ativo por mais 14 dias letivos (RN-01, RN-05, RN-07)
     security:
       - cookieAuth: []
@@ -197,14 +197,14 @@ loanRenew:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/VersionInput
+            $ref: ../components/schemas.yaml#/VersaoInput
     responses:
       '200':
         description: Prazo recalculado no calendário letivo.
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Loan
+              $ref: ../components/schemas.yaml#/Emprestimo
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -216,10 +216,10 @@ loanRenew:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-returns:
+devolucoes:
   post:
-    operationId: returnCopy
-    tags: [circulation]
+    operationId: devolverExemplar
+    tags: [circulacao]
     summary: Devolve um exemplar, calcula multa na mesma transação e atende fila de reserva (RN-04..RN-08)
     security:
       - cookieAuth: []
@@ -232,7 +232,7 @@ returns:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/ReturnCopyRequest
+            $ref: ../components/schemas.yaml#/DevolverExemplarRequest
     responses:
       '200':
         description: Devolução registrada atomicamente com multa (se houver) e eventual reserva atendida.
@@ -242,7 +242,7 @@ returns:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/ReturnCopyResult
+              $ref: ../components/schemas.yaml#/DevolverExemplarResultado
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -254,10 +254,10 @@ returns:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-holds:
+reservas:
   post:
-    operationId: placeHold
-    tags: [circulation]
+    operationId: reservarObra
+    tags: [circulacao]
     summary: Entra na fila de reserva de uma obra sem exemplares disponíveis (RF-03, RN-07)
     security:
       - cookieAuth: []
@@ -270,10 +270,10 @@ holds:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/PlaceHoldRequest
+            $ref: ../components/schemas.yaml#/ReservarObraRequest
     responses:
       '201':
-        description: Reserva criada em `waiting` na fila FIFO da obra.
+        description: Reserva criada em `aguardando` na fila FIFO da obra.
         headers:
           X-Request-Id:
             $ref: ../components/common.yaml#/headers/RequestId
@@ -282,7 +282,7 @@ holds:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Hold
+              $ref: ../components/schemas.yaml#/Reserva
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -294,12 +294,12 @@ holds:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-holdWithdraw:
+reservaRetirar:
   parameters:
-    - $ref: ../components/common.yaml#/parameters/HoldId
+    - $ref: ../components/common.yaml#/parameters/ReservaId
   post:
-    operationId: withdrawReservedCopy
-    tags: [circulation]
+    operationId: retirarExemplarReservado
+    tags: [circulacao]
     summary: Efetiva retirada de exemplar reservado antes de expirar a janela de 3 dias (RN-07)
     security:
       - cookieAuth: []
@@ -312,14 +312,14 @@ holdWithdraw:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/VersionInput
+            $ref: ../components/schemas.yaml#/VersaoInput
     responses:
       '200':
-        description: Reserva cumprida e empréstimo aberto.
+        description: Reserva concluída e empréstimo aberto.
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/WithdrawHoldResult
+              $ref: ../components/schemas.yaml#/RetirarExemplarReservadoResultado
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -331,12 +331,12 @@ holdWithdraw:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-holdExpire:
+reservaExpirar:
   parameters:
-    - $ref: ../components/common.yaml#/parameters/HoldId
+    - $ref: ../components/common.yaml#/parameters/ReservaId
   post:
-    operationId: expireHold
-    tags: [circulation]
+    operationId: expirarReserva
+    tags: [circulacao]
     summary: Dá baixa em reserva expirada após 3 dias, promovendo o próximo ou liberando o exemplar
     security:
       - cookieAuth: []
@@ -349,14 +349,14 @@ holdExpire:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/VersionInput
+            $ref: ../components/schemas.yaml#/VersaoInput
     responses:
       '200':
-        description: Reserva expirada; próximo da fila promovido ou exemplar devolvido para `available`.
+        description: Reserva expirada; próximo da fila promovido ou exemplar devolvido para `disponivel`.
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/ExpireHoldResult
+              $ref: ../components/schemas.yaml#/ExpirarReservaResultado
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -368,12 +368,12 @@ holdExpire:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-finePay:
+multaQuitar:
   parameters:
-    - $ref: ../components/common.yaml#/parameters/FineId
+    - $ref: ../components/common.yaml#/parameters/MultaId
   post:
-    operationId: payFine
-    tags: [circulation]
+    operationId: quitarMulta
+    tags: [circulacao]
     summary: Registra a quitação de uma multa pendente (RF-02, RN-01)
     security:
       - cookieAuth: []
@@ -386,14 +386,14 @@ finePay:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/VersionInput
+            $ref: ../components/schemas.yaml#/VersaoInput
     responses:
       '200':
         description: Multa quitada.
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Fine
+              $ref: ../components/schemas.yaml#/Multa
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -405,12 +405,12 @@ finePay:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-studentSummary:
+alunoResumo:
   parameters:
-    - $ref: ../components/common.yaml#/parameters/StudentRegistration
+    - $ref: ../components/common.yaml#/parameters/Matricula
   get:
-    operationId: getStudentSummary
-    tags: [circulation]
+    operationId: consultarResumoDoAluno
+    tags: [circulacao]
     summary: Consulta empréstimos ativos, reservas e multas do aluno (RF-05)
     security:
       - cookieAuth: []
@@ -426,7 +426,7 @@ studentSummary:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/StudentSummary
+              $ref: ../components/schemas.yaml#/ResumoDoAluno
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':

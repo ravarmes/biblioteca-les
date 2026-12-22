@@ -1,9 +1,9 @@
 import type { ModuleScope } from "@biblioteca/core";
-import type { FineRateProps } from "./tabela-de-multa.ts";
+import type { TabelaDeMultaProps } from "./tabela-de-multa.ts";
 
-export const CONFIG_SCOPE: ModuleScope = { role: "mod_config", searchPath: "config" };
+export const CONFIGURACAO_SCOPE: ModuleScope = { role: "mod_configuracao", searchPath: "configuracao" };
 
-export interface FineRateRepository {
-  getCurrent(): Promise<FineRateProps>;
-  updateWithVersion(next: FineRateProps, expectedVersion: number): Promise<FineRateProps>;
+export interface TabelaDeMultaRepository {
+  obterAtual(): Promise<TabelaDeMultaProps>;
+  atualizarComVersao(proximo: TabelaDeMultaProps, versaoEsperada: number): Promise<TabelaDeMultaProps>;
 }

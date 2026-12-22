@@ -1,33 +1,33 @@
-// Portas do módulo Aquisição (Clean Architecture: interfaces puras em domain/, sem dependência de Kysely ou HTTP).
+// Portas do módulo Aquisição (Clean Architecture: interfaces puras em dominio/, sem dependência de Kysely ou HTTP).
 import type { PageResult } from "@biblioteca/core";
-import type { Barcode } from "./objetos-de-valor.ts";
-import type { PurchaseOrder, PurchaseOrderStatus, Receipt } from "./pedido.ts";
+import type { CodigoDeBarras } from "./objetos-de-valor.ts";
+import type { Pedido, Recebimento, SituacaoDoPedido } from "./pedido.ts";
 
-/** Relógio injetado: `sentAt`, `cancelledAt`, `closedAt` e `receivedAt` vêm dele, e o teste fixa o instante. */
+/** Relógio injetado: `enviadoEm`, `canceladoEm`, `encerradoEm` e `recebidoEm` vêm dele, e o teste fixa o instante. */
 export interface ClockPort {
   nowIso(): string;
 }
 
-export interface ListPurchaseOrdersFilter {
-  readonly status?: PurchaseOrderStatus;
+export interface FiltroDePedidos {
+  readonly situacao?: SituacaoDoPedido;
   readonly limit: number;
   readonly cursor?: string;
 }
 
-export interface PurchaseOrderRepository {
+export interface PedidoRepository {
   /** Grava o pedido novo com os itens. */
-  insert(order: PurchaseOrder): Promise<void>;
+  inserir(pedido: Pedido): Promise<void>;
   /** O agregado inteiro (itens e recebimentos); `null` se não existe. */
-  findById(orderId: string): Promise<PurchaseOrder | null>;
+  buscarPorId(pedidoId: string): Promise<Pedido | null>;
   /**
-   * Grava o agregado: só atualiza se a versão do banco ainda for `expectedVersion` (senão `version-conflict`).
-   * `newReceipt`, se houver, precisa ser a última entrada de `order.receipts` (é o que `PurchaseOrder.receive`
-   * devolve junto com o pedido); ele entra junto, com os códigos; um código repetido vira `barcode-taken` e o
-   * `CHECK` de saldo do banco vira `receipt-exceeds-order`.
+   * Grava o agregado: só atualiza se a versão do banco ainda for `versaoEsperada` (senão `version-conflict`).
+   * `recebimentoNovo`, se houver, precisa ser a última entrada de `pedido.recebimentos` (é o que `Pedido.receber`
+   * devolve junto com o pedido); ele entra junto, com os códigos; um código repetido vira `codigo-de-barras-ja-cadastrado` e o
+   * `CHECK` de saldo do banco vira `recebimento-excede-pedido`.
    */
-  save(order: PurchaseOrder, expectedVersion: number, newReceipt?: Receipt): Promise<void>;
+  salvar(pedido: Pedido, versaoEsperada: number, recebimentoNovo?: Recebimento): Promise<void>;
   /** Dos códigos informados, os que já foram recebidos em qualquer pedido. */
-  findReceivedBarcodes(barcodes: readonly Barcode[]): Promise<Barcode[]>;
+  buscarCodigosDeBarrasRecebidos(codigosDeBarras: readonly CodigoDeBarras[]): Promise<CodigoDeBarras[]>;
   /** Pedidos em ordem `id DESC`, com filtro opcional por estado e cursor opaco (ADR-0020). */
-  list(filter: ListPurchaseOrdersFilter): Promise<PageResult<PurchaseOrder>>;
+  listar(filter: FiltroDePedidos): Promise<PageResult<Pedido>>;
 }

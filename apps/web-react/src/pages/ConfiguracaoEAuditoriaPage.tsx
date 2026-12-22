@@ -1,47 +1,47 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblemError } from "../api/http.ts";
-import { useAuditEvents, useFineRate, useUpdateFineRateMutation } from "../api/queries.ts";
-import { Card, formatBrlFromCents, formatDateTimePtBr, ProblemAlert, StatusBadge } from "../components/ui.tsx";
+import { useAtualizarTabelaDeMultaMutation, useEventosDeAuditoria, useTabelaDeMulta } from "../api/queries.ts";
+import { Card, formatarCentavosEmReais, formatDateTimePtBr, ProblemAlert, SituacaoBadge } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
 
-export function SettingsAndAuditPage() {
+export function ConfiguracaoEAuditoriaPage() {
   const { t } = useTranslation();
-  const fineRate = useFineRate();
-  const updateFineRate = useUpdateFineRateMutation();
+  const tabelaDeMulta = useTabelaDeMulta();
+  const atualizarTabelaDeMulta = useAtualizarTabelaDeMultaMutation();
 
-  const [centsInput, setCentsInput] = useState("100");
-  const [editedVersion, setEditedVersion] = useState<number>(1);
+  const [centavosInput, setCentavosInput] = useState("100");
+  const [versaoEditada, setVersaoEditada] = useState<number>(1);
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
 
-  const [actionFilter, setActionFilter] = useState("");
-  const [resultFilter, setResultFilter] = useState("");
+  const [filtroDeAcao, setFiltroDeAcao] = useState("");
+  const [filtroDeResultado, setFiltroDeResultado] = useState("");
   const [cursor, setCursor] = useState<string | undefined>(undefined);
 
-  const audit = useAuditEvents({
-    action: actionFilter.trim() || undefined,
-    result: resultFilter || undefined,
+  const auditoria = useEventosDeAuditoria({
+    acao: filtroDeAcao.trim() || undefined,
+    resultado: filtroDeResultado || undefined,
     cursor,
     limit: 20,
   });
 
   useEffect(() => {
-    if (fineRate.data) {
-      setCentsInput(String(fineRate.data.dailyRateCents));
-      setEditedVersion(fineRate.data.version);
+    if (tabelaDeMulta.data) {
+      setCentavosInput(String(tabelaDeMulta.data.valorDiarioCentavos));
+      setVersaoEditada(tabelaDeMulta.data.versao);
     }
-  }, [fineRate.data]);
+  }, [tabelaDeMulta.data]);
 
-  function handleSaveRate(e: React.FormEvent) {
+  function aoSalvarTabelaDeMulta(e: React.FormEvent) {
     e.preventDefault();
     setSavedBanner(null);
-    const parsedCents = Number(centsInput);
-    updateFineRate.mutate(
-      { dailyRateCents: parsedCents, version: editedVersion },
+    const centavosLidos = Number(centavosInput);
+    atualizarTabelaDeMulta.mutate(
+      { valorDiarioCentavos: centavosLidos, versao: versaoEditada },
       {
-        onSuccess: (updated) => {
+        onSuccess: (atualizado) => {
           setSavedBanner(
-            `Valor diário atualizado para ${formatBrlFromCents(updated.dailyRateCents)} (versão v${updated.version}).`,
+            `Valor diário atualizado para ${formatarCentavosEmReais(atualizado.valorDiarioCentavos)} (versão v${atualizado.versao}).`,
           );
         },
       },
@@ -56,15 +56,15 @@ export function SettingsAndAuditPage() {
       >
         <div className="space-y-3">
           <VersionConflictBanner
-            error={updateFineRate.error}
-            isReloading={fineRate.isFetching}
+            error={atualizarTabelaDeMulta.error}
+            isReloading={tabelaDeMulta.isFetching}
             onReloadCurrent={() => {
-              void fineRate.refetch();
-              updateFineRate.reset();
+              void tabelaDeMulta.refetch();
+              atualizarTabelaDeMulta.reset();
             }}
           />
-          {!(updateFineRate.error instanceof ApiProblemError && updateFineRate.error.isVersionConflict) ? (
-            <ProblemAlert error={updateFineRate.error} onDismiss={() => updateFineRate.reset()} />
+          {!(atualizarTabelaDeMulta.error instanceof ApiProblemError && atualizarTabelaDeMulta.error.isVersionConflict) ? (
+            <ProblemAlert error={atualizarTabelaDeMulta.error} onDismiss={() => atualizarTabelaDeMulta.reset()} />
           ) : null}
           {savedBanner ? (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
@@ -72,85 +72,85 @@ export function SettingsAndAuditPage() {
             </div>
           ) : null}
 
-          {fineRate.data ? (
+          {tabelaDeMulta.data ? (
             <p className="text-sm text-slate-700">
               Tarifa vigente:{" "}
-              <span className="font-semibold text-slate-900">{formatBrlFromCents(fineRate.data.dailyRateCents)}</span>{" "}
-              ({fineRate.data.dailyRateCents} centavos/dia) • Versão atual:{" "}
-              <span className="font-mono font-semibold">v{fineRate.data.version}</span>
+              <span className="font-semibold text-slate-900">{formatarCentavosEmReais(tabelaDeMulta.data.valorDiarioCentavos)}</span>{" "}
+              ({tabelaDeMulta.data.valorDiarioCentavos} centavos/dia) • Versão atual:{" "}
+              <span className="font-mono font-semibold">v{tabelaDeMulta.data.versao}</span>
             </p>
           ) : null}
 
-          <form onSubmit={handleSaveRate} className="flex flex-wrap items-end gap-3">
+          <form onSubmit={aoSalvarTabelaDeMulta} className="flex flex-wrap items-end gap-3">
             <div>
-              <label htmlFor="daily-rate-cents" className="block text-xs font-semibold text-slate-700">
+              <label htmlFor="valor-diario-centavos" className="block text-xs font-semibold text-slate-700">
                 Novo valor diário (em centavos)
               </label>
               <input
-                id="daily-rate-cents"
+                id="valor-diario-centavos"
                 type="number"
                 min={1}
                 max={100000}
                 step={1}
-                value={centsInput}
-                onChange={(e) => setCentsInput(e.target.value)}
+                value={centavosInput}
+                onChange={(e) => setCentavosInput(e.target.value)}
                 className="mt-1 w-48 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
             <button
               type="submit"
-              disabled={updateFineRate.isPending}
+              disabled={atualizarTabelaDeMulta.isPending}
               className="rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
             >
-              {updateFineRate.isPending ? "Salvando..." : "Atualizar tarifa"}
+              {atualizarTabelaDeMulta.isPending ? "Salvando..." : "Atualizar tarifa"}
             </button>
           </form>
         </div>
       </Card>
 
       <Card
-        title="Trilha de Auditoria (audit.events)"
-        subtitle="Leitura exclusiva sob papel audit_reader, ordenada da ocorrência mais recente à mais antiga."
+        title="Trilha de Auditoria (auditoria.eventos)"
+        subtitle="Leitura exclusiva sob papel auditoria_reader, ordenada da ocorrência mais recente à mais antiga."
       >
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div>
-            <label htmlFor="audit-action-filter" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="filtro-de-acao" className="block text-xs font-semibold text-slate-700">
               Filtrar por ação
             </label>
             <input
-              id="audit-action-filter"
+              id="filtro-de-acao"
               type="text"
-              value={actionFilter}
+              value={filtroDeAcao}
               onChange={(e) => {
                 setCursor(undefined);
-                setActionFilter(e.target.value);
+                setFiltroDeAcao(e.target.value);
               }}
-              placeholder="ex.: fine_rate.updated"
+              placeholder="ex.: tabela_de_multa.atualizada"
               className="mt-1 w-56 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="audit-result-filter" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="filtro-de-resultado" className="block text-xs font-semibold text-slate-700">
               Resultado
             </label>
             <select
-              id="audit-result-filter"
-              value={resultFilter}
+              id="filtro-de-resultado"
+              value={filtroDeResultado}
               onChange={(e) => {
                 setCursor(undefined);
-                setResultFilter(e.target.value);
+                setFiltroDeResultado(e.target.value);
               }}
               className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
             >
               <option value="">Todos</option>
-              <option value="success">Sucesso</option>
-              <option value="denied">Negado</option>
-              <option value="error">Erro</option>
+              <option value="sucesso">Sucesso</option>
+              <option value="negado">Negado</option>
+              <option value="erro">Erro</option>
             </select>
           </div>
         </div>
 
-        <ProblemAlert error={audit.error} />
+        <ProblemAlert error={auditoria.error} />
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -164,16 +164,16 @@ export function SettingsAndAuditPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {audit.data?.items.map((ev) => (
+              {auditoria.data?.items.map((ev) => (
                 <tr key={ev.id}>
-                  <td className="py-2.5 pr-3 whitespace-nowrap text-slate-600">{formatDateTimePtBr(ev.occurredAt)}</td>
-                  <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900">{ev.action}</td>
-                  <td className="py-2.5 pr-3 text-slate-700">{ev.actorRole ?? "sistema"}</td>
+                  <td className="py-2.5 pr-3 whitespace-nowrap text-slate-600">{formatDateTimePtBr(ev.ocorridoEm)}</td>
+                  <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900">{ev.acao}</td>
+                  <td className="py-2.5 pr-3 text-slate-700">{ev.perfilAtor ?? "sistema"}</td>
                   <td className="py-2.5 pr-3">
-                    <StatusBadge status={ev.result} label={t(`auditResult.${ev.result}`)} />
+                    <SituacaoBadge situacao={ev.resultado} label={t(`resultadoDaAuditoria.${ev.resultado}`)} />
                   </td>
                   <td className="py-2.5 font-mono text-slate-600">
-                    {ev.changes ? JSON.stringify(ev.changes) : (ev.reason ?? "—")}
+                    {ev.alteracoes ? JSON.stringify(ev.alteracoes) : (ev.motivo ?? "—")}
                   </td>
                 </tr>
               ))}
@@ -181,11 +181,11 @@ export function SettingsAndAuditPage() {
           </table>
         </div>
 
-        {audit.data?.nextCursor ? (
+        {auditoria.data?.nextCursor ? (
           <div className="mt-4">
             <button
               type="button"
-              onClick={() => setCursor(audit.data!.nextCursor!)}
+              onClick={() => setCursor(auditoria.data!.nextCursor!)}
               className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Carregar eventos anteriores

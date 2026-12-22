@@ -1,16 +1,16 @@
-import { OrderIdParamsSchema, type PurchaseOrderDto } from "@biblioteca/contract";
+import { type PedidoDto, PedidoIdParamsSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf } from "@biblioteca/core";
-import type { AcquisitionsDeps } from "../compartilhado.ts";
-import { createGetPurchaseOrderHandler } from "./handler.ts";
+import type { AquisicaoDeps } from "../compartilhado.ts";
+import { criarConsultarPedidoHandler } from "./handler.ts";
 
-export function registerGetPurchaseOrderEndpoint(app: ApiRouter, mediator: Mediator, deps: AcquisitionsDeps): void {
-  const handler = createGetPurchaseOrderHandler(deps);
-  app.get("/api/v1/acquisitions/purchase-orders/:orderId", async (c) => {
-    const { orderId } = parseInput(OrderIdParamsSchema, { orderId: c.req.param("orderId") });
-    const order: PurchaseOrderDto = await mediator.send(handler, { orderId }, {
+export function registrarConsultarPedidoEndpoint(app: ApiRouter, mediator: Mediator, deps: AquisicaoDeps): void {
+  const handler = criarConsultarPedidoHandler(deps);
+  app.get("/api/v1/aquisicao/pedidos/:pedidoId", async (c) => {
+    const { pedidoId } = parseInput(PedidoIdParamsSchema, { pedidoId: c.req.param("pedidoId") });
+    const pedido: PedidoDto = await mediator.send(handler, { pedidoId }, {
       principal: principalOf(c),
       requestId: c.get("requestId"),
     });
-    return c.json(order);
+    return c.json(pedido);
   });
 }

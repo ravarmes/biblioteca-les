@@ -6,12 +6,12 @@ Este repositório implementa a versão do domínio da **biblioteca universitári
 
 - **Objetivo**: materializar de ponta a ponta os conceitos dos quatro capítulos do curso Laboratório de Engenharia de Software (DDD estratégico, DDD tático + Arquitetura Limpa, Monólito Modular + Fatias Verticais + SDD, TDD + Mutação), sem multiplicar stacks (sem Go, .NET ou Blazor).
 - **Módulos de negócio** (`packages/modules/`):
-  - `catalog` (**Acervo**, subdomínio de suporte): obras (`Work`), busca no catálogo em ≤ 1 s e fachada pública `CatalogFacade`.
-  - `circulation` (**Circulação**, subdomínio principal): exemplares (`Copy` com código de barras e máquina de estados), contas/alunos (`Student`), empréstimos (`Loan`), multas (`Fine`), fila de reservas (`Hold`), serviços de domínio (`computeDueDate`, `calculateOverdueFine`, `canBorrow`), integrações externas (`Secretaria` via ACL, `Calendário` via Conformista) e a `CirculationFacade`, que registra os exemplares recebidos pela Aquisição; todo exemplar novo, recebido ou cadastrado, atende a fila de reserva (ADR-0032).
-  - `acquisitions` (**Aquisição**, subdomínio de suporte): pedidos de compra a fornecedores (`PurchaseOrder`, `PurchaseItem`, `Receipt`), recebimento pelo código de barras e entrega dos exemplares à Circulação pelo evento `CopiesReceived` v1 depois do `COMMIT` (ADR-0031); só a bibliotecária opera.
-  - `notices` (**Avisos**, subdomínio de suporte): reage aos eventos `CopyReturned` e `NewCopyReserved` e envia notificações idempotentes por `idempotencyKey` (`res-<holdId>`).
-  - `config` (tabela configurável do valor diário da multa, ADR-0007): valor em centavos com controle otimista `version` e auditoria automática de alterações.
-  - `audit` (auditoria transversal): consulta somente leitura em `audit.events` (gravação atômica via mediador em `packages/core`).
+  - `acervo` (**Acervo**, subdomínio de suporte): obras (`Obra`), busca no catálogo em ≤ 1 s e fachada pública `AcervoFacade`.
+  - `circulacao` (**Circulação**, subdomínio principal): exemplares (`Exemplar` com código de barras e máquina de estados), contas/alunos (`Aluno`), empréstimos (`Emprestimo`), multas (`Multa`), fila de reservas (`Reserva`), serviços de domínio (`calcularDataPrevista`, `calcularMultaPorAtraso`, `podeTomarEmprestado`), integrações externas (`Secretaria` via ACL, `Calendário` via Conformista) e a `CirculacaoFacade`, que registra os exemplares recebidos pela Aquisição; todo exemplar novo, recebido ou cadastrado, atende a fila de reserva (ADR-0032).
+  - `aquisicao` (**Aquisição**, subdomínio de suporte): pedidos de compra a fornecedores (`Pedido`, `ItemDoPedido`, `Recebimento`), recebimento pelo código de barras e entrega dos exemplares à Circulação pelo evento `ExemplaresRecebidos` v1 depois do `COMMIT` (ADR-0031); só a bibliotecária opera.
+  - `avisos` (**Avisos**, subdomínio de suporte): reage aos eventos `ExemplarDevolvido` e `ExemplarNovoReservado` e envia notificações idempotentes por `chaveDeIdempotencia` (`res-<reservaId>`).
+  - `configuracao` (tabela configurável do valor diário da multa, ADR-0007): valor em centavos com controle otimista `versao` e auditoria automática de alterações.
+  - `auditoria` (auditoria transversal): consulta somente leitura em `auditoria.eventos` (gravação atômica via mediador em `packages/core`).
 - **Núcleo transversal** (`packages/core/`): mediador com pipeline (`rastreamento → autorização → preparo → unidade de trabalho → auditoria`), problemas RFC 9457, paginação por cursor opaco, executor SQL/migrations Kysely (`pg` + suporte em memória/PGlite para testes locais), utilitários de domínio/eventos e apoios de teste (`packages/core/src/testing`).
 - **Contrato único** (`contracts/` + `packages/contract/`): OpenAPI 3.1.1 + SQL PostgreSQL 18 com schema e role por módulo.
 - **Aplicações** (`apps/`): `api-node` (composição modular por `MODULES=*` ou subconjunto, adaptador em processo ou HTTP entre módulos) e `web-react` (React 19, Vite, Tailwind, componentes acessíveis estilo shadcn, TanStack Router/Query/Form, i18next `pt-BR`, MSW nos testes).
@@ -22,10 +22,10 @@ Este repositório implementa a versão do domínio da **biblioteca universitári
 2. **Nada gerado se edita à mão**: código gerado a partir de contrato (quando aplicável em `*/generated/`) nunca é editado manualmente; altera-se o YAML em `contracts/` primeiro.
 3. **Migration aplicada é imutável**: nunca alterar uma migration já versionada para mudar schema em uso; use o padrão expandir/contrair em nova migration numerada.
 4. **Fronteiras de módulo no código e no banco**:
-   - Um módulo só conversa com outro pelo `public/` dele (interface + DTOs + cliente HTTP opcional), nunca importando `domain/`, `infrastructure/` ou `slices/`. Verificado por `.dependency-cruiser.cjs` e `"exports"` em `package.json`.
-   - `packages/core` não conhece nenhum módulo (`catalog`, `circulation`, `acquisitions`, `notices`, `config`, `audit`).
+   - Um módulo só conversa com outro pelo `publico/` dele (interface + DTOs + cliente HTTP opcional), nunca importando `dominio/`, `infraestrutura/` ou `fatias/`. Verificado por `.dependency-cruiser.cjs` e `"exports"` em `package.json`.
+   - `packages/core` não conhece nenhum módulo (`acervo`, `circulacao`, `aquisicao`, `avisos`, `configuracao`, `auditoria`).
    - Código de produção não importa código de teste ou `packages/core/src/testing`.
-   - No banco, cada módulo tem seu próprio `schema` e `role` (`mod_catalog`, `mod_circulation`, `mod_acquisitions`, `mod_notices`, `mod_config`, `audit_reader`), sem `FOREIGN KEY` entre schemas diferentes (referência apenas por ID).
+   - No banco, cada módulo tem seu próprio `schema` e `role` (`mod_acervo`, `mod_circulacao`, `mod_aquisicao`, `mod_avisos`, `mod_configuracao`, `auditoria_reader`), sem `FOREIGN KEY` entre schemas diferentes (referência apenas por ID).
 5. **Contrato antes do código**: toda mudança de rota, payload, problema RFC 9457 ou tabela começa por `contracts/openapi/` ou `contracts/db/`.
 6. **Zonas sensíveis**: alterações em `contracts/openapi/`, `contracts/db/migrations/` e regras de autorização exigem revisão cuidadosa de contrato e impactos antes de implementar.
 7. **Idioma dos nomes ([ADR-0033](docs/adr/0033-nomes-do-negocio-em-portugues.md))**:
@@ -35,7 +35,6 @@ Este repositório implementa a versão do domínio da **biblioteca universitári
    - **Sem acento e sem cedilha** em identificador, arquivo, pasta, tabela, coluna, rota e valor: `Emprestimo`, `situacao`, `aquisicao`. As camadas do módulo são `dominio/`, `fatias/`, `infraestrutura/` e `publico/`; as pastas de raiz do monorepo não mudam.
    - **Exceção explícita da camada anticorrupção (ACL)**: os tipos crus recebidos dos sistemas externos na borda (`discente`, `ra`, `nome_civil`, `sit_matricula`, `cod_curso` da Secretaria; `dias_letivos` do Calendário) mantêm os nomes originais do fornecedor exclusivamente dentro do módulo adaptador/tradutor (`infraestrutura/tradutor-da-secretaria.ts`, `infraestrutura/calendario-client.ts`).
    - Documentação, especificações (`specs/`), ADRs, comentários no código, textos de interface (`pt-BR.json`), detalhes de `ProblemError` e descrições de `test(...)` / `describe(...)`: em **português (`pt-BR`)**, com a ortografia normal.
-   - **Transição**: o código ainda usa os nomes antigos, em inglês, até a troca entrar; esta linha sai junto com ela.
 8. **Qualidade antes de concluir**: `npm run docs:check`, `npm run contract:lint`, `npm run typecheck`, `npm run deps:check`, `npm test`, `npm run mutation` (nota ≥ 80% em domínio e fatias) e `npm run build` devem passar com evidência real registrada.
 
 ## Glossário da Linguagem Ubíqua (por contexto)

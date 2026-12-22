@@ -1,150 +1,150 @@
-// Repositório PostgreSQL (schema circulation, role mod_circulation) via Kysely.
-import type { CopyStatus, FineStatus, HoldStatus, LoanStatus } from "@biblioteca/contract";
+// Repositório PostgreSQL (schema circulacao, role mod_circulacao) via Kysely.
+import type { SituacaoDaMulta, SituacaoDaReserva, SituacaoDoEmprestimo, SituacaoDoExemplar } from "@biblioteca/contract";
 import { decodeCursor, newUuidV7, type PageResult, ProblemError, toPage, typed } from "@biblioteca/core";
 import { type Kysely, sql } from "kysely";
-import { type AcademicStudent, Student, type StudentProps } from "../dominio/aluno.ts";
-import type { LoanProps } from "../dominio/emprestimo.ts";
-import type { CopyProps } from "../dominio/exemplar.ts";
-import type { FineProps } from "../dominio/multa.ts";
-import { Barcode, Email, Money, StudentRegistration } from "../dominio/objetos-de-valor.ts";
-import type { CirculationRepository, CopyCountsByWork, ListCopiesFilter } from "../dominio/ports.ts";
-import type { HoldProps } from "../dominio/reserva.ts";
+import { Aluno, type AlunoDaSecretaria, type AlunoProps } from "../dominio/aluno.ts";
+import type { EmprestimoProps } from "../dominio/emprestimo.ts";
+import type { ExemplarProps } from "../dominio/exemplar.ts";
+import type { MultaProps } from "../dominio/multa.ts";
+import { CodigoDeBarras, Dinheiro, Email, Matricula } from "../dominio/objetos-de-valor.ts";
+import type { CirculacaoRepository, ContagemDeExemplaresPorObra, FiltroDeExemplares } from "../dominio/ports.ts";
+import type { ReservaProps } from "../dominio/reserva.ts";
 
-export type CirculationRepositoryFactory = (trx: Kysely<unknown>) => CirculationRepository;
+export type CirculacaoRepositoryFactory = (trx: Kysely<unknown>) => CirculacaoRepository;
 
-interface StudentRow {
+interface AlunoRow {
   readonly id: string;
-  readonly registration: string;
-  readonly name: string;
+  readonly matricula: string;
+  readonly nome: string;
   readonly email: string;
-  readonly version: number;
-  readonly created_at: Date | string;
-  readonly updated_at: Date | string;
+  readonly versao: number;
+  readonly criado_em: Date | string;
+  readonly atualizado_em: Date | string;
 }
 
-interface CopyRow {
+interface ExemplarRow {
   readonly id: string;
-  readonly work_id: string;
-  readonly barcode: string;
-  readonly status: CopyStatus;
-  readonly version: number;
-  readonly created_at: Date | string;
-  readonly updated_at: Date | string;
+  readonly obra_id: string;
+  readonly codigo_de_barras: string;
+  readonly situacao: SituacaoDoExemplar;
+  readonly versao: number;
+  readonly criado_em: Date | string;
+  readonly atualizado_em: Date | string;
 }
 
-interface LoanRow {
+interface EmprestimoRow {
   readonly id: string;
-  readonly copy_id: string;
-  readonly student_id: string;
-  readonly work_id: string;
-  readonly loan_date: string;
-  readonly due_date: string;
-  readonly returned_at: string | null;
-  readonly renewals_count: number;
-  readonly status: LoanStatus;
-  readonly version: number;
+  readonly exemplar_id: string;
+  readonly aluno_id: string;
+  readonly obra_id: string;
+  readonly data_emprestimo: string;
+  readonly data_prevista: string;
+  readonly data_devolucao: string | null;
+  readonly quantidade_renovacoes: number;
+  readonly situacao: SituacaoDoEmprestimo;
+  readonly versao: number;
 }
 
-interface FineRow {
+interface MultaRow {
   readonly id: string;
-  readonly student_id: string;
-  readonly loan_id: string;
-  readonly overdue_days: number;
-  readonly daily_rate_cents: number;
-  readonly amount_cents: number;
-  readonly status: FineStatus;
-  readonly created_at: Date | string;
-  readonly paid_at: Date | string | null;
-  readonly version: number;
+  readonly aluno_id: string;
+  readonly emprestimo_id: string;
+  readonly dias_de_atraso: number;
+  readonly valor_diario_centavos: number;
+  readonly valor_centavos: number;
+  readonly situacao: SituacaoDaMulta;
+  readonly criado_em: Date | string;
+  readonly quitada_em: Date | string | null;
+  readonly versao: number;
 }
 
-interface HoldRow {
+interface ReservaRow {
   readonly id: string;
-  readonly work_id: string;
-  readonly student_id: string;
-  readonly assigned_copy_id: string | null;
-  readonly status: HoldStatus;
-  readonly created_at: Date | string;
-  readonly expires_at: Date | string | null;
-  readonly version: number;
+  readonly obra_id: string;
+  readonly aluno_id: string;
+  readonly exemplar_atribuido_id: string | null;
+  readonly situacao: SituacaoDaReserva;
+  readonly criado_em: Date | string;
+  readonly expira_em: Date | string | null;
+  readonly versao: number;
 }
 
-interface CirculationDb {
-  "circulation.students": StudentRow;
-  "circulation.copies": CopyRow;
-  "circulation.loans": LoanRow;
-  "circulation.fines": FineRow;
-  "circulation.holds": HoldRow;
+interface CirculacaoDb {
+  "circulacao.alunos": AlunoRow;
+  "circulacao.exemplares": ExemplarRow;
+  "circulacao.emprestimos": EmprestimoRow;
+  "circulacao.multas": MultaRow;
+  "circulacao.reservas": ReservaRow;
 }
 
 function toIso(v: Date | string): string {
   return v instanceof Date ? v.toISOString() : new Date(v).toISOString();
 }
 
-function mapStudent(row: StudentRow): StudentProps {
+function mapearAluno(row: AlunoRow): AlunoProps {
   return {
     id: row.id,
-    registration: StudentRegistration.of(row.registration),
-    name: row.name,
-    email: Email.of(row.email),
-    version: row.version,
-    createdAt: toIso(row.created_at),
-    updatedAt: toIso(row.updated_at),
+    matricula: Matricula.de(row.matricula),
+    nome: row.nome,
+    email: Email.de(row.email),
+    versao: row.versao,
+    criadoEm: toIso(row.criado_em),
+    atualizadoEm: toIso(row.atualizado_em),
   };
 }
 
-function mapCopy(row: CopyRow): CopyProps {
+function mapearExemplar(row: ExemplarRow): ExemplarProps {
   return {
     id: row.id,
-    workId: row.work_id,
-    barcode: Barcode.of(row.barcode),
-    status: row.status,
-    version: row.version,
-    createdAt: toIso(row.created_at),
-    updatedAt: toIso(row.updated_at),
+    obraId: row.obra_id,
+    codigoDeBarras: CodigoDeBarras.de(row.codigo_de_barras),
+    situacao: row.situacao,
+    versao: row.versao,
+    criadoEm: toIso(row.criado_em),
+    atualizadoEm: toIso(row.atualizado_em),
   };
 }
 
-function mapLoan(row: LoanRow): LoanProps {
+function mapearEmprestimo(row: EmprestimoRow): EmprestimoProps {
   return {
     id: row.id,
-    copyId: row.copy_id,
-    studentId: row.student_id,
-    workId: row.work_id,
-    loanDate: row.loan_date,
-    dueDate: row.due_date,
-    returnedAt: row.returned_at,
-    renewalsCount: row.renewals_count,
-    status: row.status,
-    version: row.version,
+    exemplarId: row.exemplar_id,
+    alunoId: row.aluno_id,
+    obraId: row.obra_id,
+    dataEmprestimo: row.data_emprestimo,
+    dataPrevista: row.data_prevista,
+    dataDevolucao: row.data_devolucao,
+    quantidadeRenovacoes: row.quantidade_renovacoes,
+    situacao: row.situacao,
+    versao: row.versao,
   };
 }
 
-function mapFine(row: FineRow): FineProps {
+function mapearMulta(row: MultaRow): MultaProps {
   return {
     id: row.id,
-    studentId: row.student_id,
-    loanId: row.loan_id,
-    overdueDays: row.overdue_days,
-    dailyRate: Money.ofCents(row.daily_rate_cents),
-    amount: Money.ofCents(row.amount_cents),
-    status: row.status,
-    createdAt: toIso(row.created_at),
-    paidAt: row.paid_at ? toIso(row.paid_at) : null,
-    version: row.version,
+    alunoId: row.aluno_id,
+    emprestimoId: row.emprestimo_id,
+    diasDeAtraso: row.dias_de_atraso,
+    valorDiario: Dinheiro.deCentavos(row.valor_diario_centavos),
+    valor: Dinheiro.deCentavos(row.valor_centavos),
+    situacao: row.situacao,
+    criadoEm: toIso(row.criado_em),
+    quitadaEm: row.quitada_em ? toIso(row.quitada_em) : null,
+    versao: row.versao,
   };
 }
 
-function mapHold(row: HoldRow): HoldProps {
+function mapearReserva(row: ReservaRow): ReservaProps {
   return {
     id: row.id,
-    workId: row.work_id,
-    studentId: row.student_id,
-    assignedCopyId: row.assigned_copy_id,
-    status: row.status,
-    createdAt: toIso(row.created_at),
-    expiresAt: row.expires_at ? toIso(row.expires_at) : null,
-    version: row.version,
+    obraId: row.obra_id,
+    alunoId: row.aluno_id,
+    exemplarAtribuidoId: row.exemplar_atribuido_id,
+    situacao: row.situacao,
+    criadoEm: toIso(row.criado_em),
+    expiraEm: row.expira_em ? toIso(row.expira_em) : null,
+    versao: row.versao,
   };
 }
 
@@ -152,510 +152,510 @@ function isPgUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505";
 }
 
-export class KyselyCirculationRepository implements CirculationRepository {
-  readonly #trx: Kysely<CirculationDb>;
+export class KyselyCirculacaoRepository implements CirculacaoRepository {
+  readonly #trx: Kysely<CirculacaoDb>;
 
   constructor(trx: Kysely<unknown>) {
-    this.#trx = typed<CirculationDb>(trx);
+    this.#trx = typed<CirculacaoDb>(trx);
   }
 
-  async upsertStudentFromAcademic(academic: AcademicStudent, nowIso: string): Promise<StudentProps> {
+  async sincronizarAlunoDaSecretaria(alunoDaSecretaria: AlunoDaSecretaria, nowIso: string): Promise<AlunoProps> {
     const id = newUuidV7();
-    const res = await sql<StudentRow>`
-      INSERT INTO circulation.students (id, registration, name, email, version, created_at, updated_at)
+    const res = await sql<AlunoRow>`
+      INSERT INTO circulacao.alunos (id, matricula, nome, email, versao, criado_em, atualizado_em)
       VALUES (
         ${id}::uuid,
-        ${academic.registration.value},
-        ${academic.name},
-        ${academic.email.value},
+        ${alunoDaSecretaria.matricula.valor},
+        ${alunoDaSecretaria.nome},
+        ${alunoDaSecretaria.email.valor},
         1,
         ${nowIso}::timestamptz,
         ${nowIso}::timestamptz
       )
-      ON CONFLICT (registration) DO UPDATE SET
-        name = EXCLUDED.name,
+      ON CONFLICT (matricula) DO UPDATE SET
+        nome = EXCLUDED.nome,
         email = EXCLUDED.email,
-        version = CASE
-          WHEN circulation.students.name <> EXCLUDED.name OR circulation.students.email <> EXCLUDED.email
-            THEN circulation.students.version + 1
-          ELSE circulation.students.version
+        versao = CASE
+          WHEN circulacao.alunos.nome <> EXCLUDED.nome OR circulacao.alunos.email <> EXCLUDED.email
+            THEN circulacao.alunos.versao + 1
+          ELSE circulacao.alunos.versao
         END,
-        updated_at = CASE
-          WHEN circulation.students.name <> EXCLUDED.name OR circulation.students.email <> EXCLUDED.email
-            THEN EXCLUDED.updated_at
-          ELSE circulation.students.updated_at
+        atualizado_em = CASE
+          WHEN circulacao.alunos.nome <> EXCLUDED.nome OR circulacao.alunos.email <> EXCLUDED.email
+            THEN EXCLUDED.atualizado_em
+          ELSE circulacao.alunos.atualizado_em
         END
-      RETURNING id, registration, name, email, version, created_at, updated_at
+      RETURNING id, matricula, nome, email, versao, criado_em, atualizado_em
     `.execute(this.#trx);
-    return mapStudent(res.rows[0]!);
+    return mapearAluno(res.rows[0]!);
   }
 
-  async findStudentById(studentId: string): Promise<StudentProps | null> {
-    const res = await sql<StudentRow>`
-      SELECT id, registration, name, email, version, created_at, updated_at
-      FROM circulation.students
-      WHERE id = ${studentId}::uuid
+  async buscarAlunoPorId(alunoId: string): Promise<AlunoProps | null> {
+    const res = await sql<AlunoRow>`
+      SELECT id, matricula, nome, email, versao, criado_em, atualizado_em
+      FROM circulacao.alunos
+      WHERE id = ${alunoId}::uuid
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapStudent(res.rows[0]) : null;
+    return res.rows[0] ? mapearAluno(res.rows[0]) : null;
   }
 
-  async findStudentByRegistration(registration: StudentRegistration): Promise<StudentProps | null> {
-    const res = await sql<StudentRow>`
-      SELECT id, registration, name, email, version, created_at, updated_at
-      FROM circulation.students
-      WHERE registration = ${registration.value}
+  async buscarAlunoPorMatricula(matricula: Matricula): Promise<AlunoProps | null> {
+    const res = await sql<AlunoRow>`
+      SELECT id, matricula, nome, email, versao, criado_em, atualizado_em
+      FROM circulacao.alunos
+      WHERE matricula = ${matricula.valor}
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapStudent(res.rows[0]) : null;
+    return res.rows[0] ? mapearAluno(res.rows[0]) : null;
   }
 
-  async loadStudent(studentId: string): Promise<Student | null> {
-    const props = await this.findStudentById(studentId);
+  async carregarAluno(alunoId: string): Promise<Aluno | null> {
+    const props = await this.buscarAlunoPorId(alunoId);
     if (!props) return null;
-    const [openLoans, pendingFines] = await Promise.all([
-      this.listOpenLoansByStudent(studentId),
-      this.#listPendingFinesByStudent(studentId),
+    const [emprestimosAtivos, multasPendentes] = await Promise.all([
+      this.listarEmprestimosAtivosPorAluno(alunoId),
+      this.#listarMultasPendentesPorAluno(alunoId),
     ]);
-    return Student.reconstitute(props, { openLoans, pendingFines });
+    return Aluno.reconstituir(props, { emprestimosAtivos, multasPendentes });
   }
 
-  async saveStudent(student: Student, expectedVersion: number): Promise<Student> {
-    const props = student.props;
+  async salvarAluno(aluno: Aluno, versaoEsperada: number): Promise<Aluno> {
+    const props = aluno.props;
     const res = await sql<{ id: string }>`
-      UPDATE circulation.students
-      SET name = ${props.name}, email = ${props.email.value}, version = ${props.version},
-        updated_at = ${props.updatedAt}::timestamptz
-      WHERE id = ${props.id}::uuid AND version = ${expectedVersion}
+      UPDATE circulacao.alunos
+      SET nome = ${props.nome}, email = ${props.email.valor}, versao = ${props.versao},
+        atualizado_em = ${props.atualizadoEm}::timestamptz
+      WHERE id = ${props.id}::uuid AND versao = ${versaoEsperada}
       RETURNING id
     `.execute(this.#trx);
     if (!res.rows[0]) {
-      const current = await this.findStudentById(props.id);
-      if (!current) throw new ProblemError("not-found", { detail: "Aluno não encontrado." });
+      const atual = await this.buscarAlunoPorId(props.id);
+      if (!atual) throw new ProblemError("not-found", { detail: "Aluno não encontrado." });
       throw new ProblemError("version-conflict", {
         detail: "O aluno foi alterado por outra operação; recarregue os dados.",
-        currentVersion: current.version,
+        currentVersion: atual.versao,
       });
     }
-    // Os empréstimos em aberto do agregado: os que já estavam no banco ficam como estão; o aberto pela raiz entra.
-    for (const loan of student.openLoans) {
-      await this.#insertLoanIfAbsent(loan.props);
+    // Os empréstimos ativos do agregado: os que já estavam no banco ficam como estão; o aberto pela raiz entra.
+    for (const emprestimo of aluno.emprestimosAtivos) {
+      await this.#inserirEmprestimoSeAusente(emprestimo.props);
     }
-    return student;
+    return aluno;
   }
 
-  async insertCopy(copy: CopyProps): Promise<CopyProps> {
+  async inserirExemplar(exemplar: ExemplarProps): Promise<ExemplarProps> {
     try {
-      const res = await sql<CopyRow>`
-        INSERT INTO circulation.copies (id, work_id, barcode, status, version, created_at, updated_at)
+      const res = await sql<ExemplarRow>`
+        INSERT INTO circulacao.exemplares (id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em)
         VALUES (
-          ${copy.id}::uuid,
-          ${copy.workId}::uuid,
-          ${copy.barcode.value},
-          ${copy.status},
-          ${copy.version},
-          ${copy.createdAt}::timestamptz,
-          ${copy.updatedAt}::timestamptz
+          ${exemplar.id}::uuid,
+          ${exemplar.obraId}::uuid,
+          ${exemplar.codigoDeBarras.valor},
+          ${exemplar.situacao},
+          ${exemplar.versao},
+          ${exemplar.criadoEm}::timestamptz,
+          ${exemplar.atualizadoEm}::timestamptz
         )
-        RETURNING id, work_id, barcode, status, version, created_at, updated_at
+        RETURNING id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em
       `.execute(this.#trx);
-      return mapCopy(res.rows[0]!);
+      return mapearExemplar(res.rows[0]!);
     } catch (error) {
       if (isPgUniqueViolation(error)) {
-        throw new ProblemError("barcode-taken", { detail: `Código de barras '${copy.barcode.value}' já cadastrado.` });
+        throw new ProblemError("codigo-de-barras-ja-cadastrado", { detail: `Código de barras '${exemplar.codigoDeBarras.valor}' já cadastrado.` });
       }
       throw error;
     }
   }
 
-  async insertCopyIfAbsent(copy: CopyProps): Promise<CopyProps | null> {
-    const res = await sql<CopyRow>`
-      INSERT INTO circulation.copies (id, work_id, barcode, status, version, created_at, updated_at)
+  async inserirExemplarSeAusente(exemplar: ExemplarProps): Promise<ExemplarProps | null> {
+    const res = await sql<ExemplarRow>`
+      INSERT INTO circulacao.exemplares (id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em)
       VALUES (
-        ${copy.id}::uuid,
-        ${copy.workId}::uuid,
-        ${copy.barcode.value},
-        ${copy.status},
-        ${copy.version},
-        ${copy.createdAt}::timestamptz,
-        ${copy.updatedAt}::timestamptz
+        ${exemplar.id}::uuid,
+        ${exemplar.obraId}::uuid,
+        ${exemplar.codigoDeBarras.valor},
+        ${exemplar.situacao},
+        ${exemplar.versao},
+        ${exemplar.criadoEm}::timestamptz,
+        ${exemplar.atualizadoEm}::timestamptz
       )
-      ON CONFLICT (barcode) DO NOTHING
-      RETURNING id, work_id, barcode, status, version, created_at, updated_at
+      ON CONFLICT (codigo_de_barras) DO NOTHING
+      RETURNING id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em
     `.execute(this.#trx);
-    return res.rows[0] ? mapCopy(res.rows[0]) : null;
+    return res.rows[0] ? mapearExemplar(res.rows[0]) : null;
   }
 
-  async findCopyById(copyId: string): Promise<CopyProps | null> {
-    const res = await sql<CopyRow>`
-      SELECT id, work_id, barcode, status, version, created_at, updated_at
-      FROM circulation.copies
-      WHERE id = ${copyId}::uuid
+  async buscarExemplarPorId(exemplarId: string): Promise<ExemplarProps | null> {
+    const res = await sql<ExemplarRow>`
+      SELECT id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em
+      FROM circulacao.exemplares
+      WHERE id = ${exemplarId}::uuid
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapCopy(res.rows[0]) : null;
+    return res.rows[0] ? mapearExemplar(res.rows[0]) : null;
   }
 
-  async findCopiesByIds(copyIds: readonly string[]): Promise<CopyProps[]> {
-    const valid = [...new Set(copyIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  async buscarExemplaresPorIds(exemplarIds: readonly string[]): Promise<ExemplarProps[]> {
+    const valid = [...new Set(exemplarIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
     if (valid.length === 0) return [];
     const params = sql.join(valid.map((id) => sql`${id}::uuid`));
-    const res = await sql<CopyRow>`
-      SELECT id, work_id, barcode, status, version, created_at, updated_at
-      FROM circulation.copies
+    const res = await sql<ExemplarRow>`
+      SELECT id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em
+      FROM circulacao.exemplares
       WHERE id IN (${params})
     `.execute(this.#trx);
-    return res.rows.map(mapCopy);
+    return res.rows.map(mapearExemplar);
   }
 
-  async findCopyByBarcode(barcode: Barcode): Promise<CopyProps | null> {
-    const res = await sql<CopyRow>`
-      SELECT id, work_id, barcode, status, version, created_at, updated_at
-      FROM circulation.copies
-      WHERE barcode = ${barcode.value}
+  async buscarExemplarPorCodigoDeBarras(codigoDeBarras: CodigoDeBarras): Promise<ExemplarProps | null> {
+    const res = await sql<ExemplarRow>`
+      SELECT id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em
+      FROM circulacao.exemplares
+      WHERE codigo_de_barras = ${codigoDeBarras.valor}
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapCopy(res.rows[0]) : null;
+    return res.rows[0] ? mapearExemplar(res.rows[0]) : null;
   }
 
-  async findCopiesByBarcodes(barcodes: readonly Barcode[]): Promise<CopyProps[]> {
-    const values = [...new Set(barcodes.map((barcode) => barcode.value))];
+  async buscarExemplaresPorCodigosDeBarras(codigosDeBarras: readonly CodigoDeBarras[]): Promise<ExemplarProps[]> {
+    const values = [...new Set(codigosDeBarras.map((codigoDeBarras) => codigoDeBarras.valor))];
     if (values.length === 0) return [];
-    const res = await sql<CopyRow>`
-      SELECT id, work_id, barcode, status, version, created_at, updated_at
-      FROM circulation.copies
-      WHERE barcode IN (${sql.join(values)})
+    const res = await sql<ExemplarRow>`
+      SELECT id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em
+      FROM circulacao.exemplares
+      WHERE codigo_de_barras IN (${sql.join(values)})
     `.execute(this.#trx);
-    return res.rows.map(mapCopy);
+    return res.rows.map(mapearExemplar);
   }
 
-  async updateCopyWithVersion(copy: CopyProps, expectedVersion: number): Promise<CopyProps> {
-    const res = await sql<CopyRow>`
-      UPDATE circulation.copies
-      SET status = ${copy.status}, version = version + 1, updated_at = ${copy.updatedAt}::timestamptz
-      WHERE id = ${copy.id}::uuid AND version = ${expectedVersion}
-      RETURNING id, work_id, barcode, status, version, created_at, updated_at
+  async atualizarExemplarComVersao(exemplar: ExemplarProps, versaoEsperada: number): Promise<ExemplarProps> {
+    const res = await sql<ExemplarRow>`
+      UPDATE circulacao.exemplares
+      SET situacao = ${exemplar.situacao}, versao = versao + 1, atualizado_em = ${exemplar.atualizadoEm}::timestamptz
+      WHERE id = ${exemplar.id}::uuid AND versao = ${versaoEsperada}
+      RETURNING id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em
     `.execute(this.#trx);
-    if (res.rows[0]) return mapCopy(res.rows[0]);
+    if (res.rows[0]) return mapearExemplar(res.rows[0]);
 
-    const current = await this.findCopyById(copy.id);
-    if (!current) throw new ProblemError("not-found", { detail: "Exemplar não encontrado." });
+    const atual = await this.buscarExemplarPorId(exemplar.id);
+    if (!atual) throw new ProblemError("not-found", { detail: "Exemplar não encontrado." });
     throw new ProblemError("version-conflict", {
       detail: "O exemplar foi alterado por outra operação; recarregue os dados.",
-      currentVersion: current.version,
+      currentVersion: atual.versao,
     });
   }
 
-  async listCopies(filter: ListCopiesFilter): Promise<PageResult<CopyProps>> {
+  async listarExemplares(filter: FiltroDeExemplares): Promise<PageResult<ExemplarProps>> {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : null;
     const conditions = [];
-    if (filter.workId) conditions.push(sql`work_id = ${filter.workId}::uuid`);
-    if (filter.status) conditions.push(sql`status = ${filter.status}`);
+    if (filter.obraId) conditions.push(sql`obra_id = ${filter.obraId}::uuid`);
+    if (filter.situacao) conditions.push(sql`situacao = ${filter.situacao}`);
     if (cursorId) conditions.push(sql`id < ${cursorId}::uuid`);
     const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
     const fetchLimit = filter.limit + 1;
 
-    const res = await sql<CopyRow>`
-      SELECT id, work_id, barcode, status, version, created_at, updated_at
-      FROM circulation.copies
+    const res = await sql<ExemplarRow>`
+      SELECT id, obra_id, codigo_de_barras, situacao, versao, criado_em, atualizado_em
+      FROM circulacao.exemplares
       ${whereClause}
       ORDER BY id DESC
       LIMIT ${fetchLimit}
     `.execute(this.#trx);
-    return toPage(res.rows.map(mapCopy), filter.limit);
+    return toPage(res.rows.map(mapearExemplar), filter.limit);
   }
 
-  async countByWork(workId: string): Promise<CopyCountsByWork> {
-    const copyRes = await sql<{ status: CopyStatus; total: string | number }>`
-      SELECT status, COUNT(*)::int AS total
-      FROM circulation.copies
-      WHERE work_id = ${workId}::uuid
-      GROUP BY status
+  async contarPorObra(obraId: string): Promise<ContagemDeExemplaresPorObra> {
+    const exemplarRes = await sql<{ situacao: SituacaoDoExemplar; total: string | number }>`
+      SELECT situacao, COUNT(*)::int AS total
+      FROM circulacao.exemplares
+      WHERE obra_id = ${obraId}::uuid
+      GROUP BY situacao
     `.execute(this.#trx);
 
-    let availableCopies = 0;
-    let onLoanCopies = 0;
-    let reservedCopies = 0;
-    let retiredCopies = 0;
-    for (const row of copyRes.rows) {
+    let exemplaresDisponiveis = 0;
+    let exemplaresEmprestados = 0;
+    let exemplaresReservados = 0;
+    let exemplaresBaixados = 0;
+    for (const row of exemplarRes.rows) {
       const n = Number(row.total);
-      if (row.status === "available") availableCopies = n;
-      else if (row.status === "on-loan") onLoanCopies = n;
-      else if (row.status === "reserved") reservedCopies = n;
-      else if (row.status === "retired") retiredCopies = n;
+      if (row.situacao === "disponivel") exemplaresDisponiveis = n;
+      else if (row.situacao === "emprestado") exemplaresEmprestados = n;
+      else if (row.situacao === "reservado") exemplaresReservados = n;
+      else if (row.situacao === "baixado") exemplaresBaixados = n;
     }
 
-    const holdRes = await sql<{ total: string | number }>`
+    const reservaRes = await sql<{ total: string | number }>`
       SELECT COUNT(*)::int AS total
-      FROM circulation.holds
-      WHERE work_id = ${workId}::uuid AND status = 'waiting'
+      FROM circulacao.reservas
+      WHERE obra_id = ${obraId}::uuid AND situacao = 'aguardando'
     `.execute(this.#trx);
 
     return {
-      availableCopies,
-      onLoanCopies,
-      reservedCopies,
-      retiredCopies,
-      waitingHolds: Number(holdRes.rows[0]?.total ?? 0),
+      exemplaresDisponiveis,
+      exemplaresEmprestados,
+      exemplaresReservados,
+      exemplaresBaixados,
+      reservasAguardando: Number(reservaRes.rows[0]?.total ?? 0),
     };
   }
 
-  async #insertLoanIfAbsent(loan: LoanProps): Promise<void> {
+  async #inserirEmprestimoSeAusente(emprestimo: EmprestimoProps): Promise<void> {
     try {
       await sql`
-        INSERT INTO circulation.loans (
-          id, copy_id, student_id, work_id, loan_date, due_date, returned_at, renewals_count, status, version
+        INSERT INTO circulacao.emprestimos (
+          id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
         ) VALUES (
-          ${loan.id}::uuid,
-          ${loan.copyId}::uuid,
-          ${loan.studentId}::uuid,
-          ${loan.workId}::uuid,
-          ${loan.loanDate},
-          ${loan.dueDate},
-          ${loan.returnedAt},
-          ${loan.renewalsCount},
-          ${loan.status},
-          ${loan.version}
+          ${emprestimo.id}::uuid,
+          ${emprestimo.exemplarId}::uuid,
+          ${emprestimo.alunoId}::uuid,
+          ${emprestimo.obraId}::uuid,
+          ${emprestimo.dataEmprestimo},
+          ${emprestimo.dataPrevista},
+          ${emprestimo.dataDevolucao},
+          ${emprestimo.quantidadeRenovacoes},
+          ${emprestimo.situacao},
+          ${emprestimo.versao}
         )
         ON CONFLICT (id) DO NOTHING
       `.execute(this.#trx);
     } catch (error) {
       if (isPgUniqueViolation(error)) {
-        throw new ProblemError("invalid-copy-state", { detail: "Exemplar já possui empréstimo aberto." });
+        throw new ProblemError("situacao-do-exemplar-invalida", { detail: "Exemplar já possui empréstimo aberto." });
       }
       throw error;
     }
   }
 
-  async findLoanById(loanId: string): Promise<LoanProps | null> {
-    const res = await sql<LoanRow>`
-      SELECT id, copy_id, student_id, work_id, loan_date, due_date, returned_at, renewals_count, status, version
-      FROM circulation.loans
-      WHERE id = ${loanId}::uuid
+  async buscarEmprestimoPorId(emprestimoId: string): Promise<EmprestimoProps | null> {
+    const res = await sql<EmprestimoRow>`
+      SELECT id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
+      FROM circulacao.emprestimos
+      WHERE id = ${emprestimoId}::uuid
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapLoan(res.rows[0]) : null;
+    return res.rows[0] ? mapearEmprestimo(res.rows[0]) : null;
   }
 
-  async findOpenLoanByCopyId(copyId: string): Promise<LoanProps | null> {
-    const res = await sql<LoanRow>`
-      SELECT id, copy_id, student_id, work_id, loan_date, due_date, returned_at, renewals_count, status, version
-      FROM circulation.loans
-      WHERE copy_id = ${copyId}::uuid AND status = 'open'
+  async buscarEmprestimoAtivoPorExemplar(exemplarId: string): Promise<EmprestimoProps | null> {
+    const res = await sql<EmprestimoRow>`
+      SELECT id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
+      FROM circulacao.emprestimos
+      WHERE exemplar_id = ${exemplarId}::uuid AND situacao = 'ativo'
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapLoan(res.rows[0]) : null;
+    return res.rows[0] ? mapearEmprestimo(res.rows[0]) : null;
   }
 
-  async updateLoanWithVersion(loan: LoanProps, expectedVersion: number): Promise<LoanProps> {
-    const res = await sql<LoanRow>`
-      UPDATE circulation.loans
+  async atualizarEmprestimoComVersao(emprestimo: EmprestimoProps, versaoEsperada: number): Promise<EmprestimoProps> {
+    const res = await sql<EmprestimoRow>`
+      UPDATE circulacao.emprestimos
       SET
-        due_date = ${loan.dueDate},
-        returned_at = ${loan.returnedAt},
-        renewals_count = ${loan.renewalsCount},
-        status = ${loan.status},
-        version = version + 1,
-        updated_at = now()
-      WHERE id = ${loan.id}::uuid AND version = ${expectedVersion}
-      RETURNING id, copy_id, student_id, work_id, loan_date, due_date, returned_at, renewals_count, status, version
+        data_prevista = ${emprestimo.dataPrevista},
+        data_devolucao = ${emprestimo.dataDevolucao},
+        quantidade_renovacoes = ${emprestimo.quantidadeRenovacoes},
+        situacao = ${emprestimo.situacao},
+        versao = versao + 1,
+        atualizado_em = now()
+      WHERE id = ${emprestimo.id}::uuid AND versao = ${versaoEsperada}
+      RETURNING id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
     `.execute(this.#trx);
-    if (res.rows[0]) return mapLoan(res.rows[0]);
+    if (res.rows[0]) return mapearEmprestimo(res.rows[0]);
 
-    const current = await this.findLoanById(loan.id);
-    if (!current) throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
+    const atual = await this.buscarEmprestimoPorId(emprestimo.id);
+    if (!atual) throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
     throw new ProblemError("version-conflict", {
       detail: "O empréstimo foi modificado em paralelo; recarregue os dados.",
-      currentVersion: current.version,
+      currentVersion: atual.versao,
     });
   }
 
-  async listOpenLoansByStudent(studentId: string): Promise<LoanProps[]> {
-    const res = await sql<LoanRow>`
-      SELECT id, copy_id, student_id, work_id, loan_date, due_date, returned_at, renewals_count, status, version
-      FROM circulation.loans
-      WHERE student_id = ${studentId}::uuid AND status = 'open'
+  async listarEmprestimosAtivosPorAluno(alunoId: string): Promise<EmprestimoProps[]> {
+    const res = await sql<EmprestimoRow>`
+      SELECT id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
+      FROM circulacao.emprestimos
+      WHERE aluno_id = ${alunoId}::uuid AND situacao = 'ativo'
       ORDER BY id DESC
     `.execute(this.#trx);
-    return res.rows.map(mapLoan);
+    return res.rows.map(mapearEmprestimo);
   }
 
-  async insertFine(fine: FineProps): Promise<FineProps> {
-    const res = await sql<FineRow>`
-      INSERT INTO circulation.fines (
-        id, student_id, loan_id, overdue_days, daily_rate_cents, amount_cents, status, created_at, paid_at, version
+  async inserirMulta(multa: MultaProps): Promise<MultaProps> {
+    const res = await sql<MultaRow>`
+      INSERT INTO circulacao.multas (
+        id, aluno_id, emprestimo_id, dias_de_atraso, valor_diario_centavos, valor_centavos, situacao, criado_em, quitada_em, versao
       ) VALUES (
-        ${fine.id}::uuid,
-        ${fine.studentId}::uuid,
-        ${fine.loanId}::uuid,
-        ${fine.overdueDays},
-        ${fine.dailyRate.cents},
-        ${fine.amount.cents},
-        ${fine.status},
-        ${fine.createdAt}::timestamptz,
-        ${fine.paidAt}::timestamptz,
-        ${fine.version}
+        ${multa.id}::uuid,
+        ${multa.alunoId}::uuid,
+        ${multa.emprestimoId}::uuid,
+        ${multa.diasDeAtraso},
+        ${multa.valorDiario.centavos},
+        ${multa.valor.centavos},
+        ${multa.situacao},
+        ${multa.criadoEm}::timestamptz,
+        ${multa.quitadaEm}::timestamptz,
+        ${multa.versao}
       )
-      RETURNING id, student_id, loan_id, overdue_days, daily_rate_cents, amount_cents, status, created_at, paid_at, version
+      RETURNING id, aluno_id, emprestimo_id, dias_de_atraso, valor_diario_centavos, valor_centavos, situacao, criado_em, quitada_em, versao
     `.execute(this.#trx);
-    return mapFine(res.rows[0]!);
+    return mapearMulta(res.rows[0]!);
   }
 
-  async findFineById(fineId: string): Promise<FineProps | null> {
-    const res = await sql<FineRow>`
-      SELECT id, student_id, loan_id, overdue_days, daily_rate_cents, amount_cents, status, created_at, paid_at, version
-      FROM circulation.fines
-      WHERE id = ${fineId}::uuid
+  async buscarMultaPorId(multaId: string): Promise<MultaProps | null> {
+    const res = await sql<MultaRow>`
+      SELECT id, aluno_id, emprestimo_id, dias_de_atraso, valor_diario_centavos, valor_centavos, situacao, criado_em, quitada_em, versao
+      FROM circulacao.multas
+      WHERE id = ${multaId}::uuid
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapFine(res.rows[0]) : null;
+    return res.rows[0] ? mapearMulta(res.rows[0]) : null;
   }
 
-  async updateFineWithVersion(fine: FineProps, expectedVersion: number): Promise<FineProps> {
-    const res = await sql<FineRow>`
-      UPDATE circulation.fines
-      SET status = ${fine.status}, paid_at = ${fine.paidAt}::timestamptz, version = version + 1
-      WHERE id = ${fine.id}::uuid AND version = ${expectedVersion}
-      RETURNING id, student_id, loan_id, overdue_days, daily_rate_cents, amount_cents, status, created_at, paid_at, version
+  async atualizarMultaComVersao(multa: MultaProps, versaoEsperada: number): Promise<MultaProps> {
+    const res = await sql<MultaRow>`
+      UPDATE circulacao.multas
+      SET situacao = ${multa.situacao}, quitada_em = ${multa.quitadaEm}::timestamptz, versao = versao + 1
+      WHERE id = ${multa.id}::uuid AND versao = ${versaoEsperada}
+      RETURNING id, aluno_id, emprestimo_id, dias_de_atraso, valor_diario_centavos, valor_centavos, situacao, criado_em, quitada_em, versao
     `.execute(this.#trx);
-    if (res.rows[0]) return mapFine(res.rows[0]);
+    if (res.rows[0]) return mapearMulta(res.rows[0]);
 
-    const current = await this.findFineById(fine.id);
-    if (!current) throw new ProblemError("not-found", { detail: "Multa não encontrada." });
+    const atual = await this.buscarMultaPorId(multa.id);
+    if (!atual) throw new ProblemError("not-found", { detail: "Multa não encontrada." });
     throw new ProblemError("version-conflict", {
       detail: "A multa foi atualizada por outra operação; recarregue antes de quitar.",
-      currentVersion: current.version,
+      currentVersion: atual.versao,
     });
   }
 
-  async #listPendingFinesByStudent(studentId: string): Promise<FineProps[]> {
-    const res = await sql<FineRow>`
-      SELECT id, student_id, loan_id, overdue_days, daily_rate_cents, amount_cents, status, created_at, paid_at, version
-      FROM circulation.fines
-      WHERE student_id = ${studentId}::uuid AND status = 'pending'
+  async #listarMultasPendentesPorAluno(alunoId: string): Promise<MultaProps[]> {
+    const res = await sql<MultaRow>`
+      SELECT id, aluno_id, emprestimo_id, dias_de_atraso, valor_diario_centavos, valor_centavos, situacao, criado_em, quitada_em, versao
+      FROM circulacao.multas
+      WHERE aluno_id = ${alunoId}::uuid AND situacao = 'pendente'
       ORDER BY id DESC
     `.execute(this.#trx);
-    return res.rows.map(mapFine);
+    return res.rows.map(mapearMulta);
   }
 
-  async listFinesByStudent(studentId: string): Promise<FineProps[]> {
-    const res = await sql<FineRow>`
-      SELECT id, student_id, loan_id, overdue_days, daily_rate_cents, amount_cents, status, created_at, paid_at, version
-      FROM circulation.fines
-      WHERE student_id = ${studentId}::uuid
+  async listarMultasPorAluno(alunoId: string): Promise<MultaProps[]> {
+    const res = await sql<MultaRow>`
+      SELECT id, aluno_id, emprestimo_id, dias_de_atraso, valor_diario_centavos, valor_centavos, situacao, criado_em, quitada_em, versao
+      FROM circulacao.multas
+      WHERE aluno_id = ${alunoId}::uuid
       ORDER BY id DESC
     `.execute(this.#trx);
-    return res.rows.map(mapFine);
+    return res.rows.map(mapearMulta);
   }
 
-  async insertHold(hold: HoldProps): Promise<HoldProps> {
+  async inserirReserva(reserva: ReservaProps): Promise<ReservaProps> {
     try {
-      const res = await sql<HoldRow>`
-        INSERT INTO circulation.holds (
-          id, work_id, student_id, assigned_copy_id, status, created_at, expires_at, version
+      const res = await sql<ReservaRow>`
+        INSERT INTO circulacao.reservas (
+          id, obra_id, aluno_id, exemplar_atribuido_id, situacao, criado_em, expira_em, versao
         ) VALUES (
-          ${hold.id}::uuid,
-          ${hold.workId}::uuid,
-          ${hold.studentId}::uuid,
-          ${hold.assignedCopyId}::uuid,
-          ${hold.status},
-          ${hold.createdAt}::timestamptz,
-          ${hold.expiresAt}::timestamptz,
-          ${hold.version}
+          ${reserva.id}::uuid,
+          ${reserva.obraId}::uuid,
+          ${reserva.alunoId}::uuid,
+          ${reserva.exemplarAtribuidoId}::uuid,
+          ${reserva.situacao},
+          ${reserva.criadoEm}::timestamptz,
+          ${reserva.expiraEm}::timestamptz,
+          ${reserva.versao}
         )
-        RETURNING id, work_id, student_id, assigned_copy_id, status, created_at, expires_at, version
+        RETURNING id, obra_id, aluno_id, exemplar_atribuido_id, situacao, criado_em, expira_em, versao
       `.execute(this.#trx);
-      return mapHold(res.rows[0]!);
+      return mapearReserva(res.rows[0]!);
     } catch (error) {
       if (isPgUniqueViolation(error)) {
-        throw new ProblemError("hold-already-exists", { detail: "Aluno já possui reserva ativa para esta obra." });
+        throw new ProblemError("reserva-ja-existe", { detail: "Aluno já possui reserva ativa para esta obra." });
       }
       throw error;
     }
   }
 
-  async findHoldById(holdId: string): Promise<HoldProps | null> {
-    const res = await sql<HoldRow>`
-      SELECT id, work_id, student_id, assigned_copy_id, status, created_at, expires_at, version
-      FROM circulation.holds
-      WHERE id = ${holdId}::uuid
+  async buscarReservaPorId(reservaId: string): Promise<ReservaProps | null> {
+    const res = await sql<ReservaRow>`
+      SELECT id, obra_id, aluno_id, exemplar_atribuido_id, situacao, criado_em, expira_em, versao
+      FROM circulacao.reservas
+      WHERE id = ${reservaId}::uuid
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapHold(res.rows[0]) : null;
+    return res.rows[0] ? mapearReserva(res.rows[0]) : null;
   }
 
-  async updateHoldWithVersion(hold: HoldProps, expectedVersion: number): Promise<HoldProps> {
-    const res = await sql<HoldRow>`
-      UPDATE circulation.holds
+  async atualizarReservaComVersao(reserva: ReservaProps, versaoEsperada: number): Promise<ReservaProps> {
+    const res = await sql<ReservaRow>`
+      UPDATE circulacao.reservas
       SET
-        assigned_copy_id = ${hold.assignedCopyId}::uuid,
-        status = ${hold.status},
-        expires_at = ${hold.expiresAt}::timestamptz,
-        version = version + 1
-      WHERE id = ${hold.id}::uuid AND version = ${expectedVersion}
-      RETURNING id, work_id, student_id, assigned_copy_id, status, created_at, expires_at, version
+        exemplar_atribuido_id = ${reserva.exemplarAtribuidoId}::uuid,
+        situacao = ${reserva.situacao},
+        expira_em = ${reserva.expiraEm}::timestamptz,
+        versao = versao + 1
+      WHERE id = ${reserva.id}::uuid AND versao = ${versaoEsperada}
+      RETURNING id, obra_id, aluno_id, exemplar_atribuido_id, situacao, criado_em, expira_em, versao
     `.execute(this.#trx);
-    if (res.rows[0]) return mapHold(res.rows[0]);
+    if (res.rows[0]) return mapearReserva(res.rows[0]);
 
-    const current = await this.findHoldById(hold.id);
-    if (!current) throw new ProblemError("not-found", { detail: "Reserva não encontrada." });
+    const atual = await this.buscarReservaPorId(reserva.id);
+    if (!atual) throw new ProblemError("not-found", { detail: "Reserva não encontrada." });
     throw new ProblemError("version-conflict", {
       detail: "A reserva foi alterada em paralelo; recarregue os dados.",
-      currentVersion: current.version,
+      currentVersion: atual.versao,
     });
   }
 
-  async hasActiveHold(studentId: string, workId: string): Promise<boolean> {
-    const res = await sql<{ found: number }>`
-      SELECT 1 AS found
-      FROM circulation.holds
-      WHERE student_id = ${studentId}::uuid AND work_id = ${workId}::uuid AND status IN ('waiting', 'ready')
+  async temReservaAtiva(alunoId: string, obraId: string): Promise<boolean> {
+    const res = await sql<{ encontrado: number }>`
+      SELECT 1 AS encontrado
+      FROM circulacao.reservas
+      WHERE aluno_id = ${alunoId}::uuid AND obra_id = ${obraId}::uuid AND situacao IN ('aguardando', 'pronta')
       LIMIT 1
     `.execute(this.#trx);
     return res.rows.length > 0;
   }
 
-  async hasWaitingHoldForWork(workId: string): Promise<boolean> {
-    const res = await sql<{ found: number }>`
-      SELECT 1 AS found
-      FROM circulation.holds
-      WHERE work_id = ${workId}::uuid AND status = 'waiting'
+  async temReservaAguardandoNaObra(obraId: string): Promise<boolean> {
+    const res = await sql<{ encontrado: number }>`
+      SELECT 1 AS encontrado
+      FROM circulacao.reservas
+      WHERE obra_id = ${obraId}::uuid AND situacao = 'aguardando'
       LIMIT 1
     `.execute(this.#trx);
     return res.rows.length > 0;
   }
 
-  async findNextWaitingHoldFifo(workId: string): Promise<HoldProps | null> {
-    const res = await sql<HoldRow>`
-      SELECT id, work_id, student_id, assigned_copy_id, status, created_at, expires_at, version
-      FROM circulation.holds
-      WHERE work_id = ${workId}::uuid AND status = 'waiting'
-      ORDER BY created_at ASC, id ASC
+  async buscarProximaReservaDaFila(obraId: string): Promise<ReservaProps | null> {
+    const res = await sql<ReservaRow>`
+      SELECT id, obra_id, aluno_id, exemplar_atribuido_id, situacao, criado_em, expira_em, versao
+      FROM circulacao.reservas
+      WHERE obra_id = ${obraId}::uuid AND situacao = 'aguardando'
+      ORDER BY criado_em ASC, id ASC
       LIMIT 1
     `.execute(this.#trx);
-    return res.rows[0] ? mapHold(res.rows[0]) : null;
+    return res.rows[0] ? mapearReserva(res.rows[0]) : null;
   }
 
-  async listActiveHoldsByStudent(studentId: string): Promise<HoldProps[]> {
-    const res = await sql<HoldRow>`
-      SELECT id, work_id, student_id, assigned_copy_id, status, created_at, expires_at, version
-      FROM circulation.holds
-      WHERE student_id = ${studentId}::uuid AND status IN ('waiting', 'ready')
+  async listarReservasAtivasPorAluno(alunoId: string): Promise<ReservaProps[]> {
+    const res = await sql<ReservaRow>`
+      SELECT id, obra_id, aluno_id, exemplar_atribuido_id, situacao, criado_em, expira_em, versao
+      FROM circulacao.reservas
+      WHERE aluno_id = ${alunoId}::uuid AND situacao IN ('aguardando', 'pronta')
       ORDER BY id DESC
     `.execute(this.#trx);
-    return res.rows.map(mapHold);
+    return res.rows.map(mapearReserva);
   }
 
-  async listHoldsByStudent(studentId: string): Promise<HoldProps[]> {
-    const res = await sql<HoldRow>`
-      SELECT id, work_id, student_id, assigned_copy_id, status, created_at, expires_at, version
-      FROM circulation.holds
-      WHERE student_id = ${studentId}::uuid
+  async listarReservasPorAluno(alunoId: string): Promise<ReservaProps[]> {
+    const res = await sql<ReservaRow>`
+      SELECT id, obra_id, aluno_id, exemplar_atribuido_id, situacao, criado_em, expira_em, versao
+      FROM circulacao.reservas
+      WHERE aluno_id = ${alunoId}::uuid
       ORDER BY id DESC
       LIMIT 30
     `.execute(this.#trx);
-    return res.rows.map(mapHold);
+    return res.rows.map(mapearReserva);
   }
 }
 
-export const kyselyCirculationRepository: CirculationRepositoryFactory = (trx) => new KyselyCirculationRepository(trx);
+export const kyselyCirculacaoRepository: CirculacaoRepositoryFactory = (trx) => new KyselyCirculacaoRepository(trx);

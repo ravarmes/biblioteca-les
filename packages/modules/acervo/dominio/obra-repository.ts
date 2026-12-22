@@ -1,20 +1,20 @@
 // Porta do repositório de obras (Clean Architecture: domain define a interface sem acoplamento a SQL).
 import type { ModuleScope, PageResult } from "@biblioteca/core";
-import type { WorkProps } from "./obra.ts";
+import type { ObraProps } from "./obra.ts";
 
-export const CATALOG_SCOPE: ModuleScope = { role: "mod_catalog", searchPath: "catalog" };
+export const ACERVO_SCOPE: ModuleScope = { role: "mod_acervo", searchPath: "acervo" };
 
-export interface SearchWorksFilter {
+export interface FiltroDeObras {
   readonly q?: string;
-  readonly subject?: string;
+  readonly assunto?: string;
   readonly limit: number;
   readonly cursor?: string;
 }
 
-export interface WorkRepository {
-  insert(work: WorkProps): Promise<WorkProps>;
-  updateWithVersion(work: WorkProps, expectedVersion: number): Promise<WorkProps>;
-  findById(workId: string): Promise<WorkProps | null>;
-  findByIds(workIds: readonly string[]): Promise<WorkProps[]>;
-  search(filter: SearchWorksFilter): Promise<PageResult<WorkProps>>;
+export interface ObraRepository {
+  inserir(obra: ObraProps): Promise<ObraProps>;
+  atualizarComVersao(obra: ObraProps, versaoEsperada: number): Promise<ObraProps>;
+  buscarPorId(obraId: string): Promise<ObraProps | null>;
+  buscarPorIds(obraIds: readonly string[]): Promise<ObraProps[]>;
+  buscar(filter: FiltroDeObras): Promise<PageResult<ObraProps>>;
 }

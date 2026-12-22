@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 import { ApiProblemError } from "../api/http.ts";
 
-export function formatBrlFromCents(cents: number): string {
-  return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export function formatarCentavosEmReais(centavos: number): string {
+  return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 /**
  * Converte o que a pessoa digita em reais ("89,90", "89.90" ou "90") em centavos inteiros, sem ponto flutuante.
  * Devolve `null` para texto vazio, negativo, com mais de duas casas ou fora do inteiro seguro.
  */
-export function parseBrlToCents(input: string): number | null {
+export function converterReaisEmCentavos(input: string): number | null {
   const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(input.trim());
   if (!match) return null;
-  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
-  return Number.isSafeInteger(cents) ? cents : null;
+  const centavos = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return Number.isSafeInteger(centavos) ? centavos : null;
 }
 
 export function formatDateTimePtBr(iso: string): string {
@@ -23,30 +23,32 @@ export function formatDateTimePtBr(iso: string): string {
 }
 
 const BADGE_VARIANTS: Record<string, string> = {
-  available: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  "on-loan": "bg-amber-100 text-amber-900 border-amber-300",
-  reserved: "bg-sky-100 text-sky-900 border-sky-300",
-  retired: "bg-slate-200 text-slate-700 border-slate-300",
-  open: "bg-indigo-100 text-indigo-900 border-indigo-300",
-  returned: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  waiting: "bg-amber-100 text-amber-900 border-amber-300",
-  ready: "bg-sky-100 text-sky-900 border-sky-300",
-  fulfilled: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  sent: "bg-sky-100 text-sky-900 border-sky-300",
-  "partially-received": "bg-amber-100 text-amber-900 border-amber-300",
-  received: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  cancelled: "bg-slate-200 text-slate-700 border-slate-300",
-  closed: "bg-slate-200 text-slate-700 border-slate-300",
-  expired: "bg-rose-100 text-rose-900 border-rose-300",
-  pending: "bg-rose-100 text-rose-900 border-rose-300",
-  paid: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  success: "bg-emerald-100 text-emerald-900 border-emerald-300",
-  denied: "bg-amber-100 text-amber-900 border-amber-300",
-  error: "bg-rose-100 text-rose-900 border-rose-300",
+  disponivel: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  emprestado: "bg-amber-100 text-amber-900 border-amber-300",
+  reservado: "bg-sky-100 text-sky-900 border-sky-300",
+  baixado: "bg-slate-200 text-slate-700 border-slate-300",
+  ativo: "bg-indigo-100 text-indigo-900 border-indigo-300",
+  aberto: "bg-indigo-100 text-indigo-900 border-indigo-300",
+  devolvido: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  aguardando: "bg-amber-100 text-amber-900 border-amber-300",
+  pronta: "bg-sky-100 text-sky-900 border-sky-300",
+  concluida: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  enviado: "bg-sky-100 text-sky-900 border-sky-300",
+  "recebido-em-parte": "bg-amber-100 text-amber-900 border-amber-300",
+  recebido: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  cancelada: "bg-slate-200 text-slate-700 border-slate-300",
+  cancelado: "bg-slate-200 text-slate-700 border-slate-300",
+  encerrado: "bg-slate-200 text-slate-700 border-slate-300",
+  expirada: "bg-rose-100 text-rose-900 border-rose-300",
+  pendente: "bg-rose-100 text-rose-900 border-rose-300",
+  quitada: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  sucesso: "bg-emerald-100 text-emerald-900 border-emerald-300",
+  negado: "bg-amber-100 text-amber-900 border-amber-300",
+  erro: "bg-rose-100 text-rose-900 border-rose-300",
 };
 
-export function StatusBadge({ status, label }: { status: string; label: string }) {
-  const cls = BADGE_VARIANTS[status] ?? "bg-slate-100 text-slate-800 border-slate-300";
+export function SituacaoBadge({ situacao, label }: { situacao: string; label: string }) {
+  const cls = BADGE_VARIANTS[situacao] ?? "bg-slate-100 text-slate-800 border-slate-300";
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${cls}`}>
       {label}

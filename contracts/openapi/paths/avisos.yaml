@@ -1,8 +1,8 @@
-# Avisos de reserva por e-mail (spec 004, mod_notices, schema notices).
-notices:
+# Avisos de reserva por e-mail (spec 004, mod_avisos, schema avisos).
+avisos:
   get:
-    operationId: listNotices
-    tags: [notices]
+    operationId: listarAvisos
+    tags: [avisos]
     summary: Lista avisos de reserva disparados pelo sistema
     description: |
       Alunos veem apenas os próprios avisos (comparando com sua matrícula); bibliotecária pode
@@ -11,11 +11,11 @@ notices:
       - cookieAuth: []
       - bearerAuth: []
     parameters:
-      - name: studentRegistration
+      - name: matriculaAluno
         in: query
         required: false
         schema:
-          $ref: ../components/schemas.yaml#/StudentRegistration
+          $ref: ../components/schemas.yaml#/Matricula
       - $ref: ../components/common.yaml#/parameters/Limit
       - $ref: ../components/common.yaml#/parameters/Cursor
       - $ref: ../components/common.yaml#/parameters/RequestId
@@ -28,7 +28,7 @@ notices:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/NoticePage
+              $ref: ../components/schemas.yaml#/PaginaDeAvisos
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':

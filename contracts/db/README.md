@@ -8,12 +8,12 @@
 contracts/db/
 ├─ migrations/
 │  ├─ 0001_roles_and_schemas.sql
-│  ├─ 0002_catalog.sql
-│  ├─ 0003_circulation.sql
-│  ├─ 0004_notices.sql
-│  ├─ 0005_config.sql
-│  ├─ 0006_audit.sql
-│  └─ 0007_acquisitions.sql
+│  ├─ 0002_acervo.sql
+│  ├─ 0003_circulacao.sql
+│  ├─ 0004_avisos.sql
+│  ├─ 0005_configuracao.sql
+│  ├─ 0006_auditoria.sql
+│  └─ 0007_aquisicao.sql
 └─ README.md
 ```
 
@@ -21,19 +21,19 @@ contracts/db/
 - Duas migrations com a mesma versão geram erro explícito antes de tocar o banco.
 - Arquivos em UTF-8 com LF; o checksum é o **SHA-256** hexadecimal minúsculo dos bytes exatos do arquivo.
 - **Migration já aplicada é imutável.** Alterações de esquema seguem expandir -> migrar código -> contrair.
-- Nomes são qualificados com o schema (`catalog.works`, `circulation.loans`, `acquisitions.purchase_orders`, `notices.dispatches`, `config.fine_rates`, `audit.events`).
+- Nomes são qualificados com o schema (`acervo.obras`, `circulacao.emprestimos`, `aquisicao.pedidos`, `avisos.envios`, `configuracao.tabelas_de_multa`, `auditoria.eventos`).
 
 ## 2. Schemas e roles
 
 | Módulo / Uso | Role (`NOLOGIN`) | Schema | Privilégios |
 |---|---|---|---|
 | Autenticação local (`packages/core` / auth) | `mod_auth` | `auth` | `SELECT, INSERT, UPDATE, DELETE` em `auth.*` |
-| Acervo (`packages/modules/catalog`) | `mod_catalog` | `catalog` | `SELECT, INSERT, UPDATE` em `catalog.works` + `INSERT` em `audit.events` |
-| Circulação (`packages/modules/circulation`) | `mod_circulation` | `circulation` | `SELECT, INSERT, UPDATE` nas 5 tabelas de `circulation.*` + `INSERT` em `audit.events` |
-| Aquisição (`packages/modules/acquisitions`) | `mod_acquisitions` | `acquisitions` | `SELECT, INSERT, UPDATE` em `purchase_orders` e `purchase_items`; só `SELECT, INSERT` em `receipts` e `received_copies` + `INSERT` em `audit.events` |
-| Avisos (`packages/modules/notices`) | `mod_notices` | `notices` | `SELECT, INSERT` em `notices.dispatches` + `INSERT` em `audit.events` |
-| Configuração (`packages/modules/config`) | `mod_config` | `config` | `SELECT, INSERT, UPDATE` em `config.fine_rates` + `INSERT` em `audit.events` |
-| Leitura da auditoria (`packages/modules/audit`) | `audit_reader` | `audit` | Somente `SELECT` em `audit.events` |
+| Acervo (`packages/modules/acervo`) | `mod_acervo` | `acervo` | `SELECT, INSERT, UPDATE` em `acervo.obras` + `INSERT` em `auditoria.eventos` |
+| Circulação (`packages/modules/circulacao`) | `mod_circulacao` | `circulacao` | `SELECT, INSERT, UPDATE` nas 5 tabelas de `circulacao.*` + `INSERT` em `auditoria.eventos` |
+| Aquisição (`packages/modules/aquisicao`) | `mod_aquisicao` | `aquisicao` | `SELECT, INSERT, UPDATE` em `pedidos` e `itens_do_pedido`; só `SELECT, INSERT` em `recebimentos` e `exemplares_recebidos` + `INSERT` em `auditoria.eventos` |
+| Avisos (`packages/modules/avisos`) | `mod_avisos` | `avisos` | `SELECT, INSERT` em `avisos.envios` + `INSERT` em `auditoria.eventos` |
+| Configuração (`packages/modules/configuracao`) | `mod_configuracao` | `configuracao` | `SELECT, INSERT, UPDATE` em `configuracao.tabelas_de_multa` + `INSERT` em `auditoria.eventos` |
+| Leitura da auditoria (`packages/modules/auditoria`) | `auditoria_reader` | `auditoria` | Somente `SELECT` em `auditoria.eventos` |
 
 A aplicação executa com uma identidade base sem permissões diretas (`app`, `NOINHERIT`) e, a cada `UnitOfWork`, veste a role do módulo com `SELECT set_config('role', '<role>', true), set_config('search_path', '<schema>, public', true)`.
 

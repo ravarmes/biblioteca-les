@@ -70,7 +70,7 @@ export function LoginPage() {
                     <p className="text-xs text-slate-600">{acc.email}</p>
                   </div>
                   <span className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-teal-900 ring-1 ring-slate-200">
-                    {t(`roles.${acc.role}`)}
+                    {t(`perfis.${acc.role}`)}
                   </span>
                 </button>
               ))}

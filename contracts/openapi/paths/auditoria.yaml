@@ -1,52 +1,52 @@
-# Consulta da trilha de auditoria (spec 005, role audit_reader, schema audit).
-auditEvents:
+# Consulta da trilha de auditoria (spec 005, role auditoria_reader, schema auditoria).
+eventosDeAuditoria:
   get:
-    operationId: listAuditEvents
-    tags: [audit]
+    operationId: listarEventosDeAuditoria
+    tags: [auditoria]
     summary: Lista eventos da trilha de auditoria com filtros e paginação por cursor
-    description: Restrito à `librarian` (ADR-0010, ADR-0012, ADR-0013). Ordem decrescente de ocorrência.
+    description: Restrito à `bibliotecaria` (ADR-0010, ADR-0012, ADR-0013). Ordem decrescente de ocorrência.
     security:
       - cookieAuth: []
       - bearerAuth: []
     parameters:
-      - name: action
+      - name: acao
         in: query
         required: false
         schema:
           type: string
           maxLength: 64
           pattern: '^[a-z0-9_]+\.[a-z0-9_]+$'
-      - name: actorId
+      - name: atorId
         in: query
         required: false
         schema:
           $ref: ../components/schemas.yaml#/Id
-      - name: resourceType
+      - name: tipoRecurso
         in: query
         required: false
         schema:
           type: string
           maxLength: 32
           pattern: '^[a-z0-9_]+$'
-      - name: resourceId
+      - name: recursoId
         in: query
         required: false
         schema:
           type: string
           minLength: 1
           maxLength: 128
-      - name: result
+      - name: resultado
         in: query
         required: false
         schema:
-          $ref: ../components/schemas.yaml#/AuditResult
-      - name: from
+          $ref: ../components/schemas.yaml#/ResultadoDaAuditoria
+      - name: de
         in: query
         required: false
         schema:
           type: string
           format: date-time
-      - name: to
+      - name: ate
         in: query
         required: false
         schema:
@@ -64,7 +64,7 @@ auditEvents:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/AuditEventPage
+              $ref: ../components/schemas.yaml#/PaginaDeEventosDeAuditoria
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':

@@ -1,166 +1,166 @@
-// Agregado raiz Aluno (Student) no contexto de Circulação (RN-01, RN-02, RN-03, spec 003, ADR-0025).
-// A raiz guarda os empréstimos em aberto (Loan) e as multas pendentes (Fine) do aluno: para emprestar, o
-// caso de uso busca o Student inteiro, pede à raiz (`borrow`), que confere as regras, e grava o Student
-// inteiro, numa transação, só se a versão ainda for a lida. O exemplar (Copy) é outro agregado: o
-// empréstimo guarda só o `copyId`.
+// Aluno, a raiz de agregado do contexto de Circulação (RN-01, RN-02, RN-03, spec 003, ADR-0025).
+// A raiz guarda os empréstimos ativos e as multas pendentes do aluno (classes Emprestimo e Multa): para emprestar, o
+// caso de uso busca o Aluno inteiro, pede à raiz (`tomarEmprestado`), que confere as regras, e grava o Aluno
+// inteiro, numa transação, só se a versão ainda for a lida. O Exemplar é outro agregado: o
+// empréstimo guarda só o `exemplarId`.
 import { newUuidV7, ProblemError } from "@biblioteca/core";
-import { Loan, type LoanProps } from "./emprestimo.ts";
-import { Fine, type FineProps } from "./multa.ts";
-import { type Email, Money, type StudentRegistration } from "./objetos-de-valor.ts";
+import { Emprestimo, type EmprestimoProps } from "./emprestimo.ts";
+import { Multa, type MultaProps } from "./multa.ts";
+import { Dinheiro, type Email, type Matricula } from "./objetos-de-valor.ts";
 
-export const STUDENT_LOAN_LIMIT = 3;
+export const LIMITE_DE_EMPRESTIMOS_DO_ALUNO = 3;
 
 /** O aluno como a Secretaria o descreve, já traduzido pela camada anticorrupção para os tipos do domínio. */
-export interface AcademicStudent {
-  readonly registration: StudentRegistration;
-  readonly name: string;
+export interface AlunoDaSecretaria {
+  readonly matricula: Matricula;
+  readonly nome: string;
   readonly email: Email;
-  readonly enrollmentStatus: "active" | "inactive";
-  readonly rawStatus: string;
-  readonly courseCode: string;
+  readonly situacaoMatricula: "ativa" | "inativa";
+  readonly situacaoBruta: string;
+  readonly codigoCurso: string;
 }
 
-export interface StudentProps {
+export interface AlunoProps {
   readonly id: string;
-  readonly registration: StudentRegistration;
-  readonly name: string;
+  readonly matricula: Matricula;
+  readonly nome: string;
   readonly email: Email;
-  readonly version: number;
-  readonly createdAt: string;
-  readonly updatedAt: string;
+  readonly versao: number;
+  readonly criadoEm: string;
+  readonly atualizadoEm: string;
 }
 
-/** O que fica dentro do agregado, além do aluno: os empréstimos em aberto e as multas pendentes. */
-export interface StudentParts {
-  readonly openLoans: readonly LoanProps[];
-  readonly pendingFines: readonly FineProps[];
+/** O que fica dentro do agregado, além do aluno: os empréstimos ativos e as multas pendentes. */
+export interface PartesDoAluno {
+  readonly emprestimosAtivos: readonly EmprestimoProps[];
+  readonly multasPendentes: readonly MultaProps[];
 }
 
 /** Os dados do empréstimo pedido à raiz: o exemplar (só pelo id), a obra e as datas já calculadas. */
-export interface BorrowRequest {
-  readonly copyId: string;
-  readonly workId: string;
-  readonly loanDate: string;
-  readonly dueDate: string;
+export interface DadosDoEmprestimo {
+  readonly exemplarId: string;
+  readonly obraId: string;
+  readonly dataEmprestimo: string;
+  readonly dataPrevista: string;
 }
 
-export class Student {
-  readonly #props: StudentProps;
-  readonly #openLoans: readonly Loan[];
-  readonly #pendingFines: readonly Fine[];
+export class Aluno {
+  readonly #props: AlunoProps;
+  readonly #emprestimosAtivos: readonly Emprestimo[];
+  readonly #multasPendentes: readonly Multa[];
 
-  private constructor(props: StudentProps, openLoans: readonly Loan[], pendingFines: readonly Fine[]) {
+  private constructor(props: AlunoProps, emprestimosAtivos: readonly Emprestimo[], multasPendentes: readonly Multa[]) {
     this.#props = props;
-    this.#openLoans = openLoans;
-    this.#pendingFines = pendingFines;
+    this.#emprestimosAtivos = emprestimosAtivos;
+    this.#multasPendentes = multasPendentes;
   }
 
   /** Aluno novo, vindo da Secretaria: ainda sem empréstimos nem multas. */
-  static fromAcademic(academic: AcademicStudent, nowIso: string): Student {
-    return new Student(
+  static daSecretaria(alunoDaSecretaria: AlunoDaSecretaria, nowIso: string): Aluno {
+    return new Aluno(
       {
         id: newUuidV7(),
-        registration: academic.registration,
-        name: academic.name.trim(),
-        email: academic.email,
-        version: 1,
-        createdAt: nowIso,
-        updatedAt: nowIso,
+        matricula: alunoDaSecretaria.matricula,
+        nome: alunoDaSecretaria.nome.trim(),
+        email: alunoDaSecretaria.email,
+        versao: 1,
+        criadoEm: nowIso,
+        atualizadoEm: nowIso,
       },
       [],
       [],
     );
   }
 
-  /** O agregado lido do banco: o aluno com os empréstimos em aberto e as multas pendentes dele. */
-  static reconstitute(props: StudentProps, parts: StudentParts): Student {
-    return new Student(
+  /** O agregado lido do banco: o aluno com os empréstimos ativos e as multas pendentes dele. */
+  static reconstituir(props: AlunoProps, parts: PartesDoAluno): Aluno {
+    return new Aluno(
       props,
-      parts.openLoans.map((loan) => Loan.reconstitute(loan)),
-      parts.pendingFines.map((fine) => Fine.reconstitute(fine)),
+      parts.emprestimosAtivos.map((emprestimo) => Emprestimo.reconstituir(emprestimo)),
+      parts.multasPendentes.map((multa) => Multa.reconstituir(multa)),
     );
   }
 
-  get props(): StudentProps {
+  get props(): AlunoProps {
     return this.#props;
   }
 
-  get openLoans(): readonly Loan[] {
-    return this.#openLoans;
+  get emprestimosAtivos(): readonly Emprestimo[] {
+    return this.#emprestimosAtivos;
   }
 
-  get pendingFines(): readonly Fine[] {
-    return this.#pendingFines;
+  get multasPendentes(): readonly Multa[] {
+    return this.#multasPendentes;
   }
 
   /** Quanto o aluno deve: a soma das multas pendentes. */
-  pendingFineTotal(): Money {
-    return this.#pendingFines.reduce((total, fine) => total.plus(fine.props.amount), Money.zero());
+  totalDeMultasPendentes(): Dinheiro {
+    return this.#multasPendentes.reduce((total, multa) => total.somar(multa.props.valor), Dinheiro.zero());
   }
 
-  syncWithAcademic(academic: AcademicStudent, nowIso: string): Student {
-    const nextName = academic.name.trim();
-    const nextEmail = academic.email;
-    if (nextName === this.#props.name && nextEmail.equals(this.#props.email)) {
+  sincronizarComSecretaria(alunoDaSecretaria: AlunoDaSecretaria, nowIso: string): Aluno {
+    const proximoNome = alunoDaSecretaria.nome.trim();
+    const proximoEmail = alunoDaSecretaria.email;
+    if (proximoNome === this.#props.nome && proximoEmail.ehIgualA(this.#props.email)) {
       return this;
     }
-    return new Student(
+    return new Aluno(
       {
         ...this.#props,
-        name: nextName,
-        email: nextEmail,
-        version: this.#props.version + 1,
-        updatedAt: nowIso,
+        nome: proximoNome,
+        email: proximoEmail,
+        versao: this.#props.versao + 1,
+        atualizadoEm: nowIso,
       },
-      this.#openLoans,
-      this.#pendingFines,
+      this.#emprestimosAtivos,
+      this.#multasPendentes,
     );
   }
 
   /**
    * Empresta um exemplar ao aluno: com multa pendente, recusa e diz quanto ele deve (RN-01); com 3 empréstimos
-   * em aberto, recusa (RN-02). Senão, abre o empréstimo dentro do agregado e sobe a versão. Devolve o Student
-   * como fica e o empréstimo novo; nada é gravado aqui (quem grava é o repositório, com o Student inteiro).
+   * ativos, recusa (RN-02). Senão, abre o empréstimo dentro do agregado e sobe a versão. Devolve o Aluno
+   * como fica e o empréstimo novo; nada é gravado aqui (quem grava é o repositório, com o Aluno inteiro).
    */
-  borrow(request: BorrowRequest, nowIso: string): { readonly student: Student; readonly loan: Loan } {
-    if (this.#pendingFines.length > 0) {
-      throw new ProblemError("pending-fine", {
-        detail: `O aluno ${this.#props.name} (${this.#props.registration.value}) possui multa pendente de ${this.pendingFineTotal().format()} e não pode retirar exemplares.`,
+  tomarEmprestado(dados: DadosDoEmprestimo, nowIso: string): { readonly aluno: Aluno; readonly emprestimo: Emprestimo } {
+    if (this.#multasPendentes.length > 0) {
+      throw new ProblemError("multa-pendente", {
+        detail: `O aluno ${this.#props.nome} (${this.#props.matricula.valor}) possui multa pendente de ${this.totalDeMultasPendentes().formatar()} e não pode retirar exemplares.`,
       });
     }
-    if (this.#openLoans.length >= STUDENT_LOAN_LIMIT) {
-      throw new ProblemError("loan-limit-reached", {
-        detail: `O aluno ${this.#props.name} já atingiu o limite de ${STUDENT_LOAN_LIMIT} empréstimos em aberto.`,
+    if (this.#emprestimosAtivos.length >= LIMITE_DE_EMPRESTIMOS_DO_ALUNO) {
+      throw new ProblemError("limite-de-emprestimos-atingido", {
+        detail: `O aluno ${this.#props.nome} já atingiu o limite de ${LIMITE_DE_EMPRESTIMOS_DO_ALUNO} empréstimos em aberto.`,
       });
     }
-    const loan = Loan.open({
-      copyId: request.copyId,
-      studentId: this.#props.id,
-      workId: request.workId,
-      loanDate: request.loanDate,
-      dueDate: request.dueDate,
+    const emprestimo = Emprestimo.abrir({
+      exemplarId: dados.exemplarId,
+      alunoId: this.#props.id,
+      obraId: dados.obraId,
+      dataEmprestimo: dados.dataEmprestimo,
+      dataPrevista: dados.dataPrevista,
     });
-    const student = new Student(
-      { ...this.#props, version: this.#props.version + 1, updatedAt: nowIso },
-      [...this.#openLoans, loan],
-      this.#pendingFines,
+    const aluno = new Aluno(
+      { ...this.#props, versao: this.#props.versao + 1, atualizadoEm: nowIso },
+      [...this.#emprestimosAtivos, emprestimo],
+      this.#multasPendentes,
     );
-    return { student, loan };
+    return { aluno, emprestimo };
   }
 
   /** Renovar pede o aluno sem multa pendente (RN-01); a recusa diz quanto ele deve. */
-  ensureCanRenew(): void {
-    if (this.#pendingFines.length > 0) {
-      throw new ProblemError("pending-fine", {
-        detail: `O aluno ${this.#props.name} possui multa pendente de ${this.pendingFineTotal().format()}; regularize antes de renovar.`,
+  garantirQuePodeRenovar(): void {
+    if (this.#multasPendentes.length > 0) {
+      throw new ProblemError("multa-pendente", {
+        detail: `O aluno ${this.#props.nome} possui multa pendente de ${this.totalDeMultasPendentes().formatar()}; regularize antes de renovar.`,
       });
     }
   }
 
-  ensureCanPlaceHold(hasActiveHoldForWork: boolean): void {
-    if (hasActiveHoldForWork) {
-      throw new ProblemError("hold-already-exists", {
-        detail: `O aluno ${this.#props.registration.value} já possui uma reserva ativa para esta obra.`,
+  garantirQuePodeReservar(temReservaAtivaDaObra: boolean): void {
+    if (temReservaAtivaDaObra) {
+      throw new ProblemError("reserva-ja-existe", {
+        detail: `O aluno ${this.#props.matricula.valor} já possui uma reserva ativa para esta obra.`,
       });
     }
   }

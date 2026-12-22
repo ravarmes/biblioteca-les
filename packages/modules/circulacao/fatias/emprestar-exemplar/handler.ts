@@ -1,103 +1,103 @@
-// Caso de uso circulation.lend-copy (spec 003 História 1 [1.1]-[1.6], RN-01, RN-02, RN-03, ACL + Conformista).
-// Pelo agregado Student: busca o Student inteiro (com os empréstimos em aberto e as multas pendentes), pede
-// à raiz (`student.borrow`), que confere as regras e abre o empréstimo, e grava o Student inteiro, só se a
+// Caso de uso circulacao.emprestar-exemplar (spec 003 História 1 [1.1]-[1.6], RN-01, RN-02, RN-03, ACL + Conformista).
+// Pelo agregado Aluno: busca o Aluno inteiro (com os empréstimos ativos e as multas pendentes), pede
+// à raiz (`aluno.tomarEmprestado`), que confere as regras e abre o empréstimo, e grava o Aluno inteiro, só se a
 // versão ainda for a lida (dois pedidos ao mesmo tempo: o segundo recebe `version-conflict`).
-import type { LendCopyRequest, LoanDto } from "@biblioteca/contract";
+import type { EmprestarExemplarRequest, EmprestimoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { Copy } from "../../dominio/exemplar.ts";
-import { Barcode, StudentRegistration } from "../../dominio/objetos-de-valor.ts";
-import { type AcademicStudent, CIRCULATION_SCOPE } from "../../dominio/ports.ts";
-import { requireActiveAcademicStudent } from "../../infraestrutura/tradutor-da-secretaria.ts";
-import { type CirculationDeps, resolveClock, resolveRepoFactory, toLoanDto } from "../compartilhado.ts";
+import { Exemplar } from "../../dominio/exemplar.ts";
+import { CodigoDeBarras, Matricula } from "../../dominio/objetos-de-valor.ts";
+import { type AlunoDaSecretaria, CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
+import { exigirAlunoComMatriculaAtiva } from "../../infraestrutura/tradutor-da-secretaria.ts";
+import { type CirculacaoDeps, paraEmprestimoDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface PreparedLendCopy {
-  readonly academic: AcademicStudent;
-  readonly loanDate: string;
-  readonly dueDate: string;
-  readonly workTitle: string;
+export interface EmprestarExemplarPreparado {
+  readonly alunoDaSecretaria: AlunoDaSecretaria;
+  readonly dataEmprestimo: string;
+  readonly dataPrevista: string;
+  readonly tituloObra: string;
 }
 
-export function createLendCopyHandler(
-  deps: CirculationDeps,
-): UseCase<LendCopyRequest, LoanDto, PreparedLendCopy> {
+export function criarEmprestarExemplarHandler(
+  deps: CirculacaoDeps,
+): UseCase<EmprestarExemplarRequest, EmprestimoDto, EmprestarExemplarPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulation.lend-copy",
-    scope: CIRCULATION_SCOPE,
-    allowedRoles: ["librarian"],
+    name: "circulacao.emprestar-exemplar",
+    scope: CIRCULACAO_SCOPE,
+    allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {
-      const registration = StudentRegistration.of(input.studentRegistration);
-      const barcode = Barcode.of(input.barcode);
+      const matricula = Matricula.de(input.matriculaAluno);
+      const codigoDeBarras = CodigoDeBarras.de(input.codigoDeBarras);
 
-      const academic = await requireActiveAcademicStudent(deps.academicRegistry, registration);
-      const calendar = await deps.calendar.getCalendar();
-      const loanDate = clock.todayYmd();
-      const dueDate = calendar.computeDueDate(loanDate);
+      const alunoDaSecretaria = await exigirAlunoComMatriculaAtiva(deps.secretaria, matricula);
+      const calendario = await deps.calendario.obterCalendario();
+      const dataEmprestimo = clock.todayYmd();
+      const dataPrevista = calendario.calcularDataPrevista(dataEmprestimo);
 
-      const copy = await read(CIRCULATION_SCOPE, (trx) => repositoryFor(trx).findCopyByBarcode(barcode));
-      if (!copy) {
+      const exemplar = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarExemplarPorCodigoDeBarras(codigoDeBarras));
+      if (!exemplar) {
         throw new ProblemError("not-found", {
-          detail: `Exemplar com código de barras '${barcode.value}' não encontrado.`,
+          detail: `Exemplar com código de barras '${codigoDeBarras.valor}' não encontrado.`,
         });
       }
-      const work = await deps.catalog.getWork(copy.workId);
+      const obra = await deps.acervo.buscarObra(exemplar.obraId);
       return {
-        academic,
-        loanDate,
-        dueDate,
-        workTitle: work?.title ?? "Obra não identificada",
+        alunoDaSecretaria,
+        dataEmprestimo,
+        dataPrevista,
+        tituloObra: obra?.titulo ?? "Obra não identificada",
       };
     },
     handle: async ({ input, trx, emit, prepared }) => {
       const repo = repositoryFor(trx);
       const nowIso = clock.nowIso();
-      const barcode = Barcode.of(input.barcode);
+      const codigoDeBarras = CodigoDeBarras.de(input.codigoDeBarras);
 
-      // 1. Busca o Student inteiro: o aluno (sincronizado com a Secretaria), os empréstimos em aberto e as multas.
-      const synced = await repo.upsertStudentFromAcademic(prepared.academic, nowIso);
-      const student = await repo.loadStudent(synced.id);
-      if (!student) {
+      // 1. Busca o Aluno inteiro: o aluno (sincronizado com a Secretaria), os empréstimos ativos e as multas.
+      const sincronizado = await repo.sincronizarAlunoDaSecretaria(prepared.alunoDaSecretaria, nowIso);
+      const aluno = await repo.carregarAluno(sincronizado.id);
+      if (!aluno) {
         throw new ProblemError("internal-error", { detail: "Aluno não encontrado depois da sincronização." });
       }
-      const studentProps = student.props;
+      const alunoProps = aluno.props;
 
-      const copyProps = await repo.findCopyByBarcode(barcode);
-      if (!copyProps) {
+      const exemplarProps = await repo.buscarExemplarPorCodigoDeBarras(codigoDeBarras);
+      if (!exemplarProps) {
         throw new ProblemError("not-found", {
-          detail: `Exemplar com código de barras '${barcode.value}' não encontrado.`,
+          detail: `Exemplar com código de barras '${codigoDeBarras.valor}' não encontrado.`,
         });
       }
 
-      // 2. Pede à raiz: multa pendente (RN-01) ou 3 em aberto (RN-02) recusam; senão, o empréstimo nasce dentro do Student.
-      const borrowed = student.borrow(
-        { copyId: copyProps.id, workId: copyProps.workId, loanDate: prepared.loanDate, dueDate: prepared.dueDate },
+      // 2. Pede à raiz: multa pendente (RN-01) ou 3 ativos (RN-02) recusam; senão, o empréstimo nasce dentro do Aluno.
+      const emprestimoTomado = aluno.tomarEmprestado(
+        { exemplarId: exemplarProps.id, obraId: exemplarProps.obraId, dataEmprestimo: prepared.dataEmprestimo, dataPrevista: prepared.dataPrevista },
         nowIso,
       );
 
-      const nextCopy = Copy.reconstitute(copyProps).lend(nowIso);
-      const savedCopy = await repo.updateCopyWithVersion(nextCopy.props, copyProps.version);
+      const proximoExemplar = Exemplar.reconstituir(exemplarProps).emprestar(nowIso);
+      const exemplarSalvo = await repo.atualizarExemplarComVersao(proximoExemplar.props, exemplarProps.versao);
 
-      // 3. Grava o Student inteiro, na mesma transação, só se a versão ainda for a lida.
-      await repo.saveStudent(borrowed.student, studentProps.version);
-      const savedLoan = borrowed.loan.props;
+      // 3. Grava o Aluno inteiro, na mesma transação, só se a versão ainda for a lida.
+      await repo.salvarAluno(emprestimoTomado.aluno, alunoProps.versao);
+      const emprestimoSalvo = emprestimoTomado.emprestimo.props;
 
       emit({
-        action: "loan.created",
-        resourceType: "loan",
-        resourceId: savedLoan.id,
+        action: "emprestimo.criado",
+        resourceType: "emprestimo",
+        resourceId: emprestimoSalvo.id,
         changes: {
-          barcode: savedCopy.barcode.value,
-          studentRegistration: studentProps.registration.value,
-          dueDate: savedLoan.dueDate,
+          codigoDeBarras: exemplarSalvo.codigoDeBarras.valor,
+          matriculaAluno: alunoProps.matricula.valor,
+          dataPrevista: emprestimoSalvo.dataPrevista,
         },
       });
 
-      return toLoanDto(savedLoan, {
-        barcode: savedCopy.barcode,
-        workTitle: prepared.workTitle,
-        studentRegistration: studentProps.registration,
+      return paraEmprestimoDto(emprestimoSalvo, {
+        codigoDeBarras: exemplarSalvo.codigoDeBarras,
+        tituloObra: prepared.tituloObra,
+        matriculaAluno: alunoProps.matricula,
       });
     },
   };

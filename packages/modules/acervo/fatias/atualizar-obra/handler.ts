@@ -1,51 +1,51 @@
-// Caso de uso catalog.update-work (spec 002 [1.5]).
+// Caso de uso acervo.atualizar-obra (spec 002 [1.5]).
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { Work, type WorkProps } from "../../dominio/obra.ts";
-import { CATALOG_SCOPE } from "../../dominio/obra-repository.ts";
-import { kyselyWorkRepository, type WorkRepositoryFactory } from "../../infraestrutura/kysely-obra-repository.ts";
+import { Obra, type ObraProps } from "../../dominio/obra.ts";
+import { ACERVO_SCOPE } from "../../dominio/obra-repository.ts";
+import { kyselyObraRepository, type ObraRepositoryFactory } from "../../infraestrutura/kysely-obra-repository.ts";
 
-export interface UpdateWorkCommand {
-  readonly workId: string;
-  readonly version: number;
-  readonly title?: string;
-  readonly authors?: readonly string[];
-  readonly subject?: string;
+export interface AtualizarObraCommand {
+  readonly obraId: string;
+  readonly versao: number;
+  readonly titulo?: string;
+  readonly autores?: readonly string[];
+  readonly assunto?: string;
   readonly isbn?: string | null;
 }
 
-export function createUpdateWorkHandler(
-  repositoryFor: WorkRepositoryFactory = kyselyWorkRepository,
-): UseCase<UpdateWorkCommand, WorkProps> {
+export function criarAtualizarObraHandler(
+  repositoryFor: ObraRepositoryFactory = kyselyObraRepository,
+): UseCase<AtualizarObraCommand, ObraProps> {
   return {
-    name: "catalog.update-work",
-    scope: CATALOG_SCOPE,
-    allowedRoles: ["librarian"],
+    name: "acervo.atualizar-obra",
+    scope: ACERVO_SCOPE,
+    allowedRoles: ["bibliotecaria"],
     handle: async ({ input, trx, emit }) => {
       const repo = repositoryFor(trx);
-      const current = await repo.findById(input.workId);
-      if (!current) {
+      const atual = await repo.buscarPorId(input.obraId);
+      if (!atual) {
         throw new ProblemError("not-found", { detail: "Obra não encontrada." });
       }
-      const { work, changed, changes } = Work.reconstitute(current).edit(
+      const { obra, mudou, mudancas } = Obra.reconstituir(atual).editar(
         {
-          title: input.title,
-          authors: input.authors,
-          subject: input.subject,
+          titulo: input.titulo,
+          autores: input.autores,
+          assunto: input.assunto,
           isbn: input.isbn,
         },
-        input.version,
+        input.versao,
       );
-      if (!changed) {
-        return current;
+      if (!mudou) {
+        return atual;
       }
-      const saved = await repo.updateWithVersion(work.props, input.version);
+      const salvo = await repo.atualizarComVersao(obra.props, input.versao);
       emit({
-        action: "work.updated",
-        resourceType: "work",
-        resourceId: saved.id,
-        changes,
+        action: "obra.atualizada",
+        resourceType: "obra",
+        resourceId: salvo.id,
+        changes: mudancas,
       });
-      return saved;
+      return salvo;
     },
   };
 }

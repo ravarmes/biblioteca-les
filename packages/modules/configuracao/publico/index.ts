@@ -1,30 +1,30 @@
 import { type AnyDatabase, runInUnitOfWork } from "@biblioteca/core";
-import { CONFIG_SCOPE } from "../dominio/tabela-de-multa-repository.ts";
-import { createUpdateFineRateHandler } from "../fatias/atualizar-tabela-de-multa/handler.ts";
-import { createGetFineRateHandler } from "../fatias/consultar-tabela-de-multa/handler.ts";
-import { kyselyFineRateRepository } from "../infraestrutura/tabela-de-multa-repository.ts";
+import { CONFIGURACAO_SCOPE } from "../dominio/tabela-de-multa-repository.ts";
+import { criarAtualizarTabelaDeMultaHandler } from "../fatias/atualizar-tabela-de-multa/handler.ts";
+import { criarConsultarTabelaDeMultaHandler } from "../fatias/consultar-tabela-de-multa/handler.ts";
+import { kyselyTabelaDeMultaRepository } from "../infraestrutura/tabela-de-multa-repository.ts";
 
-export interface FineRateFacade {
-  currentDailyRateCents(): Promise<number>;
+export interface TabelaDeMultaFacade {
+  valorDiarioAtualCentavos(): Promise<number>;
 }
 
-export function createInProcessFineRateFacade(db: AnyDatabase): FineRateFacade {
+export function criarTabelaDeMultaFacadeEmProcesso(db: AnyDatabase): TabelaDeMultaFacade {
   return {
-    async currentDailyRateCents(): Promise<number> {
-      const current = await runInUnitOfWork(
+    async valorDiarioAtualCentavos(): Promise<number> {
+      const atual = await runInUnitOfWork(
         db,
-        CONFIG_SCOPE,
-        (trx) => kyselyFineRateRepository(trx).getCurrent(),
+        CONFIGURACAO_SCOPE,
+        (trx) => kyselyTabelaDeMultaRepository(trx).obterAtual(),
         { readOnly: true },
       );
-      return current.dailyRateCents;
+      return atual.valorDiarioCentavos;
     },
   };
 }
 
-export function createInProcessConfigHandlers() {
+export function criarConfiguracaoHandlersEmProcesso() {
   return {
-    getFineRate: createGetFineRateHandler(),
-    updateFineRate: createUpdateFineRateHandler(),
+    consultarTabelaDeMulta: criarConsultarTabelaDeMultaHandler(),
+    atualizarTabelaDeMulta: criarAtualizarTabelaDeMultaHandler(),
   };
 }

@@ -1,42 +1,42 @@
-// Repositório PostgreSQL (schema catalog, role mod_catalog) via Kysely.
+// Repositório PostgreSQL (schema acervo, role mod_acervo) via Kysely.
 import { decodeCursor, type PageResult, ProblemError, toPage, typed } from "@biblioteca/core";
 import { type Kysely, sql } from "kysely";
-import { Isbn, type WorkProps, WorkTitle } from "../dominio/obra.ts";
-import type { SearchWorksFilter, WorkRepository } from "../dominio/obra-repository.ts";
+import { Isbn, type ObraProps, TituloDaObra } from "../dominio/obra.ts";
+import type { FiltroDeObras, ObraRepository } from "../dominio/obra-repository.ts";
 
-export type WorkRepositoryFactory = (trx: Kysely<unknown>) => WorkRepository;
+export type ObraRepositoryFactory = (trx: Kysely<unknown>) => ObraRepository;
 
-interface WorkRow {
+interface ObraRow {
   readonly id: string;
-  readonly title: string;
-  readonly authors: unknown;
-  readonly subject: string;
+  readonly titulo: string;
+  readonly autores: unknown;
+  readonly assunto: string;
   readonly isbn: string | null;
-  readonly version: number;
-  readonly created_at: Date | string;
-  readonly updated_at: Date | string;
+  readonly versao: number;
+  readonly criado_em: Date | string;
+  readonly atualizado_em: Date | string;
 }
 
-interface CatalogDb {
-  "catalog.works": WorkRow;
+interface AcervoDb {
+  "acervo.obras": ObraRow;
 }
 
-function toIso(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+function toIso(valor: Date | string): string {
+  return valor instanceof Date ? valor.toISOString() : new Date(valor).toISOString();
 }
 
-function mapRow(row: WorkRow): WorkProps {
-  const parsedAuthors =
-    typeof row.authors === "string" ? (JSON.parse(row.authors) as string[]) : (row.authors as string[]);
+function mapRow(row: ObraRow): ObraProps {
+  const autoresLidos =
+    typeof row.autores === "string" ? (JSON.parse(row.autores) as string[]) : (row.autores as string[]);
   return {
     id: row.id,
-    title: WorkTitle.of(row.title),
-    authors: parsedAuthors,
-    subject: row.subject,
-    isbn: row.isbn === null ? null : Isbn.of(row.isbn),
-    version: row.version,
-    createdAt: toIso(row.created_at),
-    updatedAt: toIso(row.updated_at),
+    titulo: TituloDaObra.de(row.titulo),
+    autores: autoresLidos,
+    assunto: row.assunto,
+    isbn: row.isbn === null ? null : Isbn.de(row.isbn),
+    versao: row.versao,
+    criadoEm: toIso(row.criado_em),
+    atualizadoEm: toIso(row.atualizado_em),
   };
 }
 
@@ -44,118 +44,118 @@ function isPgUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "23505";
 }
 
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
+function escapeLikePattern(valor: string): string {
+  return valor.replace(/[\\%_]/g, "\\$&");
 }
 
-export class KyselyWorkRepository implements WorkRepository {
-  readonly #trx: Kysely<CatalogDb>;
+export class KyselyObraRepository implements ObraRepository {
+  readonly #trx: Kysely<AcervoDb>;
 
   constructor(trx: Kysely<unknown>) {
-    this.#trx = typed<CatalogDb>(trx);
+    this.#trx = typed<AcervoDb>(trx);
   }
 
-  async insert(work: WorkProps): Promise<WorkProps> {
+  async inserir(obra: ObraProps): Promise<ObraProps> {
     try {
-      const res = await sql<WorkRow>`
-        INSERT INTO catalog.works (id, title, authors, subject, isbn, version, created_at, updated_at)
+      const res = await sql<ObraRow>`
+        INSERT INTO acervo.obras (id, titulo, autores, assunto, isbn, versao, criado_em, atualizado_em)
         VALUES (
-          ${work.id}::uuid,
-          ${work.title.value},
-          ${JSON.stringify(work.authors)}::jsonb,
-          ${work.subject},
-          ${work.isbn?.value ?? null},
-          ${work.version},
-          ${work.createdAt}::timestamptz,
-          ${work.updatedAt}::timestamptz
+          ${obra.id}::uuid,
+          ${obra.titulo.valor},
+          ${JSON.stringify(obra.autores)}::jsonb,
+          ${obra.assunto},
+          ${obra.isbn?.valor ?? null},
+          ${obra.versao},
+          ${obra.criadoEm}::timestamptz,
+          ${obra.atualizadoEm}::timestamptz
         )
-        RETURNING id, title, authors, subject, isbn, version, created_at, updated_at
+        RETURNING id, titulo, autores, assunto, isbn, versao, criado_em, atualizado_em
       `.execute(this.#trx);
       return mapRow(res.rows[0]!);
     } catch (error) {
       if (isPgUniqueViolation(error)) {
-        throw new ProblemError("isbn-taken", { detail: `Já existe obra cadastrada com o ISBN ${work.isbn?.value}.` });
+        throw new ProblemError("isbn-ja-cadastrado", { detail: `Já existe obra cadastrada com o ISBN ${obra.isbn?.valor}.` });
       }
       throw error;
     }
   }
 
-  async updateWithVersion(work: WorkProps, expectedVersion: number): Promise<WorkProps> {
+  async atualizarComVersao(obra: ObraProps, versaoEsperada: number): Promise<ObraProps> {
     try {
-      const res = await sql<WorkRow>`
-        UPDATE catalog.works
+      const res = await sql<ObraRow>`
+        UPDATE acervo.obras
         SET
-          title = ${work.title.value},
-          authors = ${JSON.stringify(work.authors)}::jsonb,
-          subject = ${work.subject},
-          isbn = ${work.isbn?.value ?? null},
-          version = version + 1,
-          updated_at = ${work.updatedAt}::timestamptz
-        WHERE id = ${work.id}::uuid AND version = ${expectedVersion}
-        RETURNING id, title, authors, subject, isbn, version, created_at, updated_at
+          titulo = ${obra.titulo.valor},
+          autores = ${JSON.stringify(obra.autores)}::jsonb,
+          assunto = ${obra.assunto},
+          isbn = ${obra.isbn?.valor ?? null},
+          versao = versao + 1,
+          atualizado_em = ${obra.atualizadoEm}::timestamptz
+        WHERE id = ${obra.id}::uuid AND versao = ${versaoEsperada}
+        RETURNING id, titulo, autores, assunto, isbn, versao, criado_em, atualizado_em
       `.execute(this.#trx);
 
-      const updated = res.rows[0];
-      if (updated) return mapRow(updated);
+      const atualizado = res.rows[0];
+      if (atualizado) return mapRow(atualizado);
 
-      const existing = await this.findById(work.id);
-      if (!existing) {
+      const existente = await this.buscarPorId(obra.id);
+      if (!existente) {
         throw new ProblemError("not-found", { detail: "Obra não encontrada." });
       }
       throw new ProblemError("version-conflict", {
         detail: "Esta obra foi alterada por outra pessoa; recarregue para continuar.",
-        currentVersion: existing.version,
+        currentVersion: existente.versao,
       });
     } catch (error) {
       if (isPgUniqueViolation(error)) {
-        throw new ProblemError("isbn-taken", { detail: `Já existe outra obra com o ISBN ${work.isbn?.value}.` });
+        throw new ProblemError("isbn-ja-cadastrado", { detail: `Já existe outra obra com o ISBN ${obra.isbn?.valor}.` });
       }
       throw error;
     }
   }
 
-  async findById(workId: string): Promise<WorkProps | null> {
-    const res = await sql<WorkRow>`
-      SELECT id, title, authors, subject, isbn, version, created_at, updated_at
-      FROM catalog.works
-      WHERE id = ${workId}::uuid
+  async buscarPorId(obraId: string): Promise<ObraProps | null> {
+    const res = await sql<ObraRow>`
+      SELECT id, titulo, autores, assunto, isbn, versao, criado_em, atualizado_em
+      FROM acervo.obras
+      WHERE id = ${obraId}::uuid
       LIMIT 1
     `.execute(this.#trx);
     const row = res.rows[0];
     return row ? mapRow(row) : null;
   }
 
-  async findByIds(workIds: readonly string[]): Promise<WorkProps[]> {
-    if (workIds.length === 0) return [];
-    const valid = workIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  async buscarPorIds(obraIds: readonly string[]): Promise<ObraProps[]> {
+    if (obraIds.length === 0) return [];
+    const valid = obraIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
     if (valid.length === 0) return [];
     const idParams = sql.join(valid.map((id) => sql`${id}::uuid`));
-    const res = await sql<WorkRow>`
-      SELECT id, title, authors, subject, isbn, version, created_at, updated_at
-      FROM catalog.works
+    const res = await sql<ObraRow>`
+      SELECT id, titulo, autores, assunto, isbn, versao, criado_em, atualizado_em
+      FROM acervo.obras
       WHERE id IN (${idParams})
       ORDER BY id ASC
     `.execute(this.#trx);
     return res.rows.map(mapRow);
   }
 
-  async search(filter: SearchWorksFilter): Promise<PageResult<WorkProps>> {
+  async buscar(filter: FiltroDeObras): Promise<PageResult<ObraProps>> {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : null;
     const conditions = [];
 
     if (filter.q && filter.q.trim().length > 0) {
       const pattern = `%${escapeLikePattern(filter.q.trim())}%`;
       conditions.push(sql`(
-        title ILIKE ${pattern} ESCAPE '\\'
-        OR subject ILIKE ${pattern} ESCAPE '\\'
+        titulo ILIKE ${pattern} ESCAPE '\\'
+        OR assunto ILIKE ${pattern} ESCAPE '\\'
         OR coalesce(isbn, '') ILIKE ${pattern} ESCAPE '\\'
-        OR authors::text ILIKE ${pattern} ESCAPE '\\'
+        OR autores::text ILIKE ${pattern} ESCAPE '\\'
       )`);
     }
 
-    if (filter.subject && filter.subject.trim().length > 0) {
-      const subjectPattern = `%${escapeLikePattern(filter.subject.trim())}%`;
-      conditions.push(sql`subject ILIKE ${subjectPattern} ESCAPE '\\'`);
+    if (filter.assunto && filter.assunto.trim().length > 0) {
+      const padraoDoAssunto = `%${escapeLikePattern(filter.assunto.trim())}%`;
+      conditions.push(sql`assunto ILIKE ${padraoDoAssunto} ESCAPE '\\'`);
     }
 
     if (cursorId) {
@@ -165,9 +165,9 @@ export class KyselyWorkRepository implements WorkRepository {
     const whereClause = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
     const fetchLimit = filter.limit + 1;
 
-    const res = await sql<WorkRow>`
-      SELECT id, title, authors, subject, isbn, version, created_at, updated_at
-      FROM catalog.works
+    const res = await sql<ObraRow>`
+      SELECT id, titulo, autores, assunto, isbn, versao, criado_em, atualizado_em
+      FROM acervo.obras
       ${whereClause}
       ORDER BY id DESC
       LIMIT ${fetchLimit}
@@ -177,4 +177,4 @@ export class KyselyWorkRepository implements WorkRepository {
   }
 }
 
-export const kyselyWorkRepository: WorkRepositoryFactory = (trx) => new KyselyWorkRepository(trx);
+export const kyselyObraRepository: ObraRepositoryFactory = (trx) => new KyselyObraRepository(trx);

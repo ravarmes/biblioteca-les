@@ -1,145 +1,145 @@
-// Caso de uso circulation.return-copy (spec 003 História 2 [2.1]-[2.4], RN-04..RN-08).
-import type { FineDto, HoldDto, ReturnCopyRequest, ReturnCopyResultDto } from "@biblioteca/contract";
+// Caso de uso circulacao.devolver-exemplar (spec 003 História 2 [2.1]-[2.4], RN-04..RN-08).
+import type { DevolverExemplarRequest, DevolverExemplarResultadoDto, MultaDto, ReservaDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { Loan } from "../../dominio/emprestimo.ts";
-import { Copy } from "../../dominio/exemplar.ts";
-import { Fine } from "../../dominio/multa.ts";
-import { Barcode, Money } from "../../dominio/objetos-de-valor.ts";
-import { CIRCULATION_SCOPE } from "../../dominio/ports.ts";
+import { Emprestimo } from "../../dominio/emprestimo.ts";
+import { Exemplar } from "../../dominio/exemplar.ts";
+import { Multa } from "../../dominio/multa.ts";
+import { CodigoDeBarras, Dinheiro } from "../../dominio/objetos-de-valor.ts";
+import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
 import {
-  buildCopyReturnedEventV1,
-  type CirculationDeps,
-  promoteOldestWaitingHold,
+  type CirculacaoDeps,
+  montarExemplarDevolvidoEventV1,
+  paraEmprestimoDto,
+  paraExemplarDto,
+  paraMultaDto,
+  paraReservaDto,
+  promoverReservaMaisAntiga,
   resolveClock,
   resolveRepoFactory,
-  toCopyDto,
-  toFineDto,
-  toHoldDto,
-  toLoanDto,
 } from "../compartilhado.ts";
 
-export interface PreparedReturnCopy {
-  readonly dailyRateCents: number;
-  readonly workTitle: string;
+export interface DevolverExemplarPreparado {
+  readonly valorDiarioCentavos: number;
+  readonly tituloObra: string;
 }
 
-export function createReturnCopyHandler(
-  deps: CirculationDeps,
-): UseCase<ReturnCopyRequest, ReturnCopyResultDto, PreparedReturnCopy> {
+export function criarDevolverExemplarHandler(
+  deps: CirculacaoDeps,
+): UseCase<DevolverExemplarRequest, DevolverExemplarResultadoDto, DevolverExemplarPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulation.return-copy",
-    scope: CIRCULATION_SCOPE,
-    allowedRoles: ["librarian"],
+    name: "circulacao.devolver-exemplar",
+    scope: CIRCULACAO_SCOPE,
+    allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {
-      const barcode = Barcode.of(input.barcode);
-      const dailyRateCents = await deps.config.currentDailyRateCents();
-      const copy = await read(CIRCULATION_SCOPE, (trx) => repositoryFor(trx).findCopyByBarcode(barcode));
-      if (!copy) {
+      const codigoDeBarras = CodigoDeBarras.de(input.codigoDeBarras);
+      const valorDiarioCentavos = await deps.tabelaDeMulta.valorDiarioAtualCentavos();
+      const exemplar = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarExemplarPorCodigoDeBarras(codigoDeBarras));
+      if (!exemplar) {
         throw new ProblemError("not-found", {
-          detail: `Exemplar com código de barras '${barcode.value}' não encontrado.`,
+          detail: `Exemplar com código de barras '${codigoDeBarras.valor}' não encontrado.`,
         });
       }
-      const work = await deps.catalog.getWork(copy.workId);
+      const obra = await deps.acervo.buscarObra(exemplar.obraId);
       return {
-        dailyRateCents,
-        workTitle: work?.title ?? "Obra não identificada",
+        valorDiarioCentavos,
+        tituloObra: obra?.titulo ?? "Obra não identificada",
       };
     },
     handle: async ({ input, trx, emit, afterCommit, prepared }) => {
       const repo = repositoryFor(trx);
-      const barcode = Barcode.of(input.barcode);
+      const codigoDeBarras = CodigoDeBarras.de(input.codigoDeBarras);
       const nowIso = clock.nowIso();
       const todayYmd = clock.todayYmd();
 
-      const copyProps = await repo.findCopyByBarcode(barcode);
-      if (!copyProps) {
+      const exemplarProps = await repo.buscarExemplarPorCodigoDeBarras(codigoDeBarras);
+      if (!exemplarProps) {
         throw new ProblemError("not-found", {
-          detail: `Exemplar com código de barras '${barcode.value}' não encontrado.`,
+          detail: `Exemplar com código de barras '${codigoDeBarras.valor}' não encontrado.`,
         });
       }
 
-      if (copyProps.status !== "on-loan") {
-        // Dispara erro padronizado no-active-loan pelo domínio de Copy
-        Copy.reconstitute(copyProps).returnToPool(false, nowIso);
+      if (exemplarProps.situacao !== "emprestado") {
+        // Dispara erro padronizado sem-emprestimo-ativo pelo domínio de Exemplar
+        Exemplar.reconstituir(exemplarProps).devolver(false, nowIso);
       }
 
-      const openLoan = await repo.findOpenLoanByCopyId(copyProps.id);
-      if (!openLoan) {
-        throw new ProblemError("no-active-loan", {
-          detail: `Não há empréstimo em aberto para o exemplar '${barcode.value}'.`,
+      const emprestimoAtivo = await repo.buscarEmprestimoAtivoPorExemplar(exemplarProps.id);
+      if (!emprestimoAtivo) {
+        throw new ProblemError("sem-emprestimo-ativo", {
+          detail: `Não há empréstimo em aberto para o exemplar '${codigoDeBarras.valor}'.`,
         });
       }
 
-      const student = await repo.findStudentById(openLoan.studentId);
-      if (!student) {
+      const aluno = await repo.buscarAlunoPorId(emprestimoAtivo.alunoId);
+      if (!aluno) {
         throw new ProblemError("internal-error", { detail: "Aluno vinculado ao empréstimo não encontrado." });
       }
 
-      const closedLoan = Loan.reconstitute(openLoan).close(todayYmd);
-      const savedLoan = await repo.updateLoanWithVersion(closedLoan.props, openLoan.version);
+      const emprestimoEncerrado = Emprestimo.reconstituir(emprestimoAtivo).encerrar(todayYmd);
+      const emprestimoSalvo = await repo.atualizarEmprestimoComVersao(emprestimoEncerrado.props, emprestimoAtivo.versao);
 
-      let savedFineDto: FineDto | null = null;
-      const maybeFine = Fine.createIfOverdue({
-        studentId: openLoan.studentId,
-        loanId: savedLoan.id,
-        dueDateYmd: savedLoan.dueDate,
-        returnedDateYmd: todayYmd,
-        dailyRate: Money.ofCents(prepared.dailyRateCents),
+      let multaSalvaDto: MultaDto | null = null;
+      const multaOuNulo = Multa.criarSeAtrasada({
+        alunoId: emprestimoAtivo.alunoId,
+        emprestimoId: emprestimoSalvo.id,
+        dataPrevistaYmd: emprestimoSalvo.dataPrevista,
+        dataDevolucaoYmd: todayYmd,
+        valorDiario: Dinheiro.deCentavos(prepared.valorDiarioCentavos),
         nowIso,
       });
-      if (maybeFine) {
-        const persistedFine = await repo.insertFine(maybeFine.props);
-        savedFineDto = toFineDto(persistedFine);
+      if (multaOuNulo) {
+        const multaSalva = await repo.inserirMulta(multaOuNulo.props);
+        multaSalvaDto = paraMultaDto(multaSalva);
       }
 
       // O exemplar devolvido vai para a reserva mais antiga da obra, se houver (RN-07); senão volta ao acervo.
-      const promoted = await promoteOldestWaitingHold(repo, copyProps.workId, copyProps.id, nowIso);
-      const updatedCopy = Copy.reconstitute(copyProps).returnToPool(promoted !== null, nowIso);
-      const savedCopy = await repo.updateCopyWithVersion(updatedCopy.props, copyProps.version);
+      const promovida = await promoverReservaMaisAntiga(repo, exemplarProps.obraId, exemplarProps.id, nowIso);
+      const exemplarAtualizado = Exemplar.reconstituir(exemplarProps).devolver(promovida !== null, nowIso);
+      const exemplarSalvo = await repo.atualizarExemplarComVersao(exemplarAtualizado.props, exemplarProps.versao);
 
-      let savedHoldDto: HoldDto | null = null;
-      if (promoted) {
-        savedHoldDto = toHoldDto(promoted.hold, {
-          workTitle: prepared.workTitle,
-          studentRegistration: promoted.student.registration,
-          assignedBarcode: savedCopy.barcode,
+      let reservaSalvaDto: ReservaDto | null = null;
+      if (promovida) {
+        reservaSalvaDto = paraReservaDto(promovida.reserva, {
+          tituloObra: prepared.tituloObra,
+          matriculaAluno: promovida.aluno.matricula,
+          codigoDeBarrasAtribuido: exemplarSalvo.codigoDeBarras,
         });
 
-        const event = buildCopyReturnedEventV1({
-          occurredAt: nowIso,
-          copy: savedCopy,
-          workTitle: prepared.workTitle,
-          promotedHold: promoted.hold,
-          recipientStudent: promoted.student,
+        const evento = montarExemplarDevolvidoEventV1({
+          ocorridoEm: nowIso,
+          exemplar: exemplarSalvo,
+          tituloObra: prepared.tituloObra,
+          reservaPromovida: promovida.reserva,
+          alunoDestinatario: promovida.aluno,
         });
-        afterCommit(() => deps.notices.handleCopyReturned(event));
+        afterCommit(() => deps.avisos.tratarExemplarDevolvido(evento));
       }
 
       emit({
-        action: "copy.returned",
-        resourceType: "copy",
-        resourceId: savedCopy.id,
+        action: "exemplar.devolvido",
+        resourceType: "exemplar",
+        resourceId: exemplarSalvo.id,
         changes: {
-          barcode: savedCopy.barcode.value,
-          loanId: savedLoan.id,
-          copyStatus: savedCopy.status,
-          fineAmountCents: savedFineDto?.amountCents ?? null,
-          assignedHoldId: savedHoldDto?.id ?? null,
+          codigoDeBarras: exemplarSalvo.codigoDeBarras.valor,
+          emprestimoId: emprestimoSalvo.id,
+          situacaoExemplar: exemplarSalvo.situacao,
+          valorMultaCentavos: multaSalvaDto?.valorCentavos ?? null,
+          reservaAtendidaId: reservaSalvaDto?.id ?? null,
         },
       });
 
       return {
-        loan: toLoanDto(savedLoan, {
-          barcode: savedCopy.barcode,
-          workTitle: prepared.workTitle,
-          studentRegistration: student.registration,
+        emprestimo: paraEmprestimoDto(emprestimoSalvo, {
+          codigoDeBarras: exemplarSalvo.codigoDeBarras,
+          tituloObra: prepared.tituloObra,
+          matriculaAluno: aluno.matricula,
         }),
-        copy: toCopyDto(savedCopy, prepared.workTitle),
-        fine: savedFineDto,
-        assignedHold: savedHoldDto,
+        exemplar: paraExemplarDto(exemplarSalvo, prepared.tituloObra),
+        multa: multaSalvaDto,
+        reservaAtendida: reservaSalvaDto,
       };
     },
   };

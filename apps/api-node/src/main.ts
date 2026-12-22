@@ -1,11 +1,11 @@
 // Ponto de entrada HTTP da API da Biblioteca Universitária (ADR-0011, ADR-0015).
 import { serve } from "@hono/node-server";
-import { createLibraryApp } from "./composition.ts";
+import { criarBibliotecaApp } from "./composition.ts";
 
 const port = Number(process.env.PORT ?? "3001");
 const host = process.env.HOST ?? "127.0.0.1";
 
-const instance = await createLibraryApp();
+const instance = await criarBibliotecaApp();
 
 const server = serve({
   fetch: instance.app.fetch,

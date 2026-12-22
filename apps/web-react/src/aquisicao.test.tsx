@@ -1,4 +1,4 @@
-import type { PurchaseItemDto, PurchaseOrderDto } from "@biblioteca/contract";
+import type { ItemDoPedidoDto, PedidoDto } from "@biblioteca/contract";
 import { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -6,68 +6,68 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { describe, expect, test } from "vitest";
 import "./i18n/index.ts";
-import { parseBrlToCents } from "./components/ui.tsx";
+import { converterReaisEmCentavos } from "./components/ui.tsx";
 import { mockState } from "./mocks/handlers.ts";
 import { server } from "./mocks/server.ts";
-import { LibraryApp } from "./router.tsx";
+import { BibliotecaApp } from "./router.tsx";
 
-const WORK_ID = "0193b2c0-0000-7100-8000-000000000001";
+const OBRA_ID = "0193b2c0-0000-7100-8000-000000000001";
 
 function renderApp(initialPath = "/aquisicoes") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const history = createMemoryHistory({ initialEntries: [initialPath] });
-  render(<LibraryApp queryClient={qc} history={history} />);
+  render(<BibliotecaApp queryClient={qc} history={history} />);
 }
 
-function signInAsLibrarian(): void {
+function entrarComoBibliotecaria(): void {
   mockState.currentUser = {
     userId: "0193b2c0-0000-7000-8000-000000000001",
-    role: "librarian",
+    role: "bibliotecaria",
     displayName: "Helena — Bibliotecária",
     email: "bibliotecaria@bib.edu.br",
-    studentRegistration: null,
+    matriculaAluno: null,
   };
 }
 
-function anItem(overrides: Partial<PurchaseItemDto> = {}): PurchaseItemDto {
+function umItem(overrides: Partial<ItemDoPedidoDto> = {}): ItemDoPedidoDto {
   return {
     id: "0193b2c0-0000-7600-8000-000000000001",
-    workId: WORK_ID,
-    workTitle: "Domain-Driven Design",
-    quantity: 2,
-    receivedQuantity: 0,
-    remainingQuantity: 2,
-    unitPriceCents: 8990,
-    totalCents: 17980,
+    obraId: OBRA_ID,
+    tituloObra: "Domain-Driven Design",
+    quantidade: 2,
+    quantidadeRecebida: 0,
+    saldo: 2,
+    precoUnitarioCentavos: 8990,
+    totalCentavos: 17980,
     ...overrides,
   };
 }
 
 /** Pedido já gravado no estado do MSW, com a obra, o fornecedor e o estado pedidos. */
-function seedOrder(overrides: Partial<PurchaseOrderDto> = {}): PurchaseOrderDto {
-  const order: PurchaseOrderDto = {
+function semearPedido(overrides: Partial<PedidoDto> = {}): PedidoDto {
+  const pedido: PedidoDto = {
     id: "0193b2c0-0000-7600-8000-0000000000a1",
-    supplierName: "Livraria Central",
-    status: "sent",
-    version: 2,
-    items: [anItem()],
-    receipts: [],
-    totalCents: 17980,
-    createdAt: "2026-12-20T09:00:00.000Z",
-    sentAt: "2026-12-20T10:00:00.000Z",
-    cancelledAt: null,
-    closedAt: null,
-    updatedAt: "2026-12-20T10:00:00.000Z",
+    nomeFornecedor: "Livraria Central",
+    situacao: "enviado",
+    versao: 2,
+    itens: [umItem()],
+    recebimentos: [],
+    totalCentavos: 17980,
+    criadoEm: "2026-12-20T09:00:00.000Z",
+    enviadoEm: "2026-12-20T10:00:00.000Z",
+    canceladoEm: null,
+    encerradoEm: null,
+    atualizadoEm: "2026-12-20T10:00:00.000Z",
     ...overrides,
   };
-  mockState.purchaseOrders.push(order);
-  return order;
+  mockState.pedidos.push(pedido);
+  return pedido;
 }
 
 describe("Tela Aquisições (spec 006)", () => {
   test("[spec 006 [7.3]] abre o pedido com obra do catálogo e preço em reais (enviado em centavos), envia e recebe lendo os códigos um a um com a contagem do que falta", async () => {
     const user = userEvent.setup();
-    signInAsLibrarian();
+    entrarComoBibliotecaria();
     renderApp();
 
     expect(await screen.findByRole("heading", { name: "Aquisições" })).toBeInTheDocument();
@@ -81,31 +81,31 @@ describe("Tela Aquisições (spec 006)", () => {
     expect(within(screen.getByRole("list", { name: "Itens do pedido" })).getByText(/Domain-Driven Design — 2 × R\$\s*89,90/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Abrir pedido" }));
 
-    const order = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
-    expect(within(order).getByText("Aberto")).toBeInTheDocument();
-    expect(within(order).getByText(/Total R\$\s*179,80/)).toBeInTheDocument();
-    expect(mockState.purchaseOrders[0]?.items[0]).toMatchObject({ quantity: 2, unitPriceCents: 8990 });
+    const pedido = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
+    expect(within(pedido).getByText("Aberto")).toBeInTheDocument();
+    expect(within(pedido).getByText(/Total R\$\s*179,80/)).toBeInTheDocument();
+    expect(mockState.pedidos[0]?.itens[0]).toMatchObject({ quantidade: 2, precoUnitarioCentavos: 8990 });
 
-    await user.click(within(order).getByRole("button", { name: "Enviar pedido" }));
-    expect(await within(order).findByText("Enviado")).toBeInTheDocument();
+    await user.click(within(pedido).getByRole("button", { name: "Enviar pedido" }));
+    expect(await within(pedido).findByText("Enviado")).toBeInTheDocument();
 
-    await user.click(within(order).getByRole("button", { name: "Receber exemplares" }));
-    expect(await within(order).findByText("Domain-Driven Design: faltam 2")).toBeInTheDocument();
-    await user.type(within(order).getByLabelText("Código de barras do exemplar"), "ab-0001");
-    await user.click(within(order).getByRole("button", { name: "Ler código" }));
-    expect(within(order).getByText("AB-0001")).toBeInTheDocument();
-    expect(within(order).getByText("Domain-Driven Design: faltam 1")).toBeInTheDocument();
+    await user.click(within(pedido).getByRole("button", { name: "Receber exemplares" }));
+    expect(await within(pedido).findByText("Domain-Driven Design: faltam 2")).toBeInTheDocument();
+    await user.type(within(pedido).getByLabelText("Código de barras do exemplar"), "ab-0001");
+    await user.click(within(pedido).getByRole("button", { name: "Ler código" }));
+    expect(within(pedido).getByText("AB-0001")).toBeInTheDocument();
+    expect(within(pedido).getByText("Domain-Driven Design: faltam 1")).toBeInTheDocument();
 
-    await user.click(within(order).getByRole("button", { name: "Confirmar recebimento" }));
-    expect(await within(order).findByText("Recebido em parte")).toBeInTheDocument();
+    await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
+    expect(await within(pedido).findByText("Recebido em parte")).toBeInTheDocument();
     expect(await screen.findByText(/Recebimento registrado: 1 exemplar\(es\)/)).toBeInTheDocument();
-    expect(within(order).getByText("Recebimentos")).toBeInTheDocument();
-    expect(mockState.purchaseOrders[0]?.items[0]).toMatchObject({ receivedQuantity: 1, remainingQuantity: 1 });
+    expect(within(pedido).getByText("Recebimentos")).toBeInTheDocument();
+    expect(mockState.pedidos[0]?.itens[0]).toMatchObject({ quantidadeRecebida: 1, saldo: 1 });
   });
 
   test("[spec 006 [7.3]] preço e quantidade inválidos não entram no pedido e a tela explica o motivo em pt-BR", async () => {
     const user = userEvent.setup();
-    signInAsLibrarian();
+    entrarComoBibliotecaria();
     renderApp();
 
     await screen.findByRole("option", { name: "Domain-Driven Design" });
@@ -126,68 +126,68 @@ describe("Tela Aquisições (spec 006)", () => {
 
   test("[spec 006 [7.3]] cancela um pedido enviado", async () => {
     const user = userEvent.setup();
-    signInAsLibrarian();
-    seedOrder();
+    entrarComoBibliotecaria();
+    semearPedido();
     renderApp();
 
-    const order = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
-    await user.click(within(order).getByRole("button", { name: "Cancelar pedido" }));
-    expect(await within(order).findByText("Cancelado")).toBeInTheDocument();
-    expect(within(order).queryByRole("button", { name: "Receber exemplares" })).not.toBeInTheDocument();
+    const pedido = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
+    await user.click(within(pedido).getByRole("button", { name: "Cancelar pedido" }));
+    expect(await within(pedido).findByText("Cancelado")).toBeInTheDocument();
+    expect(within(pedido).queryByRole("button", { name: "Receber exemplares" })).not.toBeInTheDocument();
   });
 
   test("[spec 006 [7.3]] mostra em pt-BR as recusas do recebimento: acima do pedido, código repetido e já cadastrado, e estado inválido", async () => {
     const user = userEvent.setup();
-    signInAsLibrarian();
-    const seeded = seedOrder({ items: [anItem({ quantity: 1, remainingQuantity: 1, totalCents: 8990 })], totalCents: 8990 });
+    entrarComoBibliotecaria();
+    const seeded = semearPedido({ itens: [umItem({ quantidade: 1, saldo: 1, totalCentavos: 8990 })], totalCentavos: 8990 });
     renderApp();
 
-    const order = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
-    await user.click(within(order).getByRole("button", { name: "Receber exemplares" }));
-    const field = await within(order).findByLabelText("Código de barras do exemplar");
+    const pedido = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
+    await user.click(within(pedido).getByRole("button", { name: "Receber exemplares" }));
+    const field = await within(pedido).findByLabelText("Código de barras do exemplar");
     const read = async (code: string) => {
       await user.type(field, code);
-      await user.click(within(order).getByRole("button", { name: "Ler código" }));
+      await user.click(within(pedido).getByRole("button", { name: "Ler código" }));
     };
 
     // acima do pedido: 2 códigos para 1 exemplar encomendado
     await read("NOVO-0001");
     await read("NOVO-0002");
-    expect(within(order).getByText("Domain-Driven Design: faltam 0")).toBeInTheDocument();
-    await user.click(within(order).getByRole("button", { name: "Confirmar recebimento" }));
+    expect(within(pedido).getByText("Domain-Driven Design: faltam 0")).toBeInTheDocument();
+    await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
     expect(await screen.findByText(/Recebimento maior do que o encomendado/)).toBeInTheDocument();
-    expect(mockState.purchaseOrders[0]?.receipts).toHaveLength(0);
+    expect(mockState.pedidos[0]?.recebimentos).toHaveLength(0);
 
     // o mesmo código lido duas vezes: recusa de borda (400) com o campo apontado
-    await user.click(within(order).getByRole("button", { name: "Remover código NOVO-0002" }));
+    await user.click(within(pedido).getByRole("button", { name: "Remover código NOVO-0002" }));
     await read("novo-0001");
-    await user.click(within(order).getByRole("button", { name: "Confirmar recebimento" }));
+    await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
     expect(await screen.findByText(/código de barras repetido na mesma confirmação/)).toBeInTheDocument();
 
     // código que já pertence a um exemplar do acervo
-    await user.click(within(order).getAllByRole("button", { name: "Remover código NOVO-0001" })[0]!);
-    await user.click(within(order).getByRole("button", { name: "Remover código NOVO-0001" }));
+    await user.click(within(pedido).getAllByRole("button", { name: "Remover código NOVO-0001" })[0]!);
+    await user.click(within(pedido).getByRole("button", { name: "Remover código NOVO-0001" }));
     await read("DDD-001");
-    await user.click(within(order).getByRole("button", { name: "Confirmar recebimento" }));
+    await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
     expect(await screen.findByText(/Código de barras já cadastrado/)).toBeInTheDocument();
 
     // estado inválido: o pedido foi cancelado por outra pessoa, com a mesma versão
-    mockState.purchaseOrders[0]!.status = "cancelled";
-    await user.click(within(order).getByRole("button", { name: "Confirmar recebimento" }));
+    mockState.pedidos[0]!.situacao = "cancelado";
+    await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
     expect(await screen.findByText(/Estado do pedido de compra não permite a operação/)).toBeInTheDocument();
-    expect(seeded.receipts).toHaveLength(0);
+    expect(seeded.recebimentos).toHaveLength(0);
   });
 
   test("[spec 006 [7.3]] conflito de versão mostra o VersionConflict com recarga segura", async () => {
     const user = userEvent.setup();
-    signInAsLibrarian();
-    seedOrder({ status: "open", version: 1, sentAt: null });
+    entrarComoBibliotecaria();
+    semearPedido({ situacao: "aberto", versao: 1, enviadoEm: null });
     renderApp();
 
-    const order = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
+    const pedido = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
     // outra pessoa envia o pedido depois de a tela carregar: a versão mudou
-    mockState.purchaseOrders[0]!.version = 2;
-    await user.click(within(order).getByRole("button", { name: "Enviar pedido" }));
+    mockState.pedidos[0]!.versao = 2;
+    await user.click(within(pedido).getByRole("button", { name: "Enviar pedido" }));
 
     expect(await screen.findByText(/Conflito de edição detectado/)).toBeInTheDocument();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
@@ -201,42 +201,42 @@ describe("Tela Aquisições (spec 006)", () => {
 
   test("[spec 006 [8.4]] 'Encerrar pedido' só aparece no pedido recebido em parte e, depois de encerrar, o saldo vira 'não entregue'", async () => {
     const user = userEvent.setup();
-    signInAsLibrarian();
-    seedOrder({ supplierName: "Aberta Ltda", status: "open", version: 1, id: "0193b2c0-0000-7600-8000-0000000000a2" });
-    seedOrder({ supplierName: "Enviada Ltda", status: "sent", id: "0193b2c0-0000-7600-8000-0000000000a3" });
-    seedOrder({
-      supplierName: "Parcial Ltda",
-      status: "partially-received",
-      version: 3,
+    entrarComoBibliotecaria();
+    semearPedido({ nomeFornecedor: "Aberta Ltda", situacao: "aberto", versao: 1, id: "0193b2c0-0000-7600-8000-0000000000a2" });
+    semearPedido({ nomeFornecedor: "Enviada Ltda", situacao: "enviado", id: "0193b2c0-0000-7600-8000-0000000000a3" });
+    semearPedido({
+      nomeFornecedor: "Parcial Ltda",
+      situacao: "recebido-em-parte",
+      versao: 3,
       id: "0193b2c0-0000-7600-8000-0000000000a4",
-      items: [anItem({ quantity: 3, receivedQuantity: 1, remainingQuantity: 2, totalCents: 26970 })],
-      totalCents: 26970,
+      itens: [umItem({ quantidade: 3, quantidadeRecebida: 1, saldo: 2, totalCentavos: 26970 })],
+      totalCentavos: 26970,
     });
-    seedOrder({ supplierName: "Completa Ltda", status: "received", version: 4, id: "0193b2c0-0000-7600-8000-0000000000a5", items: [anItem({ receivedQuantity: 2, remainingQuantity: 0 })] });
+    semearPedido({ nomeFornecedor: "Completa Ltda", situacao: "recebido", versao: 4, id: "0193b2c0-0000-7600-8000-0000000000a5", itens: [umItem({ quantidadeRecebida: 2, saldo: 0 })] });
     renderApp();
 
-    for (const supplier of ["Aberta Ltda", "Enviada Ltda", "Completa Ltda"]) {
-      const other = await screen.findByRole("article", { name: `Pedido de ${supplier}` });
-      expect(within(other).queryByRole("button", { name: "Encerrar pedido" })).not.toBeInTheDocument();
+    for (const fornecedor of ["Aberta Ltda", "Enviada Ltda", "Completa Ltda"]) {
+      const outro = await screen.findByRole("article", { name: `Pedido de ${fornecedor}` });
+      expect(within(outro).queryByRole("button", { name: "Encerrar pedido" })).not.toBeInTheDocument();
     }
 
-    const partial = await screen.findByRole("article", { name: "Pedido de Parcial Ltda" });
-    expect(within(partial).queryByText(/não entregue/)).not.toBeInTheDocument();
-    await user.click(within(partial).getByRole("button", { name: "Encerrar pedido" }));
+    const recebidoEmParte = await screen.findByRole("article", { name: "Pedido de Parcial Ltda" });
+    expect(within(recebidoEmParte).queryByText(/não entregue/)).not.toBeInTheDocument();
+    await user.click(within(recebidoEmParte).getByRole("button", { name: "Encerrar pedido" }));
 
-    expect(await within(partial).findByText("Encerrado")).toBeInTheDocument();
-    expect(within(partial).getByText("não entregue: 2")).toBeInTheDocument();
-    expect(within(partial).queryByRole("button", { name: "Encerrar pedido" })).not.toBeInTheDocument();
+    expect(await within(recebidoEmParte).findByText("Encerrado")).toBeInTheDocument();
+    expect(within(recebidoEmParte).getByText("não entregue: 2")).toBeInTheDocument();
+    expect(within(recebidoEmParte).queryByRole("button", { name: "Encerrar pedido" })).not.toBeInTheDocument();
   });
 
   test("[spec 006 [7.3]] 'Ver mais pedidos' acrescenta a página seguinte à lista, sem trocar os pedidos já mostrados", async () => {
     const user = userEvent.setup();
-    signInAsLibrarian();
+    entrarComoBibliotecaria();
     // 22 pedidos, mais novo primeiro: a primeira página traz 20 e a segunda os 2 últimos
     for (let position = 1; position <= 22; position += 1) {
-      seedOrder({
+      semearPedido({
         id: `0193b2c0-0000-7600-8000-${String(position).padStart(12, "0")}`,
-        supplierName: `Fornecedor ${String(position).padStart(2, "0")}`,
+        nomeFornecedor: `Fornecedor ${String(position).padStart(2, "0")}`,
       });
     }
     renderApp();
@@ -255,11 +255,11 @@ describe("Tela Aquisições (spec 006)", () => {
 
   test("[spec 006 [7.3]] o rótulo 'Enviando...' aparece só no pedido que está sendo enviado", async () => {
     const user = userEvent.setup();
-    signInAsLibrarian();
-    seedOrder({ supplierName: "Primeira Ltda", status: "open", version: 1, id: "0193b2c0-0000-7600-8000-0000000000b1" });
-    seedOrder({ supplierName: "Segunda Ltda", status: "open", version: 1, id: "0193b2c0-0000-7600-8000-0000000000b2" });
+    entrarComoBibliotecaria();
+    semearPedido({ nomeFornecedor: "Primeira Ltda", situacao: "aberto", versao: 1, id: "0193b2c0-0000-7600-8000-0000000000b1" });
+    semearPedido({ nomeFornecedor: "Segunda Ltda", situacao: "aberto", versao: 1, id: "0193b2c0-0000-7600-8000-0000000000b2" });
     server.use(
-      http.post("/api/v1/acquisitions/purchase-orders/:orderId/send", async () => {
+      http.post("/api/v1/aquisicao/pedidos/:pedidoId/enviar", async () => {
         await delay("infinite");
         return HttpResponse.json({});
       }),
@@ -278,10 +278,10 @@ describe("Tela Aquisições (spec 006)", () => {
   test("[spec 006 [7.3]] o aluno não vê o item 'Aquisições' no menu e, na rota, vê o aviso de área exclusiva", async () => {
     mockState.currentUser = {
       userId: "0193b2c0-0000-7000-8000-000000000002",
-      role: "student",
+      role: "aluno",
       displayName: "Ana Beatriz Silva (RA 2026-0001)",
       email: "ana@alu.edu.br",
-      studentRegistration: "2026-0001",
+      matriculaAluno: "2026-0001",
     };
     renderApp();
 
@@ -292,7 +292,7 @@ describe("Tela Aquisições (spec 006)", () => {
   });
 
   test("[spec 006 [7.3]] a bibliotecária vê o item 'Aquisições' no menu", async () => {
-    signInAsLibrarian();
+    entrarComoBibliotecaria();
     renderApp("/balcao");
 
     const nav = await screen.findByRole("navigation", { name: "Navegação principal" });
@@ -300,7 +300,7 @@ describe("Tela Aquisições (spec 006)", () => {
   });
 });
 
-describe("parseBrlToCents (reais digitados -> centavos inteiros)", () => {
+describe("converterReaisEmCentavos (reais digitados -> centavos inteiros)", () => {
   test.each([
     ["89,90", 8990],
     ["89.90", 8990],
@@ -309,11 +309,11 @@ describe("parseBrlToCents (reais digitados -> centavos inteiros)", () => {
     ["1,5", 150],
     [" 12,34 ", 1234],
     ["0", 0],
-  ])("'%s' vira %i centavos", (input, cents) => {
-    expect(parseBrlToCents(input)).toBe(cents);
+  ])("'%s' vira %i centavos", (input, centavos) => {
+    expect(converterReaisEmCentavos(input)).toBe(centavos);
   });
 
   test.each(["", "abc", "-1", "1,234", "1,", ",5", "R$ 9,90", "99999999999999999999"])("'%s' é recusado", (input) => {
-    expect(parseBrlToCents(input)).toBeNull();
+    expect(converterReaisEmCentavos(input)).toBeNull();
   });
 });

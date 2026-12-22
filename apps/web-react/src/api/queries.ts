@@ -1,36 +1,36 @@
 // Chaves de cache e hooks TanStack Query para toda a API HTTP da Biblioteca.
 import type {
-  AuditEventPageDto,
-  CopyDto,
-  CopyPageDto,
-  CopyStatus,
-  CreateWorkRequest,
+  PaginaDeEventosDeAuditoriaDto,
+  ExemplarDto,
+  PaginaDeExemplaresDto,
+  SituacaoDoExemplar,
+  CatalogarObraRequest,
   DevAccountList,
-  ExpireHoldResultDto,
-  FineDto,
-  FineRateConfigDto,
-  HoldDto,
-  LendCopyRequest,
-  LoanDto,
+  ExpirarReservaResultadoDto,
+  MultaDto,
+  TabelaDeMultaDto,
+  ReservaDto,
+  EmprestarExemplarRequest,
+  EmprestimoDto,
   LoginResult,
-  NoticePageDto,
-  PlaceHoldRequest,
-  OpenPurchaseOrderRequest,
+  PaginaDeAvisosDto,
+  ReservarObraRequest,
+  AbrirPedidoRequest,
   Principal,
-  PurchaseOrderDto,
-  PurchaseOrderPageDto,
-  PurchaseOrderStatus,
-  ReceiveCopiesRequest,
-  ReceiveCopiesResultDto,
-  RegisterCopyRequest,
-  ReturnCopyResultDto,
-  StudentSummaryDto,
-  UpdateFineRateRequest,
-  UpdateWorkRequest,
-  WithdrawHoldResultDto,
-  WorkAvailabilityDto,
-  WorkDto,
-  WorkPageDto,
+  PedidoDto,
+  PaginaDePedidosDto,
+  SituacaoDoPedido,
+  ReceberExemplaresRequest,
+  ReceberExemplaresResultadoDto,
+  CadastrarExemplarRequest,
+  DevolverExemplarResultadoDto,
+  ResumoDoAlunoDto,
+  AtualizarTabelaDeMultaRequest,
+  AtualizarObraRequest,
+  RetirarExemplarReservadoResultadoDto,
+  DisponibilidadeDaObraDto,
+  ObraDto,
+  PaginaDeObrasDto,
 } from "@biblioteca/contract";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiProblemError, apiRequest, buildQueryString } from "./http.ts";
@@ -38,14 +38,14 @@ import { ApiProblemError, apiRequest, buildQueryString } from "./http.ts";
 export const queryKeys = {
   me: ["auth", "me"] as const,
   devAccounts: ["auth", "dev-accounts"] as const,
-  works: (q?: string, subject?: string, cursor?: string) => ["catalog", "works", { q, subject, cursor }] as const,
-  workAvailability: (workId: string) => ["circulation", "availability", workId] as const,
-  copies: (workId?: string, status?: CopyStatus, cursor?: string) => ["circulation", "copies", { workId, status, cursor }] as const,
-  studentSummary: (registration: string) => ["circulation", "student-summary", registration] as const,
-  notices: (studentRegistration?: string, cursor?: string) => ["notices", { studentRegistration, cursor }] as const,
-  fineRate: ["config", "fine-rate"] as const,
-  purchaseOrders: (status?: PurchaseOrderStatus) => ["acquisitions", "purchase-orders", { status }] as const,
-  auditEvents: (filters: Record<string, string | undefined>) => ["audit", "events", filters] as const,
+  obras: (q?: string, assunto?: string, cursor?: string) => ["acervo", "obras", { q, assunto, cursor }] as const,
+  disponibilidadeDaObra: (obraId: string) => ["circulacao", "disponibilidade", obraId] as const,
+  exemplares: (obraId?: string, situacao?: SituacaoDoExemplar, cursor?: string) => ["circulacao", "exemplares", { obraId, situacao, cursor }] as const,
+  resumoDoAluno: (matricula: string) => ["circulacao", "resumo-do-aluno", matricula] as const,
+  avisos: (matriculaAluno?: string, cursor?: string) => ["avisos", { matriculaAluno, cursor }] as const,
+  tabelaDeMulta: ["configuracao", "tabela-de-multa"] as const,
+  pedidos: (situacao?: SituacaoDoPedido) => ["aquisicao", "pedidos", { situacao }] as const,
+  eventosDeAuditoria: (filters: Record<string, string | undefined>) => ["auditoria", "eventos", filters] as const,
 };
 
 export function useCurrentUser() {
@@ -116,14 +116,14 @@ export function useLogoutMutation() {
   });
 }
 
-export function useSearchWorks(params: { q?: string; subject?: string; limit?: number; cursor?: string }) {
+export function useBuscarObras(params: { q?: string; assunto?: string; limit?: number; cursor?: string }) {
   return useQuery({
-    queryKey: queryKeys.works(params.q, params.subject, params.cursor),
+    queryKey: queryKeys.obras(params.q, params.assunto, params.cursor),
     queryFn: () =>
-      apiRequest<WorkPageDto>(
-        `/api/v1/catalog/works${buildQueryString({
+      apiRequest<PaginaDeObrasDto>(
+        `/api/v1/acervo/obras${buildQueryString({
           q: params.q,
-          subject: params.subject,
+          assunto: params.assunto,
           limit: params.limit ?? 20,
           cursor: params.cursor,
         })}`,
@@ -131,49 +131,49 @@ export function useSearchWorks(params: { q?: string; subject?: string; limit?: n
   });
 }
 
-export function useWorkAvailability(workId: string) {
+export function useDisponibilidadeDaObra(obraId: string) {
   return useQuery({
-    queryKey: queryKeys.workAvailability(workId),
-    queryFn: () => apiRequest<WorkAvailabilityDto>(`/api/v1/circulation/works/${workId}/availability`),
-    enabled: Boolean(workId),
+    queryKey: queryKeys.disponibilidadeDaObra(obraId),
+    queryFn: () => apiRequest<DisponibilidadeDaObraDto>(`/api/v1/circulacao/obras/${obraId}/disponibilidade`),
+    enabled: Boolean(obraId),
   });
 }
 
-export function useCreateWorkMutation() {
+export function useCatalogarObraMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: CreateWorkRequest) =>
-      apiRequest<WorkDto>("/api/v1/catalog/works", { method: "POST", body: JSON.stringify(body) }),
+    mutationFn: (body: CatalogarObraRequest) =>
+      apiRequest<ObraDto>("/api/v1/acervo/obras", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["catalog", "works"] });
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
+      void qc.invalidateQueries({ queryKey: ["acervo", "obras"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
     },
   });
 }
 
-export function useUpdateWorkMutation() {
+export function useAtualizarObraMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ workId, ...body }: UpdateWorkRequest & { workId: string }) =>
-      apiRequest<WorkDto>(`/api/v1/catalog/works/${workId}`, {
+    mutationFn: ({ obraId, ...body }: AtualizarObraRequest & { obraId: string }) =>
+      apiRequest<ObraDto>(`/api/v1/acervo/obras/${obraId}`, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["catalog", "works"] });
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
+      void qc.invalidateQueries({ queryKey: ["acervo", "obras"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
     },
   });
 }
 
-export function useListCopies(params: { workId?: string; status?: CopyStatus; limit?: number; cursor?: string }) {
+export function useListarExemplares(params: { obraId?: string; situacao?: SituacaoDoExemplar; limit?: number; cursor?: string }) {
   return useQuery({
-    queryKey: queryKeys.copies(params.workId, params.status, params.cursor),
+    queryKey: queryKeys.exemplares(params.obraId, params.situacao, params.cursor),
     queryFn: () =>
-      apiRequest<CopyPageDto>(
-        `/api/v1/circulation/copies${buildQueryString({
-          workId: params.workId,
-          status: params.status,
+      apiRequest<PaginaDeExemplaresDto>(
+        `/api/v1/circulacao/exemplares${buildQueryString({
+          obraId: params.obraId,
+          situacao: params.situacao,
           limit: params.limit ?? 30,
           cursor: params.cursor,
         })}`,
@@ -181,156 +181,156 @@ export function useListCopies(params: { workId?: string; status?: CopyStatus; li
   });
 }
 
-export function useRegisterCopyMutation() {
+export function useCadastrarExemplarMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: RegisterCopyRequest) =>
-      apiRequest<CopyDto>("/api/v1/circulation/copies", {
+    mutationFn: (body: CadastrarExemplarRequest) =>
+      apiRequest<ExemplarDto>("/api/v1/circulacao/exemplares", {
         method: "POST",
         body: JSON.stringify(body),
       }),
     onSuccess: (_, vars) => {
-      void qc.invalidateQueries({ queryKey: ["circulation", "copies"] });
-      void qc.invalidateQueries({ queryKey: queryKeys.workAvailability(vars.workId) });
+      void qc.invalidateQueries({ queryKey: ["circulacao", "exemplares"] });
+      void qc.invalidateQueries({ queryKey: queryKeys.disponibilidadeDaObra(vars.obraId) });
     },
   });
 }
 
-export function useRetireCopyMutation() {
+export function useDarBaixaEmExemplarMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ copyId, version }: { copyId: string; version: number }) =>
-      apiRequest<CopyDto>(`/api/v1/circulation/copies/${copyId}/retire`, {
+    mutationFn: ({ exemplarId, versao }: { exemplarId: string; versao: number }) =>
+      apiRequest<ExemplarDto>(`/api/v1/circulacao/exemplares/${exemplarId}/dar-baixa`, {
         method: "POST",
-        body: JSON.stringify({ version }),
+        body: JSON.stringify({ versao }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
     },
   });
 }
 
-export function useLendCopyMutation() {
+export function useEmprestarExemplarMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: LendCopyRequest) =>
-      apiRequest<LoanDto>("/api/v1/circulation/loans", {
+    mutationFn: (body: EmprestarExemplarRequest) =>
+      apiRequest<EmprestimoDto>("/api/v1/circulacao/emprestimos", {
         method: "POST",
         body: JSON.stringify(body),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
     },
   });
 }
 
-export function useReturnCopyMutation() {
+export function useDevolverExemplarMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (barcode: string) =>
-      apiRequest<ReturnCopyResultDto>("/api/v1/circulation/returns", {
+    mutationFn: (codigoDeBarras: string) =>
+      apiRequest<DevolverExemplarResultadoDto>("/api/v1/circulacao/devolucoes", {
         method: "POST",
-        body: JSON.stringify({ barcode }),
+        body: JSON.stringify({ codigoDeBarras }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
-      void qc.invalidateQueries({ queryKey: ["notices"] });
-      void qc.invalidateQueries({ queryKey: ["audit"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
+      void qc.invalidateQueries({ queryKey: ["avisos"] });
+      void qc.invalidateQueries({ queryKey: ["auditoria"] });
     },
   });
 }
 
-export function useRenewLoanMutation() {
+export function useRenovarEmprestimoMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ loanId, version }: { loanId: string; version: number }) =>
-      apiRequest<LoanDto>(`/api/v1/circulation/loans/${loanId}/renew`, {
+    mutationFn: ({ emprestimoId, versao }: { emprestimoId: string; versao: number }) =>
+      apiRequest<EmprestimoDto>(`/api/v1/circulacao/emprestimos/${emprestimoId}/renovar`, {
         method: "POST",
-        body: JSON.stringify({ version }),
+        body: JSON.stringify({ versao }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
     },
   });
 }
 
-export function usePlaceHoldMutation() {
+export function useReservarObraMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: PlaceHoldRequest) =>
-      apiRequest<HoldDto>("/api/v1/circulation/holds", {
+    mutationFn: (body: ReservarObraRequest) =>
+      apiRequest<ReservaDto>("/api/v1/circulacao/reservas", {
         method: "POST",
         body: JSON.stringify(body),
       }),
     onSuccess: (_, vars) => {
-      void qc.invalidateQueries({ queryKey: queryKeys.workAvailability(vars.workId) });
-      void qc.invalidateQueries({ queryKey: ["circulation", "student-summary"] });
+      void qc.invalidateQueries({ queryKey: queryKeys.disponibilidadeDaObra(vars.obraId) });
+      void qc.invalidateQueries({ queryKey: ["circulacao", "resumo-do-aluno"] });
     },
   });
 }
 
-export function useWithdrawHoldMutation() {
+export function useRetirarExemplarReservadoMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ holdId, version }: { holdId: string; version: number }) =>
-      apiRequest<WithdrawHoldResultDto>(`/api/v1/circulation/holds/${holdId}/withdraw`, {
+    mutationFn: ({ reservaId, versao }: { reservaId: string; versao: number }) =>
+      apiRequest<RetirarExemplarReservadoResultadoDto>(`/api/v1/circulacao/reservas/${reservaId}/retirar`, {
         method: "POST",
-        body: JSON.stringify({ version }),
+        body: JSON.stringify({ versao }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
     },
   });
 }
 
-export function useExpireHoldMutation() {
+export function useExpirarReservaMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ holdId, version }: { holdId: string; version: number }) =>
-      apiRequest<ExpireHoldResultDto>(`/api/v1/circulation/holds/${holdId}/expire`, {
+    mutationFn: ({ reservaId, versao }: { reservaId: string; versao: number }) =>
+      apiRequest<ExpirarReservaResultadoDto>(`/api/v1/circulacao/reservas/${reservaId}/expirar`, {
         method: "POST",
-        body: JSON.stringify({ version }),
+        body: JSON.stringify({ versao }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
-      void qc.invalidateQueries({ queryKey: ["notices"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
+      void qc.invalidateQueries({ queryKey: ["avisos"] });
     },
   });
 }
 
-export function usePayFineMutation() {
+export function useQuitarMultaMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ fineId, version }: { fineId: string; version: number }) =>
-      apiRequest<FineDto>(`/api/v1/circulation/fines/${fineId}/pay`, {
+    mutationFn: ({ multaId, versao }: { multaId: string; versao: number }) =>
+      apiRequest<MultaDto>(`/api/v1/circulacao/multas/${multaId}/quitar`, {
         method: "POST",
-        body: JSON.stringify({ version }),
+        body: JSON.stringify({ versao }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
     },
   });
 }
 
-export function useStudentSummary(registration: string | null | undefined) {
+export function useResumoDoAluno(matricula: string | null | undefined) {
   return useQuery({
-    queryKey: queryKeys.studentSummary(registration ?? ""),
+    queryKey: queryKeys.resumoDoAluno(matricula ?? ""),
     queryFn: () =>
-      apiRequest<StudentSummaryDto>(
-        `/api/v1/circulation/students/${encodeURIComponent(registration!)}/summary`,
+      apiRequest<ResumoDoAlunoDto>(
+        `/api/v1/circulacao/alunos/${encodeURIComponent(matricula!)}/resumo`,
       ),
-    enabled: Boolean(registration && registration.trim().length >= 3),
+    enabled: Boolean(matricula && matricula.trim().length >= 3),
     retry: false,
   });
 }
 
-export function useListNotices(params: { studentRegistration?: string; limit?: number; cursor?: string }) {
+export function useListarAvisos(params: { matriculaAluno?: string; limit?: number; cursor?: string }) {
   return useQuery({
-    queryKey: queryKeys.notices(params.studentRegistration, params.cursor),
+    queryKey: queryKeys.avisos(params.matriculaAluno, params.cursor),
     queryFn: () =>
-      apiRequest<NoticePageDto>(
-        `/api/v1/notices${buildQueryString({
-          studentRegistration: params.studentRegistration,
+      apiRequest<PaginaDeAvisosDto>(
+        `/api/v1/avisos${buildQueryString({
+          matriculaAluno: params.matriculaAluno,
           limit: params.limit ?? 20,
           cursor: params.cursor,
         })}`,
@@ -338,36 +338,36 @@ export function useListNotices(params: { studentRegistration?: string; limit?: n
   });
 }
 
-export function useFineRate() {
+export function useTabelaDeMulta() {
   return useQuery({
-    queryKey: queryKeys.fineRate,
-    queryFn: () => apiRequest<FineRateConfigDto>("/api/v1/config/fine-rate"),
+    queryKey: queryKeys.tabelaDeMulta,
+    queryFn: () => apiRequest<TabelaDeMultaDto>("/api/v1/configuracao/tabela-de-multa"),
   });
 }
 
-export function useUpdateFineRateMutation() {
+export function useAtualizarTabelaDeMultaMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: UpdateFineRateRequest) =>
-      apiRequest<FineRateConfigDto>("/api/v1/config/fine-rate", {
+    mutationFn: (body: AtualizarTabelaDeMultaRequest) =>
+      apiRequest<TabelaDeMultaDto>("/api/v1/configuracao/tabela-de-multa", {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
-    onSuccess: (updated) => {
-      qc.setQueryData(queryKeys.fineRate, updated);
-      void qc.invalidateQueries({ queryKey: ["audit"] });
+    onSuccess: (atualizado) => {
+      qc.setQueryData(queryKeys.tabelaDeMulta, atualizado);
+      void qc.invalidateQueries({ queryKey: ["auditoria"] });
     },
   });
 }
 
-export function useAuditEvents(filters: { action?: string; result?: string; cursor?: string; limit?: number }) {
+export function useEventosDeAuditoria(filters: { acao?: string; resultado?: string; cursor?: string; limit?: number }) {
   return useQuery({
-    queryKey: queryKeys.auditEvents({ action: filters.action, result: filters.result, cursor: filters.cursor }),
+    queryKey: queryKeys.eventosDeAuditoria({ acao: filters.acao, resultado: filters.resultado, cursor: filters.cursor }),
     queryFn: () =>
-      apiRequest<AuditEventPageDto>(
-        `/api/v1/audit-events${buildQueryString({
-          action: filters.action,
-          result: filters.result,
+      apiRequest<PaginaDeEventosDeAuditoriaDto>(
+        `/api/v1/eventos-de-auditoria${buildQueryString({
+          acao: filters.acao,
+          resultado: filters.resultado,
           limit: filters.limit ?? 20,
           cursor: filters.cursor,
         })}`,
@@ -377,17 +377,17 @@ export function useAuditEvents(filters: { action?: string; result?: string; curs
 
 // --- Aquisição (spec 006): pedidos de compra e recebimento de exemplares ---
 
-const PURCHASE_ORDERS_URL = "/api/v1/acquisitions/purchase-orders";
+const PEDIDOS_URL = "/api/v1/aquisicao/pedidos";
 
 /** Lista paginada por cursor: cada página nova é acrescentada às anteriores (`data.pages`), não as substitui. */
-export function useListPurchaseOrders(params: { status?: PurchaseOrderStatus; limit?: number }) {
+export function useListarPedidos(params: { situacao?: SituacaoDoPedido; limit?: number }) {
   return useInfiniteQuery({
-    queryKey: queryKeys.purchaseOrders(params.status),
+    queryKey: queryKeys.pedidos(params.situacao),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
-      apiRequest<PurchaseOrderPageDto>(
-        `${PURCHASE_ORDERS_URL}${buildQueryString({
-          status: params.status,
+      apiRequest<PaginaDePedidosDto>(
+        `${PEDIDOS_URL}${buildQueryString({
+          situacao: params.situacao,
           limit: params.limit ?? 20,
           cursor: pageParam,
         })}`,
@@ -396,49 +396,49 @@ export function useListPurchaseOrders(params: { status?: PurchaseOrderStatus; li
   });
 }
 
-export function useOpenPurchaseOrderMutation() {
+export function useAbrirPedidoMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: OpenPurchaseOrderRequest) =>
-      apiRequest<PurchaseOrderDto>(PURCHASE_ORDERS_URL, { method: "POST", body: JSON.stringify(body) }),
+    mutationFn: (body: AbrirPedidoRequest) =>
+      apiRequest<PedidoDto>(PEDIDOS_URL, { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["acquisitions"] });
+      void qc.invalidateQueries({ queryKey: ["aquisicao"] });
     },
   });
 }
 
-/** `send`, `cancel` e `close` têm o mesmo corpo (`{ version }`) e a mesma resposta: o pedido atualizado. */
-function usePurchaseOrderActionMutation(action: "send" | "cancel" | "close") {
+/** `enviar`, `cancelar` e `encerrar` têm o mesmo corpo (`{ versao }`) e a mesma resposta: o pedido atualizado. */
+function useAcaoDoPedidoMutation(acao: "enviar" | "cancelar" | "encerrar") {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderId, version }: { orderId: string; version: number }) =>
-      apiRequest<PurchaseOrderDto>(`${PURCHASE_ORDERS_URL}/${orderId}/${action}`, {
+    mutationFn: ({ pedidoId, versao }: { pedidoId: string; versao: number }) =>
+      apiRequest<PedidoDto>(`${PEDIDOS_URL}/${pedidoId}/${acao}`, {
         method: "POST",
-        body: JSON.stringify({ version }),
+        body: JSON.stringify({ versao }),
       }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["acquisitions"] });
+      void qc.invalidateQueries({ queryKey: ["aquisicao"] });
     },
   });
 }
 
-export const useSendPurchaseOrderMutation = () => usePurchaseOrderActionMutation("send");
-export const useCancelPurchaseOrderMutation = () => usePurchaseOrderActionMutation("cancel");
-export const useClosePurchaseOrderMutation = () => usePurchaseOrderActionMutation("close");
+export const useEnviarPedidoMutation = () => useAcaoDoPedidoMutation("enviar");
+export const useCancelarPedidoMutation = () => useAcaoDoPedidoMutation("cancelar");
+export const useEncerrarPedidoMutation = () => useAcaoDoPedidoMutation("encerrar");
 
-export function useReceiveCopiesMutation() {
+export function useReceberExemplaresMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderId, ...body }: ReceiveCopiesRequest & { orderId: string }) =>
-      apiRequest<ReceiveCopiesResultDto>(`${PURCHASE_ORDERS_URL}/${orderId}/receipts`, {
+    mutationFn: ({ pedidoId, ...body }: ReceberExemplaresRequest & { pedidoId: string }) =>
+      apiRequest<ReceberExemplaresResultadoDto>(`${PEDIDOS_URL}/${pedidoId}/recebimentos`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
     onSuccess: () => {
       // O recebimento registra exemplares na Circulação, atende a fila de reservas e dispara avisos.
-      void qc.invalidateQueries({ queryKey: ["acquisitions"] });
-      void qc.invalidateQueries({ queryKey: ["circulation"] });
-      void qc.invalidateQueries({ queryKey: ["notices"] });
+      void qc.invalidateQueries({ queryKey: ["aquisicao"] });
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
+      void qc.invalidateQueries({ queryKey: ["avisos"] });
     },
   });
 }

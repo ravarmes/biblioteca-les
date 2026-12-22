@@ -1,89 +1,89 @@
 // Domínio da tabela de multa configurável (ADR-0007, spec 005 [1.1]-[1.5]).
 import { ProblemError } from "@biblioteca/core";
 
-export const DEFAULT_FINE_RATE_ID = "default";
-export const DEFAULT_DAILY_RATE_CENTS = 100;
-export const MIN_DAILY_RATE_CENTS = 1;
-export const MAX_DAILY_RATE_CENTS = 100_000;
+export const TABELA_DE_MULTA_PADRAO_ID = "padrao";
+export const VALOR_DIARIO_PADRAO_CENTAVOS = 100;
+export const VALOR_DIARIO_MINIMO_CENTAVOS = 1;
+export const VALOR_DIARIO_MAXIMO_CENTAVOS = 100_000;
 
-export interface FineRateProps {
+export interface TabelaDeMultaProps {
   readonly id: string;
-  readonly dailyRateCents: number;
-  readonly version: number;
-  readonly updatedAt: string;
+  readonly valorDiarioCentavos: number;
+  readonly versao: number;
+  readonly atualizadoEm: string;
 }
 
-export class FineRate {
-  readonly props: FineRateProps;
+export class TabelaDeMulta {
+  readonly props: TabelaDeMultaProps;
 
-  private constructor(props: FineRateProps) {
+  private constructor(props: TabelaDeMultaProps) {
     this.props = props;
   }
 
-  static reconstitute(props: FineRateProps): FineRate {
-    return new FineRate(props);
+  static reconstituir(props: TabelaDeMultaProps): TabelaDeMulta {
+    return new TabelaDeMulta(props);
   }
 
-  static defaultSeed(nowIso: string = new Date().toISOString()): FineRate {
-    return new FineRate({
-      id: DEFAULT_FINE_RATE_ID,
-      dailyRateCents: DEFAULT_DAILY_RATE_CENTS,
-      version: 1,
-      updatedAt: nowIso,
+  static padrao(nowIso: string = new Date().toISOString()): TabelaDeMulta {
+    return new TabelaDeMulta({
+      id: TABELA_DE_MULTA_PADRAO_ID,
+      valorDiarioCentavos: VALOR_DIARIO_PADRAO_CENTAVOS,
+      versao: 1,
+      atualizadoEm: nowIso,
     });
   }
 
-  updateDailyRate(
-    newDailyRateCents: number,
-    expectedVersion: number,
+  atualizarValorDiario(
+    novoValorDiarioCentavos: number,
+    versaoEsperada: number,
     nowIso: string = new Date().toISOString(),
   ): {
-    readonly fineRate: FineRate;
-    readonly changed: boolean;
-    readonly before: number;
-    readonly after: number;
+    readonly tabelaDeMulta: TabelaDeMulta;
+    readonly mudou: boolean;
+    readonly antes: number;
+    readonly depois: number;
   } {
-    if (this.props.version !== expectedVersion) {
+    if (this.props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "O valor diário da multa foi alterado por outra pessoa; recarregue para continuar.",
-        currentVersion: this.props.version,
+        currentVersion: this.props.versao,
       });
     }
 
     if (
-      !Number.isInteger(newDailyRateCents) ||
-      newDailyRateCents < MIN_DAILY_RATE_CENTS ||
-      newDailyRateCents > MAX_DAILY_RATE_CENTS
+      !Number.isInteger(novoValorDiarioCentavos) ||
+      novoValorDiarioCentavos < VALOR_DIARIO_MINIMO_CENTAVOS ||
+      novoValorDiarioCentavos > VALOR_DIARIO_MAXIMO_CENTAVOS
     ) {
       throw new ProblemError("validation-error", {
         detail: "Valor diário da multa fora da faixa permitida.",
         errors: [
           {
-            field: "dailyRateCents",
-            message: `valor diário deve ser inteiro entre ${MIN_DAILY_RATE_CENTS} e ${MAX_DAILY_RATE_CENTS} centavos`,
+            field: "valorDiarioCentavos",
+            message: `valor diário deve ser inteiro entre ${VALOR_DIARIO_MINIMO_CENTAVOS} e ${VALOR_DIARIO_MAXIMO_CENTAVOS} centavos`,
           },
         ],
       });
     }
 
-    if (newDailyRateCents === this.props.dailyRateCents) {
+    if (novoValorDiarioCentavos === this.props.valorDiarioCentavos) {
       return {
-        fineRate: this,
-        changed: false,
-        before: this.props.dailyRateCents,
-        after: this.props.dailyRateCents,
+        tabelaDeMulta: this,
+        mudou: false,
+        antes: this.props.valorDiarioCentavos,
+        depois: this.props.valorDiarioCentavos,
       };
     }
 
     return {
-      changed: true,
-      before: this.props.dailyRateCents,
-      after: newDailyRateCents,
-      fineRate: new FineRate({
+      mudou: true,
+      antes: this.props.valorDiarioCentavos,
+      depois: novoValorDiarioCentavos,
+      tabelaDeMulta: new TabelaDeMulta({
         ...this.props,
-        dailyRateCents: newDailyRateCents,
-        version: this.props.version + 1,
-        updatedAt: nowIso,
+        valorDiarioCentavos: novoValorDiarioCentavos,
+        versao: this.props.versao + 1,
+        atualizadoEm: nowIso,
       }),
     };
   }

@@ -1,43 +1,43 @@
 import { ProblemError } from "@biblioteca/core";
 import { describe, expect, test } from "vitest";
-import { CATALOG_SCOPE } from "./obra-repository.ts";
-import { Isbn, isValidIsbn10, isValidIsbn13, Work, WorkTitle } from "./obra.ts";
+import { ACERVO_SCOPE } from "./obra-repository.ts";
+import { ehIsbn10Valido, ehIsbn13Valido, Isbn, Obra, TituloDaObra } from "./obra.ts";
 
-describe("Domínio do Acervo — Work, Isbn e WorkTitle (spec 002)", () => {
-  test("define CATALOG_SCOPE como mod_catalog no schema catalog", () => {
-    expect(CATALOG_SCOPE).toEqual({ role: "mod_catalog", searchPath: "catalog" });
+describe("Domínio do Acervo — Obra, Isbn e TituloDaObra (spec 002)", () => {
+  test("define ACERVO_SCOPE como mod_acervo no schema acervo", () => {
+    expect(ACERVO_SCOPE).toEqual({ role: "mod_acervo", searchPath: "acervo" });
   });
 
   test("[1.1] cria obra normalizando espaços das pontas, ISBN em branco vira null e aceita ISBN-13/ISBN-10 com X", () => {
-    const work = Work.create({
-      title: "  Domain-Driven Design  ",
-      authors: ["  Eric Evans  "],
-      subject: "  Arquitetura de Software  ",
+    const obra = Obra.catalogar({
+      titulo: "  Domain-Driven Design  ",
+      autores: ["  Eric Evans  "],
+      assunto: "  Arquitetura de Software  ",
       isbn: " 978-0-321-12521-7 ",
     });
 
-    expect(work.props.title.value).toBe("Domain-Driven Design");
-    expect(work.props.authors).toEqual(["Eric Evans"]);
-    expect(work.props.subject).toBe("Arquitetura de Software");
-    expect(work.props.isbn?.value).toBe("9780321125217");
-    expect(work.props.version).toBe(1);
+    expect(obra.props.titulo.valor).toBe("Domain-Driven Design");
+    expect(obra.props.autores).toEqual(["Eric Evans"]);
+    expect(obra.props.assunto).toBe("Arquitetura de Software");
+    expect(obra.props.isbn?.valor).toBe("9780321125217");
+    expect(obra.props.versao).toBe(1);
 
-    const noIsbnFromBlank = Work.create({
-      title: "Sem ISBN",
-      authors: ["Autor"],
-      subject: "Geral",
+    const semIsbnDeTextoEmBranco = Obra.catalogar({
+      titulo: "Sem ISBN",
+      autores: ["Autor"],
+      assunto: "Geral",
       isbn: "   ",
     });
-    expect(noIsbnFromBlank.props.isbn).toBeNull();
+    expect(semIsbnDeTextoEmBranco.props.isbn).toBeNull();
 
-    expect(Isbn.of("0-306-40615-2").value).toBe("0306406152");
-    expect(Isbn.of("0-8044-2957-x").value).toBe("080442957X");
-    expect(isValidIsbn10("0306406152")).toBe(true);
-    expect(isValidIsbn10("10306406152")).toBe(false);
-    expect(isValidIsbn10("03064061529")).toBe(false);
-    expect(isValidIsbn13("9780321125217")).toBe(true);
-    expect(isValidIsbn13("09780321125217")).toBe(false);
-    expect(isValidIsbn13("97803211252170")).toBe(false);
+    expect(Isbn.de("0-306-40615-2").valor).toBe("0306406152");
+    expect(Isbn.de("0-8044-2957-x").valor).toBe("080442957X");
+    expect(ehIsbn10Valido("0306406152")).toBe(true);
+    expect(ehIsbn10Valido("10306406152")).toBe(false);
+    expect(ehIsbn10Valido("03064061529")).toBe(false);
+    expect(ehIsbn13Valido("9780321125217")).toBe(true);
+    expect(ehIsbn13Valido("09780321125217")).toBe(false);
+    expect(ehIsbn13Valido("97803211252170")).toBe(false);
   });
 
   test("[1.2] rejeita ISBN inválido, limites de título/assunto/autores e expõe field errors em português", () => {
@@ -51,122 +51,122 @@ describe("Domínio do Acervo — Work, Isbn e WorkTitle (spec 002)", () => {
       throw new Error("Esperava ProblemError");
     };
 
-    const badIsbn13 = captureProblem(() => Isbn.of("978-0-321-12521-0"));
-    expect(badIsbn13.detail).toBe("ISBN-13 inválido.");
-    expect(badIsbn13.errors).toEqual([{ field: "isbn", message: "dígito verificador do ISBN-13 é inválido" }]);
+    const isbn13Invalido = captureProblem(() => Isbn.de("978-0-321-12521-0"));
+    expect(isbn13Invalido.detail).toBe("ISBN-13 inválido.");
+    expect(isbn13Invalido.errors).toEqual([{ field: "isbn", message: "dígito verificador do ISBN-13 é inválido" }]);
 
-    const badIsbn10 = captureProblem(() => Isbn.of("0306406159"));
-    expect(badIsbn10.detail).toBe("ISBN-10 inválido.");
-    expect(badIsbn10.errors).toEqual([{ field: "isbn", message: "dígito verificador do ISBN-10 é inválido" }]);
+    const isbn10Invalido = captureProblem(() => Isbn.de("0306406159"));
+    expect(isbn10Invalido.detail).toBe("ISBN-10 inválido.");
+    expect(isbn10Invalido.errors).toEqual([{ field: "isbn", message: "dígito verificador do ISBN-10 é inválido" }]);
 
-    const badLen = captureProblem(() => Isbn.of("12345"));
+    const badLen = captureProblem(() => Isbn.de("12345"));
     expect(badLen.detail).toBe("ISBN inválido.");
     expect(badLen.errors).toEqual([{ field: "isbn", message: "ISBN deve ter 10 ou 13 dígitos" }]);
 
-    expect(() => Isbn.of("abcdefghij")).toThrowError(ProblemError);
-    expect(() => Isbn.of("978032112521A")).toThrowError(ProblemError);
+    expect(() => Isbn.de("abcdefghij")).toThrowError(ProblemError);
+    expect(() => Isbn.de("978032112521A")).toThrowError(ProblemError);
 
     expect(
-      Work.create({ title: "A".repeat(200), authors: ["Autor"], subject: "S".repeat(120) }).props.subject,
+      Obra.catalogar({ titulo: "A".repeat(200), autores: ["Autor"], assunto: "S".repeat(120) }).props.assunto,
     ).toHaveLength(120);
 
-    const tooLongTitle = captureProblem(() =>
-      Work.create({ title: "A".repeat(201), authors: ["Autor"], subject: "Computação" }),
+    const tituloLongoDemais = captureProblem(() =>
+      Obra.catalogar({ titulo: "A".repeat(201), autores: ["Autor"], assunto: "Computação" }),
     );
-    expect(tooLongTitle.detail).toBe("título excede o limite.");
-    expect(tooLongTitle.errors).toEqual([{ field: "title", message: "título deve ter no máximo 200 caracteres" }]);
+    expect(tituloLongoDemais.detail).toBe("título excede o limite.");
+    expect(tituloLongoDemais.errors).toEqual([{ field: "titulo", message: "título deve ter no máximo 200 caracteres" }]);
 
-    const emptyTitle = captureProblem(() =>
-      Work.create({ title: "   ", authors: ["Autor"], subject: "Computação" }),
+    const tituloVazio = captureProblem(() =>
+      Obra.catalogar({ titulo: "   ", autores: ["Autor"], assunto: "Computação" }),
     );
-    expect(emptyTitle.detail).toBe("título inválido.");
-    expect(emptyTitle.errors).toEqual([{ field: "title", message: "título não pode ficar vazio" }]);
+    expect(tituloVazio.detail).toBe("título inválido.");
+    expect(tituloVazio.errors).toEqual([{ field: "titulo", message: "título não pode ficar vazio" }]);
 
-    const emptySubject = captureProblem(() =>
-      Work.create({ title: "Livro", authors: ["Autor"], subject: "   " }),
+    const assuntoVazio = captureProblem(() =>
+      Obra.catalogar({ titulo: "Livro", autores: ["Autor"], assunto: "   " }),
     );
-    expect(emptySubject.detail).toBe("assunto inválido.");
-    expect(emptySubject.errors).toEqual([{ field: "subject", message: "assunto não pode ficar vazio" }]);
+    expect(assuntoVazio.detail).toBe("assunto inválido.");
+    expect(assuntoVazio.errors).toEqual([{ field: "assunto", message: "assunto não pode ficar vazio" }]);
 
-    const tooLongSubject = captureProblem(() =>
-      Work.create({ title: "Livro", authors: ["Autor"], subject: "S".repeat(121) }),
+    const assuntoLongoDemais = captureProblem(() =>
+      Obra.catalogar({ titulo: "Livro", autores: ["Autor"], assunto: "S".repeat(121) }),
     );
-    expect(tooLongSubject.detail).toBe("assunto excede o limite.");
-    expect(tooLongSubject.errors).toEqual([{ field: "subject", message: "assunto deve ter no máximo 120 caracteres" }]);
+    expect(assuntoLongoDemais.detail).toBe("assunto excede o limite.");
+    expect(assuntoLongoDemais.errors).toEqual([{ field: "assunto", message: "assunto deve ter no máximo 120 caracteres" }]);
 
     // Limite exato de 20 autores vs 21 autores
-    const twentyAuthors = Array.from({ length: 20 }, (_, i) => `Autor ${i + 1}`);
-    expect(Work.create({ title: "Coletânea", authors: twentyAuthors, subject: "Geral" }).props.authors).toHaveLength(20);
+    const vinteAutores = Array.from({ length: 20 }, (_, i) => `Autor ${i + 1}`);
+    expect(Obra.catalogar({ titulo: "Coletânea", autores: vinteAutores, assunto: "Geral" }).props.autores).toHaveLength(20);
 
-    const emptyAuthors = captureProblem(() => Work.create({ title: "Livro", authors: [], subject: "Computação" }));
-    expect(emptyAuthors.detail).toBe("Lista de autores inválida.");
-    expect(emptyAuthors.errors).toEqual([{ field: "authors", message: "informe entre 1 e 20 autores" }]);
+    const autoresVazios = captureProblem(() => Obra.catalogar({ titulo: "Livro", autores: [], assunto: "Computação" }));
+    expect(autoresVazios.detail).toBe("Lista de autores inválida.");
+    expect(autoresVazios.errors).toEqual([{ field: "autores", message: "informe entre 1 e 20 autores" }]);
 
-    const twentyOneAuthors = Array.from({ length: 21 }, (_, i) => `Autor ${i + 1}`);
-    expect(() => Work.create({ title: "Livro", authors: twentyOneAuthors, subject: "Computação" })).toThrowError(
+    const vinteEUmAutores = Array.from({ length: 21 }, (_, i) => `Autor ${i + 1}`);
+    expect(() => Obra.catalogar({ titulo: "Livro", autores: vinteEUmAutores, assunto: "Computação" })).toThrowError(
       ProblemError,
     );
 
-    const blankSecondAuthor = captureProblem(() =>
-      Work.create({ title: "Livro", authors: ["Ok", "  "], subject: "Computação" }),
+    const segundoAutorEmBranco = captureProblem(() =>
+      Obra.catalogar({ titulo: "Livro", autores: ["Ok", "  "], assunto: "Computação" }),
     );
-    expect(blankSecondAuthor.errors).toEqual([{ field: "authors.1", message: "autor não pode ficar vazio" }]);
+    expect(segundoAutorEmBranco.errors).toEqual([{ field: "autores.1", message: "autor não pode ficar vazio" }]);
   });
 
-  test("[1.5] edita todos os campos (incluindo subject e isbn null/string), detecta no-op e registra diff completo", () => {
-    const work = Work.create({
-      title: "Código Limpo",
-      authors: ["Robert Martin"],
-      subject: "Engenharia",
+  test("[1.5] edita todos os campos (incluindo assunto e isbn null/string), detecta no-op e registra diff completo", () => {
+    const obra = Obra.catalogar({
+      titulo: "Código Limpo",
+      autores: ["Robert Martin"],
+      assunto: "Engenharia",
       isbn: "9780132350884",
     });
 
-    const noop = work.edit(
-      { title: "  Código Limpo  ", authors: ["Robert Martin"], subject: "Engenharia", isbn: "9780132350884" },
+    const noop = obra.editar(
+      { titulo: "  Código Limpo  ", autores: ["Robert Martin"], assunto: "Engenharia", isbn: "9780132350884" },
       1,
     );
-    expect(noop.changed).toBe(false);
-    expect(noop.changes).toEqual({});
-    expect(noop.work.props.version).toBe(1);
+    expect(noop.mudou).toBe(false);
+    expect(noop.mudancas).toEqual({});
+    expect(noop.obra.props.versao).toBe(1);
 
     // Mesma quantidade de autores com elemento alterado também detecta diff
-    const editedSameLen = work.edit({ authors: ["Uncle Bob"] }, 1);
-    expect(editedSameLen.changed).toBe(true);
-    expect(editedSameLen.changes).toEqual({
-      authors: { before: ["Robert Martin"], after: ["Uncle Bob"] },
+    const editedSameLen = obra.editar({ autores: ["Uncle Bob"] }, 1);
+    expect(editedSameLen.mudou).toBe(true);
+    expect(editedSameLen.mudancas).toEqual({
+      autores: { antes: ["Robert Martin"], depois: ["Uncle Bob"] },
     });
 
-    const edited = work.edit(
+    const edited = obra.editar(
       {
-        title: "Código Limpo (2a ed.)",
-        authors: ["Robert C. Martin", "Ana"],
-        subject: "Engenharia de Software",
+        titulo: "Código Limpo (2a ed.)",
+        autores: ["Robert C. Martin", "Ana"],
+        assunto: "Engenharia de Software",
         isbn: null,
       },
       1,
       "2026-11-10T15:00:00.000Z",
     );
-    expect(edited.changed).toBe(true);
-    expect(edited.work.props.version).toBe(2);
-    expect(edited.work.props.subject).toBe("Engenharia de Software");
-    expect(edited.work.props.isbn).toBeNull();
-    expect(edited.work.props.updatedAt).toBe("2026-11-10T15:00:00.000Z");
-    expect(edited.changes).toEqual({
-      title: { before: "Código Limpo", after: "Código Limpo (2a ed.)" },
-      authors: { before: ["Robert Martin"], after: ["Robert C. Martin", "Ana"] },
-      subject: { before: "Engenharia", after: "Engenharia de Software" },
-      isbn: { before: "9780132350884", after: null },
+    expect(edited.mudou).toBe(true);
+    expect(edited.obra.props.versao).toBe(2);
+    expect(edited.obra.props.assunto).toBe("Engenharia de Software");
+    expect(edited.obra.props.isbn).toBeNull();
+    expect(edited.obra.props.atualizadoEm).toBe("2026-11-10T15:00:00.000Z");
+    expect(edited.mudancas).toEqual({
+      titulo: { antes: "Código Limpo", depois: "Código Limpo (2a ed.)" },
+      autores: { antes: ["Robert Martin"], depois: ["Robert C. Martin", "Ana"] },
+      assunto: { antes: "Engenharia", depois: "Engenharia de Software" },
+      isbn: { antes: "9780132350884", depois: null },
     });
 
     // Recoloca ISBN e limpa via string vazia
-    const withIsbn = edited.work.edit({ isbn: "0-306-40615-2" }, 2);
-    expect(withIsbn.work.props.isbn?.equals(Isbn.of("0-306-40615-2"))).toBe(true);
-    const clearedBlank = withIsbn.work.edit({ isbn: "   " }, 3);
-    expect(clearedBlank.work.props.isbn).toBeNull();
+    const comIsbn = edited.obra.editar({ isbn: "0-306-40615-2" }, 2);
+    expect(comIsbn.obra.props.isbn?.ehIgualA(Isbn.de("0-306-40615-2"))).toBe(true);
+    const clearedBlank = comIsbn.obra.editar({ isbn: "   " }, 3);
+    expect(clearedBlank.obra.props.isbn).toBeNull();
 
-    expect(() => edited.work.edit({ subject: "Novo" }, 1)).toThrowError(ProblemError);
+    expect(() => edited.obra.editar({ assunto: "Novo" }, 1)).toThrowError(ProblemError);
     try {
-      edited.work.edit({ subject: "Novo" }, 1);
+      edited.obra.editar({ assunto: "Novo" }, 1);
     } catch (err) {
       expect((err as ProblemError).code).toBe("version-conflict");
       expect((err as ProblemError).detail).toBe(
@@ -179,16 +179,16 @@ describe("Domínio do Acervo — Work, Isbn e WorkTitle (spec 002)", () => {
 
 describe("Objetos de valor do Acervo (sem identidade, iguais pelo valor, nascem válidos)", () => {
   test("Isbn compara pelo valor já limpo: com ou sem hífen, é o mesmo ISBN", () => {
-    expect(Isbn.of("978-0-321-12521-7").equals(Isbn.of(" 9780321125217 "))).toBe(true);
-    expect(Isbn.of("0-306-40615-2").equals(Isbn.of("9780321125217"))).toBe(false);
+    expect(Isbn.de("978-0-321-12521-7").ehIgualA(Isbn.de(" 9780321125217 "))).toBe(true);
+    expect(Isbn.de("0-306-40615-2").ehIgualA(Isbn.de("9780321125217"))).toBe(false);
   });
 
-  test("WorkTitle nasce sem espaços nas pontas, recusa vazio e longo e compara pelo valor", () => {
-    expect(WorkTitle.of("  Domain-Driven Design  ").value).toBe("Domain-Driven Design");
-    expect(WorkTitle.of(" DDD ").equals(WorkTitle.of("DDD"))).toBe(true);
-    expect(WorkTitle.of("DDD").equals(WorkTitle.of("ddd"))).toBe(false);
-    expect(WorkTitle.of("A".repeat(200)).value).toHaveLength(200);
-    expect(() => WorkTitle.of("   ")).toThrowError(/título inválido/);
-    expect(() => WorkTitle.of("A".repeat(201))).toThrowError(/título excede o limite/);
+  test("TituloDaObra nasce sem espaços nas pontas, recusa vazio e longo e compara pelo valor", () => {
+    expect(TituloDaObra.de("  Domain-Driven Design  ").valor).toBe("Domain-Driven Design");
+    expect(TituloDaObra.de(" DDD ").ehIgualA(TituloDaObra.de("DDD"))).toBe(true);
+    expect(TituloDaObra.de("DDD").ehIgualA(TituloDaObra.de("ddd"))).toBe(false);
+    expect(TituloDaObra.de("A".repeat(200)).valor).toHaveLength(200);
+    expect(() => TituloDaObra.de("   ")).toThrowError(/título inválido/);
+    expect(() => TituloDaObra.de("A".repeat(201))).toThrowError(/título excede o limite/);
   });
 });

@@ -1,55 +1,55 @@
-// Caso de uso circulation.retire-copy (spec 003 [5.2]).
-import type { CopyDto } from "@biblioteca/contract";
+// Caso de uso circulacao.dar-baixa-em-exemplar (spec 003 [5.2]).
+import type { ExemplarDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { Copy } from "../../dominio/exemplar.ts";
-import { CIRCULATION_SCOPE } from "../../dominio/ports.ts";
-import { type CirculationDeps, resolveClock, resolveRepoFactory, toCopyDto } from "../compartilhado.ts";
+import { Exemplar } from "../../dominio/exemplar.ts";
+import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
+import { type CirculacaoDeps, paraExemplarDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface RetireCopyCommand {
-  readonly copyId: string;
-  readonly version: number;
+export interface DarBaixaEmExemplarCommand {
+  readonly exemplarId: string;
+  readonly versao: number;
 }
 
-export interface PreparedRetireCopy {
-  readonly workTitle: string;
+export interface DarBaixaEmExemplarPreparado {
+  readonly tituloObra: string;
 }
 
-export function createRetireCopyHandler(
-  deps: CirculationDeps,
-): UseCase<RetireCopyCommand, CopyDto, PreparedRetireCopy> {
+export function criarDarBaixaEmExemplarHandler(
+  deps: CirculacaoDeps,
+): UseCase<DarBaixaEmExemplarCommand, ExemplarDto, DarBaixaEmExemplarPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulation.retire-copy",
-    scope: CIRCULATION_SCOPE,
-    allowedRoles: ["librarian"],
+    name: "circulacao.dar-baixa-em-exemplar",
+    scope: CIRCULACAO_SCOPE,
+    allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {
-      const existing = await read(CIRCULATION_SCOPE, (trx) => repositoryFor(trx).findCopyById(input.copyId));
-      if (!existing) {
+      const existente = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarExemplarPorId(input.exemplarId));
+      if (!existente) {
         throw new ProblemError("not-found", { detail: "Exemplar não encontrado." });
       }
-      const work = await deps.catalog.getWork(existing.workId);
-      return { workTitle: work?.title ?? "Obra não identificada" };
+      const obra = await deps.acervo.buscarObra(existente.obraId);
+      return { tituloObra: obra?.titulo ?? "Obra não identificada" };
     },
     handle: async ({ input, trx, emit, prepared }) => {
       const repo = repositoryFor(trx);
-      const current = await repo.findCopyById(input.copyId);
-      if (!current) {
+      const atual = await repo.buscarExemplarPorId(input.exemplarId);
+      if (!atual) {
         throw new ProblemError("not-found", { detail: "Exemplar não encontrado." });
       }
-      const retired = Copy.reconstitute(current).retire(input.version, clock.nowIso());
-      const saved = await repo.updateCopyWithVersion(retired.props, input.version);
+      const baixado = Exemplar.reconstituir(atual).darBaixa(input.versao, clock.nowIso());
+      const salvo = await repo.atualizarExemplarComVersao(baixado.props, input.versao);
       emit({
-        action: "copy.retired",
-        resourceType: "copy",
-        resourceId: saved.id,
+        action: "exemplar.baixado",
+        resourceType: "exemplar",
+        resourceId: salvo.id,
         changes: {
-          barcode: saved.barcode.value,
-          status: { before: current.status, after: saved.status },
+          codigoDeBarras: salvo.codigoDeBarras.valor,
+          situacao: { antes: atual.situacao, depois: salvo.situacao },
         },
       });
-      return toCopyDto(saved, prepared.workTitle);
+      return paraExemplarDto(salvo, prepared.tituloObra);
     },
   };
 }

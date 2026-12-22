@@ -1,12 +1,12 @@
 import type { ProblemError } from "@biblioteca/core";
 import { describe, expect, test } from "vitest";
-import { Email, StudentRegistration } from "../dominio/objetos-de-valor.ts";
-import { ConformistCalendarClient, generateAcademicDaysRange } from "./calendario-client.ts";
-import { InMemoryAcademicRegistry, requireActiveAcademicStudent, translateAcademicStudent } from "./tradutor-da-secretaria.ts";
+import { Email, Matricula } from "../dominio/objetos-de-valor.ts";
+import { CalendarioConformistaClient, gerarDiasLetivos } from "./calendario-client.ts";
+import { exigirAlunoComMatriculaAtiva, InMemorySecretaria, traduzirAlunoDaSecretaria } from "./tradutor-da-secretaria.ts";
 
 describe("Integrações ACL (Secretaria) e Conformista (Calendário)", () => {
   test("[ACL] traduz campos brutos da Secretaria e bloqueia matrícula trancada", async () => {
-    const translated = translateAcademicStudent({
+    const translated = traduzirAlunoDaSecretaria({
       ra: " 2026-0099 ",
       nome_civil: " João Pereira ",
       sit_matricula: "CONCLUIDO",
@@ -14,18 +14,18 @@ describe("Integrações ACL (Secretaria) e Conformista (Calendário)", () => {
       email_institucional: "JOAO@ALU.EDU.BR ",
     });
     expect(translated).toEqual({
-      registration: StudentRegistration.of("2026-0099"),
-      name: "João Pereira",
-      email: Email.of("joao@alu.edu.br"),
-      enrollmentStatus: "inactive",
-      rawStatus: "CONCLUIDO",
-      courseCode: "EC-01",
+      matricula: Matricula.de("2026-0099"),
+      nome: "João Pereira",
+      email: Email.de("joao@alu.edu.br"),
+      situacaoMatricula: "inativa",
+      situacaoBruta: "CONCLUIDO",
+      codigoCurso: "EC-01",
     });
 
     // E-mail inválido vindo da Secretaria não entra no domínio: volta como falha da integração
     const badEmail = (() => {
       try {
-        translateAcademicStudent({
+        traduzirAlunoDaSecretaria({
           ra: "2026-0098",
           nome_civil: "Rita Souza",
           sit_matricula: "MATRICULADO",
@@ -42,24 +42,24 @@ describe("Integrações ACL (Secretaria) e Conformista (Calendário)", () => {
       "A Secretaria Acadêmica devolveu um e-mail institucional inválido para a matrícula '2026-0098'.",
     );
 
-    const registry = new InMemoryAcademicRegistry();
-    const ana = await requireActiveAcademicStudent(registry, StudentRegistration.of("2026-0001"));
-    expect(ana.enrollmentStatus).toBe("active");
+    const secretaria = new InMemorySecretaria();
+    const ana = await exigirAlunoComMatriculaAtiva(secretaria, Matricula.de("2026-0001"));
+    expect(ana.situacaoMatricula).toBe("ativa");
 
-    await expect(requireActiveAcademicStudent(registry, StudentRegistration.of("2026-0003"))).rejects.toMatchObject({
-      code: "student-inactive",
+    await expect(exigirAlunoComMatriculaAtiva(secretaria, Matricula.de("2026-0003"))).rejects.toMatchObject({
+      code: "matricula-inativa",
     });
-    await expect(requireActiveAcademicStudent(registry, StudentRegistration.of("2026-9999"))).rejects.toMatchObject({
+    await expect(exigirAlunoComMatriculaAtiva(secretaria, Matricula.de("2026-9999"))).rejects.toMatchObject({
       code: "not-found",
     });
   });
 
   test("[Conformista] Calendário consome dias_letivos diretamente e pula feriados/fins de semana", async () => {
-    const client = new ConformistCalendarClient({
-      dias_letivos: generateAcademicDaysRange(2026, 2026),
+    const client = new CalendarioConformistaClient({
+      dias_letivos: gerarDiasLetivos(2026, 2026),
     });
-    const calendar = await client.getCalendar();
-    expect(calendar.days).not.toContain("2026-11-15");
-    expect(calendar.computeDueDate("2026-11-10")).toBe("2026-12-01");
+    const calendario = await client.obterCalendario();
+    expect(calendario.dias).not.toContain("2026-11-15");
+    expect(calendario.calcularDataPrevista("2026-11-10")).toBe("2026-12-01");
   });
 });

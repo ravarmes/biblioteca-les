@@ -87,21 +87,21 @@ describe("Núcleo (@biblioteca/core)", () => {
       "not-found": { status: 404, title: "Recurso não encontrado" },
       "method-not-allowed": { status: 405, title: "Método não permitido" },
       "version-conflict": { status: 409, title: "Conflito de versão" },
-      "isbn-taken": { status: 409, title: "ISBN já cadastrado" },
-      "barcode-taken": { status: 409, title: "Código de barras já cadastrado" },
-      "student-inactive": { status: 409, title: "Matrícula inativa na Secretaria" },
-      "pending-fine": { status: 409, title: "Aluno possui multa pendente" },
-      "loan-limit-reached": { status: 409, title: "Limite de empréstimos atingido" },
-      "invalid-copy-state": { status: 409, title: "Estado do exemplar não permite a operação" },
-      "no-active-loan": { status: 409, title: "Exemplar não possui empréstimo aberto" },
-      "copy-available-use-loan": { status: 409, title: "Há exemplar disponível no acervo; faça empréstimo no balcão" },
-      "hold-already-exists": { status: 409, title: "Aluno já possui reserva ativa para esta obra" },
-      "hold-expired": { status: 409, title: "Prazo de retirada da reserva expirado" },
-      "wrong-hold-student": { status: 409, title: "Exemplar reservado pertence a outro aluno da fila" },
-      "active-hold-blocks-renewal": { status: 409, title: "Há reserva aguardando esta obra; devolva o exemplar" },
-      "fine-already-paid": { status: 409, title: "Multa já está quitada" },
-      "invalid-order-state": { status: 409, title: "Estado do pedido de compra não permite a operação" },
-      "receipt-exceeds-order": { status: 409, title: "Recebimento maior do que o encomendado" },
+      "isbn-ja-cadastrado": { status: 409, title: "ISBN já cadastrado" },
+      "codigo-de-barras-ja-cadastrado": { status: 409, title: "Código de barras já cadastrado" },
+      "matricula-inativa": { status: 409, title: "Matrícula inativa na Secretaria" },
+      "multa-pendente": { status: 409, title: "Aluno possui multa pendente" },
+      "limite-de-emprestimos-atingido": { status: 409, title: "Limite de empréstimos atingido" },
+      "situacao-do-exemplar-invalida": { status: 409, title: "Estado do exemplar não permite a operação" },
+      "sem-emprestimo-ativo": { status: 409, title: "Exemplar não possui empréstimo aberto" },
+      "exemplar-disponivel-para-emprestimo": { status: 409, title: "Há exemplar disponível no acervo; faça empréstimo no balcão" },
+      "reserva-ja-existe": { status: 409, title: "Aluno já possui reserva ativa para esta obra" },
+      "reserva-expirada": { status: 409, title: "Prazo de retirada da reserva expirado" },
+      "reserva-de-outro-aluno": { status: 409, title: "Exemplar reservado pertence a outro aluno da fila" },
+      "reserva-ativa-impede-renovacao": { status: 409, title: "Há reserva aguardando esta obra; devolva o exemplar" },
+      "multa-ja-quitada": { status: 409, title: "Multa já está quitada" },
+      "situacao-do-pedido-invalida": { status: 409, title: "Estado do pedido de compra não permite a operação" },
+      "recebimento-excede-pedido": { status: 409, title: "Recebimento maior do que o encomendado" },
       "service-unavailable": { status: 503, title: "Serviço indisponível" },
       "internal-error": { status: 500, title: "Erro interno" },
     });
@@ -237,12 +237,12 @@ describe("Núcleo (@biblioteca/core)", () => {
 
     const ucRead: UseCase<{ val: number }, { total: number }, { extra: number }> = {
       name: "test.dynamic",
-      scope: (input) => ({ role: "mod_catalog", searchPath: `catalog_${input.val}` }),
+      scope: (input) => ({ role: "mod_acervo", searchPath: `acervo_${input.val}` }),
       readOnly: true,
-      allowedRoles: ["librarian"],
+      allowedRoles: ["bibliotecaria"],
       prepare: async ({ input, read }) => {
         order.push("prepare");
-        const extra = await read({ role: "mod_config", searchPath: "config" }, async () => input.val * 2);
+        const extra = await read({ role: "mod_configuracao", searchPath: "configuracao" }, async () => input.val * 2);
         return { extra };
       },
       handle: async ({ input, prepared, afterCommit }) => {
@@ -254,25 +254,25 @@ describe("Núcleo (@biblioteca/core)", () => {
       },
     };
 
-    const res = await mediator.send(ucRead, { val: 5 }, { principal: aPrincipal({ role: "librarian" }), requestId: "r-1" });
+    const res = await mediator.send(ucRead, { val: 5 }, { principal: aPrincipal({ role: "bibliotecaria" }), requestId: "r-1" });
     expect(res).toEqual({ total: 15 });
     expect(order).toEqual(["prepare", "handle", "afterCommit"]);
     // Não emitiu nenhum evento -> writeAudit NÃO deve ser chamado
     expect(auditBatches).toHaveLength(0);
     expect(uowCalls).toEqual([
-      { scope: { role: "mod_config", searchPath: "config" }, readOnly: true },
-      { scope: { role: "mod_catalog", searchPath: "catalog_5" }, readOnly: true },
+      { scope: { role: "mod_configuracao", searchPath: "configuracao" }, readOnly: true },
+      { scope: { role: "mod_acervo", searchPath: "acervo_5" }, readOnly: true },
     ]);
 
     // Emissão com evento explícito vs padrão e principal ausente (anônimo)
     const ucEmit: UseCase<Record<string, never>, string> = {
       name: "test.emit",
-      scope: { role: "mod_notices", searchPath: "notices" },
+      scope: { role: "mod_avisos", searchPath: "avisos" },
       handle: async ({ emit }) => {
-        emit({ action: "e1", resourceType: "notice", resourceId: "1" });
+        emit({ action: "e1", resourceType: "aviso", resourceId: "1" });
         emit({
           action: "e2",
-          resourceType: "notice",
+          resourceType: "aviso",
           resourceId: "2",
           actorId: "custom-actor",
           actorRole: "system",
@@ -286,7 +286,7 @@ describe("Núcleo (@biblioteca/core)", () => {
     expect(auditBatches[0]).toEqual([
       {
         action: "e1",
-        resourceType: "notice",
+        resourceType: "aviso",
         resourceId: "1",
         actorId: null,
         actorRole: null,
@@ -294,7 +294,7 @@ describe("Núcleo (@biblioteca/core)", () => {
       },
       {
         action: "e2",
-        resourceType: "notice",
+        resourceType: "aviso",
         resourceId: "2",
         actorId: "custom-actor",
         actorRole: "system",
@@ -303,7 +303,7 @@ describe("Núcleo (@biblioteca/core)", () => {
     ]);
   });
 
-  test("Mediador grava authz.denied (incluindo audit_reader -> mod_auth), pula afterCommit em erro e preserva erro original mesmo se compensate falhar", async () => {
+  test("Mediador grava authz.denied (incluindo auditoria_reader -> mod_auth), pula afterCommit em erro e preserva erro original mesmo se compensate falhar", async () => {
     const denyScopes: Array<{ role: string; searchPath: string }> = [];
     const events: unknown[] = [];
 
@@ -319,25 +319,25 @@ describe("Núcleo (@biblioteca/core)", () => {
 
     // Audit_reader negado usa role mod_auth com searchPath audit
     const auditUc: UseCase<Record<string, never>, void> = {
-      name: "audit.list",
-      scope: { role: "audit_reader", searchPath: "audit" },
+      name: "auditoria.listar",
+      scope: { role: "auditoria_reader", searchPath: "auditoria" },
       authorize: async () => false,
       handle: async () => undefined,
     };
 
-    const librarian = aPrincipal({ userId: "u-1", role: "librarian" });
-    await expect(mediator.send(auditUc, {}, { principal: librarian, requestId: "req-deny" })).rejects.toMatchObject({
+    const bibliotecaria = aPrincipal({ userId: "u-1", role: "bibliotecaria" });
+    await expect(mediator.send(auditUc, {}, { principal: bibliotecaria, requestId: "req-deny" })).rejects.toMatchObject({
       code: "forbidden",
       detail: "Seu perfil não tem permissão para executar esta operação.",
     });
-    expect(denyScopes).toEqual([{ role: "mod_auth", searchPath: "audit" }]);
+    expect(denyScopes).toEqual([{ role: "mod_auth", searchPath: "auditoria" }]);
     expect(events.at(-1)).toEqual({
       action: "authz.denied",
       resourceType: "usecase",
-      resourceId: "audit.list",
+      resourceId: "auditoria.listar",
       actorId: "u-1",
-      actorRole: "librarian",
-      result: "denied",
+      actorRole: "bibliotecaria",
+      result: "negado",
       reason: "forbidden",
       requestId: "req-deny",
     });
@@ -348,8 +348,8 @@ describe("Núcleo (@biblioteca/core)", () => {
     const { mediator: memMed } = createInMemoryMediator();
     const failBoth: UseCase<Record<string, never>, void, { token: string }> = {
       name: "test.fail-comp",
-      scope: { role: "mod_circulation", searchPath: "circulation" },
-      allowedRoles: ["librarian"],
+      scope: { role: "mod_circulacao", searchPath: "circulacao" },
+      allowedRoles: ["bibliotecaria"],
       prepare: async () => ({ token: "ext-1" }),
       handle: async ({ afterCommit }) => {
         afterCommit(() => {
@@ -363,7 +363,7 @@ describe("Núcleo (@biblioteca/core)", () => {
       },
     };
 
-    await expect(memMed.send(failBoth, {}, { principal: librarian })).rejects.toThrow("boom na tx");
+    await expect(memMed.send(failBoth, {}, { principal: bibliotecaria })).rejects.toThrow("boom na tx");
     expect(compensated).toBe(true);
     expect(afterCommitRan).toBe(false);
 
@@ -381,7 +381,7 @@ describe("Núcleo (@biblioteca/core)", () => {
     const dbMediator = new Mediator({ db });
     const ucDb: UseCase<Record<string, never>, string> = {
       name: "test.db-uow",
-      scope: { role: "mod_catalog", searchPath: "catalog" },
+      scope: { role: "mod_acervo", searchPath: "acervo" },
       handle: async ({ afterCommit }) => {
         afterCommit(() => {
           throw new Error("erro silencioso sem callback");
@@ -401,7 +401,7 @@ describe("Núcleo (@biblioteca/core)", () => {
     });
     const ucErr: UseCase<Record<string, never>, string> = {
       name: "test.after-commit-err",
-      scope: { role: "mod_notices", searchPath: "notices" },
+      scope: { role: "mod_avisos", searchPath: "avisos" },
       handle: async ({ afterCommit }) => {
         afterCommit(() => {
           throw new Error("falha de smtp");

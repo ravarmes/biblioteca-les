@@ -1,22 +1,22 @@
-// Registro das rotas HTTP do módulo Aquisição (spec 006): sete rotas sob /api/v1/acquisitions/purchase-orders.
+// Registro das rotas HTTP do módulo Aquisição (spec 006): sete rotas sob /api/v1/aquisicao/pedidos.
 import type { ApiRouter, Mediator } from "@biblioteca/core";
-import { registerOpenPurchaseOrderEndpoint } from "./fatias/abrir-pedido/endpoint.ts";
-import { registerCancelPurchaseOrderEndpoint } from "./fatias/cancelar-pedido/endpoint.ts";
-import type { AcquisitionsDeps } from "./fatias/compartilhado.ts";
-import { registerGetPurchaseOrderEndpoint } from "./fatias/consultar-pedido/endpoint.ts";
-import { registerClosePurchaseOrderEndpoint } from "./fatias/encerrar-pedido/endpoint.ts";
-import { registerSendPurchaseOrderEndpoint } from "./fatias/enviar-pedido/endpoint.ts";
-import { registerListPurchaseOrdersEndpoint } from "./fatias/listar-pedidos/endpoint.ts";
-import { registerReceiveCopiesEndpoint } from "./fatias/receber-exemplares/endpoint.ts";
+import { registrarAbrirPedidoEndpoint } from "./fatias/abrir-pedido/endpoint.ts";
+import { registrarCancelarPedidoEndpoint } from "./fatias/cancelar-pedido/endpoint.ts";
+import type { AquisicaoDeps } from "./fatias/compartilhado.ts";
+import { registrarConsultarPedidoEndpoint } from "./fatias/consultar-pedido/endpoint.ts";
+import { registrarEncerrarPedidoEndpoint } from "./fatias/encerrar-pedido/endpoint.ts";
+import { registrarEnviarPedidoEndpoint } from "./fatias/enviar-pedido/endpoint.ts";
+import { registrarListarPedidosEndpoint } from "./fatias/listar-pedidos/endpoint.ts";
+import { registrarReceberExemplaresEndpoint } from "./fatias/receber-exemplares/endpoint.ts";
 
-export type { AcquisitionsDeps } from "./fatias/compartilhado.ts";
+export type { AquisicaoDeps } from "./fatias/compartilhado.ts";
 
-export function registerAcquisitionsModule(app: ApiRouter, mediator: Mediator, deps: AcquisitionsDeps): void {
-  registerOpenPurchaseOrderEndpoint(app, mediator, deps);
-  registerListPurchaseOrdersEndpoint(app, mediator, deps);
-  registerGetPurchaseOrderEndpoint(app, mediator, deps);
-  registerSendPurchaseOrderEndpoint(app, mediator, deps);
-  registerReceiveCopiesEndpoint(app, mediator, deps);
-  registerCancelPurchaseOrderEndpoint(app, mediator, deps);
-  registerClosePurchaseOrderEndpoint(app, mediator, deps);
+export function registrarAquisicaoModule(app: ApiRouter, mediator: Mediator, deps: AquisicaoDeps): void {
+  registrarAbrirPedidoEndpoint(app, mediator, deps);
+  registrarListarPedidosEndpoint(app, mediator, deps);
+  registrarConsultarPedidoEndpoint(app, mediator, deps);
+  registrarEnviarPedidoEndpoint(app, mediator, deps);
+  registrarReceberExemplaresEndpoint(app, mediator, deps);
+  registrarCancelarPedidoEndpoint(app, mediator, deps);
+  registrarEncerrarPedidoEndpoint(app, mediator, deps);
 }

@@ -1,8 +1,8 @@
-# Acervo bibliográfico (spec 002, mod_catalog, schema catalog).
-works:
+# Acervo bibliográfico (spec 002, mod_acervo, schema acervo).
+obras:
   get:
-    operationId: searchCatalogWorks
-    tags: [catalog]
+    operationId: buscarObras
+    tags: [acervo]
     summary: Busca obras no catálogo com paginação por cursor
     description: |
       Consulta título, autores e assunto no próprio banco (ADR-0005), com paginação por cursor
@@ -18,7 +18,7 @@ works:
         schema:
           type: string
           maxLength: 120
-      - name: subject
+      - name: assunto
         in: query
         required: false
         description: Filtro exato ou parcial por assunto.
@@ -37,7 +37,7 @@ works:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/WorkPage
+              $ref: ../components/schemas.yaml#/PaginaDeObras
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -45,10 +45,10 @@ works:
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
   post:
-    operationId: createWork
-    tags: [catalog]
+    operationId: catalogarObra
+    tags: [acervo]
     summary: Cadastra uma nova obra bibliográfica
-    description: Restrito à `librarian`. Normaliza ISBN e valida unicidade (`/problems/isbn-taken`).
+    description: Restrito à `bibliotecaria`. Normaliza ISBN e valida unicidade (`/problems/isbn-ja-cadastrado`).
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -60,7 +60,7 @@ works:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/CreateWorkRequest
+            $ref: ../components/schemas.yaml#/CatalogarObraRequest
     responses:
       '201':
         description: Obra cadastrada.
@@ -72,7 +72,7 @@ works:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Work
+              $ref: ../components/schemas.yaml#/Obra
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -84,12 +84,12 @@ works:
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
 
-work:
+obra:
   parameters:
-    - $ref: ../components/common.yaml#/parameters/WorkId
+    - $ref: ../components/common.yaml#/parameters/ObraId
   get:
-    operationId: getWork
-    tags: [catalog]
+    operationId: consultarObra
+    tags: [acervo]
     summary: Consulta uma obra pelo id
     security:
       - cookieAuth: []
@@ -105,7 +105,7 @@ work:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Work
+              $ref: ../components/schemas.yaml#/Obra
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -115,8 +115,8 @@ work:
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
   patch:
-    operationId: updateWork
-    tags: [catalog]
+    operationId: atualizarObra
+    tags: [acervo]
     summary: Edita metadados de uma obra com controle otimista de versão
     security:
       - cookieAuth: []
@@ -129,7 +129,7 @@ work:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/UpdateWorkRequest
+            $ref: ../components/schemas.yaml#/AtualizarObraRequest
     responses:
       '200':
         description: Obra atualizada.
@@ -139,7 +139,7 @@ work:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/Work
+              $ref: ../components/schemas.yaml#/Obra
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':

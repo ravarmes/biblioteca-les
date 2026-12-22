@@ -91,7 +91,7 @@ export class Mediator {
       const roleOk = !useCase.allowedRoles || useCase.allowedRoles.includes(principal.role);
       const customOk = roleOk && (!useCase.authorize || (await useCase.authorize(input, principal, read)));
       if (!customOk) {
-        const denyScope = scope.role === "audit_reader" ? { role: "mod_auth", searchPath: "audit" } : scope;
+        const denyScope = scope.role === "auditoria_reader" ? { role: "mod_auth", searchPath: "auditoria" } : scope;
         await this.#runUow(denyScope, (trx) =>
           this.#writeAudit(trx, [
             {
@@ -100,7 +100,7 @@ export class Mediator {
               resourceId: useCase.name,
               actorId: principal.userId,
               actorRole: principal.role,
-              result: "denied",
+              result: "negado",
               reason: "forbidden",
               ...(options.requestId ? { requestId: options.requestId } : {}),
             },

@@ -1,157 +1,157 @@
-// Repositório PostgreSQL do agregado PurchaseOrder (schema acquisitions, role mod_acquisitions) via Kysely.
+// Repositório PostgreSQL do agregado Pedido (schema aquisicao, role mod_aquisicao) via Kysely.
 import { decodeCursor, newUuidV7, type PageResult, ProblemError, toPage } from "@biblioteca/core";
 import { type Kysely, sql } from "kysely";
-import { Money } from "../dominio/dinheiro.ts";
-import { Barcode, SupplierName } from "../dominio/objetos-de-valor.ts";
+import { Dinheiro } from "../dominio/dinheiro.ts";
+import { CodigoDeBarras, NomeDoFornecedor } from "../dominio/objetos-de-valor.ts";
 import {
-  PurchaseItem,
-  PurchaseOrder,
-  type PurchaseOrderStatus,
-  type Receipt,
-  type ReceivedCopy,
+  type ExemplarRecebido,
+  ItemDoPedido,
+  Pedido,
+  type Recebimento,
+  type SituacaoDoPedido,
 } from "../dominio/pedido.ts";
-import type { ListPurchaseOrdersFilter, PurchaseOrderRepository } from "../dominio/ports.ts";
+import type { FiltroDePedidos, PedidoRepository } from "../dominio/ports.ts";
 
-export type PurchaseOrderRepositoryFactory = (trx: Kysely<unknown>) => PurchaseOrderRepository;
+export type PedidoRepositoryFactory = (trx: Kysely<unknown>) => PedidoRepository;
 
-interface OrderRow {
+interface PedidoRow {
   readonly id: string;
-  readonly supplier_name: string;
-  readonly status: PurchaseOrderStatus;
-  readonly version: number;
-  readonly created_at: Date | string;
-  readonly sent_at: Date | string | null;
-  readonly cancelled_at: Date | string | null;
-  readonly closed_at: Date | string | null;
-  readonly updated_at: Date | string;
+  readonly nome_fornecedor: string;
+  readonly situacao: SituacaoDoPedido;
+  readonly versao: number;
+  readonly criado_em: Date | string;
+  readonly enviado_em: Date | string | null;
+  readonly cancelado_em: Date | string | null;
+  readonly encerrado_em: Date | string | null;
+  readonly atualizado_em: Date | string;
 }
 
-interface ItemRow {
+interface ItemDoPedidoRow {
   readonly id: string;
-  readonly purchase_order_id: string;
-  readonly work_id: string;
-  readonly quantity: number;
-  readonly unit_price_cents: number;
-  readonly received_quantity: number;
+  readonly pedido_id: string;
+  readonly obra_id: string;
+  readonly quantidade: number;
+  readonly preco_unitario_centavos: number;
+  readonly quantidade_recebida: number;
 }
 
-interface ReceiptRow {
+interface RecebimentoRow {
   readonly id: string;
-  readonly purchase_order_id: string;
-  readonly received_at: Date | string;
+  readonly pedido_id: string;
+  readonly recebido_em: Date | string;
 }
 
-interface ReceivedCopyRow {
-  readonly receipt_id: string;
-  readonly purchase_item_id: string;
-  readonly work_id: string;
-  readonly barcode: string;
+interface ExemplarRecebidoRow {
+  readonly recebimento_id: string;
+  readonly item_do_pedido_id: string;
+  readonly obra_id: string;
+  readonly codigo_de_barras: string;
 }
 
-const ORDER_COLUMNS = sql`id, supplier_name, status, version, created_at, sent_at, cancelled_at, closed_at, updated_at`;
+const COLUNAS_DO_PEDIDO = sql`id, nome_fornecedor, situacao, versao, criado_em, enviado_em, cancelado_em, encerrado_em, atualizado_em`;
 
-function toIso(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+function toIso(valor: Date | string): string {
+  return valor instanceof Date ? valor.toISOString() : new Date(valor).toISOString();
 }
 
-function toIsoOrNull(value: Date | string | null): string | null {
-  return value === null ? null : toIso(value);
+function toIsoOrNull(valor: Date | string | null): string | null {
+  return valor === null ? null : toIso(valor);
 }
 
-/** Nome que o PostgreSQL dá ao `UNIQUE (barcode)` de `acquisitions.received_copies` (migration 0007). */
-const RECEIVED_BARCODE_CONSTRAINT = "received_copies_barcode_key";
+/** Nome que o PostgreSQL dá ao `UNIQUE (codigo_de_barras)` de `aquisicao.exemplares_recebidos` (migration 0007). */
+const CODIGO_DE_BARRAS_RECEBIDO_CONSTRAINT = "exemplares_recebidos_codigo_de_barras_key";
 
 function pgErrorOf(error: unknown): { code?: string; constraint?: string } {
   return typeof error === "object" && error !== null ? (error as { code?: string; constraint?: string }) : {};
 }
 
-export class KyselyPurchaseOrderRepository implements PurchaseOrderRepository {
+export class KyselyPedidoRepository implements PedidoRepository {
   readonly #trx: Kysely<unknown>;
 
   constructor(trx: Kysely<unknown>) {
     this.#trx = trx;
   }
 
-  async insert(order: PurchaseOrder): Promise<void> {
-    const props = order.props;
+  async inserir(pedido: Pedido): Promise<void> {
+    const props = pedido.props;
     await sql`
-      INSERT INTO acquisitions.purchase_orders
-        (id, supplier_name, status, version, created_at, sent_at, cancelled_at, closed_at, updated_at)
+      INSERT INTO aquisicao.pedidos
+        (id, nome_fornecedor, situacao, versao, criado_em, enviado_em, cancelado_em, encerrado_em, atualizado_em)
       VALUES (
         ${props.id}::uuid,
-        ${props.supplierName.value},
-        ${props.status},
-        ${props.version},
-        ${props.createdAt}::timestamptz,
-        ${props.sentAt}::timestamptz,
-        ${props.cancelledAt}::timestamptz,
-        ${props.closedAt}::timestamptz,
-        ${props.updatedAt}::timestamptz
+        ${props.nomeFornecedor.valor},
+        ${props.situacao},
+        ${props.versao},
+        ${props.criadoEm}::timestamptz,
+        ${props.enviadoEm}::timestamptz,
+        ${props.canceladoEm}::timestamptz,
+        ${props.encerradoEm}::timestamptz,
+        ${props.atualizadoEm}::timestamptz
       )
     `.execute(this.#trx);
-    for (const item of props.items) {
+    for (const item of props.itens) {
       await sql`
-        INSERT INTO acquisitions.purchase_items
-          (id, purchase_order_id, work_id, quantity, unit_price_cents, received_quantity)
+        INSERT INTO aquisicao.itens_do_pedido
+          (id, pedido_id, obra_id, quantidade, preco_unitario_centavos, quantidade_recebida)
         VALUES (
           ${item.props.id}::uuid,
           ${props.id}::uuid,
-          ${item.props.workId}::uuid,
-          ${item.props.quantity},
-          ${item.props.unitPrice.cents},
-          ${item.props.receivedQuantity}
+          ${item.props.obraId}::uuid,
+          ${item.props.quantidade},
+          ${item.props.precoUnitario.centavos},
+          ${item.props.quantidadeRecebida}
         )
       `.execute(this.#trx);
     }
   }
 
-  async findById(orderId: string): Promise<PurchaseOrder | null> {
-    const res = await sql<OrderRow>`
-      SELECT ${ORDER_COLUMNS} FROM acquisitions.purchase_orders WHERE id = ${orderId}::uuid LIMIT 1
+  async buscarPorId(pedidoId: string): Promise<Pedido | null> {
+    const res = await sql<PedidoRow>`
+      SELECT ${COLUNAS_DO_PEDIDO} FROM aquisicao.pedidos WHERE id = ${pedidoId}::uuid LIMIT 1
     `.execute(this.#trx);
-    const [order] = await this.#hydrate(res.rows);
-    return order ?? null;
+    const [pedido] = await this.#hydrate(res.rows);
+    return pedido ?? null;
   }
 
-  async save(order: PurchaseOrder, expectedVersion: number, newReceipt?: Receipt): Promise<void> {
-    const props = order.props;
-    const updated = await sql<{ id: string }>`
-      UPDATE acquisitions.purchase_orders
-      SET status = ${props.status}, version = ${props.version}, sent_at = ${props.sentAt}::timestamptz,
-        cancelled_at = ${props.cancelledAt}::timestamptz, closed_at = ${props.closedAt}::timestamptz,
-        updated_at = ${props.updatedAt}::timestamptz
-      WHERE id = ${props.id}::uuid AND version = ${expectedVersion}
+  async salvar(pedido: Pedido, versaoEsperada: number, recebimentoNovo?: Recebimento): Promise<void> {
+    const props = pedido.props;
+    const atualizado = await sql<{ id: string }>`
+      UPDATE aquisicao.pedidos
+      SET situacao = ${props.situacao}, versao = ${props.versao}, enviado_em = ${props.enviadoEm}::timestamptz,
+        cancelado_em = ${props.canceladoEm}::timestamptz, encerrado_em = ${props.encerradoEm}::timestamptz,
+        atualizado_em = ${props.atualizadoEm}::timestamptz
+      WHERE id = ${props.id}::uuid AND versao = ${versaoEsperada}
       RETURNING id
     `.execute(this.#trx);
-    if (!updated.rows[0]) {
-      const current = await sql<{ version: number }>`
-        SELECT version FROM acquisitions.purchase_orders WHERE id = ${props.id}::uuid
+    if (!atualizado.rows[0]) {
+      const atual = await sql<{ versao: number }>`
+        SELECT versao FROM aquisicao.pedidos WHERE id = ${props.id}::uuid
       `.execute(this.#trx);
-      if (!current.rows[0]) throw new ProblemError("not-found", { detail: "Pedido de compra não encontrado." });
+      if (!atual.rows[0]) throw new ProblemError("not-found", { detail: "Pedido de compra não encontrado." });
       throw new ProblemError("version-conflict", {
         detail: "O pedido foi alterado por outra operação; recarregue os dados.",
-        currentVersion: current.rows[0].version,
+        currentVersion: atual.rows[0].versao,
       });
     }
-    if (newReceipt) await this.#insertReceipt(order, newReceipt);
+    if (recebimentoNovo) await this.#inserirRecebimento(pedido, recebimentoNovo);
   }
 
-  async findReceivedBarcodes(barcodes: readonly Barcode[]): Promise<Barcode[]> {
-    if (barcodes.length === 0) return [];
-    const values = sql.join(barcodes.map((barcode) => sql`${barcode.value}`));
-    const res = await sql<{ barcode: string }>`
-      SELECT barcode FROM acquisitions.received_copies WHERE barcode IN (${values})
+  async buscarCodigosDeBarrasRecebidos(codigosDeBarras: readonly CodigoDeBarras[]): Promise<CodigoDeBarras[]> {
+    if (codigosDeBarras.length === 0) return [];
+    const values = sql.join(codigosDeBarras.map((codigoDeBarras) => sql`${codigoDeBarras.valor}`));
+    const res = await sql<{ codigo_de_barras: string }>`
+      SELECT codigo_de_barras FROM aquisicao.exemplares_recebidos WHERE codigo_de_barras IN (${values})
     `.execute(this.#trx);
-    return res.rows.map((row) => Barcode.of(row.barcode));
+    return res.rows.map((row) => CodigoDeBarras.de(row.codigo_de_barras));
   }
 
-  async list(filter: ListPurchaseOrdersFilter): Promise<PageResult<PurchaseOrder>> {
+  async listar(filter: FiltroDePedidos): Promise<PageResult<Pedido>> {
     const conditions = [];
-    if (filter.status) conditions.push(sql`status = ${filter.status}`);
+    if (filter.situacao) conditions.push(sql`situacao = ${filter.situacao}`);
     if (filter.cursor) conditions.push(sql`id < ${decodeCursor(filter.cursor).id}::uuid`);
     const where = conditions.length > 0 ? sql`WHERE ${sql.join(conditions, sql` AND `)}` : sql``;
-    const res = await sql<OrderRow>`
-      SELECT ${ORDER_COLUMNS} FROM acquisitions.purchase_orders
+    const res = await sql<PedidoRow>`
+      SELECT ${COLUNAS_DO_PEDIDO} FROM aquisicao.pedidos
       ${where}
       ORDER BY id DESC
       LIMIT ${filter.limit + 1}
@@ -162,102 +162,102 @@ export class KyselyPurchaseOrderRepository implements PurchaseOrderRepository {
 
   /**
    * Grava o saldo dos itens tocados, o recebimento e os códigos. Duas barreiras do banco viram problema:
-   * `UNIQUE (barcode)` -> `barcode-taken` e o `CHECK` do saldo -> `receipt-exceeds-order`.
+   * `UNIQUE (codigo_de_barras)` -> `codigo-de-barras-ja-cadastrado` e o `CHECK` do saldo -> `recebimento-excede-pedido`.
    */
-  async #insertReceipt(order: PurchaseOrder, receipt: Receipt): Promise<void> {
+  async #inserirRecebimento(pedido: Pedido, recebimento: Recebimento): Promise<void> {
     try {
-      for (const item of order.props.items) {
-        if (!receipt.copies.some((copy) => copy.itemId === item.props.id)) continue;
+      for (const item of pedido.props.itens) {
+        if (!recebimento.exemplares.some((exemplar) => exemplar.itemId === item.props.id)) continue;
         await sql`
-          UPDATE acquisitions.purchase_items SET received_quantity = ${item.props.receivedQuantity}
+          UPDATE aquisicao.itens_do_pedido SET quantidade_recebida = ${item.props.quantidadeRecebida}
           WHERE id = ${item.props.id}::uuid
         `.execute(this.#trx);
       }
       await sql`
-        INSERT INTO acquisitions.receipts (id, purchase_order_id, received_at)
-        VALUES (${receipt.id}::uuid, ${order.props.id}::uuid, ${receipt.receivedAt}::timestamptz)
+        INSERT INTO aquisicao.recebimentos (id, pedido_id, recebido_em)
+        VALUES (${recebimento.id}::uuid, ${pedido.props.id}::uuid, ${recebimento.recebidoEm}::timestamptz)
       `.execute(this.#trx);
-      for (const copy of receipt.copies) {
+      for (const exemplar of recebimento.exemplares) {
         await sql`
-          INSERT INTO acquisitions.received_copies (id, receipt_id, purchase_item_id, barcode)
-          VALUES (${newUuidV7()}::uuid, ${receipt.id}::uuid, ${copy.itemId}::uuid, ${copy.barcode.value})
+          INSERT INTO aquisicao.exemplares_recebidos (id, recebimento_id, item_do_pedido_id, codigo_de_barras)
+          VALUES (${newUuidV7()}::uuid, ${recebimento.id}::uuid, ${exemplar.itemId}::uuid, ${exemplar.codigoDeBarras.valor})
         `.execute(this.#trx);
       }
     } catch (error) {
       const { code, constraint } = pgErrorOf(error);
-      // Só o UNIQUE do código de barras recebido vira `barcode-taken`; outra violação de unicidade é defeito e sobe.
-      if (code === "23505" && constraint === RECEIVED_BARCODE_CONSTRAINT) {
-        throw new ProblemError("barcode-taken", { detail: "Um dos códigos de barras já foi recebido." });
+      // Só o UNIQUE do código de barras recebido vira `codigo-de-barras-ja-cadastrado`; outra violação de unicidade é defeito e sobe.
+      if (code === "23505" && constraint === CODIGO_DE_BARRAS_RECEBIDO_CONSTRAINT) {
+        throw new ProblemError("codigo-de-barras-ja-cadastrado", { detail: "Um dos códigos de barras já foi recebido." });
       }
       if (code === "23514") {
-        throw new ProblemError("receipt-exceeds-order", { detail: "O recebimento passa do encomendado." });
+        throw new ProblemError("recebimento-excede-pedido", { detail: "O recebimento passa do encomendado." });
       }
       throw error;
     }
   }
 
   /** Monta os agregados das linhas de pedido lidas: itens, recebimentos e códigos em três consultas, não N+1. */
-  async #hydrate(orders: readonly OrderRow[]): Promise<PurchaseOrder[]> {
-    if (orders.length === 0) return [];
-    const ids = sql.join(orders.map((row) => sql`${row.id}::uuid`));
-    const items = await sql<ItemRow>`
-      SELECT id, purchase_order_id, work_id, quantity, unit_price_cents, received_quantity
-      FROM acquisitions.purchase_items WHERE purchase_order_id IN (${ids}) ORDER BY id
+  async #hydrate(pedidos: readonly PedidoRow[]): Promise<Pedido[]> {
+    if (pedidos.length === 0) return [];
+    const ids = sql.join(pedidos.map((row) => sql`${row.id}::uuid`));
+    const itens = await sql<ItemDoPedidoRow>`
+      SELECT id, pedido_id, obra_id, quantidade, preco_unitario_centavos, quantidade_recebida
+      FROM aquisicao.itens_do_pedido WHERE pedido_id IN (${ids}) ORDER BY id
     `.execute(this.#trx);
-    const receipts = await sql<ReceiptRow>`
-      SELECT id, purchase_order_id, received_at
-      FROM acquisitions.receipts WHERE purchase_order_id IN (${ids}) ORDER BY id
+    const recebimentos = await sql<RecebimentoRow>`
+      SELECT id, pedido_id, recebido_em
+      FROM aquisicao.recebimentos WHERE pedido_id IN (${ids}) ORDER BY id
     `.execute(this.#trx);
-    const copies = await sql<ReceivedCopyRow>`
-      SELECT c.receipt_id, c.purchase_item_id, i.work_id, c.barcode
-      FROM acquisitions.received_copies c
-      JOIN acquisitions.receipts r ON r.id = c.receipt_id
-      JOIN acquisitions.purchase_items i ON i.id = c.purchase_item_id
-      WHERE r.purchase_order_id IN (${ids}) ORDER BY c.id
+    const exemplares = await sql<ExemplarRecebidoRow>`
+      SELECT c.recebimento_id, c.item_do_pedido_id, i.obra_id, c.codigo_de_barras
+      FROM aquisicao.exemplares_recebidos c
+      JOIN aquisicao.recebimentos r ON r.id = c.recebimento_id
+      JOIN aquisicao.itens_do_pedido i ON i.id = c.item_do_pedido_id
+      WHERE r.pedido_id IN (${ids}) ORDER BY c.id
     `.execute(this.#trx);
 
-    return orders.map((row) =>
-      PurchaseOrder.reconstitute({
+    return pedidos.map((row) =>
+      Pedido.reconstituir({
         id: row.id,
-        supplierName: SupplierName.of(row.supplier_name),
-        status: row.status,
-        version: row.version,
-        items: items.rows
-          .filter((item) => item.purchase_order_id === row.id)
+        nomeFornecedor: NomeDoFornecedor.de(row.nome_fornecedor),
+        situacao: row.situacao,
+        versao: row.versao,
+        itens: itens.rows
+          .filter((item) => item.pedido_id === row.id)
           .map((item) =>
-            PurchaseItem.reconstitute({
+            ItemDoPedido.reconstituir({
               id: item.id,
-              workId: item.work_id,
-              quantity: item.quantity,
-              unitPrice: Money.ofCents(item.unit_price_cents),
-              receivedQuantity: item.received_quantity,
+              obraId: item.obra_id,
+              quantidade: item.quantidade,
+              precoUnitario: Dinheiro.deCentavos(item.preco_unitario_centavos),
+              quantidadeRecebida: item.quantidade_recebida,
             }),
           ),
-        receipts: receipts.rows
-          .filter((receipt) => receipt.purchase_order_id === row.id)
-          .map((receipt) => ({
-            id: receipt.id,
-            receivedAt: toIso(receipt.received_at),
-            copies: copies.rows
-              .filter((copy) => copy.receipt_id === receipt.id)
+        recebimentos: recebimentos.rows
+          .filter((recebimento) => recebimento.pedido_id === row.id)
+          .map((recebimento) => ({
+            id: recebimento.id,
+            recebidoEm: toIso(recebimento.recebido_em),
+            exemplares: exemplares.rows
+              .filter((exemplar) => exemplar.recebimento_id === recebimento.id)
               .map(
-                (copy): ReceivedCopy => ({
-                  itemId: copy.purchase_item_id,
-                  workId: copy.work_id,
-                  barcode: Barcode.of(copy.barcode),
+                (exemplar): ExemplarRecebido => ({
+                  itemId: exemplar.item_do_pedido_id,
+                  obraId: exemplar.obra_id,
+                  codigoDeBarras: CodigoDeBarras.de(exemplar.codigo_de_barras),
                 }),
               ),
           })),
-        createdAt: toIso(row.created_at),
-        sentAt: toIsoOrNull(row.sent_at),
-        cancelledAt: toIsoOrNull(row.cancelled_at),
-        closedAt: toIsoOrNull(row.closed_at),
-        updatedAt: toIso(row.updated_at),
+        criadoEm: toIso(row.criado_em),
+        enviadoEm: toIsoOrNull(row.enviado_em),
+        canceladoEm: toIsoOrNull(row.cancelado_em),
+        encerradoEm: toIsoOrNull(row.encerrado_em),
+        atualizadoEm: toIso(row.atualizado_em),
       }),
     );
   }
 }
 
-export function kyselyPurchaseOrderRepository(trx: Kysely<unknown>): PurchaseOrderRepository {
-  return new KyselyPurchaseOrderRepository(trx);
+export function kyselyPedidoRepository(trx: Kysely<unknown>): PedidoRepository {
+  return new KyselyPedidoRepository(trx);
 }

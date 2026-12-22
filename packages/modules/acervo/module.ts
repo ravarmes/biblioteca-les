@@ -1,5 +1,5 @@
 // Composição do módulo Acervo: rotas HTTP públicas e rotas internas opcionais para modo separado.
-import { BatchWorksRequestSchema } from "@biblioteca/contract";
+import { ObrasEmLoteRequestSchema } from "@biblioteca/contract";
 import {
   type AnyDatabase,
   type ApiRouter,
@@ -8,41 +8,41 @@ import {
   parseInput,
   readJsonBody,
 } from "@biblioteca/core";
-import { registerUpdateWorkEndpoint } from "./fatias/atualizar-obra/endpoint.ts";
-import { registerSearchWorksEndpoint } from "./fatias/buscar-obras/endpoint.ts";
-import { registerCreateWorkEndpoint } from "./fatias/catalogar-obra/endpoint.ts";
-import { registerGetWorkEndpoint } from "./fatias/consultar-obra/endpoint.ts";
-import { createInProcessCatalogFacade } from "./publico/index.ts";
+import { registrarAtualizarObraEndpoint } from "./fatias/atualizar-obra/endpoint.ts";
+import { registrarBuscarObrasEndpoint } from "./fatias/buscar-obras/endpoint.ts";
+import { registrarCatalogarObraEndpoint } from "./fatias/catalogar-obra/endpoint.ts";
+import { registrarConsultarObraEndpoint } from "./fatias/consultar-obra/endpoint.ts";
+import { criarAcervoFacadeEmProcesso } from "./publico/index.ts";
 
-export interface RegisterCatalogOptions {
+export interface RegistrarAcervoOptions {
   readonly internalServiceToken?: string;
 }
 
-export function registerCatalogModule(
+export function registrarAcervoModule(
   app: ApiRouter,
   mediator: Mediator,
   db: AnyDatabase,
-  options: RegisterCatalogOptions = {},
+  options: RegistrarAcervoOptions = {},
 ): void {
-  registerSearchWorksEndpoint(app, mediator);
-  registerCreateWorkEndpoint(app, mediator);
-  registerGetWorkEndpoint(app, mediator);
-  registerUpdateWorkEndpoint(app, mediator);
+  registrarBuscarObrasEndpoint(app, mediator);
+  registrarCatalogarObraEndpoint(app, mediator);
+  registrarConsultarObraEndpoint(app, mediator);
+  registrarAtualizarObraEndpoint(app, mediator);
 
   if (options.internalServiceToken) {
-    const facade = createInProcessCatalogFacade(db);
-    app.use("/internal/v1/catalog/*", createServiceAuthMiddleware(options.internalServiceToken));
+    const facade = criarAcervoFacadeEmProcesso(db);
+    app.use("/internal/v1/acervo/*", createServiceAuthMiddleware(options.internalServiceToken));
 
-    app.get("/internal/v1/catalog/works/:workId", async (c) => {
-      const workId = c.req.param("workId");
-      const work = await facade.getWork(workId);
+    app.get("/internal/v1/acervo/obras/:obraId", async (c) => {
+      const obraId = c.req.param("obraId");
+      const obra = await facade.buscarObra(obraId);
       c.header("Cache-Control", "no-store");
-      return c.json({ work });
+      return c.json({ obra });
     });
 
-    app.post("/internal/v1/catalog/works/batch", async (c) => {
-      const body = parseInput(BatchWorksRequestSchema, await readJsonBody(c));
-      const map = await facade.getWorksByIds(body.ids);
+    app.post("/internal/v1/acervo/obras/lote", async (c) => {
+      const body = parseInput(ObrasEmLoteRequestSchema, await readJsonBody(c));
+      const map = await facade.buscarObrasPorIds(body.ids);
       c.header("Cache-Control", "no-store");
       return c.json({ items: [...map.values()] });
     });

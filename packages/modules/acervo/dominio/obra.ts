@@ -1,44 +1,44 @@
 // Domínio puro do Acervo (spec 002, ADR-0005, ADR-0021, ADR-0025).
-// Isbn e WorkTitle são objetos de valor: sem identidade, iguais pelo valor (`equals`), imutáveis e nascidos
-// válidos pela fábrica `of`; o construtor é privado e o `brand` impede que o TypeScript troque um pelo outro.
+// Isbn e TituloDaObra são objetos de valor: sem identidade, iguais pelo valor (`ehIgualA`), imutáveis e nascidos
+// válidos pela fábrica `de`; o construtor é privado e o `brand` impede que o TypeScript troque um pelo outro.
 import { newUuidV7, ProblemError } from "@biblioteca/core";
 
-export interface WorkProps {
+export interface ObraProps {
   readonly id: string;
-  readonly title: WorkTitle;
-  readonly authors: readonly string[];
-  readonly subject: string;
+  readonly titulo: TituloDaObra;
+  readonly autores: readonly string[];
+  readonly assunto: string;
   readonly isbn: Isbn | null;
-  readonly version: number;
-  readonly createdAt: string;
-  readonly updatedAt: string;
+  readonly versao: number;
+  readonly criadoEm: string;
+  readonly atualizadoEm: string;
 }
 
 /** ISBN da obra: sem espaços nem hífens, com o dígito verificador do ISBN-10 ou do ISBN-13 conferido. */
 export class Isbn {
   private readonly brand = "Isbn";
 
-  private constructor(readonly value: string) {}
+  private constructor(readonly valor: string) {}
 
-  static of(raw: string): Isbn {
-    const cleaned = raw.replace(/[\s-]+/g, "").toUpperCase();
-    if (cleaned.length === 10) {
-      if (!isValidIsbn10(cleaned)) {
+  static de(bruto: string): Isbn {
+    const limpo = bruto.replace(/[\s-]+/g, "").toUpperCase();
+    if (limpo.length === 10) {
+      if (!ehIsbn10Valido(limpo)) {
         throw new ProblemError("validation-error", {
           detail: "ISBN-10 inválido.",
           errors: [{ field: "isbn", message: "dígito verificador do ISBN-10 é inválido" }],
         });
       }
-      return new Isbn(cleaned);
+      return new Isbn(limpo);
     }
-    if (cleaned.length === 13) {
-      if (!isValidIsbn13(cleaned)) {
+    if (limpo.length === 13) {
+      if (!ehIsbn13Valido(limpo)) {
         throw new ProblemError("validation-error", {
           detail: "ISBN-13 inválido.",
           errors: [{ field: "isbn", message: "dígito verificador do ISBN-13 é inválido" }],
         });
       }
-      return new Isbn(cleaned);
+      return new Isbn(limpo);
     }
     throw new ProblemError("validation-error", {
       detail: "ISBN inválido.",
@@ -46,184 +46,184 @@ export class Isbn {
     });
   }
 
-  equals(other: Isbn): boolean {
-    return other.value === this.value;
+  ehIgualA(outro: Isbn): boolean {
+    return outro.valor === this.valor;
   }
 }
 
 /** Título da obra: sem espaços nas pontas, com 1 a 200 caracteres. */
-export class WorkTitle {
-  private readonly brand = "WorkTitle";
+export class TituloDaObra {
+  private readonly brand = "TituloDaObra";
 
-  private constructor(readonly value: string) {}
+  private constructor(readonly valor: string) {}
 
-  static of(raw: string): WorkTitle {
-    return new WorkTitle(normalizeText(raw, "title", 200, "título"));
+  static de(bruto: string): TituloDaObra {
+    return new TituloDaObra(normalizarTexto(bruto, "titulo", 200, "título"));
   }
 
-  equals(other: WorkTitle): boolean {
-    return other.value === this.value;
+  ehIgualA(outro: TituloDaObra): boolean {
+    return outro.valor === this.valor;
   }
 }
 
-export function isValidIsbn10(cleaned: string): boolean {
-  if (!/^\d{9}[\dX]$/.test(cleaned)) return false;
-  let sum = 0;
+export function ehIsbn10Valido(limpo: string): boolean {
+  if (!/^\d{9}[\dX]$/.test(limpo)) return false;
+  let soma = 0;
   for (let i = 0; i < 10; i++) {
-    const ch = cleaned[i]!;
-    const digit = ch === "X" ? 10 : Number(ch);
-    sum += (10 - i) * digit;
+    const ch = limpo[i]!;
+    const digito = ch === "X" ? 10 : Number(ch);
+    soma += (10 - i) * digito;
   }
-  return sum % 11 === 0;
+  return soma % 11 === 0;
 }
 
-export function isValidIsbn13(cleaned: string): boolean {
-  if (!/^\d{13}$/.test(cleaned)) return false;
-  let sum = 0;
+export function ehIsbn13Valido(limpo: string): boolean {
+  if (!/^\d{13}$/.test(limpo)) return false;
+  let soma = 0;
   for (let i = 0; i < 12; i++) {
-    const weight = i % 2 === 0 ? 1 : 3;
-    sum += Number(cleaned[i]!) * weight;
+    const peso = i % 2 === 0 ? 1 : 3;
+    soma += Number(limpo[i]!) * peso;
   }
-  const check = (10 - (sum % 10)) % 10;
-  return check === Number(cleaned[12]!);
+  const check = (10 - (soma % 10)) % 10;
+  return check === Number(limpo[12]!);
 }
 
-function normalizeText(value: string, field: string, maxLen: number, label: string): string {
-  const trimmed = value.trim();
-  if (trimmed.length === 0) {
+function normalizarTexto(valor: string, field: string, tamanhoMaximo: number, rotulo: string): string {
+  const semEspacos = valor.trim();
+  if (semEspacos.length === 0) {
     throw new ProblemError("validation-error", {
-      detail: `${label} inválido.`,
-      errors: [{ field, message: `${label} não pode ficar vazio` }],
+      detail: `${rotulo} inválido.`,
+      errors: [{ field, message: `${rotulo} não pode ficar vazio` }],
     });
   }
-  if (trimmed.length > maxLen) {
+  if (semEspacos.length > tamanhoMaximo) {
     throw new ProblemError("validation-error", {
-      detail: `${label} excede o limite.`,
-      errors: [{ field, message: `${label} deve ter no máximo ${maxLen} caracteres` }],
+      detail: `${rotulo} excede o limite.`,
+      errors: [{ field, message: `${rotulo} deve ter no máximo ${tamanhoMaximo} caracteres` }],
     });
   }
-  return trimmed;
+  return semEspacos;
 }
 
-function normalizeAuthors(authors: readonly string[]): string[] {
-  if (authors.length === 0 || authors.length > 20) {
+function normalizarAutores(autores: readonly string[]): string[] {
+  if (autores.length === 0 || autores.length > 20) {
     throw new ProblemError("validation-error", {
       detail: "Lista de autores inválida.",
-      errors: [{ field: "authors", message: "informe entre 1 e 20 autores" }],
+      errors: [{ field: "autores", message: "informe entre 1 e 20 autores" }],
     });
   }
-  return authors.map((a, idx) => normalizeText(a, `authors.${idx}`, 120, "autor"));
+  return autores.map((a, idx) => normalizarTexto(a, `autores.${idx}`, 120, "autor"));
 }
 
-function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
+function listasIguais(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((item, idx) => item === b[idx]);
 }
 
-function sameIsbn(a: Isbn | null, b: Isbn | null): boolean {
-  return a === null || b === null ? a === b : a.equals(b);
+function mesmoIsbn(a: Isbn | null, b: Isbn | null): boolean {
+  return a === null || b === null ? a === b : a.ehIgualA(b);
 }
 
 /** ISBN em branco vira "sem ISBN"; o resto passa pelo objeto de valor. */
-function isbnOrNull(raw: string | null | undefined): Isbn | null {
-  return raw === undefined || raw === null || raw.trim() === "" ? null : Isbn.of(raw);
+function isbnOuNulo(bruto: string | null | undefined): Isbn | null {
+  return bruto === undefined || bruto === null || bruto.trim() === "" ? null : Isbn.de(bruto);
 }
 
-export interface EditWorkInput {
-  readonly title?: string;
-  readonly authors?: readonly string[];
-  readonly subject?: string;
+export interface EditarObraInput {
+  readonly titulo?: string;
+  readonly autores?: readonly string[];
+  readonly assunto?: string;
   readonly isbn?: string | null;
 }
 
-export class Work {
-  readonly props: WorkProps;
+export class Obra {
+  readonly props: ObraProps;
 
-  private constructor(props: WorkProps) {
+  private constructor(props: ObraProps) {
     this.props = props;
   }
 
-  static reconstitute(props: WorkProps): Work {
-    return new Work(props);
+  static reconstituir(props: ObraProps): Obra {
+    return new Obra(props);
   }
 
-  static create(
+  static catalogar(
     input: {
-      readonly title: string;
-      readonly authors: readonly string[];
-      readonly subject: string;
+      readonly titulo: string;
+      readonly autores: readonly string[];
+      readonly assunto: string;
       readonly isbn?: string | null;
     },
     nowIso: string = new Date().toISOString(),
-  ): Work {
-    const title = WorkTitle.of(input.title);
-    const authors = normalizeAuthors(input.authors);
-    const subject = normalizeText(input.subject, "subject", 120, "assunto");
-    const isbn = isbnOrNull(input.isbn);
+  ): Obra {
+    const titulo = TituloDaObra.de(input.titulo);
+    const autores = normalizarAutores(input.autores);
+    const assunto = normalizarTexto(input.assunto, "assunto", 120, "assunto");
+    const isbn = isbnOuNulo(input.isbn);
 
-    return new Work({
+    return new Obra({
       id: newUuidV7(),
-      title,
-      authors,
-      subject,
+      titulo,
+      autores,
+      assunto,
       isbn,
-      version: 1,
-      createdAt: nowIso,
-      updatedAt: nowIso,
+      versao: 1,
+      criadoEm: nowIso,
+      atualizadoEm: nowIso,
     });
   }
 
-  edit(
-    patch: EditWorkInput,
-    expectedVersion: number,
+  editar(
+    dados: EditarObraInput,
+    versaoEsperada: number,
     nowIso: string = new Date().toISOString(),
   ): {
-    readonly work: Work;
-    readonly changed: boolean;
-    readonly changes: Record<string, { readonly before: unknown; readonly after: unknown }>;
+    readonly obra: Obra;
+    readonly mudou: boolean;
+    readonly mudancas: Record<string, { readonly antes: unknown; readonly depois: unknown }>;
   } {
-    if (this.props.version !== expectedVersion) {
+    if (this.props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "Esta obra foi alterada por outra pessoa; recarregue para continuar.",
-        currentVersion: this.props.version,
+        currentVersion: this.props.versao,
       });
     }
 
-    const nextTitle = patch.title !== undefined ? WorkTitle.of(patch.title) : this.props.title;
-    const nextAuthors = patch.authors !== undefined ? normalizeAuthors(patch.authors) : [...this.props.authors];
-    const nextSubject =
-      patch.subject !== undefined ? normalizeText(patch.subject, "subject", 120, "assunto") : this.props.subject;
+    const proximoTitulo = dados.titulo !== undefined ? TituloDaObra.de(dados.titulo) : this.props.titulo;
+    const proximosAutores = dados.autores !== undefined ? normalizarAutores(dados.autores) : [...this.props.autores];
+    const proximoAssunto =
+      dados.assunto !== undefined ? normalizarTexto(dados.assunto, "assunto", 120, "assunto") : this.props.assunto;
 
-    const nextIsbn = patch.isbn !== undefined ? isbnOrNull(patch.isbn) : this.props.isbn;
+    const proximoIsbn = dados.isbn !== undefined ? isbnOuNulo(dados.isbn) : this.props.isbn;
 
     // O registro de mudanças vai para a auditoria: leva o valor primitivo, não o objeto de valor
-    const changes: Record<string, { before: unknown; after: unknown }> = {};
-    if (!nextTitle.equals(this.props.title)) {
-      changes["title"] = { before: this.props.title.value, after: nextTitle.value };
+    const mudancas: Record<string, { antes: unknown; depois: unknown }> = {};
+    if (!proximoTitulo.ehIgualA(this.props.titulo)) {
+      mudancas["titulo"] = { antes: this.props.titulo.valor, depois: proximoTitulo.valor };
     }
-    if (!arraysEqual(nextAuthors, this.props.authors)) {
-      changes["authors"] = { before: this.props.authors, after: nextAuthors };
+    if (!listasIguais(proximosAutores, this.props.autores)) {
+      mudancas["autores"] = { antes: this.props.autores, depois: proximosAutores };
     }
-    if (nextSubject !== this.props.subject) changes["subject"] = { before: this.props.subject, after: nextSubject };
-    if (!sameIsbn(nextIsbn, this.props.isbn)) {
-      changes["isbn"] = { before: this.props.isbn?.value ?? null, after: nextIsbn?.value ?? null };
+    if (proximoAssunto !== this.props.assunto) mudancas["assunto"] = { antes: this.props.assunto, depois: proximoAssunto };
+    if (!mesmoIsbn(proximoIsbn, this.props.isbn)) {
+      mudancas["isbn"] = { antes: this.props.isbn?.valor ?? null, depois: proximoIsbn?.valor ?? null };
     }
 
-    const changed = Object.keys(changes).length > 0;
-    if (!changed) {
-      return { work: this, changed: false, changes: {} };
+    const mudou = Object.keys(mudancas).length > 0;
+    if (!mudou) {
+      return { obra: this, mudou: false, mudancas: {} };
     }
 
     return {
-      changed: true,
-      changes,
-      work: new Work({
+      mudou: true,
+      mudancas,
+      obra: new Obra({
         ...this.props,
-        title: nextTitle,
-        authors: nextAuthors,
-        subject: nextSubject,
-        isbn: nextIsbn,
-        version: this.props.version + 1,
-        updatedAt: nowIso,
+        titulo: proximoTitulo,
+        autores: proximosAutores,
+        assunto: proximoAssunto,
+        isbn: proximoIsbn,
+        versao: this.props.versao + 1,
+        atualizadoEm: nowIso,
       }),
     };
   }

@@ -1,18 +1,18 @@
-import { type LoanDto, LoanIdParamsSchema, VersionInputSchema } from "@biblioteca/contract";
+import { type EmprestimoDto, EmprestimoIdParamsSchema, VersaoInputSchema } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import type { CirculationDeps } from "../compartilhado.ts";
-import { createRenewLoanHandler } from "./handler.ts";
+import type { CirculacaoDeps } from "../compartilhado.ts";
+import { criarRenovarEmprestimoHandler } from "./handler.ts";
 
-export function registerRenewLoanEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculationDeps): void {
-  const handler = createRenewLoanHandler(deps);
-  app.post("/api/v1/circulation/loans/:loanId/renew", async (c) => {
-    const { loanId } = parseInput(LoanIdParamsSchema, { loanId: c.req.param("loanId") });
-    const body = parseInput(VersionInputSchema, await readJsonBody(c));
-    const updated: LoanDto = await mediator.send(
+export function registrarRenovarEmprestimoEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculacaoDeps): void {
+  const handler = criarRenovarEmprestimoHandler(deps);
+  app.post("/api/v1/circulacao/emprestimos/:emprestimoId/renovar", async (c) => {
+    const { emprestimoId } = parseInput(EmprestimoIdParamsSchema, { emprestimoId: c.req.param("emprestimoId") });
+    const body = parseInput(VersaoInputSchema, await readJsonBody(c));
+    const atualizado: EmprestimoDto = await mediator.send(
       handler,
-      { loanId, version: body.version },
+      { emprestimoId, versao: body.versao },
       { principal: principalOf(c), requestId: c.get("requestId") },
     );
-    return c.json(updated);
+    return c.json(atualizado);
   });
 }

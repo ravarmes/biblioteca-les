@@ -1,92 +1,92 @@
-// Entidade Multa (Fine) e cálculo determinístico por dias em atraso (RN-03, RN-04, RN-05).
-import type { FineStatus } from "@biblioteca/contract";
+// Entidade Multa e cálculo determinístico por dias em atraso (RN-03, RN-04, RN-05).
+import type { SituacaoDaMulta } from "@biblioteca/contract";
 import { newUuidV7, ProblemError } from "@biblioteca/core";
-import { countOverdueDays } from "./calendario.ts";
-import type { Money } from "./objetos-de-valor.ts";
+import { contarDiasDeAtraso } from "./calendario.ts";
+import type { Dinheiro } from "./objetos-de-valor.ts";
 
-export interface FineProps {
+export interface MultaProps {
   readonly id: string;
-  readonly studentId: string;
-  readonly loanId: string;
-  readonly overdueDays: number;
-  readonly dailyRate: Money;
-  readonly amount: Money;
-  readonly status: FineStatus;
-  readonly createdAt: string;
-  readonly paidAt: string | null;
-  readonly version: number;
+  readonly alunoId: string;
+  readonly emprestimoId: string;
+  readonly diasDeAtraso: number;
+  readonly valorDiario: Dinheiro;
+  readonly valor: Dinheiro;
+  readonly situacao: SituacaoDaMulta;
+  readonly criadoEm: string;
+  readonly quitadaEm: string | null;
+  readonly versao: number;
 }
 
 /** A multa é o valor diário vezes os dias em atraso (RN-03, RN-04). */
-export function calculateOverdueFine(overdueDays: number, dailyRate: Money): Money {
-  if (!Number.isInteger(overdueDays) || overdueDays < 1) {
+export function calcularMultaPorAtraso(diasDeAtraso: number, valorDiario: Dinheiro): Dinheiro {
+  if (!Number.isInteger(diasDeAtraso) || diasDeAtraso < 1) {
     throw new ProblemError("validation-error", { detail: "Dias em atraso devem ser inteiros positivos." });
   }
-  if (dailyRate.cents < 1) {
+  if (valorDiario.centavos < 1) {
     throw new ProblemError("validation-error", { detail: "Valor diário da multa deve ser inteiro positivo em centavos." });
   }
-  return dailyRate.times(overdueDays);
+  return valorDiario.multiplicarPor(diasDeAtraso);
 }
 
-export class Fine {
-  readonly #props: FineProps;
+export class Multa {
+  readonly #props: MultaProps;
 
-  private constructor(props: FineProps) {
+  private constructor(props: MultaProps) {
     this.#props = props;
   }
 
-  static createIfOverdue(input: {
-    studentId: string;
-    loanId: string;
-    dueDateYmd: string;
-    returnedDateYmd: string;
-    dailyRate: Money;
+  static criarSeAtrasada(input: {
+    alunoId: string;
+    emprestimoId: string;
+    dataPrevistaYmd: string;
+    dataDevolucaoYmd: string;
+    valorDiario: Dinheiro;
     nowIso: string;
-  }): Fine | null {
-    const overdueDays = countOverdueDays(input.dueDateYmd, input.returnedDateYmd);
-    if (overdueDays <= 0) {
+  }): Multa | null {
+    const diasDeAtraso = contarDiasDeAtraso(input.dataPrevistaYmd, input.dataDevolucaoYmd);
+    if (diasDeAtraso <= 0) {
       return null;
     }
-    const amount = calculateOverdueFine(overdueDays, input.dailyRate);
-    return new Fine({
+    const valor = calcularMultaPorAtraso(diasDeAtraso, input.valorDiario);
+    return new Multa({
       id: newUuidV7(),
-      studentId: input.studentId,
-      loanId: input.loanId,
-      overdueDays,
-      dailyRate: input.dailyRate,
-      amount,
-      status: "pending",
-      createdAt: input.nowIso,
-      paidAt: null,
-      version: 1,
+      alunoId: input.alunoId,
+      emprestimoId: input.emprestimoId,
+      diasDeAtraso,
+      valorDiario: input.valorDiario,
+      valor,
+      situacao: "pendente",
+      criadoEm: input.nowIso,
+      quitadaEm: null,
+      versao: 1,
     });
   }
 
-  static reconstitute(props: FineProps): Fine {
-    return new Fine(props);
+  static reconstituir(props: MultaProps): Multa {
+    return new Multa(props);
   }
 
-  get props(): FineProps {
+  get props(): MultaProps {
     return this.#props;
   }
 
-  pay(expectedVersion: number, nowIso: string): Fine {
-    if (this.#props.status === "paid") {
-      throw new ProblemError("fine-already-paid", {
+  quitar(versaoEsperada: number, nowIso: string): Multa {
+    if (this.#props.situacao === "quitada") {
+      throw new ProblemError("multa-ja-quitada", {
         detail: "Esta multa já foi quitada anteriormente.",
       });
     }
-    if (this.#props.version !== expectedVersion) {
+    if (this.#props.versao !== versaoEsperada) {
       throw new ProblemError("version-conflict", {
         detail: "A multa foi atualizada por outra operação; recarregue antes de quitar.",
-        currentVersion: this.#props.version,
+        currentVersion: this.#props.versao,
       });
     }
-    return new Fine({
+    return new Multa({
       ...this.#props,
-      status: "paid",
-      paidAt: nowIso,
-      version: this.#props.version + 1,
+      situacao: "quitada",
+      quitadaEm: nowIso,
+      versao: this.#props.versao + 1,
     });
   }
 }

@@ -1,74 +1,74 @@
 // Fachada pública do módulo Acervo (ADR-0009, ADR-0015): em processo ou via HTTP no modo separado.
-import type { InternalWorkSummary } from "@biblioteca/contract";
+import type { ResumoInternoDaObra } from "@biblioteca/contract";
 import { type AnyDatabase, ProblemError, runInUnitOfWork } from "@biblioteca/core";
-import type { WorkProps } from "../dominio/obra.ts";
-import { CATALOG_SCOPE } from "../dominio/obra-repository.ts";
-import { kyselyWorkRepository } from "../infraestrutura/kysely-obra-repository.ts";
+import type { ObraProps } from "../dominio/obra.ts";
+import { ACERVO_SCOPE } from "../dominio/obra-repository.ts";
+import { kyselyObraRepository } from "../infraestrutura/kysely-obra-repository.ts";
 
-export interface CatalogFacade {
-  getWork(workId: string): Promise<InternalWorkSummary | null>;
-  getWorksByIds(workIds: readonly string[]): Promise<ReadonlyMap<string, InternalWorkSummary>>;
+export interface AcervoFacade {
+  buscarObra(obraId: string): Promise<ResumoInternoDaObra | null>;
+  buscarObrasPorIds(obraIds: readonly string[]): Promise<ReadonlyMap<string, ResumoInternoDaObra>>;
 }
 
-function toSummary(work: WorkProps): InternalWorkSummary {
+function paraResumo(obra: ObraProps): ResumoInternoDaObra {
   return {
-    id: work.id,
-    title: work.title.value,
-    authors: [...work.authors],
-    subject: work.subject,
-    isbn: work.isbn?.value ?? null,
+    id: obra.id,
+    titulo: obra.titulo.valor,
+    autores: [...obra.autores],
+    assunto: obra.assunto,
+    isbn: obra.isbn?.valor ?? null,
   };
 }
 
-export function createInProcessCatalogFacade(db: AnyDatabase): CatalogFacade {
+export function criarAcervoFacadeEmProcesso(db: AnyDatabase): AcervoFacade {
   return {
-    async getWork(workId: string): Promise<InternalWorkSummary | null> {
-      if (!/^[0-9a-f-]{36}$/i.test(workId)) return null;
+    async buscarObra(obraId: string): Promise<ResumoInternoDaObra | null> {
+      if (!/^[0-9a-f-]{36}$/i.test(obraId)) return null;
       return runInUnitOfWork(
         db,
-        CATALOG_SCOPE,
+        ACERVO_SCOPE,
         async (trx) => {
-          const found = await kyselyWorkRepository(trx).findById(workId);
-          return found ? toSummary(found) : null;
+          const encontrado = await kyselyObraRepository(trx).buscarPorId(obraId);
+          return encontrado ? paraResumo(encontrado) : null;
         },
         { readOnly: true },
       );
     },
-    async getWorksByIds(workIds: readonly string[]): Promise<ReadonlyMap<string, InternalWorkSummary>> {
-      const unique = [...new Set(workIds)];
+    async buscarObrasPorIds(obraIds: readonly string[]): Promise<ReadonlyMap<string, ResumoInternoDaObra>> {
+      const unique = [...new Set(obraIds)];
       if (unique.length === 0) return new Map();
-      const works = await runInUnitOfWork(
+      const obras = await runInUnitOfWork(
         db,
-        CATALOG_SCOPE,
-        async (trx) => kyselyWorkRepository(trx).findByIds(unique),
+        ACERVO_SCOPE,
+        async (trx) => kyselyObraRepository(trx).buscarPorIds(unique),
         { readOnly: true },
       );
-      return new Map(works.map((w) => [w.id, toSummary(w)]));
+      return new Map(obras.map((w) => [w.id, paraResumo(w)]));
     },
   };
 }
 
-export interface HttpCatalogClientOptions {
+export interface AcervoHttpClientOptions {
   readonly baseUrl: string;
   readonly serviceToken: string;
   readonly fetchFn?: typeof fetch;
 }
 
-export class CatalogHttpClient implements CatalogFacade {
+export class AcervoHttpClient implements AcervoFacade {
   readonly #baseUrl: string;
   readonly #token: string;
   readonly #fetchFn: typeof fetch;
 
-  constructor(options: HttpCatalogClientOptions) {
+  constructor(options: AcervoHttpClientOptions) {
     this.#baseUrl = options.baseUrl.replace(/\/$/, "");
     this.#token = options.serviceToken;
     this.#fetchFn = options.fetchFn ?? fetch;
   }
 
-  async getWork(workId: string): Promise<InternalWorkSummary | null> {
+  async buscarObra(obraId: string): Promise<ResumoInternoDaObra | null> {
     let response: Response;
     try {
-      response = await this.#fetchFn(`${this.#baseUrl}/internal/v1/catalog/works/${encodeURIComponent(workId)}`, {
+      response = await this.#fetchFn(`${this.#baseUrl}/internal/v1/acervo/obras/${encodeURIComponent(obraId)}`, {
         headers: { Authorization: `Bearer ${this.#token}` },
       });
     } catch {
@@ -80,19 +80,19 @@ export class CatalogHttpClient implements CatalogFacade {
       }
       throw new ProblemError("internal-error", { detail: "Falha ao consultar fachada do Acervo." });
     }
-    const data = (await response.json()) as { work: InternalWorkSummary | null };
-    return data.work;
+    const data = (await response.json()) as { obra: ResumoInternoDaObra | null };
+    return data.obra;
   }
 
-  async getWorksByIds(workIds: readonly string[]): Promise<ReadonlyMap<string, InternalWorkSummary>> {
-    const unique = [...new Set(workIds)];
+  async buscarObrasPorIds(obraIds: readonly string[]): Promise<ReadonlyMap<string, ResumoInternoDaObra>> {
+    const unique = [...new Set(obraIds)];
     if (unique.length === 0) return new Map();
-    const map = new Map<string, InternalWorkSummary>();
+    const map = new Map<string, ResumoInternoDaObra>();
     for (let i = 0; i < unique.length; i += 100) {
       const batch = unique.slice(i, i + 100);
       let response: Response;
       try {
-        response = await this.#fetchFn(`${this.#baseUrl}/internal/v1/catalog/works/batch`, {
+        response = await this.#fetchFn(`${this.#baseUrl}/internal/v1/acervo/obras/lote`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -108,7 +108,7 @@ export class CatalogHttpClient implements CatalogFacade {
           detail: "Falha ao consultar obras em lote no Acervo.",
         });
       }
-      const data = (await response.json()) as { items: InternalWorkSummary[] };
+      const data = (await response.json()) as { items: ResumoInternoDaObra[] };
       for (const item of data.items) {
         map.set(item.id, item);
       }
