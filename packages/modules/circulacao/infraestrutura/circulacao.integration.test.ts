@@ -164,7 +164,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(rejected).toHaveLength(1);
   });
 
-  test("[1.2] [RN-02] dois pedidos ao mesmo tempo para o aluno com 2 ativos: a versão do Aluno barra o segundo, que refaz e é recusado", async () => {
+  test("[1.2] [RN-02] duas requisições ao mesmo tempo para o aluno com 2 ativos: a versão do Aluno barra a segunda, que refaz e é recusada", async () => {
     const mediator = new Mediator({ db: managed.db });
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const clock = new FixedClock("2026-11-10T10:00:00.000Z");

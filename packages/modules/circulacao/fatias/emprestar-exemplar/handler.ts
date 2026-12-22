@@ -1,7 +1,7 @@
 // Caso de uso circulacao.emprestar-exemplar (spec 003 História 1 [1.1]-[1.6], RN-01, RN-02, RN-03, ACL + Conformista).
 // Pelo agregado Aluno: busca o Aluno inteiro (com os empréstimos ativos e as multas pendentes), pede
 // à raiz (`aluno.tomarEmprestado`), que confere as regras e abre o empréstimo, e grava o Aluno inteiro, só se a
-// versão ainda for a lida (dois pedidos ao mesmo tempo: o segundo recebe `version-conflict`).
+// versão ainda for a lida (duas requisições ao mesmo tempo: a segunda recebe `version-conflict`).
 import type { EmprestarExemplarRequest, EmprestimoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { Exemplar } from "../../dominio/exemplar.ts";
