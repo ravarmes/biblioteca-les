@@ -10,9 +10,9 @@ Em substituição ao canal de SMS ([ADR-0004](0004-aviso-por-sms.md)), o sistema
 
 ## Decisão
 
-Enviar os avisos exclusivamente por **e-mail** através da porta `EmailSender` no módulo `notices`, acionada após o commit da devolução quando o evento `CopyReturned` indicar uma reserva contemplada (`holdId` e `studentEmail`). Cada envio exige uma **`idempotencyKey`** persistida com restrição `UNIQUE` em `notices.dispatches`, impedindo e-mails duplicados em retentativas.
+Enviar os avisos exclusivamente por **e-mail** através da porta `EnvioDeEmailPort` no módulo `avisos`, acionada após o commit da devolução quando o evento `ExemplarDevolvido` indicar uma reserva contemplada (`reservaId` e `emailAluno`). Cada envio exige uma **`chaveDeIdempotencia`** persistida com restrição `UNIQUE` em `avisos.envios`, impedindo e-mails duplicados em retentativas.
 
-Em testes e execução local sem servidor SMTP configurado, utiliza-se um adaptador em memória (`InMemoryEmailSender`) que registra cada disparo para inspeção e exibição na interface do aluno.
+Em testes e execução local sem servidor SMTP configurado, utiliza-se um adaptador em memória (`InMemoryEnvioDeEmail`) que registra cada disparo para inspeção e exibição na interface do aluno.
 
 ## Consequências
 

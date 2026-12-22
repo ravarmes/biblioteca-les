@@ -10,7 +10,7 @@
 
 ## 2. Estrutura no monorepo e fronteiras
 
-- Camadas dentro do módulo (`public/`, `domain/`, `infrastructure/`, `slices/<use-case>/`, `module.ts`)
+- Camadas dentro do módulo (`publico/`, `dominio/`, `infraestrutura/`, `fatias/<use-case>/`, `module.ts`)
 - Permissões PostgreSQL e isolamento de schemas
 
 ## 3. Estratégia de testes (Pirâmide + Mutação)

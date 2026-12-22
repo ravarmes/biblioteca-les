@@ -5303,23 +5303,23 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
         <!-- Connection paths (before components for correct z-order) -->
         <g data-graph-role="automatic-crossover" style="--step:0">
           <path data-graph-role="automatic-crossover-underlay" d="M 135 220 L 135 130 Q 135 122 143 122 L 380 122" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="web" data-edge-to="api_cat" data-edge-label="/api/v1/catalog/*" data-edge-key="0" data-edge-id="w-cat" data-composition-points="135,220;135,122;380,122" data-composition-crossover="halo" data-composition-independent="true" d="M 135 220 L 135 130 Q 135 122 143 122 L 380 122" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="web" data-edge-to="api_cat" data-edge-label="/api/v1/acervo/*" data-edge-key="0" data-edge-id="w-cat" data-composition-points="135,220;135,122;380,122" data-composition-crossover="halo" data-composition-independent="true" d="M 135 220 L 135 130 Q 135 122 143 122 L 380 122" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:1">
           <path data-graph-role="automatic-crossover-underlay" d="M 135 284 L 135 374 Q 135 382 143 382 L 380 382" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="web" data-edge-to="api_circ" data-edge-label="/api/v1/circulation/*" data-edge-key="1" data-edge-id="w-circ" data-composition-points="135,284;135,382;380,382" data-composition-crossover="halo" data-composition-independent="true" d="M 135 284 L 135 374 Q 135 382 143 382 L 380 382" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="web" data-edge-to="api_circ" data-edge-label="/api/v1/circulacao/*" data-edge-key="1" data-edge-id="w-circ" data-composition-points="135,284;135,382;380,382" data-composition-crossover="halo" data-composition-independent="true" d="M 135 284 L 135 374 Q 135 382 143 382 L 380 382" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:2">
           <path data-graph-role="automatic-crossover-underlay" d="M 515 350 L 515 154" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="api_circ" data-edge-to="api_cat" data-edge-label="CatalogHttpClient (Bearer)" data-edge-key="2" data-edge-id="circ-cat-http" data-composition-points="515,350;515,154" data-composition-crossover="halo" data-composition-independent="true" d="M 515 350 L 515 154" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-edge-from="api_circ" data-edge-to="api_cat" data-edge-label="AcervoHttpClient (Bearer)" data-edge-key="2" data-edge-id="circ-cat-http" data-composition-points="515,350;515,154" data-composition-crossover="halo" data-composition-independent="true" d="M 515 350 L 515 154" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:3">
           <path data-graph-role="automatic-crossover-underlay" d="M 650 122 L 840 122" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="api_cat" data-edge-to="pg" data-edge-label="mod_catalog" data-edge-key="3" data-edge-id="cat-pg" data-composition-points="650,122;840,122" data-composition-crossover="halo" data-composition-independent="true" d="M 650 122 L 840 122" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="api_cat" data-edge-to="pg" data-edge-label="mod_acervo" data-edge-key="3" data-edge-id="cat-pg" data-composition-points="650,122;840,122" data-composition-crossover="halo" data-composition-independent="true" d="M 650 122 L 840 122" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:4">
           <path data-graph-role="automatic-crossover-underlay" d="M 650 368 L 666 368 Q 674 368 674 360 L 674 186 Q 674 178 682 178 L 957 178 Q 965 178 965 170 L 965 154" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="api_circ" data-edge-to="pg" data-edge-label="mod_circulation" data-edge-key="4" data-edge-id="circ-pg" data-composition-points="650,368;674,368;674,178;965,178;965,154" data-composition-crossover="halo" data-composition-independent="true" d="M 650 368 L 666 368 Q 674 368 674 360 L 674 186 Q 674 178 682 178 L 957 178 Q 965 178 965 170 L 965 154" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="api_circ" data-edge-to="pg" data-edge-label="mod_circulacao" data-edge-key="4" data-edge-id="circ-pg" data-composition-points="650,368;674,368;674,178;965,178;965,154" data-composition-crossover="halo" data-composition-independent="true" d="M 650 368 L 666 368 Q 674 368 674 360 L 674 186 Q 674 178 682 178 L 957 178 Q 965 178 965 170 L 965 154" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:5">
           <path data-graph-role="automatic-crossover-underlay" d="M 650 382 L 848 382 Q 856 382 856 374 L 856 360" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -5345,32 +5345,32 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
         <text data-detail="context" x="135" y="266" class="t-muted" font-size="9" text-anchor="middle">Não muda no modo split</text>
         </g>
 
-        <g id="node-api_cat" data-node-id="api_cat" data-node-label="Processo Acervo" tabindex="0" role="button" aria-label="Focus Processo Acervo, MODULES=catalog · /internal/v1/*, Mesma base apps/api-node · deploy split" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MODULES=catalog · /internal/v1/*" data-node-tag="apps/api-node" data-node-context="Mesma base apps/api-node · deploy split">
-          <title>Processo Acervo · MODULES=catalog · /internal/v1/* · Mesma base apps/api-node · deploy split · apps/api-node</title>
+        <g id="node-api_cat" data-node-id="api_cat" data-node-label="Processo Acervo" tabindex="0" role="button" aria-label="Focus Processo Acervo, MODULES=acervo · /internal/v1/*, Mesma base apps/api-node · deploy split" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MODULES=acervo · /internal/v1/*" data-node-tag="apps/api-node" data-node-context="Mesma base apps/api-node · deploy split">
+          <title>Processo Acervo · MODULES=acervo · /internal/v1/* · Mesma base apps/api-node · deploy split · apps/api-node</title>
           <rect x="380" y="90" width="270" height="64" rx="8" class="c-mask"/>
           <rect x="380" y="90" width="270" height="64" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(386 96) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="515" y="120" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Processo Acervo</text>
-        <text data-detail="context" x="515" y="136" class="t-muted" font-size="9" text-anchor="middle">MODULES=catalog · /internal/v1/*</text>
+        <text data-detail="context" x="515" y="136" class="t-muted" font-size="9" text-anchor="middle">MODULES=acervo · /internal/v1/*</text>
         <text data-detail="fine" x="515" y="146" class="t-backend" font-size="7" text-anchor="middle">apps/api-node</text>
         </g>
 
-        <g id="node-api_circ" data-node-id="api_circ" data-node-label="Processo Balcão" tabindex="0" role="button" aria-label="Focus Processo Balcão, MODULES=circulation,notices,config,audit, Mesma base apps/api-node · deploy split" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MODULES=circulation,notices,config,audit" data-node-tag="CATALOG_ADAPTER=http" data-node-context="Mesma base apps/api-node · deploy split">
-          <title>Processo Balcão · MODULES=circulation,notices,config,audit · Mesma base apps/api-node · deploy split · CATALOG_ADAPTER=http</title>
+        <g id="node-api_circ" data-node-id="api_circ" data-node-label="Processo Balcão" tabindex="0" role="button" aria-label="Focus Processo Balcão, MODULES=circulacao,avisos,configuracao,auditoria, Mesma base apps/api-node · deploy split" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MODULES=circulacao,avisos,configuracao,auditoria" data-node-tag="ACERVO_ADAPTER=http" data-node-context="Mesma base apps/api-node · deploy split">
+          <title>Processo Balcão · MODULES=circulacao,avisos,configuracao,auditoria · Mesma base apps/api-node · deploy split · ACERVO_ADAPTER=http</title>
           <rect x="380" y="350" width="270" height="64" rx="8" class="c-mask"/>
           <rect x="380" y="350" width="270" height="64" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(386 356) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="515" y="380" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Processo Balcão</text>
-        <text data-detail="context" x="515" y="396" class="t-muted" font-size="9" text-anchor="middle">MODULES=circulation,notices,config,audit</text>
-        <text data-detail="fine" x="515" y="406" class="t-backend" font-size="7" text-anchor="middle">CATALOG_ADAPTER=http</text>
+        <text data-detail="context" x="515" y="396" class="t-muted" font-size="9" text-anchor="middle">MODULES=circulacao,avisos,configuracao,auditoria</text>
+        <text data-detail="fine" x="515" y="406" class="t-backend" font-size="7" text-anchor="middle">ACERVO_ADAPTER=http</text>
         </g>
 
-        <g id="node-pg" data-node-id="pg" data-node-label="PostgreSQL 18 / PGlite" tabindex="0" role="button" aria-label="Focus PostgreSQL 18 / PGlite, roles mod_catalog · mod_circulation, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="roles mod_catalog · mod_circulation" data-node-context="Architecture component">
-          <title>PostgreSQL 18 / PGlite · roles mod_catalog · mod_circulation · Architecture component</title>
+        <g id="node-pg" data-node-id="pg" data-node-label="PostgreSQL 18 / PGlite" tabindex="0" role="button" aria-label="Focus PostgreSQL 18 / PGlite, roles mod_acervo · mod_circulacao, Architecture component" aria-pressed="false" data-node-kind="database" data-node-sublabel="roles mod_acervo · mod_circulacao" data-node-context="Architecture component">
+          <title>PostgreSQL 18 / PGlite · roles mod_acervo · mod_circulacao · Architecture component</title>
           <rect x="840" y="90" width="250" height="64" rx="8" class="c-mask"/>
           <rect x="840" y="90" width="250" height="64" rx="8" class="c-database" data-animate="node" style="--step:4" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(846 96) scale(0.6875)">
@@ -5378,11 +5378,11 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="965" y="120" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">PostgreSQL 18 / PGlite</text>
-        <text data-detail="context" x="965" y="136" class="t-muted" font-size="9" text-anchor="middle">roles mod_catalog · mod_circulation</text>
+        <text data-detail="context" x="965" y="136" class="t-muted" font-size="9" text-anchor="middle">roles mod_acervo · mod_circulacao</text>
         </g>
 
-        <g id="node-sec" data-node-id="sec" data-node-label="Secretaria (ACL)" tabindex="0" role="button" aria-label="Focus Secretaria (ACL), discente -&gt; AcademicStudent, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="discente -&gt; AcademicStudent" data-node-context="Architecture component">
-          <title>Secretaria (ACL) · discente -&gt; AcademicStudent · Architecture component</title>
+        <g id="node-sec" data-node-id="sec" data-node-label="Secretaria (ACL)" tabindex="0" role="button" aria-label="Focus Secretaria (ACL), discente -&gt; AlunoDaSecretaria, Architecture component" aria-pressed="false" data-node-kind="security" data-node-sublabel="discente -&gt; AlunoDaSecretaria" data-node-context="Architecture component">
+          <title>Secretaria (ACL) · discente -&gt; AlunoDaSecretaria · Architecture component</title>
           <rect x="840" y="300" width="250" height="60" rx="8" class="c-mask"/>
           <rect x="840" y="300" width="250" height="60" rx="8" class="c-security" data-animate="node" style="--step:6" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(846 306) scale(0.6875)">
@@ -5390,40 +5390,40 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="965" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Secretaria (ACL)</text>
-        <text data-detail="context" x="965" y="344" class="t-muted" font-size="9" text-anchor="middle">discente -&gt; AcademicStudent</text>
+        <text data-detail="context" x="965" y="344" class="t-muted" font-size="9" text-anchor="middle">discente -&gt; AlunoDaSecretaria</text>
         </g>
 
-        <g id="node-cal" data-node-id="cal" data-node-label="Calendário (Conformista)" tabindex="0" role="button" aria-label="Focus Calendário (Conformista), dias_letivos -&gt; computeDueDate, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="dias_letivos -&gt; computeDueDate" data-node-context="Architecture component">
-          <title>Calendário (Conformista) · dias_letivos -&gt; computeDueDate · Architecture component</title>
+        <g id="node-cal" data-node-id="cal" data-node-label="Calendário (Conformista)" tabindex="0" role="button" aria-label="Focus Calendário (Conformista), dias_letivos -&gt; calcularDataPrevista, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="dias_letivos -&gt; calcularDataPrevista" data-node-context="Architecture component">
+          <title>Calendário (Conformista) · dias_letivos -&gt; calcularDataPrevista · Architecture component</title>
           <rect x="840" y="430" width="250" height="60" rx="8" class="c-mask"/>
           <rect x="840" y="430" width="250" height="60" rx="8" class="c-cloud" data-animate="node" style="--step:7" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(846 436) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="965" y="458" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Calendário (Conformista)</text>
-        <text data-detail="context" x="965" y="474" class="t-muted" font-size="9" text-anchor="middle">dias_letivos -&gt; computeDueDate</text>
+        <text data-detail="context" x="965" y="474" class="t-muted" font-size="9" text-anchor="middle">dias_letivos -&gt; calcularDataPrevista</text>
         </g>
 
         <!-- Connection labels -->
-        <g data-detail="context" data-edge-from="web" data-edge-to="api_cat" data-edge-label="/api/v1/catalog/*" data-edge-key="0" data-edge-id="w-cat">
-          <rect x="211.7" y="102" width="91.6" height="14" rx="3" class="c-mask"/>
-          <text x="257.5" y="112" class="t-edge-default" font-size="8" text-anchor="middle">/api/v1/catalog/*</text>
+        <g data-detail="context" data-edge-from="web" data-edge-to="api_cat" data-edge-label="/api/v1/acervo/*" data-edge-key="0" data-edge-id="w-cat">
+          <rect x="214.1" y="102" width="86.8" height="14" rx="3" class="c-mask"/>
+          <text x="257.5" y="112" class="t-edge-default" font-size="8" text-anchor="middle">/api/v1/acervo/*</text>
         </g>
-        <g data-detail="context" data-edge-from="web" data-edge-to="api_circ" data-edge-label="/api/v1/circulation/*" data-edge-key="1" data-edge-id="w-circ">
-          <rect x="202.1" y="362" width="110.8" height="14" rx="3" class="c-mask"/>
-          <text x="257.5" y="372" class="t-edge-default" font-size="8" text-anchor="middle">/api/v1/circulation/*</text>
+        <g data-detail="context" data-edge-from="web" data-edge-to="api_circ" data-edge-label="/api/v1/circulacao/*" data-edge-key="1" data-edge-id="w-circ">
+          <rect x="204.5" y="362" width="106" height="14" rx="3" class="c-mask"/>
+          <text x="257.5" y="372" class="t-edge-default" font-size="8" text-anchor="middle">/api/v1/circulacao/*</text>
         </g>
-        <g data-detail="context" data-edge-from="api_circ" data-edge-to="api_cat" data-edge-label="CatalogHttpClient (Bearer)" data-edge-key="2" data-edge-id="circ-cat-http">
-          <rect x="447.6" y="330" width="134.8" height="14" rx="3" class="c-mask"/>
-          <text x="515" y="340" class="t-edge-emphasis" font-size="8" text-anchor="middle">CatalogHttpClient (Bearer)</text>
+        <g data-detail="context" data-edge-from="api_circ" data-edge-to="api_cat" data-edge-label="AcervoHttpClient (Bearer)" data-edge-key="2" data-edge-id="circ-cat-http">
+          <rect x="450" y="330" width="130" height="14" rx="3" class="c-mask"/>
+          <text x="515" y="340" class="t-edge-emphasis" font-size="8" text-anchor="middle">AcervoHttpClient (Bearer)</text>
         </g>
-        <g data-detail="context" data-edge-from="api_cat" data-edge-to="pg" data-edge-label="mod_catalog" data-edge-key="3" data-edge-id="cat-pg">
-          <rect x="713.6" y="102" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="745" y="112" class="t-edge-default" font-size="8" text-anchor="middle">mod_catalog</text>
+        <g data-detail="context" data-edge-from="api_cat" data-edge-to="pg" data-edge-label="mod_acervo" data-edge-key="3" data-edge-id="cat-pg">
+          <rect x="716" y="102" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="745" y="112" class="t-edge-default" font-size="8" text-anchor="middle">mod_acervo</text>
         </g>
-        <g data-detail="context" data-edge-from="api_circ" data-edge-to="pg" data-edge-label="mod_circulation" data-edge-key="4" data-edge-id="circ-pg">
-          <rect x="633" y="253" width="82" height="14" rx="3" class="c-mask"/>
-          <text x="674" y="263" class="t-edge-default" font-size="8" text-anchor="middle">mod_circulation</text>
+        <g data-detail="context" data-edge-from="api_circ" data-edge-to="pg" data-edge-label="mod_circulacao" data-edge-key="4" data-edge-id="circ-pg">
+          <rect x="635.4" y="253" width="77.2" height="14" rx="3" class="c-mask"/>
+          <text x="674" y="263" class="t-edge-default" font-size="8" text-anchor="middle">mod_circulacao</text>
         </g>
         <g data-detail="context" data-edge-from="api_circ" data-edge-to="sec" data-edge-label="ACL" data-edge-key="5" data-edge-id="circ-sec">
           <rect x="738" y="362" width="30" height="14" rx="3" class="c-mask"/>
@@ -5649,7 +5649,7 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
         <ul>
           <li>MODULES=* executa todas as fachadas em processo</li>
           <li>Zero salto de rede com fronteira preservada (ADR-0009)</li>
-          <li>A Aquisição exige catalog e circulation no mesmo processo; MODULES=catalog não a sobe (ADR-0031)</li>
+          <li>A Aquisição exige acervo e circulacao no mesmo processo; MODULES=acervo não a sobe (ADR-0031)</li>
         </ul>
       </div>
 
@@ -5659,7 +5659,7 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
           <h3>Modo split provado</h3>
         </div>
         <ul>
-          <li>CATALOG_ADAPTER=http ativa CatalogHttpClient + SERVICE_TOKEN</li>
+          <li>ACERVO_ADAPTER=http ativa AcervoHttpClient + SERVICE_TOKEN</li>
           <li>Falha de rede no catálogo responde 503 RFC 9457 (split.accept.test.ts)</li>
         </ul>
       </div>
@@ -5670,8 +5670,8 @@ html[data-hub="true"] .header{height:3rem;margin-bottom:.75rem;padding-right:0}
           <h3>Bordas externas</h3>
         </div>
         <ul>
-          <li>ACL protege Student de termos crus da Secretaria (ra, sit_matricula)</li>
-          <li>Calendário em modo Conformista protege computeDueDate de feriados (ADR-0023)</li>
+          <li>ACL protege Aluno de termos crus da Secretaria (ra, sit_matricula)</li>
+          <li>Calendário em modo Conformista protege calcularDataPrevista de feriados (ADR-0023)</li>
         </ul>
       </div>
     </div>

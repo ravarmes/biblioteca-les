@@ -10,7 +10,7 @@
         "id": "split",
         "label": "Modo separado (MODULES)",
         "focus": ["web", "api_cat", "api_circ", "pg"],
-        "note": "MODULES=catalog e MODULES=circulation,... sobem separados trocando CatalogFacade por CatalogHttpClient."
+        "note": "MODULES=acervo e MODULES=circulacao,... sobem separados trocando AcervoFacade por AcervoHttpClient."
       },
       {
         "id": "external",
@@ -33,7 +33,7 @@
       "id": "api_cat",
       "type": "backend",
       "label": "Processo Acervo",
-      "sublabel": "MODULES=catalog · /internal/v1/*",
+      "sublabel": "MODULES=acervo · /internal/v1/*",
       "pos": [380, 90],
       "size": [270, 64],
       "tag": "apps/api-node"
@@ -42,16 +42,16 @@
       "id": "api_circ",
       "type": "backend",
       "label": "Processo Balcão",
-      "sublabel": "MODULES=circulation,notices,config,audit",
+      "sublabel": "MODULES=circulacao,avisos,configuracao,auditoria",
       "pos": [380, 350],
       "size": [270, 64],
-      "tag": "CATALOG_ADAPTER=http"
+      "tag": "ACERVO_ADAPTER=http"
     },
     {
       "id": "pg",
       "type": "database",
       "label": "PostgreSQL 18 / PGlite",
-      "sublabel": "roles mod_catalog · mod_circulation",
+      "sublabel": "roles mod_acervo · mod_circulacao",
       "pos": [840, 90],
       "size": [250, 64]
     },
@@ -59,7 +59,7 @@
       "id": "sec",
       "type": "security",
       "label": "Secretaria (ACL)",
-      "sublabel": "discente -> AcademicStudent",
+      "sublabel": "discente -> AlunoDaSecretaria",
       "pos": [840, 300],
       "size": [250, 60]
     },
@@ -67,7 +67,7 @@
       "id": "cal",
       "type": "cloud",
       "label": "Calendário (Conformista)",
-      "sublabel": "dias_letivos -> computeDueDate",
+      "sublabel": "dias_letivos -> calcularDataPrevista",
       "pos": [840, 430],
       "size": [250, 60]
     }
@@ -85,7 +85,7 @@
       "id": "w-cat",
       "from": "web",
       "to": "api_cat",
-      "label": "/api/v1/catalog/*",
+      "label": "/api/v1/acervo/*",
       "fromSide": "top",
       "toSide": "left"
     },
@@ -93,7 +93,7 @@
       "id": "w-circ",
       "from": "web",
       "to": "api_circ",
-      "label": "/api/v1/circulation/*",
+      "label": "/api/v1/circulacao/*",
       "fromSide": "bottom",
       "toSide": "left"
     },
@@ -101,7 +101,7 @@
       "id": "circ-cat-http",
       "from": "api_circ",
       "to": "api_cat",
-      "label": "CatalogHttpClient (Bearer)",
+      "label": "AcervoHttpClient (Bearer)",
       "variant": "emphasis",
       "fromSide": "top",
       "toSide": "bottom"
@@ -110,13 +110,13 @@
       "id": "cat-pg",
       "from": "api_cat",
       "to": "pg",
-      "label": "mod_catalog"
+      "label": "mod_acervo"
     },
     {
       "id": "circ-pg",
       "from": "api_circ",
       "to": "pg",
-      "label": "mod_circulation",
+      "label": "mod_circulacao",
       "fromSide": "right",
       "toSide": "bottom"
     },
@@ -142,14 +142,14 @@
       "items": [
         "MODULES=* executa todas as fachadas em processo",
         "Zero salto de rede com fronteira preservada (ADR-0009)",
-      "A Aquisição exige catalog e circulation no mesmo processo; MODULES=catalog não a sobe (ADR-0031)"
+      "A Aquisição exige acervo e circulacao no mesmo processo; MODULES=acervo não a sobe (ADR-0031)"
       ]
     },
     {
       "dot": "amber",
       "title": "Modo split provado",
       "items": [
-        "CATALOG_ADAPTER=http ativa CatalogHttpClient + SERVICE_TOKEN",
+        "ACERVO_ADAPTER=http ativa AcervoHttpClient + SERVICE_TOKEN",
         "Falha de rede no catálogo responde 503 RFC 9457 (split.accept.test.ts)"
       ]
     },
@@ -157,8 +157,8 @@
       "dot": "rose",
       "title": "Bordas externas",
       "items": [
-        "ACL protege Student de termos crus da Secretaria (ra, sit_matricula)",
-        "Calendário em modo Conformista protege computeDueDate de feriados (ADR-0023)"
+        "ACL protege Aluno de termos crus da Secretaria (ra, sit_matricula)",
+        "Calendário em modo Conformista protege calcularDataPrevista de feriados (ADR-0023)"
       ]
     }
   ]

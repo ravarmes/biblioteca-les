@@ -34,26 +34,26 @@
 
 ### História 2 — Autenticar no Login da Universidade, alternar perfis e encerrar sessão (Prioridade: P1)
 
-**Ator**: Bibliotecária (`librarian`) ou Aluno (`student`)
+**Ator**: Bibliotecária (`bibliotecaria`) ou Aluno (`aluno`)
 **Fluxo principal (Cockpit)**:
 1. O usuário abre a tela de login (ou seletor rápido em ambiente de demonstração) e seleciona ou informa seu e-mail institucional.
-2. O sistema valida o formato do corpo (`LoginRequest` estrito via Zod), localiza a conta ativa em `auth.accounts`, cria uma sessão em `auth.sessions` (role `mod_auth`) e emite os cookies `lib_sid` (`HttpOnly`, `SameSite=Lax`) e `lib_csrf` para o navegador, além de retornar `accessToken` para clientes HTTP/testes e registrar `auth.login` na tabela `audit.events`.
-3. O frontend consulta `GET /api/v1/auth/me` e exibe a área correspondente ao papel (`librarian` vê o Balcão e Configurações/Auditoria; `student` vê Catálogo e Meus Empréstimos).
+2. O sistema valida o formato do corpo (`LoginRequest` estrito via Zod), localiza a conta ativa em `auth.accounts`, cria uma sessão em `auth.sessions` (role `mod_auth`) e emite os cookies `lib_sid` (`HttpOnly`, `SameSite=Lax`) e `lib_csrf` para o navegador, além de retornar `accessToken` para clientes HTTP/testes e registrar `auth.login` na tabela `auditoria.eventos`.
+3. O frontend consulta `GET /api/v1/auth/me` e exibe a área correspondente ao papel (`bibliotecaria` vê o Balcão e Configurações/Auditoria; `aluno` vê Catálogo e Meus Empréstimos).
 4. Ao clicar em sair (`POST /api/v1/auth/logout` com cookie + `X-CSRF-Token`), a sessão é removida do servidor, os cookies são limpos e `auth.logout` é gravado na auditoria.
 
 **Fluxos alternativos / exceções**:
-- **1a.** E-mail desconhecido ou conta inativa (`active = false`) -> responde `401 /problems/unauthenticated` e grava `auth.login` com `result = "denied"`.
+- **1a.** E-mail desconhecido ou conta inativa (`active = false`) -> responde `401 /problems/unauthenticated` e grava `auth.login` com `resultado = "negado"`.
 - **2a.** Pedido com campo extra no JSON ou e-mail inválido -> responde `400 /problems/validation-error` apontando o campo.
 - **3a.** Chamada a qualquer rota `/api/v1/*` protegida sem cookie válido nem Bearer válido -> responde `401 /problems/unauthenticated`.
 - **4a.** Mutação via cookie de sessão sem `X-CSRF-Token` ou com valor divergente do cookie `lib_csrf` -> responde `403 /problems/csrf-invalid` (ADR-0011).
 
-**Por que esta prioridade**: separa de ponta a ponta os dois papéis definidos na ADR-0002 e ADR-0010 (`librarian` vs. `student`) e protege toda mutação futura no navegador.
+**Por que esta prioridade**: separa de ponta a ponta os dois papéis definidos na ADR-0002 e ADR-0010 (`bibliotecaria` vs. `aluno`) e protege toda mutação futura no navegador.
 **Teste independente**: autenticar uma bibliotecária e um aluno, validar `GET /api/v1/auth/me`, testar mutação autenticada por cookie sem `X-CSRF-Token` recebendo `403 /problems/csrf-invalid`, e encerrar a sessão verificando que o token antigo não funciona mais em `/api/v1/auth/me`.
 
 **Critérios de aceite**:
 
-- **[2.1]** **Dado** uma conta ativa (bibliotecária ou aluno), **quando** faz `POST /api/v1/auth/login` com `{ email }`, **então** recebe HTTP `200` com `principal` (`userId`, `role`, `displayName`, `email`, `studentRegistration`), `accessToken`, cookies `lib_sid` (`HttpOnly`) e `lib_csrf`, e grava evento `auth.login` com `result = "success"`.
-- **[2.2]** **Dado** um e-mail inexistente ou conta com `active = false`, **quando** envia `POST /api/v1/auth/login`, **então** recebe HTTP `401 /problems/unauthenticated` sem criar sessão e grava `auth.login` (`result = "denied"`).
+- **[2.1]** **Dado** uma conta ativa (bibliotecária ou aluno), **quando** faz `POST /api/v1/auth/login` com `{ email }`, **então** recebe HTTP `200` com `principal` (`userId`, `role`, `displayName`, `email`, `matriculaAluno`), `accessToken`, cookies `lib_sid` (`HttpOnly`) e `lib_csrf`, e grava evento `auth.login` com `resultado = "sucesso"`.
+- **[2.2]** **Dado** um e-mail inexistente ou conta com `active = false`, **quando** envia `POST /api/v1/auth/login`, **então** recebe HTTP `401 /problems/unauthenticated` sem criar sessão e grava `auth.login` (`resultado = "negado"`).
 - **[2.3]** **Dado** uma requisição sem credencial ou com Bearer inválido a `GET /api/v1/auth/me`, **quando** processada, **então** recebe HTTP `401 /problems/unauthenticated`.
 - **[2.4]** **Dado** uma sessão por cookie (`lib_sid` + `lib_csrf`), **quando** o cliente envia uma mutação (`POST`, `PATCH`, `DELETE`) sem `X-CSRF-Token` ou com token diferente do cookie `lib_csrf`, **então** recebe HTTP `403 /problems/csrf-invalid` antes de executar o handler.
 - **[2.5]** **Dado** uma sessão ativa por cookie ou Bearer, **quando** chama `POST /api/v1/auth/logout` (com `X-CSRF-Token` válido no modo cookie), **então** a sessão deixa de existir no banco, `GET /api/v1/auth/me` com a mesma credencial passa a responder `401`, e `auth.logout` é gravado na auditoria.
@@ -75,7 +75,7 @@
 ### Regras de negócio, Auditoria e Telemetria
 
 - Sessões em `auth.accounts` e `auth.sessions` são manipuladas apenas com a role `mod_auth`.
-- Eventos auditados: `auth.login` (`success` e `denied`) e `auth.logout` (`success`).
+- Eventos auditados: `auth.login` (`sucesso` e `negado`) e `auth.logout` (`sucesso`).
 - Nenhuma senha ou hash secreto de provedor trafega ou fica armazenado no repositório (ADR-0011).
 
 ## Critérios de sucesso *(obrigatório)*

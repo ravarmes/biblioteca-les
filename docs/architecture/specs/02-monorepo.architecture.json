@@ -10,7 +10,7 @@
         "id": "deps",
         "label": "Regra de dependência",
         "focus": ["api", "catalog", "circulation", "acquisitions", "notices", "cfg_audit", "core"],
-        "note": "apps -> modules -> core + contract; módulo fala com módulo somente via public/."
+        "note": "apps -> modules -> core + contract; módulo fala com módulo somente via publico/."
       },
       {
         "id": "contracts",
@@ -71,7 +71,7 @@
     {
       "id": "catalog",
       "type": "backend",
-      "label": "modules/catalog",
+      "label": "modules/acervo",
       "sublabel": "Acervo (suporte)",
       "pos": [80, 340],
       "size": [190, 64]
@@ -79,7 +79,7 @@
     {
       "id": "circulation",
       "type": "backend",
-      "label": "modules/circulation",
+      "label": "modules/circulacao",
       "sublabel": "Circulação (Core)",
       "pos": [350, 340],
       "size": [200, 64]
@@ -87,7 +87,7 @@
     {
       "id": "notices",
       "type": "backend",
-      "label": "modules/notices",
+      "label": "modules/avisos",
       "sublabel": "Avisos (suporte)",
       "pos": [620, 340],
       "size": [190, 64]
@@ -95,7 +95,7 @@
     {
       "id": "acquisitions",
       "type": "backend",
-      "label": "modules/acquisitions",
+      "label": "modules/aquisicao",
       "sublabel": "Aquisição (suporte)",
       "pos": [30, 500],
       "size": [200, 64]
@@ -103,10 +103,10 @@
     {
       "id": "cfg_audit",
       "type": "backend",
-      "label": "modules/config + audit",
+      "label": "modules/configuracao + auditoria",
       "sublabel": "Multa e auditoria",
-      "pos": [890, 340],
-      "size": [210, 64]
+      "pos": [875, 340],
+      "size": [240, 64]
     },
     {
       "id": "core",
@@ -128,7 +128,7 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "packages/modules — comunicação cruzada apenas por public/",
+      "label": "packages/modules — comunicação cruzada apenas por publico/",
       "wraps": ["catalog", "circulation", "notices", "cfg_audit"],
       "pad": 30
     }
@@ -175,21 +175,21 @@
       "id": "circ-cat",
       "from": "circulation",
       "to": "catalog",
-      "label": "public/",
+      "label": "publico/",
       "variant": "dashed"
     },
     {
       "id": "circ-not",
       "from": "circulation",
       "to": "notices",
-      "label": "public/",
+      "label": "publico/",
       "variant": "dashed"
     },
     {
       "id": "acq-cat",
       "from": "acquisitions",
       "to": "catalog",
-      "label": "public/",
+      "label": "publico/",
       "variant": "dashed",
       "fromSide": "top",
       "toSide": "bottom"
@@ -198,7 +198,7 @@
       "id": "acq-circ",
       "from": "acquisitions",
       "to": "circulation",
-      "label": "public/",
+      "label": "publico/",
       "variant": "dashed",
       "fromSide": "top",
       "toSide": "bottom"
@@ -252,7 +252,7 @@
       "dot": "emerald",
       "title": "dependency-cruiser",
       "items": [
-        "Proíbe importar internos de outro módulo (modulo-so-pelo-public)",
+        "Proíbe importar internos de outro módulo (modulo-so-pelo-publico)",
         "Proíbe core -> modules e src -> tests (ADR-0015)"
       ]
     },
@@ -260,7 +260,7 @@
       "dot": "cyan",
       "title": "package.json exports",
       "items": [
-        "Cada módulo expõe apenas ./public e ./module",
+        "Cada módulo expõe apenas ./publico e ./module",
         "Runtime Node bloqueia atalhos não declarados"
       ]
     },

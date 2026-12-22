@@ -13,15 +13,15 @@ Distribuir os dados em cinco schemas PostgreSQL sem chaves estrangeiras entre sc
 
 | Schema | Role com acesso | Tabelas |
 |---|---|---|
-| `catalog` | `mod_catalog` | `works` |
-| `circulation` | `mod_circulation` | `students`, `copies`, `loans`, `fines`, `holds` |
-| `notices` | `mod_notices` | `dispatches` (controle por `idempotency_key` único) |
-| `config` | `mod_config` (escrita/leitura), leitura pela `FineRateFacade` | `fine_rates` |
-| `audit` | Todos `INSERT`; leitura apenas `audit_reader` | `events` (append-only), além de `auth_accounts` em `public`/controle no escopo de login local quando aplicável ou tabela `config`/`identity` conforme migration |
+| `acervo` | `mod_acervo` | `obras` |
+| `circulacao` | `mod_circulacao` | `alunos`, `exemplares`, `emprestimos`, `multas`, `reservas` |
+| `avisos` | `mod_avisos` | `envios` (controle por `chave_de_idempotencia` único) |
+| `configuracao` | `mod_configuracao` (escrita/leitura), leitura pela `TabelaDeMultaFacade` | `tabelas_de_multa` |
+| `auditoria` | Todos `INSERT`; leitura apenas `auditoria_reader` | `eventos` (append-only), além de `auth_accounts` em `public`/controle no escopo de login local quando aplicável ou tabela `configuracao`/`identity` conforme migration |
 
-> Nota: `copies.work_id`, `fines.daily_rate_cents` e `holds.work_id` guardam apenas o identificador/valor copiado por fronteira, consultando o módulo dono pelas fachadas públicas antes ou depois da transação.
+> Nota: `exemplares.obra_id`, `multas.valor_diario_centavos` e `reservas.obra_id` guardam apenas o identificador/valor copiado por fronteira, consultando o módulo dono pelas fachadas públicas antes ou depois da transação.
 
 ## Consequências
 
 - Positivas: extração de qualquer módulo para banco próprio no futuro exige zero quebra de chave estrangeira SQL.
-- Negativas: existência de `workId` ou estado atualizado da obra requer verificação via `CatalogFacade` na fronteira.
+- Negativas: existência de `obraId` ou estado atualizado da obra requer verificação via `AcervoFacade` na fronteira.

@@ -5,7 +5,7 @@
 
 ## Contexto e problema
 
-O frontend precisa atender os fluxos da **Bibliotecária** (balcão de empréstimo/devolução/retirada/multas, catálogo/exemplares, tabela de multa e auditoria) e do **Aluno** (busca no acervo, empréstimos em aberto, multas, reservas e avisos) com excelente testabilidade e UX clara em português.
+O frontend precisa atender os fluxos da **Bibliotecária** (balcão de empréstimo/devolução/retirada/multas, catálogo/exemplares, tabela de multa e auditoria) e do **Aluno** (busca no acervo, empréstimos ativos, multas, reservas e avisos) com excelente testabilidade e UX clara em português.
 
 ## Decisão
 

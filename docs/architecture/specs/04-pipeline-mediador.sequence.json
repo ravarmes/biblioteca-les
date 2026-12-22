@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "Pipeline do Mediador — Devolução de exemplar (returnCopy)",
+    "title": "Pipeline do Mediador — Devolução de exemplar (devolverExemplar)",
     "output": "04-pipeline-mediador.html",
     "viewBox": [1080, 690],
     "column_fit": "spread",
@@ -12,19 +12,19 @@
         "id": "prepare",
         "label": "Autorização + preparo",
         "focus": ["endpoint", "mediator", "config", "catalog"],
-        "note": "Mediador checa role=librarian; ConfigFacade e CatalogFacade rodam em prepare fora da transação."
+        "note": "Mediador checa role=bibliotecaria; TabelaDeMultaFacade e AcervoFacade rodam em prepare fora da transação."
       },
       {
         "id": "tx",
         "label": "Transação + auditoria",
         "focus": ["mediator", "handler", "pg"],
-        "note": "Loan fechado, Fine criada, Hold promovida e audit.events gravados no mesmo COMMIT."
+        "note": "Emprestimo fechado, Multa criada, Reserva promovida e auditoria.eventos gravados no mesmo COMMIT."
       },
       {
         "id": "after",
         "label": "Aviso pós-COMMIT",
         "focus": ["mediator", "notices", "pg"],
-        "note": "CopyReturned v1 chama NoticesFacade em outra transação com idempotencyKey."
+        "note": "ExemplarDevolvido v1 chama AvisosFacade em outra transação com chaveDeIdempotencia."
       }
     ]
   },
@@ -39,7 +39,7 @@
       "id": "endpoint",
       "type": "frontend",
       "label": "endpoint.ts",
-      "sublabel": "return-copy"
+      "sublabel": "devolver-exemplar"
     },
     {
       "id": "mediator",
@@ -50,32 +50,32 @@
     {
       "id": "config",
       "type": "cloud",
-      "label": "Config",
-      "sublabel": "mod_config"
+      "label": "Configuração",
+      "sublabel": "mod_configuracao"
     },
     {
       "id": "catalog",
       "type": "cloud",
-      "label": "Catalog",
-      "sublabel": "mod_catalog"
+      "label": "Acervo",
+      "sublabel": "mod_acervo"
     },
     {
       "id": "handler",
       "type": "backend",
       "label": "handler.ts",
-      "sublabel": "circulation"
+      "sublabel": "circulacao"
     },
     {
       "id": "pg",
       "type": "database",
       "label": "PostgreSQL",
-      "sublabel": "circ + audit"
+      "sublabel": "circulacao + auditoria"
     },
     {
       "id": "notices",
       "type": "security",
-      "label": "Notices",
-      "sublabel": "mod_notices"
+      "label": "Avisos",
+      "sublabel": "mod_avisos"
     }
   ],
   "segments": [
@@ -106,7 +106,7 @@
       "from": "browser",
       "to": "endpoint",
       "y": 172,
-      "label": "POST /api/v1/circulation/returns",
+      "label": "POST /api/v1/circulacao/devolucoes",
       "variant": "emphasis"
     },
     {
@@ -114,7 +114,7 @@
       "from": "endpoint",
       "to": "mediator",
       "y": 202,
-      "label": "send(returnCopy) · librarian",
+      "label": "send(devolverExemplar) · bibliotecaria",
       "variant": "emphasis"
     },
     {
@@ -122,7 +122,7 @@
       "from": "mediator",
       "to": "config",
       "y": 236,
-      "label": "prepare: currentDailyRateCents()",
+      "label": "prepare: valorDiarioAtualCentavos()",
       "variant": "default"
     },
     {
@@ -130,7 +130,7 @@
       "from": "mediator",
       "to": "catalog",
       "y": 266,
-      "label": "prepare: getWork(workId)",
+      "label": "prepare: buscarObra(obraId)",
       "variant": "default"
     },
     {
@@ -138,7 +138,7 @@
       "from": "catalog",
       "to": "mediator",
       "y": 296,
-      "label": "dailyRateCents + workTitle",
+      "label": "valorDiarioCentavos + tituloObra",
       "variant": "return"
     },
     {
@@ -146,7 +146,7 @@
       "from": "mediator",
       "to": "pg",
       "y": 330,
-      "label": "BEGIN + set_config(circulation, mod_circulation)",
+      "label": "BEGIN + set_config(circulacao, mod_circulacao)",
       "variant": "default"
     },
     {
@@ -162,7 +162,7 @@
       "from": "handler",
       "to": "pg",
       "y": 390,
-      "label": "UPDATE copy/loan + INSERT fine + UPDATE hold",
+      "label": "UPDATE exemplar/emprestimo + INSERT multa + UPDATE reserva",
       "variant": "emphasis"
     },
     {
@@ -170,7 +170,7 @@
       "from": "handler",
       "to": "mediator",
       "y": 420,
-      "label": "emit(copy.returned) + afterCommit(aviso)",
+      "label": "emit(exemplar.devolvido) + afterCommit(aviso)",
       "variant": "return"
     },
     {
@@ -178,7 +178,7 @@
       "from": "mediator",
       "to": "pg",
       "y": 450,
-      "label": "INSERT audit.events + COMMIT",
+      "label": "INSERT auditoria.eventos + COMMIT",
       "variant": "dashed"
     },
     {
@@ -194,7 +194,7 @@
       "from": "mediator",
       "to": "notices",
       "y": 514,
-      "label": "afterCommit: CopyReturned (res-<holdId>)",
+      "label": "afterCommit: ExemplarDevolvido (res-<reservaId>)",
       "variant": "security"
     },
     {
@@ -202,7 +202,7 @@
       "from": "notices",
       "to": "pg",
       "y": 544,
-      "label": "INSERT dispatches (idempotency_key)",
+      "label": "INSERT envios (chave_de_idempotencia)",
       "variant": "security"
     },
     {
@@ -210,7 +210,7 @@
       "from": "endpoint",
       "to": "browser",
       "y": 574,
-      "label": "200 { copy, loan, fine, assignedHold }",
+      "label": "200 { exemplar, emprestimo, multa, reservaAtendida }",
       "variant": "return"
     }
   ],
@@ -263,7 +263,7 @@
       "dot": "emerald",
       "title": "Mesma transação (RN-08)",
       "items": [
-        "Copy + Loan + Fine + Hold + audit.events commitam juntos",
+        "Exemplar + Emprestimo + Multa + Reserva + auditoria.eventos commitam juntos",
         "Negado na autorização grava authz.denied à parte e retorna 403 RFC 9457 (ADR-0013)"
       ]
     },
@@ -271,16 +271,16 @@
       "dot": "amber",
       "title": "Preparo fora da transação",
       "items": [
-        "ConfigFacade e CatalogFacade leem antes de abrir lock em circulation",
+        "TabelaDeMultaFacade e AcervoFacade leem antes de abrir lock em circulacao",
         "Evita duas conexões simultâneas presas ou deadlocks"
       ]
     },
     {
       "dot": "rose",
-      "title": "Outra transação (Notices)",
+      "title": "Outra transação (Avisos)",
       "items": [
         "afterCommit roda apenas depois do COMMIT bem-sucedido",
-        "Chave res-<holdId> impede envio duplicado (ADR-0024)"
+        "Chave res-<reservaId> impede envio duplicado (ADR-0024)"
       ]
     }
   ]

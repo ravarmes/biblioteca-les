@@ -1,4 +1,4 @@
-# ADR-0021: Concorrência otimista com `version` no corpo
+# ADR-0021: Concorrência otimista com `versao` no corpo
 
 - **Status**: Aceita
 - **Data**: 2026-11-10
@@ -9,8 +9,8 @@ Duas bibliotecárias no balcão (ou dois cliques concorrentes) podem ler o mesmo
 
 ## Decisão
 
-- Entidades mutáveis concorrentes (`Work`, `Copy`, `Student`, `FineRateConfig`) carregam coluna inteira `version` iniciando em `1` e incrementada em `1` a cada mutação efetiva.
-- Comandos de alteração exigem `version` no corpo (ou versão atual do registro lido na operação); os repositórios executam `UPDATE ... SET ..., version = version + 1 WHERE id = $1 AND version = $2`.
+- Entidades mutáveis concorrentes (`Obra`, `Exemplar`, `Aluno`, `TabelaDeMulta`) carregam coluna inteira `versao` iniciando em `1` e incrementada em `1` a cada mutação efetiva.
+- Comandos de alteração exigem `versao` no corpo (ou versão atual do registro lido na operação); os repositórios executam `UPDATE ... SET ..., versao = versao + 1 WHERE id = $1 AND versao = $2`.
 - Quando `0` linhas são afetadas para registro existente (ou o agregado detecta divergência), a API responde `409 /problems/version-conflict` contendo `currentVersion`, e o frontend oferece botão explícito para recarregar o registro.
 
 ## Consequências

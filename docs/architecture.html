@@ -95,7 +95,7 @@ pre.tree{margin:0;font:12.5px/1.5 var(--mono);background:var(--soft);border-radi
 
 /* Matriz de fatias */
 .matrix{display:grid;grid-template-columns:190px repeat(6,minmax(115px,1fr));gap:8px;min-width:905px}
-.mh{font:700 12.5px var(--mono);padding:10px 8px;border-radius:8px;text-align:center;cursor:pointer;border:2px solid transparent}
+.mh{font:700 12.5px var(--mono);overflow-wrap:anywhere;padding:10px 8px;border-radius:8px;text-align:center;cursor:pointer;border:2px solid transparent}
 .mh small{display:block;font:500 11px var(--sans);opacity:.85}
 .mh.cat{background:var(--c-cat-soft);color:var(--c-cat)}
 .mh.circ{background:var(--c-circ-soft);color:var(--c-circ)}
@@ -106,7 +106,7 @@ pre.tree{margin:0;font:12.5px/1.5 var(--mono);background:var(--soft);border-radi
 .ml{font:600 12px var(--mono);display:flex;align-items:center;padding:8px 10px;border-radius:8px;background:var(--c-core-soft);color:var(--c-core);cursor:pointer;border:2px solid transparent}
 .ml.obs{background:var(--c-obs-soft);color:var(--c-obs)}
 .mc{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font-size:11.5px;color:var(--muted);background:var(--panel);min-height:52px;transition:transform .12s,border-color .12s,opacity .12s}
-.mc b{display:block;color:var(--ink);font:600 11.5px var(--mono)}
+.mc b{display:block;overflow-wrap:anywhere;color:var(--ink);font:600 11.5px var(--mono)}
 .mc:hover,.mc:focus-visible{border-color:var(--accent);transform:translateY(-1px);outline:none}
 .matrix.dim .mc,.matrix.dim .mh,.matrix.dim .ml{opacity:.28}
 .matrix.dim .hl{opacity:1!important;border-color:var(--accent)}
@@ -183,7 +183,7 @@ const ADR = {
   "0018":"0018-runner-de-migrations-especificado",
   "0019":"0019-organizacao-das-specs-por-capacidade-e-historias",
   "0020":"0020-paginacao-por-cursor-e-convencoes-da-api",
-  "0021":"0021-concorrencia-otimista-version-no-corpo",
+  "0021":"0021-concorrencia-otimista-versao-no-corpo",
   "0022":"0022-acesso-a-dados-kysely-e-postgres-local",
   "0023":"0023-integracoes-externas-acl-secretaria-e-conformista-calendario",
   "0024":"0024-eventos-de-dominio-e-avisos-idempotentes",
@@ -194,7 +194,8 @@ const ADR = {
   "0029":"0029-fluxo-spec-kit-e-governanca",
   "0030":"0030-idioma-dos-identificadores-e-documentacao",
   "0031":"0031-integracao-da-aquisicao-por-eventos",
-  "0032":"0032-exemplar-novo-atende-a-fila-de-reserva"
+  "0032":"0032-exemplar-novo-atende-a-fila-de-reserva",
+  "0033":"0033-nomes-do-negocio-em-portugues"
 };
 const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 // As ADRs abrem no GitHub, que mostra o Markdown formatado (no GitHub Pages, o .md sairia cru).
@@ -203,96 +204,96 @@ const adrLinks = ids => `<div class="adr">${ids.map(i=>`<a href="${ADR_BASE}${AD
 
 /* ---------- Matriz módulos × camadas ---------- */
 const MODS = [
-  {id:"cat",name:"catalog",pkg:"@biblioteca/module-catalog",desc:"Subdomínio de suporte: catálogo bibliográfico de obras (Work)"},
-  {id:"circ",name:"circulation",pkg:"@biblioteca/module-circulation",desc:"Core Domain: exemplares físicos, empréstimos, devoluções, multas e fila FIFO de reservas"},
-  {id:"acq",name:"acquisitions",pkg:"@biblioteca/module-acquisitions",desc:"Subdomínio de suporte: pedido de compra a fornecedor, recebimento pelo código de barras e entrega dos exemplares novos à Circulação"},
-  {id:"not",name:"notices",pkg:"@biblioteca/module-notices",desc:"Subdomínio de suporte: despacho idempotente de avisos por e-mail após COMMIT"},
-  {id:"cfg",name:"config",pkg:"@biblioteca/module-config",desc:"Subdomínio genérico feito em casa: tabela configurável do valor diário da multa"},
-  {id:"aud",name:"audit",pkg:"@biblioteca/module-audit",desc:"Subdomínio genérico feito em casa: consulta somente leitura da trilha audit.events"}
+  {id:"cat",name:"acervo",pkg:"@biblioteca/module-acervo",desc:"Subdomínio de suporte: catálogo bibliográfico de obras (Obra)"},
+  {id:"circ",name:"circulacao",pkg:"@biblioteca/module-circulacao",desc:"Core Domain: exemplares físicos, empréstimos, devoluções, multas e fila FIFO de reservas"},
+  {id:"acq",name:"aquisicao",pkg:"@biblioteca/module-aquisicao",desc:"Subdomínio de suporte: pedido de compra a fornecedor, recebimento pelo código de barras e entrega dos exemplares novos à Circulação"},
+  {id:"not",name:"avisos",pkg:"@biblioteca/module-avisos",desc:"Subdomínio de suporte: despacho idempotente de avisos por e-mail após COMMIT"},
+  {id:"cfg",name:"configuracao",pkg:"@biblioteca/module-configuracao",desc:"Subdomínio genérico feito em casa: tabela configurável do valor diário da multa"},
+  {id:"aud",name:"auditoria",pkg:"@biblioteca/module-auditoria",desc:"Subdomínio genérico feito em casa: consulta somente leitura da trilha auditoria.eventos"}
 ];
 const LAYERS = [
   {id:"authn",name:"Autenticação & Sessão",kind:"core",info:"DatabaseAuthenticator lê auth.accounts e auth.sessions (role mod_auth); cookie httpOnly lib_sid + CSRF token e cabeçalho dev opcional.",adr:["0002","0011"]},
-  {id:"authz",name:"Autorização (Mediador)",kind:"core",info:"Toda chamada send() confere principal !== null e allowedRoles ('librarian' ou 'student'); negativa grava authz.denied em transação à parte.",adr:["0010","0013"]},
+  {id:"authz",name:"Autorização (Mediador)",kind:"core",info:"Toda chamada send() confere principal !== null e allowedRoles ('bibliotecaria' ou 'aluno'); negativa grava authz.denied em transação à parte.",adr:["0010","0013"]},
   {id:"contract",name:"Contrato & RFC 9457",kind:"core",info:"OpenAPI 3.1.1 espelhado em @biblioteca/contract (schemas Zod estritos, cursor opaco e ProblemError RFC 9457).",adr:["0014","0020"]},
-  {id:"slices",name:"slices/ (casos de uso)",kind:"mod",info:"Cada caso de uso fica numa pasta própria com endpoint.ts (HTTP + Zod) e handler.ts (prepare/handle ou readOnly), testado pelo mediador.",adr:["0015","0019"]},
-  {id:"domain",name:"domain/ + infrastructure/",kind:"mod",info:"VOs, agregados, máquina de estados e portas puras em domain/; Kysely PostgreSQL/PGlite e fakes InMemory* em infrastructure/.",adr:["0015","0022","0025"]},
-  {id:"public",name:"public/ (fachada e eventos)",kind:"mod",info:"Única superfície importável por outros módulos: fachadas in-process/HTTP, DTOs internos, portas compartilhadas e os eventos CopyReturned v1, NewCopyReserved v1 e CopiesReceived v1.",adr:["0009","0015","0024","0031"]},
+  {id:"slices",name:"fatias/ (casos de uso)",kind:"mod",info:"Cada caso de uso fica numa pasta própria com endpoint.ts (HTTP + Zod) e handler.ts (prepare/handle ou readOnly), testado pelo mediador.",adr:["0015","0019"]},
+  {id:"domain",name:"dominio/ + infraestrutura/",kind:"mod",info:"VOs, agregados, máquina de estados e portas puras em dominio/; Kysely PostgreSQL/PGlite e fakes InMemory* em infraestrutura/.",adr:["0015","0022","0025"]},
+  {id:"public",name:"publico/ (fachada e eventos)",kind:"mod",info:"Única superfície importável por outros módulos: fachadas in-process/HTTP, DTOs internos, portas compartilhadas e os eventos ExemplarDevolvido v1, ExemplarNovoReservado v1 e ExemplaresRecebidos v1.",adr:["0009","0015","0024","0031"]},
   {id:"db",name:"Schema + role (PG 18)",kind:"mod",info:"Cada módulo só tem GRANT no próprio schema via set_config('search_path',...) e set_config('role',...). Login app é LOGIN NOINHERIT.",adr:["0003","0016","0017"]},
-  {id:"audit",name:"Auditoria atômica",kind:"core",info:"Mediator grava intenção + eventos emit() em audit.events no mesmo COMMIT do negócio; todo módulo tem apenas INSERT em audit.events.",adr:["0012","0013"]},
-  {id:"edges",name:"Bordas externas & qualidade",kind:"obs",info:"Secretaria entra por ACL (discente -> AcademicStudent); Calendário por Conformista; dependency-cruiser e Stryker ≥ 80% no CI. A Aquisição entrega CopiesReceived v1 à Circulação depois do COMMIT.",adr:["0023","0028","0029","0031"]}
+  {id:"audit",name:"Auditoria atômica",kind:"core",info:"Mediator grava intenção + eventos emit() em auditoria.eventos no mesmo COMMIT do negócio; todo módulo tem apenas INSERT em auditoria.eventos.",adr:["0012","0013"]},
+  {id:"edges",name:"Bordas externas & qualidade",kind:"obs",info:"Secretaria entra por ACL (discente -> AlunoDaSecretaria); Calendário por Conformista; dependency-cruiser e Stryker ≥ 80% no CI. A Aquisição entrega ExemplaresRecebidos v1 à Circulação depois do COMMIT.",adr:["0023","0028","0029","0031"]}
 ];
 const CELL = {
   cat:{
     authn:["lib_sid + X-CSRF-Token","GET e mutações exigem sessão autenticada (cookie ou Bearer)."],
-    authz:["librarian cria/edita · leitura autenticada","allowedRoles: ['librarian', 'student'] nas consultas; ['librarian'] em POST/PATCH."],
-    contract:["CreateWork / UpdateWork / WorkPageDto","Paginação opaca por cursor (limit, nextCursor) e version no PATCH."],
-    slices:["create-work · update-work · get-work · search-works","4 fatias; search-works roda ILIKE no próprio banco (≤ 1 s, ADR-0005)."],
-    domain:["Work · Isbn · WorkTitle · WorkRepository","Normaliza ISBN-10/13 com dígito verificador e dedup de autores."],
-    public:["CatalogFacade · CatalogHttpClient","Substituível por HTTP em /internal/v1/catalog/* quando CATALOG_ADAPTER=http."],
-    db:["schema catalog · role mod_catalog","Tabela catalog.works com controle otimista por version."],
-    audit:["work.created · work.updated","Mudança de título, autores, assunto e ISBN no mesmo COMMIT."],
-    edges:["Exporta resumo para circulation via public/","Sem dependência de infraestrutura externa."]
+    authz:["bibliotecaria cria/edita · leitura autenticada","allowedRoles: ['bibliotecaria', 'aluno'] nas consultas; ['bibliotecaria'] em POST/PATCH."],
+    contract:["CatalogarObra / AtualizarObra / PaginaDeObrasDto","Paginação opaca por cursor (limit, nextCursor) e versao no PATCH."],
+    slices:["catalogar-obra · atualizar-obra · consultar-obra · buscar-obras","4 fatias; buscar-obras roda ILIKE no próprio banco (≤ 1 s, ADR-0005)."],
+    domain:["Obra · Isbn · TituloDaObra · ObraRepository","Normaliza ISBN-10/13 com dígito verificador e dedup de autores."],
+    public:["AcervoFacade · AcervoHttpClient","Substituível por HTTP em /internal/v1/acervo/* quando ACERVO_ADAPTER=http."],
+    db:["schema acervo · role mod_acervo","Tabela acervo.obras com controle otimista por versao."],
+    audit:["obra.catalogada · obra.atualizada","Mudança de título, autores, assunto e ISBN no mesmo COMMIT."],
+    edges:["Exporta resumo para circulacao via publico/","Sem dependência de infraestrutura externa."]
   },
   circ:{
     authn:["lib_sid obrigatório + X-CSRF-Token","Aluno consulta seus dados; bibliotecária opera o balcão."],
-    authz:["librarian no balcão · student em resumo/reserva","placeHold checa student; getStudentSummary exige mesmo student ou librarian."],
-    contract:["Lend/Return/Renew/Hold/Fine schemas + 409","Erros tipados: pending-fine, loan-limit-reached, invalid-copy-state, version-conflict."],
-    slices:["13 fatias (register, register-received-copies, retire, list, lend, return, renew, place-hold, withdraw, expire, pay-fine, availability, summary)","Fluxo canônico ilustrado nos diagramas 03 e 04; register-received-copies não tem rota: roda pela CirculationFacade."],
-    domain:["Student · Copy · Loan · Fine · Hold · computeDueDate","Até 3 empréstimos (RN-02), multa bloqueia (RN-01), 14 dias letivos (RN-05), FIFO + 3 dias (RN-07); exemplar novo de obra com fila nasce reserved (RN-13)."],
-    public:["CirculationFacade · CirculationDeps · ClockPort · AcademicRegistry · Calendar","Expõe a fachada usada pela Aquisição (handleCopiesReceived, findRegisteredBarcodes) e os adaptadores ACL/Conformista da composição."],
-    db:["schema circulation · role mod_circulation","5 tabelas sem FK cruzada para catalog.works (somente work_id UUID)."],
-    audit:["loan.created · copy.returned · fine.paid · hold.*","Toda transição física ou financeira gravada junto no COMMIT (inclui copy.registered com assignedHoldId, copy.retired, loan.renewed)."],
-    edges:["ACL Secretaria + Conformista Calendário","translateAcademicStudent converte discente/sit_matricula; ConformistCalendarClient lê dias_letivos."]
+    authz:["bibliotecaria no balcão · aluno em resumo/reserva","reservar-obra checa o aluno; consultar-resumo-do-aluno exige o mesmo aluno ou a bibliotecária."],
+    contract:["Schemas de empréstimo, devolução, renovação, reserva e multa + 409","Erros tipados: multa-pendente, limite-de-emprestimos-atingido, situacao-do-exemplar-invalida, version-conflict."],
+    slices:["13 fatias (cadastrar, registrar-exemplares-recebidos, dar-baixa, listar, emprestar, devolver, renovar, reservar, retirar, expirar, quitar-multa, disponibilidade, resumo)","Fluxo canônico ilustrado nos diagramas 03 e 04; registrar-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
+    domain:["Aluno · Exemplar · Emprestimo · Multa · Reserva · calcularDataPrevista","Até 3 empréstimos (RN-02), multa bloqueia (RN-01), 14 dias letivos (RN-05), FIFO + 3 dias (RN-07); exemplar novo de obra com fila nasce reservado (RN-13)."],
+    public:["CirculacaoFacade · CirculacaoDeps · InMemorySecretaria · CalendarioConformistaClient","Expõe a fachada usada pela Aquisição (tratarExemplaresRecebidos, buscarCodigosDeBarrasRegistrados) e os adaptadores ACL/Conformista da composição."],
+    db:["schema circulacao · role mod_circulacao","5 tabelas sem FK cruzada para acervo.obras (somente obra_id UUID)."],
+    audit:["emprestimo.criado · exemplar.devolvido · multa.quitada · reserva.*","Toda transição física ou financeira gravada junto no COMMIT (inclui exemplar.registrado com reservaAtendidaId, exemplar.baixado, emprestimo.renovado)."],
+    edges:["ACL Secretaria + Conformista Calendário","traduzirAlunoDaSecretaria converte discente/sit_matricula; CalendarioConformistaClient lê dias_letivos."]
   },
   acq:{
-    authn:["lib_sid + X-CSRF-Token","As sete rotas de /api/v1/acquisitions/purchase-orders exigem sessão autenticada."],
-    authz:["Só librarian · aluno recebe 403","allowedRoles: ['librarian'] em todas as rotas; a negativa grava authz.denied (spec 006 [1.5])."],
-    contract:["PurchaseOrderDto · ReceiveCopiesRequest · CopiesReceivedEventV1","Esquemas estritos, problemas 409 invalid-order-state e receipt-exceeds-order, version no corpo (ADR-0021)."],
-    slices:["7 fatias (open, send, cancel, close, receive-copies, list, get)","receive-copies confere os códigos no prepare e agenda CopiesReceived v1 no afterCommit; list e get são readOnly."],
-    domain:["PurchaseOrder · PurchaseItem · Receipt · Money · SupplierName","Nunca recebe mais do que encomendou (RN-11); open -> sent -> partially-received -> received, mais cancelled e closed (RN-10, RN-14)."],
-    public:["AcquisitionsDeps · ClockPort · SystemClock","Ninguém importa a Aquisição; ela consome catalog/public (CatalogFacade) e circulation/public (CirculationFacade)."],
-    db:["schema acquisitions · role mod_acquisitions","4 tabelas; UNIQUE(barcode) e CHECK do saldo; sem FK para catalog nem circulation, e permission denied nesses schemas."],
-    audit:["purchase_order.opened · sent · cancelled · closed · copies_received","Gravadas no mesmo COMMIT do pedido."],
-    edges:["CopiesReceived v1 depois do COMMIT","Entregue à CirculationFacade, idempotente pelo código de barras; sem outbox (ADR-0031)."]
+    authn:["lib_sid + X-CSRF-Token","As sete rotas de /api/v1/aquisicao/pedidos exigem sessão autenticada."],
+    authz:["Só bibliotecaria · aluno recebe 403","allowedRoles: ['bibliotecaria'] em todas as rotas; a negativa grava authz.denied (spec 006 [1.5])."],
+    contract:["PedidoDto · ReceberExemplaresRequest · ExemplaresRecebidosEventV1","Esquemas estritos, problemas 409 situacao-do-pedido-invalida e recebimento-excede-pedido, versao no corpo (ADR-0021)."],
+    slices:["7 fatias (abrir, enviar, cancelar, encerrar, receber-exemplares, listar, consultar)","receber-exemplares confere os códigos no prepare e agenda ExemplaresRecebidos v1 no afterCommit; listar e consultar são readOnly."],
+    domain:["Pedido · ItemDoPedido · Recebimento · Dinheiro · NomeDoFornecedor","Nunca recebe mais do que encomendou (RN-11); aberto -> enviado -> recebido-em-parte -> recebido, mais cancelado e encerrado (RN-10, RN-14)."],
+    public:["AquisicaoDeps · ClockPort · SystemClock","Ninguém importa a Aquisição; ela consome acervo/publico (AcervoFacade) e circulacao/publico (CirculacaoFacade)."],
+    db:["schema aquisicao · role mod_aquisicao","4 tabelas; UNIQUE(codigo_de_barras) e CHECK do saldo; sem FK para acervo nem circulacao, e permission denied nesses schemas."],
+    audit:["pedido.aberto · enviado · cancelado · encerrado · exemplares_recebidos","Gravadas no mesmo COMMIT do pedido."],
+    edges:["ExemplaresRecebidos v1 depois do COMMIT","Entregue à CirculacaoFacade, idempotente pelo código de barras; sem outbox (ADR-0031)."]
   },
   not:{
-    authn:["lib_sid em GET /api/v1/notices","Consulta restrita ao próprio aluno ou à bibliotecária."],
-    authz:["librarian vê tudo · student vê próprios avisos","Escopo validado no mediador antes da query por cursor."],
-    contract:["ListNoticesQuery · NoticePageDto · CopyReturnedEventV1 · NewCopyReservedEventV1","Contratos versionados de evento pós-COMMIT (ADR-0024, ADR-0031)."],
-    slices:["dispatch-notice · dispatch-new-copy-notice · list-notices","Consomem CopyReturned v1 e NewCopyReserved v1 em transação própria; list-notices pagina por cursor."],
-    domain:["NoticeDispatch · NoticeRepository · EmailSenderPort","Chave res-<holdId>, a mesma nos dois eventos, impede duplicação em reprocessamento."],
-    public:["NoticesFacade (handleCopyReturned, handleNewCopyReserved)","Disparada pelo hook afterCommit da devolução ou do exemplar novo, em transação própria."],
-    db:["schema notices · role mod_notices","Tabela notices.dispatches com UNIQUE(idempotency_key)."],
-    audit:["notice.sent","Gravado na transação própria do módulo de avisos pós-COMMIT."],
-    edges:["Porta EmailSenderPort","SMTP local ou InMemoryEmailSender nos testes; desacoplado de circulação."]
+    authn:["lib_sid em GET /api/v1/avisos","Consulta restrita ao próprio aluno ou à bibliotecária."],
+    authz:["bibliotecaria vê tudo · aluno vê próprios avisos","Escopo validado no mediador antes da query por cursor."],
+    contract:["ListarAvisosQuery · PaginaDeAvisosDto · ExemplarDevolvidoEventV1 · ExemplarNovoReservadoEventV1","Contratos versionados de evento pós-COMMIT (ADR-0024, ADR-0031)."],
+    slices:["enviar-aviso · enviar-aviso-de-exemplar-novo · listar-avisos","Consomem ExemplarDevolvido v1 e ExemplarNovoReservado v1 em transação própria; listar-avisos pagina por cursor."],
+    domain:["Aviso · AvisoRepository · EnvioDeEmailPort","Chave res-<reservaId>, a mesma nos dois eventos, impede duplicação em reprocessamento."],
+    public:["AvisosFacade (tratarExemplarDevolvido, tratarExemplarNovoReservado)","Disparada pelo hook afterCommit da devolução ou do exemplar novo, em transação própria."],
+    db:["schema avisos · role mod_avisos","Tabela avisos.envios com UNIQUE(chave_de_idempotencia)."],
+    audit:["aviso.enviado","Gravado na transação própria do módulo de avisos pós-COMMIT."],
+    edges:["Porta EnvioDeEmailPort","SMTP local ou InMemoryEnvioDeEmail nos testes; desacoplado de circulação."]
   },
   cfg:{
     authn:["lib_sid + X-CSRF-Token","GET leitura autenticada; PATCH restrito ao perfil gestor."],
-    authz:["librarian e student em get · librarian em update","GET permitido a ambos os perfis; PATCH /api/v1/config/fine-rate restrito à bibliotecária (spec 005, ADR-0007)."],
-    contract:["FineRateConfigDto · UpdateFineRateRequest (version)","Retorna 409 version-conflict quando version diverge (ADR-0021)."],
-    slices:["get-fine-rate · update-fine-rate","Lida no prepare() de return-copy fora da transação de circulação."],
-    domain:["FineRate · FineRateRepository","Padrão seed: 100 centavos/dia (R$ 1,00); valida faixa inteira 1..100000."],
-    public:["FineRateFacade (currentDailyRateCents)","Consumida por circulation sem importar repository de config."],
-    db:["schema config · role mod_config","Tabela config.fine_rates com version otimista."],
-    audit:["fine_rate.updated (antes e depois)","Registra valor anterior e novo conforme ADR-0007."],
+    authz:["bibliotecaria e aluno na consulta · bibliotecaria na atualização","GET permitido a ambos os perfis; PATCH /api/v1/configuracao/tabela-de-multa restrito à bibliotecária (spec 005, ADR-0007)."],
+    contract:["TabelaDeMultaDto · AtualizarTabelaDeMultaRequest (versao)","Retorna 409 version-conflict quando versao diverge (ADR-0021)."],
+    slices:["consultar-tabela-de-multa · atualizar-tabela-de-multa","Lida no prepare() de devolver-exemplar fora da transação de circulação."],
+    domain:["TabelaDeMulta · TabelaDeMultaRepository","Padrão seed: 100 centavos/dia (R$ 1,00); valida faixa inteira 1..100000."],
+    public:["TabelaDeMultaFacade (valorDiarioAtualCentavos)","Consumida por circulacao sem importar repository de configuracao."],
+    db:["schema configuracao · role mod_configuracao","Tabela configuracao.tabelas_de_multa com versao otimista."],
+    audit:["tabela_de_multa.atualizada (antes e depois)","Registra valor anterior e novo conforme ADR-0007."],
     edges:["Sem dependência externa","Alteração passa a valer para novas devoluções sem alterar multas já quitadas."]
   },
   aud:{
     authn:["lib_sid obrigatório","Consulta administrativa autenticada."],
-    authz:["Apenas librarian · escopo AUDIT_READ_SCOPE","Mediador aplica role audit_reader somente na leitura audit.events."],
-    contract:["ListAuditEventsQuery · AuditEventPageDto","Filtros por action, resourceType, actorId, período e cursor."],
-    slices:["list-audit-events","Fatia readOnly com leitura filtrada ordenada por id DESC (UUIDv7)."],
-    domain:["AuditQueryCriteria · AuditReader","Sem tabela mutável própria: módulo apenas lê a trilha gravada pelo núcleo."],
-    public:["Sem fachada pública · apenas ./module","Exporta registerAuditModule para a composição; outros módulos não consultam auditoria."],
-    db:["schema audit · SELECT apenas para audit_reader","Módulos possuem só INSERT; nem mod_audit nem mod_circulation fazem UPDATE/DELETE."],
+    authz:["Apenas bibliotecaria · escopo AUDITORIA_READER_SCOPE","Mediador aplica role auditoria_reader somente na leitura auditoria.eventos."],
+    contract:["ListarEventosDeAuditoriaQuery · PaginaDeEventosDeAuditoriaDto","Filtros por acao, tipoRecurso, atorId, período e cursor."],
+    slices:["listar-eventos-de-auditoria","Fatia readOnly com leitura filtrada ordenada por id DESC (UUIDv7)."],
+    domain:["FiltroDeAuditoria · AuditoriaReader","Sem tabela mutável própria: módulo apenas lê a trilha gravada pelo núcleo."],
+    public:["Sem fachada pública · apenas ./module","Exporta registrarAuditoriaModule para a composição; outros módulos não consultam auditoria."],
+    db:["schema auditoria · SELECT apenas para auditoria_reader","Módulos possuem só INSERT; nem auditoria_reader nem mod_circulacao fazem UPDATE/DELETE."],
     audit:["Trilha imutável","authz.denied gravada fora da tx negada; eventos de negócio dentro do COMMIT."],
-    edges:["ADR-0012 (auditoria × telemetria)","Logs técnicos nunca entram em audit.events; apenas fatos de negócio e segurança."]
+    edges:["ADR-0012 (auditoria × telemetria)","Logs técnicos nunca entram em auditoria.eventos; apenas fatos de negócio e segurança."]
   }
 };
 
 function matrixHTML(){
   let h = `<div class="mxwrap"><div class="matrix" id="mx"><div></div>`;
-  for(const m of MODS) h += `<div class="mh ${m.id}" data-mod="${m.id}" tabindex="0" title="${esc(m.desc)}">modules/${m.name}<small>${m.pkg}</small></div>`;
+  for(const m of MODS) h += `<div class="mh ${m.id}" data-mod="${m.id}" tabindex="0" title="${esc(m.desc)}">modules/<wbr>${m.name}<small>${m.pkg}</small></div>`;
   for(const l of LAYERS){
     h += `<div class="ml ${l.kind==='obs'?'obs':''}" data-layer="${l.id}" tabindex="0" style="${l.kind==='mod'?'background:var(--soft);color:var(--ink)':''}">${l.name}</div>`;
     for(const m of MODS){
@@ -329,16 +330,16 @@ function bindMatrix(root){
 
 /* ---------- Explorador de arquivos de uma fatia real ---------- */
 const FILES = [
-  ["slices/return-copy/endpoint.ts","presentation","Valida ReturnCopyRequestSchema (@biblioteca/contract) com parseInput e despacha ao Mediador com principal e requestId.",
-   `app.post("/api/v1/circulation/returns", async (c) => {\n  const body = parseInput(ReturnCopyRequestSchema, await readJsonBody(c));\n  const result: ReturnCopyResultDto = await mediator.send(handler, body, {\n    principal: principalOf(c),\n    requestId: c.get("requestId"),\n  });\n  return c.json(result);\n});`],
-  ["slices/return-copy/handler.ts","application · prepare/handle","Lê multa vigente e obra em prepare() fora da tx; em handle() fecha empréstimo, calcula multa, promove fila FIFO e agenda CopyReturned v1 em afterCommit().",
-   `prepare: async ({ input, read }) => {\n  const dailyRateCents = await deps.config.currentDailyRateCents();\n  const copy = await read(CIRCULATION_SCOPE, (trx) => repositoryFor(trx).findCopyByBarcode(barcode));\n  const work = await deps.catalog.getWork(copy.workId);\n  return { dailyRateCents, workTitle: work?.title ?? "Obra não identificada" };\n},\nhandle: async ({ input, trx, emit, afterCommit, prepared }) => {\n  const closedLoan = Loan.reconstitute(openLoan).close(todayYmd);\n  const waitingHold = await repo.findNextWaitingHoldFifo(copyProps.workId);\n  const updatedCopy = Copy.reconstitute(copyProps).returnToPool(Boolean(waitingHold), nowIso);\n  if (waitingHold) afterCommit(() => deps.notices.handleCopyReturned(event));\n  emit({ action: "copy.returned", resourceType: "copy", resourceId: savedCopy.id });\n}`],
-  ["domain/copy.ts","domínio puro","Entidade Copy sem dependência de Kysely ou HTTP: maquina estados available -> on-loan -> reserved -> retired e incrementa version.",
-   `returnToPool(hasWaitingHold: boolean, nowIso: string): Copy {\n  if (this.#props.status !== "on-loan") {\n    throw new ProblemError("no-active-loan", { detail: \`Exemplar \${this.#props.barcode.value}...\` });\n  }\n  return new Copy({\n    ...this.#props,\n    status: hasWaitingHold ? "reserved" : "available",\n    version: this.#props.version + 1,\n    updatedAt: nowIso,\n  });\n}`],
-  ["slices/list-copies/handler.ts","leitura · readOnly","Fatia de leitura não abre transação de escrita: usa readOnly: true, consulta por cursor opaco em infrastructure/ e enriquece títulos via CatalogFacade.",
-   `readOnly: true,\nallowedRoles: ["librarian", "student"],\nprepare: async ({ input, read }) => {\n  const page = await read(CIRCULATION_SCOPE, (trx) => repositoryFor(trx).listCopies(input));\n  const works = await deps.catalog.getWorksByIds(page.items.map((c) => c.workId));\n  return { page, titles };\n}`],
-  ["slices/circulation-slices.test.ts","testes de fatia","Vitest + createInMemoryMediator + fakes InMemory* validam os critérios [n.n], papéis, conflitos de versão e mutação no Stryker.",
-   `const { mediator } = createInMemoryMediator();\nawait expect(mediator.send(returnHandler, { barcode }, { principal: aPrincipal({ role: "student" }) }))\n  .rejects.toMatchObject({ status: 403, type: ".../forbidden" });`]
+  ["fatias/devolver-exemplar/endpoint.ts","presentation","Valida DevolverExemplarRequestSchema (@biblioteca/contract) com parseInput e despacha ao Mediador com principal e requestId.",
+   `app.post("/api/v1/circulacao/devolucoes", async (c) => {\n  const body = parseInput(DevolverExemplarRequestSchema, await readJsonBody(c));\n  const result: DevolverExemplarResultadoDto = await mediator.send(handler, body, {\n    principal: principalOf(c),\n    requestId: c.get("requestId"),\n  });\n  return c.json(result);\n});`],
+  ["fatias/devolver-exemplar/handler.ts","application · prepare/handle","Lê multa vigente e obra em prepare() fora da tx; em handle() fecha empréstimo, calcula multa, promove fila FIFO e agenda ExemplarDevolvido v1 em afterCommit().",
+   `prepare: async ({ input, read }) => {\n  const valorDiarioCentavos = await deps.tabelaDeMulta.valorDiarioAtualCentavos();\n  const exemplar = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarExemplarPorCodigoDeBarras(codigoDeBarras));\n  const obra = await deps.acervo.buscarObra(exemplar.obraId);\n  return { valorDiarioCentavos, tituloObra: obra?.titulo ?? "Obra não identificada" };\n},\nhandle: async ({ input, trx, emit, afterCommit, prepared }) => {\n  const emprestimoEncerrado = Emprestimo.reconstituir(emprestimoAtivo).encerrar(todayYmd);\n  const promovida = await promoverReservaMaisAntiga(repo, exemplarProps.obraId, exemplarProps.id, nowIso);\n  const exemplarAtualizado = Exemplar.reconstituir(exemplarProps).devolver(promovida !== null, nowIso);\n  if (promovida) afterCommit(() => deps.avisos.tratarExemplarDevolvido(evento));\n  emit({ action: "exemplar.devolvido", resourceType: "exemplar", resourceId: exemplarSalvo.id });\n}`],
+  ["dominio/exemplar.ts","domínio puro","Entidade Exemplar sem dependência de Kysely ou HTTP: maquina estados disponivel -> emprestado -> reservado -> baixado e incrementa versao.",
+   `devolver(haReservaAguardando: boolean, nowIso: string): Exemplar {\n  if (this.#props.situacao !== "emprestado") {\n    throw new ProblemError("sem-emprestimo-ativo", { detail: \`O exemplar \${this.#props.codigoDeBarras.valor}...\` });\n  }\n  return new Exemplar({\n    ...this.#props,\n    situacao: haReservaAguardando ? "reservado" : "disponivel",\n    versao: this.#props.versao + 1,\n    atualizadoEm: nowIso,\n  });\n}`],
+  ["fatias/listar-exemplares/handler.ts","leitura · readOnly","Fatia de leitura não abre transação de escrita: usa readOnly: true, consulta por cursor opaco em infraestrutura/ e enriquece títulos via AcervoFacade.",
+   `readOnly: true,\nallowedRoles: ["bibliotecaria", "aluno"],\nprepare: async ({ input, read }) => {\n  const page = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).listarExemplares(input));\n  const obras = await deps.acervo.buscarObrasPorIds(page.items.map((c) => c.obraId));\n  return { page, titulos };\n}`],
+  ["fatias/circulacao-fatias.test.ts","testes de fatia","Vitest + createInMemoryMediator + fakes InMemory* validam os critérios [n.n], papéis, conflitos de versão e mutação no Stryker.",
+   `const { mediator } = createInMemoryMediator();\nawait expect(mediator.send(emprestarExemplar, { matriculaAluno, codigoDeBarras }, { principal: aluno }))\n  .rejects.toMatchObject({ code: "forbidden" });`]
 ];
 function filesHTML(){
   return `<div class="files" id="files">${FILES.map((f,i)=>`<button class="file" type="button" data-i="${i}" aria-pressed="${i===0}"><code>${f[0]}</code><span>${f[1]}</span></button>`).join("")}</div>
@@ -347,7 +348,7 @@ function filesHTML(){
 function bindFiles(root){
   const snip = root.querySelector("#snip");
   const show = i => { root.querySelectorAll(".file").forEach(b=>b.setAttribute("aria-pressed", b.dataset.i==i));
-    const f = FILES[i]; snip.innerHTML = `<p style="margin:0 0 8px;font-size:13px">${f[2]}</p><pre class="tree">${f[3].replace(/</g,"&lt;")}</pre><div style="font-size:11px;color:var(--muted);margin-top:4px">trecho real implementado em <code>packages/modules/circulation/${f[0]}</code></div>`; };
+    const f = FILES[i]; snip.innerHTML = `<p style="margin:0 0 8px;font-size:13px">${f[2]}</p><pre class="tree">${f[3].replace(/</g,"&lt;")}</pre><div style="font-size:11px;color:var(--muted);margin-top:4px">trecho real implementado em <code>packages/modules/circulacao/${f[0]}</code></div>`; };
   root.querySelectorAll(".file").forEach(b=>b.addEventListener("click",()=>show(b.dataset.i)));
   show(0);
 }
@@ -357,7 +358,7 @@ const SECTIONS = [
  {id:"inicio",title:"Mapa: módulos × camadas",short:"Matriz interativa das fatias verticais",custom:true},
  {id:"visao-geral",file:"01-visao-geral",title:"Visão geral do sistema",short:"React · API Hono · PG · bordas",
   lead:"O que roda e como se fala na Biblioteca Universitária. Uma stack única (Node.js 22 + Hono no backend e React 19 no frontend), com fronteiras explícitas para Secretaria (ACL), Calendário (Conformista) e Serviço de E-mail pós-COMMIT.",
-  facts:[["Pontos-chave",["<code>apps/api-node</code> sobe por padrão como monólito modular com <code>MODULES=*</code>.","<code>apps/web-react</code> consome <code>/api/v1/*</code> com sessão em cookie <code>lib_sid</code> + anti-CSRF e modo MSW.","Secretaria entra traduzida via ACL; Calendário em modo Conformista; e-mail idempotente após <code>COMMIT</code>.","A Aquisição fecha o recebimento numa transação e entrega <code>CopiesReceived v1</code> à Circulação depois do <code>COMMIT</code>."]]],
+  facts:[["Pontos-chave",["<code>apps/api-node</code> sobe por padrão como monólito modular com <code>MODULES=*</code>.","<code>apps/web-react</code> consome <code>/api/v1/*</code> com sessão em cookie <code>lib_sid</code> + anti-CSRF e modo MSW.","Secretaria entra traduzida via ACL; Calendário em modo Conformista; e-mail idempotente após <code>COMMIT</code>.","A Aquisição fecha o recebimento numa transação e entrega <code>ExemplaresRecebidos v1</code> à Circulação depois do <code>COMMIT</code>."]]],
   adr:["0002","0008","0009","0011","0023","0024","0026","0027"]},
  {id:"monorepo",file:"02-monorepo",title:"Monorepo modular",short:"apps · packages · contracts · specs",
   lead:"Um repositório, várias unidades com dependência em um só sentido: apps montam, módulos implementam, o núcleo é transversal e o contrato OpenAPI + SQL são a fonte de verdade.",
@@ -365,53 +366,53 @@ const SECTIONS = [
 <span class="k">apps/</span>        api-node/ (Hono + composição) · web-react/ (React 19 + Vite)
 <span class="k">packages/</span>    core/ (mediador · UoW · auth · RFC 9457 · cursor)
              contract/ (@biblioteca/contract · Zod espelho da OpenAPI)
-             modules/{catalog,circulation,acquisitions,notices,config,audit}/
+             modules/{acervo,circulacao,aquisicao,avisos,configuracao,auditoria}/
 <span class="k">specs/</span>       001..006-* (capacidades -> histórias por caso de uso -> [n.n])
 <span class="k">tools/</span>       docs-check/ (links Markdown + regras Mermaid)
-<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0032
+<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0033
 AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
-  facts:[["Regras de dependência",["<code>apps -> modules -> core</code>; <code>packages/core</code> nunca importa módulos.","Módulo ↔ módulo apenas via <code>public/</code>, bloqueado por <code>dependency-cruiser</code> e <code>exports</code>.","Spec primeiro (SDD): critérios <code>[n.n]</code> dirigem fatias e testes (Stryker ≥ 80%)."]]],
+  facts:[["Regras de dependência",["<code>apps -> modules -> core</code>; <code>packages/core</code> nunca importa módulos.","Módulo ↔ módulo apenas via <code>publico/</code>, bloqueado por <code>dependency-cruiser</code> e <code>exports</code>.","Spec primeiro (SDD): critérios <code>[n.n]</code> dirigem fatias e testes (Stryker ≥ 80%)."]]],
   adr:["0009","0014","0015","0019","0028","0029"]},
  {id:"fatias",file:"03-modulo-fatias",title:"Dentro de um módulo",short:"Fatias verticais híbridas",
-  lead:"Cada caso de uso é uma fatia completa dentro de slices/ (endpoint.ts + handler.ts). O domínio puro e os repositórios Kysely/InMemory ficam em domain/ e infrastructure/, compartilhados entre as fatias do módulo.",
-  tree:`<span class="k">modules/circulation/</span>    <span class="c">@biblioteca/module-circulation</span>
-├─ <span class="k">public/</span>             <span class="c">única porta: CirculationFacade, tipos compartilhados, ACL/Cal</span>
-├─ <span class="k">domain/</span>             <span class="c">Copy · Loan · Fine · Hold · Student · ports.ts · value-objects</span>
-├─ <span class="k">infrastructure/</span>     <span class="c">kysely-circulation-repo · academic-translator · calendar-client</span>
-├─ <span class="k">slices/</span>
-│  ├─ return-copy/      <span class="c">endpoint.ts · handler.ts</span>
-│  ├─ list-copies/      <span class="c">endpoint.ts · handler.ts (readOnly + cursor)</span>
-│  ├─ lend-copy/ …      <span class="c">+ mais 10 fatias verticais</span>
-│  └─ circulation-slices.test.ts
-└─ <span class="k">module.ts</span>           <span class="c">registerCirculationModule(app, mediator, deps)</span>`,
+  lead:"Cada caso de uso é uma fatia completa dentro de fatias/ (endpoint.ts + handler.ts). O domínio puro e os repositórios Kysely/InMemory ficam em dominio/ e infraestrutura/, compartilhados entre as fatias do módulo.",
+  tree:`<span class="k">modules/circulacao/</span>     <span class="c">@biblioteca/module-circulacao</span>
+├─ <span class="k">publico/</span>            <span class="c">única porta: CirculacaoFacade, tipos compartilhados, ACL/Cal</span>
+├─ <span class="k">dominio/</span>            <span class="c">Exemplar · Emprestimo · Multa · Reserva · Aluno · ports.ts · objetos-de-valor</span>
+├─ <span class="k">infraestrutura/</span>     <span class="c">kysely-circulacao-repo · tradutor-da-secretaria · calendario-client</span>
+├─ <span class="k">fatias/</span>
+│  ├─ devolver-exemplar/   <span class="c">endpoint.ts · handler.ts</span>
+│  ├─ listar-exemplares/   <span class="c">endpoint.ts · handler.ts (readOnly + cursor)</span>
+│  ├─ emprestar-exemplar/ …  <span class="c">+ mais 10 fatias verticais</span>
+│  └─ circulacao-fatias.test.ts
+└─ <span class="k">module.ts</span>           <span class="c">registrarCirculacaoModule(app, mediator, deps)</span>`,
   files:true,
   adr:["0015","0022","0023","0025","0028"]},
  {id:"mediador",file:"04-pipeline-mediador",title:"Pipeline do mediador",short:"Devolução de exemplar passo a passo",
-  lead:"Todo caso de uso passa pelo mediador em packages/core. Em return-copy, o preparo lê multa e obra fora da transação; dentro do COMMIT acontecem fechamento, multa, promoção da reserva e auditoria; e o aviso segue após o COMMIT.",
-  facts:[["Fases do pipeline",["<b>Autorização</b> — exige papel <code>librarian</code>; negativa audita <code>authz.denied</code> em tx separada.","<b>Preparo (fora da tx)</b> — <code>ConfigFacade</code> e <code>CatalogFacade</code> evitam locks cruzados.","<b>Unidade de Trabalho</b> — <code>BEGIN</code> + <code>set_config(circulation, mod_circulation)</code>.","<b>Auditoria + pós-commit</b> — <code>copy.returned</code> no COMMIT; <code>CopyReturned v1</code> chama <code>NoticesFacade</code>."]],
-         ["Respostas de erro",["403 <code>forbidden</code> quando aluno tenta operar o balcão.","409 <code>version-conflict</code> ou <code>no-active-loan</code> (RFC 9457)."]]],
+  lead:"Todo caso de uso passa pelo mediador em packages/core. Em devolver-exemplar, o preparo lê multa e obra fora da transação; dentro do COMMIT acontecem fechamento, multa, promoção da reserva e auditoria; e o aviso segue após o COMMIT.",
+  facts:[["Fases do pipeline",["<b>Autorização</b> — exige papel <code>bibliotecaria</code>; negativa audita <code>authz.denied</code> em tx separada.","<b>Preparo (fora da tx)</b> — <code>TabelaDeMultaFacade</code> e <code>AcervoFacade</code> evitam locks cruzados.","<b>Unidade de Trabalho</b> — <code>BEGIN</code> + <code>set_config(circulacao, mod_circulacao)</code>.","<b>Auditoria + pós-commit</b> — <code>exemplar.devolvido</code> no COMMIT; <code>ExemplarDevolvido v1</code> chama <code>AvisosFacade</code>."]],
+         ["Respostas de erro",["403 <code>forbidden</code> quando aluno tenta operar o balcão.","409 <code>version-conflict</code> ou <code>sem-emprestimo-ativo</code> (RFC 9457)."]]],
   adr:["0007","0010","0013","0021","0024"]},
  {id:"banco",file:"05-fronteira-banco",title:"Fronteira no banco",short:"Schemas e roles no PostgreSQL 18 / PGlite",
   lead:"A fronteira do módulo também existe no PostgreSQL: cada módulo veste uma role NOLOGIN e só enxerga seu próprio schema, então qualquer vazamento falha no banco — provado em teste real com PGlite.",
   table:true,
   adr:["0003","0016","0017","0018","0022"]},
  {id:"extracao",file:"06-extracao-e-integracoes",title:"Prova de extração",short:"MODULES=* → módulo separado + ACL",
-  lead:"Mesma base de código, composição seletiva via MODULES=…. O módulo Circulação troca CatalogFacade in-process por CatalogHttpClient sem alterar o domínio nem o frontend React; Secretaria (ACL) e Calendário (Conformista) seguem isolados.",
+  lead:"Mesma base de código, composição seletiva via MODULES=…. O módulo Circulação troca AcervoFacade in-process por AcervoHttpClient sem alterar o domínio nem o frontend React; Secretaria (ACL) e Calendário (Conformista) seguem isolados.",
   tree:`<span class="c"># monólito modular (padrão)</span>
-MODULES=*                                  <span class="c"># catálogo, circulação, aquisição, avisos, config, audit</span>
+MODULES=*                                  <span class="c"># acervo, circulação, aquisição, avisos, configuração, auditoria</span>
 
 <span class="c"># perfil separado (split.accept.test.ts)</span>
-processo-acervo:  MODULES=catalog          <span class="c"># expõe /api/v1/catalog/* e /internal/v1/catalog/*</span>
-processo-balcao:  MODULES=circulation,notices,config,audit
-                  CATALOG_ADAPTER=http     <span class="c"># usa CatalogHttpClient com token de serviço</span>
+processo-acervo:  MODULES=acervo           <span class="c"># expõe /api/v1/acervo/* e /internal/v1/acervo/*</span>
+processo-balcao:  MODULES=circulacao,avisos,configuracao,auditoria
+                  ACERVO_ADAPTER=http      <span class="c"># usa AcervoHttpClient com token de serviço</span>
 
-<span class="c"># a Aquisição exige catalog e circulation no mesmo processo (a partida falha sem eles)</span>`,
-  facts:[["Por que extrai sem reescrever",["<code>CatalogFacade</code> é interface assíncrona desde o dia 1; <code>apps/api-node/src/split.accept.test.ts</code> prova o modo split.","<code>circulation.copies</code> e <code>circulation.holds</code> guardam só <code>work_id</code> UUID, sem FK para <code>catalog.works</code>."]],
-         ["Fronteiras externas",["<code>translateAcademicStudent</code> traduz <code>discente/sit_matricula</code> da Secretaria para <code>AcademicStudent</code> (ACL).","<code>ConformistCalendarClient</code> consome <code>dias_letivos</code> diretamente no prazo de 14 dias."]]],
+<span class="c"># a Aquisição exige acervo e circulacao no mesmo processo (a partida falha sem eles)</span>`,
+  facts:[["Por que extrai sem reescrever",["<code>AcervoFacade</code> é interface assíncrona desde o dia 1; <code>apps/api-node/src/split.accept.test.ts</code> prova o modo split.","<code>circulacao.exemplares</code> e <code>circulacao.reservas</code> guardam só <code>obra_id</code> UUID, sem FK para <code>acervo.obras</code>."]],
+         ["Fronteiras externas",["<code>traduzirAlunoDaSecretaria</code> traduz <code>discente/sit_matricula</code> da Secretaria para <code>AlunoDaSecretaria</code> (ACL).","<code>CalendarioConformistaClient</code> consome <code>dias_letivos</code> diretamente no prazo de 14 dias."]]],
   adr:["0009","0016","0017","0023","0026"]},
  {id:"codigo",file:"07-codigo-por-contexto",title:"O código por contexto",short:"Pastas, classes, fatias e DDD tático",page:true,
-  lead:"Como o código se organiza em cada contexto delimitado. Os dois cortes (o módulo e a fatia), as pastas e as classes de cada módulo, quem chama quem entre contextos e o agregado Student, com os conceitos do curso conferidos no código.",
-  facts:[["O que a página mostra",["<b>Os dois cortes</b>: contexto = módulo = pacote = schema + role; fatia = um caso de uso dentro do módulo.","<b>Dentro de cada contexto</b>: as pastas <code>public/</code>, <code>domain/</code>, <code>infrastructure/</code> e <code>slices/</code>, com as classes de cada uma.","<b>O agregado <code>Student</code></b>: o que passa pela raiz e o que ainda muda por fora dela.","<b>Os conceitos do curso</b> (entidade, objeto de valor, agregado, invariante, regra de dependência) lado a lado com o código."]],
+  lead:"Como o código se organiza em cada contexto delimitado. Os dois cortes (o módulo e a fatia), as pastas e as classes de cada módulo, quem chama quem entre contextos e o agregado Aluno, com os conceitos do curso conferidos no código.",
+  facts:[["O que a página mostra",["<b>Os dois cortes</b>: contexto = módulo = pacote = schema + role; fatia = um caso de uso dentro do módulo.","<b>Dentro de cada contexto</b>: as pastas <code>publico/</code>, <code>dominio/</code>, <code>infraestrutura/</code> e <code>fatias/</code>, com as classes de cada uma.","<b>O agregado <code>Aluno</code></b>: o que passa pela raiz e o que ainda muda por fora dela.","<b>Os conceitos do curso</b> (entidade, objeto de valor, agregado, invariante, regra de dependência) lado a lado com o código."]],
          ["Como ler as etiquetas",["<b>código</b>: está no repositório.","<b>confere</b>, <b>parcial</b> e <b>diverge</b>: como o código fica diante do conceito, do curso ou da ADR.","<b>só no desenho</b>: existe só nos esboços dos conceitos, ainda não no código."]]],
   adr:["0015","0016","0021","0023","0024","0025"]}
 ];
@@ -420,12 +421,12 @@ const DBTABLE = `<table style="width:100%;border-collapse:collapse;font-size:12.
 <tr style="text-align:left;color:var(--muted)"><th>Schema</th><th>Role NOLOGIN</th><th>Tabelas / Regra</th></tr>
 ${[
   ["auth","mod_auth","accounts, sessions (sessões lib_sid + CSRF)"],
-  ["catalog","mod_catalog","works (busca textual ≤ 1 s e ISBN)"],
-  ["circulation","mod_circulation","students, copies, loans, fines, holds (sem FK cruzada)"],
-  ["acquisitions","mod_acquisitions","purchase_orders, purchase_items, receipts, received_copies (UNIQUE barcode, CHECK do saldo)"],
-  ["notices","mod_notices","dispatches (UNIQUE idempotency_key)"],
-  ["config","mod_config","fine_rates (ADR-0007, version otimista)"],
-  ["audit.events","INSERT todos · SELECT audit_reader","trilha append-only sem UPDATE/DELETE"],
+  ["acervo","mod_acervo","obras (busca textual ≤ 1 s e ISBN)"],
+  ["circulacao","mod_circulacao","alunos, exemplares, emprestimos, multas, reservas (sem FK cruzada)"],
+  ["aquisicao","mod_aquisicao","pedidos, itens_do_pedido, recebimentos, exemplares_recebidos (UNIQUE codigo_de_barras, CHECK do saldo)"],
+  ["avisos","mod_avisos","envios (UNIQUE chave_de_idempotencia)"],
+  ["configuracao","mod_configuracao","tabelas_de_multa (ADR-0007, versao otimista)"],
+  ["auditoria.eventos","INSERT todos · SELECT auditoria_reader","trilha append-only sem UPDATE/DELETE"],
   ["meta.schema_migrations","app / migrator","0001..0007 UTF-8 + pg_advisory_lock + SHA-256"]
 ].map(r=>`<tr style="border-top:1px solid var(--line)">${r.map(c=>`<td style="padding:6px 4px"><code>${c}</code></td>`).join("")}</tr>`).join("")}</table>`;
 
@@ -434,13 +435,13 @@ function sectionHTML(s,i){
   if(s.custom){
     return `<section class="view" id="v-${s.id}" data-i="${i}">
       <div class="eyebrow">Monólito modular · fatias verticais</div><h1>Módulos são colunas; o núcleo atravessa todos</h1>
-      <p class="lead">Cada módulo de negócio (Acervo, Circulação, Aquisição, Avisos, Config e Auditoria) é uma coluna vertical com a mesma estrutura interna, cortada pelas camadas transversais de <code>packages/core</code>. Clique numa célula para ver o que ela contém, num cabeçalho de módulo para isolar a coluna ou numa camada para isolar a linha.</p>
+      <p class="lead">Cada módulo de negócio (Acervo, Circulação, Aquisição, Avisos, Configuração e Auditoria) é uma coluna vertical com a mesma estrutura interna, cortada pelas camadas transversais de <code>packages/core</code>. Clique numa célula para ver o que ela contém, num cabeçalho de módulo para isolar a coluna ou numa camada para isolar a linha.</p>
       <div class="grid2">
         <div class="card">${matrixHTML()}
           <div class="legend"><span><i style="background:var(--c-core)"></i>núcleo transversal (packages/core)</span><span><i style="background:var(--line)"></i>estrutura de cada módulo</span><span><i style="background:var(--c-obs)"></i>bordas &amp; qualidade</span><button class="themebtn" id="mxreset" type="button" style="margin-left:auto">Limpar destaque</button></div>
         </div>
         <div class="facts"><div class="card detail" id="detail"><div class="eyebrow">Detalhe</div><p style="color:var(--muted);margin:6px 0 0">Selecione uma célula, um módulo ou uma camada.</p></div>
-          <div class="card"><h2>Como ler</h2><ul class="facts" style="display:block"><li>Uma <b>fatia</b> = um caso de uso dentro de uma coluna.</li><li>Atravessar uma coluna para outra só por <code>public/</code>.</li><li>Linhas vermelhas são comportamentos do mediador, iguais para todo caso de uso.</li></ul></div>
+          <div class="card"><h2>Como ler</h2><ul class="facts" style="display:block"><li>Uma <b>fatia</b> = um caso de uso dentro de uma coluna.</li><li>Atravessar uma coluna para outra só por <code>publico/</code>.</li><li>Linhas vermelhas são comportamentos do mediador, iguais para todo caso de uso.</li></ul></div>
         </div>
       </div>
       <h2 style="margin-top:22px">Subdiagramas</h2>

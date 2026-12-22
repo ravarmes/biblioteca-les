@@ -10,11 +10,11 @@ Deixar a multa diária (R$ 1,00 por dia de atraso) fixada como constante no cód
 
 ## Decisão
 
-Manter o valor diário da multa em uma **tabela configurável** no banco (`config.fine_rates`, valor inicial **100 centavos = R$ 1,00 / dia**), gerida por fatia própria (`updateFineRate`) com controle otimista (`version`) e **registro obrigatório na auditoria** (`audit.events` com ator, data, valor anterior e valor novo).
+Manter o valor diário da multa em uma **tabela configurável** no banco (`configuracao.tabelas_de_multa`, valor inicial **100 centavos = R$ 1,00 / dia**), gerida por fatia própria (`atualizarTabelaDeMulta`) com controle otimista (`versao`) e **registro obrigatório na auditoria** (`auditoria.eventos` com ator, data, valor anterior e valor novo).
 
-Na apuração de devoluções, a Circulação consulta o valor vigente via fachada de `config` (`FineRateFacade.currentDailyRateCents()`) e grava o valor congelado no registro da multa (`Fine`) criada no momento da devolução, garantindo que reajustes futuros não alterem multas passadas.
+Na apuração de devoluções, a Circulação consulta o valor vigente via fachada de `configuracao` (`TabelaDeMultaFacade.valorDiarioAtualCentavos()`) e grava o valor congelado no registro da multa (`Multa`) criada no momento da devolução, garantindo que reajustes futuros não alterem multas passadas.
 
 ## Consequências
 
 - Positivas: flexibilidade administrativa sem deploy e rastreabilidade completa de quem alterou a tarifa, quando e de quanto para quanto.
-- Negativas: requer leitura transacional da configuração durante o preparo (`prepare`) de `returnCopy` para evitar chamadas aninhadas entre schemas diferentes.
+- Negativas: requer leitura transacional da configuração durante o preparo (`prepare`) de `devolverExemplar` para evitar chamadas aninhadas entre schemas diferentes.

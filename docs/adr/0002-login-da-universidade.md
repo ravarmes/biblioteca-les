@@ -10,7 +10,7 @@ Alunos e bibliotecárias já possuem identidade institucional mantida pela unive
 
 ## Decisão
 
-Delegar a autenticação primária ao **provedor de identidade da universidade** (modelo compatível com OpenID Connect), mantendo na aplicação apenas o vínculo da identidade autenticada (`subject`, matrícula acadêmica e papel na biblioteca: `librarian` ou `student`).
+Delegar a autenticação primária ao **provedor de identidade da universidade** (modelo compatível com OpenID Connect), mantendo na aplicação apenas o vínculo da identidade autenticada (`subject`, matrícula acadêmica e papel na biblioteca: `bibliotecaria` ou `aluno`).
 
 Em ambiente local autônomo (sem servidor de identidade externo obrigatório), a aplicação fornece um adaptador de sessão compatível com troca explícita de perfil institucional para desenvolvimento e testes automatizados, preservando a mesma interface `Authenticator` da composição.
 

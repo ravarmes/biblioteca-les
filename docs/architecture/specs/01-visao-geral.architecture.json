@@ -16,13 +16,13 @@
         "id": "external",
         "label": "Secretaria (ACL) e Calendário",
         "focus": ["api", "secretaria", "calendario"],
-        "note": "Secretaria entra via ACL (discente -> AcademicStudent) e Calendário entra em modo Conformista."
+        "note": "Secretaria entra via ACL (discente -> AlunoDaSecretaria) e Calendário entra em modo Conformista."
       },
       {
         "id": "notices",
         "label": "Avisos pós-commit",
         "focus": ["api", "pg", "smtp"],
-        "note": "CopyReturned v1 e NewCopyReserved v1 disparam e-mail fora da transação, com idempotencyKey res-<holdId>."
+        "note": "ExemplarDevolvido v1 e ExemplarNovoReservado v1 disparam e-mail fora da transação, com chaveDeIdempotencia res-<reservaId>."
       }
     ]
   },
@@ -65,7 +65,7 @@
       "id": "smtp",
       "type": "messagebus",
       "label": "Serviço de E-mail",
-      "sublabel": "EmailSenderPort · pós-COMMIT",
+      "sublabel": "EnvioDeEmailPort · pós-COMMIT",
       "pos": [610, 40],
       "size": [230, 64]
     },
@@ -73,7 +73,7 @@
       "id": "secretaria",
       "type": "security",
       "label": "Secretaria Acadêmica",
-      "sublabel": "ACL · discente -> AcademicStudent",
+      "sublabel": "ACL · discente -> AlunoDaSecretaria",
       "pos": [380, 410],
       "size": [240, 64]
     },
@@ -121,7 +121,7 @@
       "id": "a-smtp",
       "from": "api",
       "to": "smtp",
-      "label": "CopyReturned · NewCopyReserved v1",
+      "label": "ExemplarDevolvido · ExemplarNovoReservado v1",
       "variant": "emphasis",
       "fromSide": "top",
       "toSide": "bottom"
@@ -158,7 +158,7 @@
       "dot": "violet",
       "title": "Isolamento no banco",
       "items": [
-        "7 schemas (auth, catalog, circulation, acquisitions, notices, config, audit) com roles NOLOGIN",
+        "7 schemas (auth, acervo, circulacao, aquisicao, avisos, configuracao, auditoria) com roles NOLOGIN",
         "Zero foreign key cruzada entre módulos (ADR-0016, ADR-0017)"
       ]
     },
@@ -168,7 +168,7 @@
       "items": [
         "Secretaria protegida por camada anticorrupção (ADR-0023)",
         "Devolução + multa + reserva atômicas; e-mail idempotente após COMMIT (ADR-0024)",
-        "Aquisição recebe exemplares numa transação e entrega CopiesReceived v1 à Circulação depois do COMMIT (ADR-0031)"
+        "Aquisição recebe exemplares numa transação e entrega ExemplaresRecebidos v1 à Circulação depois do COMMIT (ADR-0031)"
       ]
     }
   ]

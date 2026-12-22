@@ -8,21 +8,21 @@
     "views": [
       {
         "id": "write",
-        "label": "Fatia de escrita (return-copy)",
+        "label": "Fatia de escrita (devolver-exemplar)",
         "focus": ["router", "c_endpoint", "c_handler", "domain", "repo", "pg"],
-        "note": "return-copy: endpoint -> mediador -> handler -> agregados em domain/ -> repositório -> PostgreSQL."
+        "note": "devolver-exemplar: endpoint -> mediador -> handler -> agregados em dominio/ -> repositório -> PostgreSQL."
       },
       {
         "id": "read",
-        "label": "Fatia de leitura (list-copies)",
+        "label": "Fatia de leitura (listar-exemplares)",
         "focus": ["router", "l_endpoint", "l_handler", "l_repo", "pg"],
-        "note": "list-copies usa readOnly: true + listCopies(cursor) e enriquece títulos via CatalogFacade."
+        "note": "listar-exemplares usa readOnly: true + listarExemplares(cursor) e enriquece títulos via AcervoFacade."
       },
       {
         "id": "facade",
         "label": "Porta e bordas externas",
         "focus": ["other", "facade", "domain", "repo"],
-        "note": "Domínio declara AcademicRegistryPort e SchoolCalendarPort; outro módulo só vê public/."
+        "note": "Domínio declara SecretariaPort e CalendarioAcademicoPort; outro módulo só vê publico/."
       }
     ]
   },
@@ -47,16 +47,16 @@
       "id": "c_handler",
       "type": "backend",
       "label": "handler.ts",
-      "sublabel": "returnCopy · prepare/handle",
+      "sublabel": "devolverExemplar · prepare/handle",
       "pos": [520, 100],
       "size": [200, 64],
-      "tag": "slices.test.ts"
+      "tag": "fatias.test.ts"
     },
     {
       "id": "domain",
       "type": "security",
-      "label": "domain/",
-      "sublabel": "Copy · Loan · Fine · Hold · Student",
+      "label": "dominio/",
+      "sublabel": "Aluno · Emprestimo · Exemplar · …",
       "pos": [790, 100],
       "size": [220, 64],
       "tag": "puro · ≥ 80% mutação"
@@ -64,7 +64,7 @@
     {
       "id": "repo",
       "type": "backend",
-      "label": "infrastructure/",
+      "label": "infraestrutura/",
       "sublabel": "Kysely · ACL · Cal · InMemory",
       "pos": [1080, 100],
       "size": [210, 64]
@@ -81,15 +81,15 @@
       "id": "l_handler",
       "type": "backend",
       "label": "handler.ts",
-      "sublabel": "listCopies · readOnly",
+      "sublabel": "listarExemplares · readOnly",
       "pos": [520, 330],
       "size": [200, 64],
-      "tag": "slices.test.ts"
+      "tag": "fatias.test.ts"
     },
     {
       "id": "l_repo",
       "type": "database",
-      "label": "kysely-circulation",
+      "label": "kysely-circulacao",
       "sublabel": "consulta por cursor",
       "pos": [790, 330],
       "size": [220, 64]
@@ -98,24 +98,24 @@
       "id": "pg",
       "type": "database",
       "label": "PostgreSQL / PGlite",
-      "sublabel": "circulation.* + audit.events",
+      "sublabel": "circulacao.* + auditoria.eventos",
       "pos": [1080, 330],
       "size": [210, 64],
-      "tag": "role mod_circulation"
+      "tag": "role mod_circulacao"
     },
     {
       "id": "other",
       "type": "external",
       "label": "outro módulo",
-      "sublabel": "catalog · acquisitions · notices",
+      "sublabel": "acervo · aquisicao · avisos",
       "pos": [30, 540],
       "size": [170, 64]
     },
     {
       "id": "facade",
       "type": "messagebus",
-      "label": "public/",
-      "sublabel": "CirculationFacade · Deps · ACL · Cal",
+      "label": "publico/",
+      "sublabel": "CirculacaoFacade · Deps · ACL · Cal",
       "pos": [270, 540],
       "size": [230, 64]
     },
@@ -131,18 +131,18 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "packages/modules/circulation — @biblioteca/module-circulation",
+      "label": "packages/modules/circulacao — @biblioteca/module-circulacao",
       "wraps": ["c_endpoint", "c_handler", "domain", "repo", "l_endpoint", "l_handler", "l_repo", "pg", "facade", "modts"],
       "pad": 56
     },
     {
       "kind": "security-group",
-      "label": "slices/return-copy",
+      "label": "fatias/devolver-exemplar",
       "wraps": ["c_endpoint", "c_handler"]
     },
     {
       "kind": "security-group",
-      "label": "slices/list-copies",
+      "label": "fatias/listar-exemplares",
       "wraps": ["l_endpoint", "l_handler"]
     }
   ],
@@ -232,14 +232,14 @@
       "title": "Fatia = caso de uso",
       "items": [
         "Endpoint + handler numa pasta coesa por caso de uso",
-        "12 fatias em circulation combinadas com testes InMemory e PGlite (ADR-0015)"
+        "12 fatias em circulacao combinadas com testes InMemory e PGlite (ADR-0015)"
       ]
     },
     {
       "dot": "rose",
       "title": "Domínio e Clean Architecture",
       "items": [
-        "Copy, Loan, Fine, Hold, Student e Calendar sem Kysely nem HTTP",
+        "Exemplar, Emprestimo, Multa, Reserva, Aluno e CalendarioAcademico sem Kysely nem HTTP",
         "Testado por valores-limite e ≥ 80% no Stryker (ADR-0025, ADR-0028)"
       ]
     },
@@ -247,8 +247,8 @@
       "dot": "violet",
       "title": "Fronteiras externas",
       "items": [
-        "AcademicRegistryPort traduz discente da Secretaria (ACL)",
-        "SchoolCalendarPort consome dias_letivos como Conformista (ADR-0023)"
+        "SecretariaPort traduz discente da Secretaria (ACL)",
+        "CalendarioAcademicoPort consome dias_letivos como Conformista (ADR-0023)"
       ]
     }
   ]

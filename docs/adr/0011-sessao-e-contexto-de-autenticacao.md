@@ -5,7 +5,7 @@
 
 ## Contexto e problema
 
-Em linha com a [ADR-0002](0002-login-da-universidade.md), tanto o frontend React no navegador quanto chamadas diretas de API/testes automatizados precisam carregar uma identidade confiável e atualizada por requisição, sem confiar em campos `studentId` forjados no corpo quando a ação é do aluno.
+Em linha com a [ADR-0002](0002-login-da-universidade.md), tanto o frontend React no navegador quanto chamadas diretas de API/testes automatizados precisam carregar uma identidade confiável e atualizada por requisição, sem confiar em campos `alunoId` forjados no corpo quando a ação é do aluno.
 
 ## Decisão
 

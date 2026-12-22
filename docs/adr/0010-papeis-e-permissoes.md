@@ -11,10 +11,10 @@ As operações da biblioteca dividem responsabilidades claras entre quem opera o
 
 Definir dois papéis explícitos no `Principal` da aplicação:
 
-1. **`librarian` (Bibliotecária)**: cataloga obras (`Work`), registra e dá baixa em exemplares (`Copy`), executa empréstimo (`lendCopy`), devolução (`returnCopy`), retirada de reserva (`withdrawReservedCopy`), expiração de reserva (`expireHold`), renovação no balcão (`renewLoan`), quitação de multa (`payFine`), altera tabela de multa (`updateFineRate`), consulta qualquer aluno e lê a trilha completa de auditoria (`audit.events`).
-2. **`student` (Aluno)**: busca e consulta obras no catálogo, visualiza seus próprios empréstimos/multas/reservas/avisos (`ownership check: studentId === principal.studentId`), realiza auto-reserva (`placeHold`) e auto-renovação de seu próprio empréstimo quando habilitado.
+1. **`bibliotecaria` (Bibliotecária)**: cataloga obras (`Obra`), registra e dá baixa em exemplares (`Exemplar`), executa empréstimo (`emprestarExemplar`), devolução (`devolverExemplar`), retirada de reserva (`retirarExemplarReservado`), expiração de reserva (`expirarReserva`), renovação no balcão (`renovarEmprestimo`), quitação de multa (`quitarMulta`), altera tabela de multa (`atualizarTabelaDeMulta`), consulta qualquer aluno e lê a trilha completa de auditoria (`auditoria.eventos`).
+2. **`aluno` (Aluno)**: busca e consulta obras no catálogo, visualiza seus próprios empréstimos/multas/reservas/avisos (`ownership check: alunoId === principal.alunoId`), realiza auto-reserva (`reservarObra`) e auto-renovação de seu próprio empréstimo quando habilitado.
 
-A verificação de políticas fica centralizada numa interface `Authorizer` no núcleo transversal, executada pelo `Mediator` antes de qualquer preparo ou escrita. Tentativas negadas geram registro `authz.denied` em `audit.events` e retornam `403 forbidden`.
+A verificação de políticas fica centralizada numa interface `Authorizer` no núcleo transversal, executada pelo `Mediator` antes de qualquer preparo ou escrita. Tentativas negadas geram registro `authz.denied` em `auditoria.eventos` e retornam `403 forbidden`.
 
 ## Consequências
 

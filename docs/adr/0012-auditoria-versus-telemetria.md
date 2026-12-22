@@ -9,8 +9,8 @@ Misturar logs de leitura HTTP com eventos de responsabilidade legal/financeira (
 
 ## Decisão
 
-- **Auditoria (`audit.events`)**: registra exclusivamente **mutações de estado** relevantes de negócio e **negações de autorização (`authz.denied`)**, estruturadas com ator, recurso, ação, resultado, `changes` (`before` / `after`), `requestId` e `traceId`.
-- **Telemetria (logs estruturados e spans)**: registra toda requisição HTTP, tempo de execução (inclusive o SLA ≤ 1 s da busca no acervo), spans de repositório e falhas técnicas, **nunca** registrando dados pessoais sensíveis (e-mail ou nome completo em spans). Leituras simples (`GET`) nunca escrevem em `audit.events`.
+- **Auditoria (`auditoria.eventos`)**: registra exclusivamente **mutações de estado** relevantes de negócio e **negações de autorização (`authz.denied`)**, estruturadas com ator, recurso, ação, resultado, `alteracoes` (`antes` / `depois`), `requestId` e `traceId`.
+- **Telemetria (logs estruturados e spans)**: registra toda requisição HTTP, tempo de execução (inclusive o SLA ≤ 1 s da busca no acervo), spans de repositório e falhas técnicas, **nunca** registrando dados pessoais sensíveis (e-mail ou nome completo em spans). Leituras simples (`GET`) nunca escrevem em `auditoria.eventos`.
 
 ## Consequências
 

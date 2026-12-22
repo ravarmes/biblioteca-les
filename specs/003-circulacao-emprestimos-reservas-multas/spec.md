@@ -3,132 +3,132 @@
 **Pasta da fatia**: `specs/003-circulacao-emprestimos-reservas-multas/`
 **Data**: 2026-11-10
 **Status**: Implementada
-**Módulo(s)**: `circulation` (domínio essencial) · consome `catalog/public`, `config/public`, `notices/public` · schema `circulation` (`mod_circulation`)
+**Módulo(s)**: `circulacao` (domínio essencial) · consome `acervo/publico`, `configuracao/publico`, `avisos/publico` · schema `circulacao` (`mod_circulacao`)
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
 
-### História 1 — Emprestar exemplar no balcão (`lendCopy`) (Prioridade: P1)
+### História 1 — Emprestar exemplar no balcão (`emprestarExemplar`) (Prioridade: P1)
 
-**Ator**: Bibliotecária (`librarian`)
+**Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
-1. A bibliotecária lê no balcão a matrícula do aluno e o código de barras do exemplar (`POST /api/v1/circulation/loans`).
-2. Na etapa `prepare` (antes da transação), o sistema consulta a **Secretaria Acadêmica** via camada anticorrupção (ACL), traduzindo `{ ra, nome_civil, sit_matricula, cod_curso, email_institucional }` para o objeto do domínio `AcademicStudent` (`RN-06`), e consulta a tabela `dias_letivos` no **Calendário Acadêmico** (Conformista) para calcular a data de vencimento em **14 dias letivos** (`RN-05`).
-3. Na transação única (`mod_circulation`), sincroniza os dados locais do aluno em `circulation.students`, verifica se o aluno não possui multa pendente (`RN-01`), se está abaixo do limite de 3 empréstimos em aberto (`RN-02`) e se o exemplar está `available` (`RN-07`), mantendo apenas os IDs (`studentId`, `copyId`, `workId`) sem FK para `catalog` (`RN-03`).
-4. Cria o `Loan` com status `"open"`, transiciona o `Copy` para `"on-loan"` com incremento de `version`, grava `loan.created` em `audit.events` e devolve HTTP `201` com `Location`.
+1. A bibliotecária lê no balcão a matrícula do aluno e o código de barras do exemplar (`POST /api/v1/circulacao/emprestimos`).
+2. Na etapa `prepare` (antes da transação), o sistema consulta a **Secretaria Acadêmica** via camada anticorrupção (ACL), traduzindo `{ ra, nome_civil, sit_matricula, cod_curso, email_institucional }` para o objeto do domínio `AlunoDaSecretaria` (`RN-06`), e consulta a tabela `dias_letivos` no **Calendário Acadêmico** (Conformista) para calcular a data de vencimento em **14 dias letivos** (`RN-05`).
+3. Na transação única (`mod_circulacao`), sincroniza os dados locais do aluno em `circulacao.alunos`, verifica se o aluno não possui multa pendente (`RN-01`), se está abaixo do limite de 3 empréstimos ativos (`RN-02`) e se o exemplar está `disponivel` (`RN-07`), mantendo apenas os IDs (`alunoId`, `exemplarId`, `obraId`) sem FK para `acervo` (`RN-03`).
+4. Cria o `Emprestimo` com situação `"ativo"`, transiciona o `Exemplar` para `"emprestado"` com incremento de `versao`, grava `emprestimo.criado` em `auditoria.eventos` e devolve HTTP `201` com `Location`.
 
 **Fluxos alternativos / exceções**:
-- **1a.** Usuário com papel `student` tenta efetuar empréstimo -> `403 /problems/forbidden`.
-- **2a.** Matrícula não localizada na Secretaria -> `404 /problems/not-found`; situação diferente de `"MATRICULADO"` (`TRANCADO`, `CANCELADO`, `CONCLUIDO`) -> `409 /problems/student-inactive`.
-- **3a.** Aluno possui multa pendente -> `409 /problems/pending-fine`.
-- **3b.** Aluno já possui 3 empréstimos em aberto -> `409 /problems/loan-limit-reached`.
-- **3c.** Exemplar inexistente -> `404 /problems/not-found`; exemplar em `"on-loan"`, `"reserved"` ou `"retired"` -> `409 /problems/invalid-copy-state`.
+- **1a.** Usuário com papel `aluno` tenta efetuar empréstimo -> `403 /problems/forbidden`.
+- **2a.** Matrícula não localizada na Secretaria -> `404 /problems/not-found`; situação diferente de `"MATRICULADO"` (`TRANCADO`, `CANCELADO`, `CONCLUIDO`) -> `409 /problems/matricula-inativa`.
+- **3a.** Aluno possui multa pendente -> `409 /problems/multa-pendente`.
+- **3b.** Aluno já possui 3 empréstimos ativos -> `409 /problems/limite-de-emprestimos-atingido`.
+- **3c.** Exemplar inexistente -> `404 /problems/not-found`; exemplar em `"emprestado"`, `"reservado"` ou `"baixado"` -> `409 /problems/situacao-do-exemplar-invalida`.
 
-**Por que esta prioridade**: é a operação central da biblioteca que conecta ACL (Secretaria), Conformista (Calendário) e invariantes do agregado `Student`/`Copy`.
-**Teste independente**: emprestar 3 exemplares a um aluno matriculado, confirmar que o vencimento pula finais de semana/feriados conforme `dias_letivos`, bloquear o 4º exemplar com `loan-limit-reached`, bloquear aluno trancado com `student-inactive` e bloquear aluno com multa pendente.
+**Por que esta prioridade**: é a operação central da biblioteca que conecta ACL (Secretaria), Conformista (Calendário) e invariantes do agregado `Aluno`/`Exemplar`.
+**Teste independente**: emprestar 3 exemplares a um aluno matriculado, confirmar que o vencimento pula finais de semana/feriados conforme `dias_letivos`, bloquear o 4º exemplar com `limite-de-emprestimos-atingido`, bloquear aluno trancado com `matricula-inativa` e bloquear aluno com multa pendente.
 
 **Critérios de aceite**:
 
-- **[1.1]** **Dado** uma bibliotecária, um exemplar `available` e um aluno `"MATRICULADO"` sem multas e com menos de 3 empréstimos em aberto, **quando** envia `POST /api/v1/circulation/loans`, **então** recebe `201` com o empréstimo (`status: "open"`, `dueDate` exatamente no 14º dia letivo após a data do empréstimo), o exemplar passa a `"on-loan"` e `loan.created` é auditado.
-- **[1.2]** **Dado** um aluno com 3 empréstimos `"open"`, **quando** tenta emprestar o 4º exemplar, **então** recebe `409 /problems/loan-limit-reached` e nada muda (`RN-02`).
-- **[1.3]** **Dado** um exemplar no estado `"on-loan"`, `"reserved"` ou `"retired"`, **quando** tenta emprestar, **então** recebe `409 /problems/invalid-copy-state` (`RN-07`).
-- **[1.4]** **Dado** um aluno com multa `"pending"`, **quando** tenta emprestar, **então** recebe `409 /problems/pending-fine` (`RN-01`).
-- **[1.5]** **Dado** um aluno cuja situação na Secretaria é `"TRANCADO"`, `"CANCELADO"` ou `"CONCLUIDO"`, **quando** tenta emprestar, **então** recebe `409 /problems/student-inactive` sem criar registro em `circulation.students` (`RN-06`).
-- **[1.6]** **Dado** duas bibliotecárias tentando emprestar exatamente o mesmo exemplar simultaneamente, **quando** enviam em paralelo, **então** apenas uma vence (`201`) e a outra recebe `409` sem duplicar empréstimo aberto (`UNIQUE loans_one_open_per_copy_idx` + `version`).
+- **[1.1]** **Dado** uma bibliotecária, um exemplar `disponivel` e um aluno `"MATRICULADO"` sem multas e com menos de 3 empréstimos ativos, **quando** envia `POST /api/v1/circulacao/emprestimos`, **então** recebe `201` com o empréstimo (`situacao: "ativo"`, `dataPrevista` exatamente no 14º dia letivo após a data do empréstimo), o exemplar passa a `"emprestado"` e `emprestimo.criado` é auditado.
+- **[1.2]** **Dado** um aluno com 3 empréstimos `"ativo"`, **quando** tenta emprestar o 4º exemplar, **então** recebe `409 /problems/limite-de-emprestimos-atingido` e nada muda (`RN-02`).
+- **[1.3]** **Dado** um exemplar no estado `"emprestado"`, `"reservado"` ou `"baixado"`, **quando** tenta emprestar, **então** recebe `409 /problems/situacao-do-exemplar-invalida` (`RN-07`).
+- **[1.4]** **Dado** um aluno com multa `"pendente"`, **quando** tenta emprestar, **então** recebe `409 /problems/multa-pendente` (`RN-01`).
+- **[1.5]** **Dado** um aluno cuja situação na Secretaria é `"TRANCADO"`, `"CANCELADO"` ou `"CONCLUIDO"`, **quando** tenta emprestar, **então** recebe `409 /problems/matricula-inativa` sem criar registro em `circulacao.alunos` (`RN-06`).
+- **[1.6]** **Dado** duas bibliotecárias tentando emprestar exatamente o mesmo exemplar simultaneamente, **quando** enviam em paralelo, **então** apenas uma vence (`201`) e a outra recebe `409` sem duplicar empréstimo aberto (`UNIQUE emprestimos_um_ativo_por_exemplar_idx` + `versao`).
 
 ---
 
-### História 2 — Devolver exemplar com multa atômica e atendimento da fila (`returnCopy`) (Prioridade: P1)
+### História 2 — Devolver exemplar com multa atômica e atendimento da fila (`devolverExemplar`) (Prioridade: P1)
 
-**Ator**: Bibliotecária (`librarian`)
+**Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
-1. A bibliotecária lê o código de barras do exemplar devolvido (`POST /api/v1/circulation/returns`).
-2. No `prepare` (fora da transação de Circulação), o Mediador lê o valor diário da multa pela fachada `ConfigFacade` (ADR-0007) e o título da obra pela `CatalogFacade`.
-3. Dentro da mesma transação (`mod_circulation`), o handler fecha o `Loan` (`status: "returned"`, `returnedAt`), calcula os dias em atraso (`dueDate` até `returnedAt`):
-   - se houver atraso (`overdueDays > 0`), cria `Fine` (`overdueDays * dailyRateCents`, `status: "pending"`) na **mesma transação** (`RN-08`).
-4. Verifica na tabela `circulation.holds` se existe reserva `"waiting"` mais antiga na fila FIFO dessa `workId`:
-   - **se houver reserva aguardando**: o `Hold` passa a `"ready"` (`assignedCopyId = copy.id`, `expiresAt = returnedAt + 3 dias`), o `Copy` passa a `"reserved"` (`RN-07`), e é registrado um `afterCommit` emitindo `CopyReturned` v1 para `NoticesFacade`;
-   - **se não houver reserva**: o `Copy` volta para `"available"`.
-5. Grava `copy.returned` (e eventuais mudanças em multa/reserva) em `audit.events` junto com o `COMMIT`.
+1. A bibliotecária lê o código de barras do exemplar devolvido (`POST /api/v1/circulacao/devolucoes`).
+2. No `prepare` (fora da transação de Circulação), o Mediador lê o valor diário da multa pela fachada `TabelaDeMultaFacade` (ADR-0007) e o título da obra pela `AcervoFacade`.
+3. Dentro da mesma transação (`mod_circulacao`), o handler fecha o `Emprestimo` (`situacao: "devolvido"`, `dataDevolucao`), calcula os dias em atraso (`dataPrevista` até `dataDevolucao`):
+   - se houver atraso (`diasDeAtraso > 0`), cria `Multa` (`diasDeAtraso * valorDiarioCentavos`, `situacao: "pendente"`) na **mesma transação** (`RN-08`).
+4. Verifica na tabela `circulacao.reservas` se existe reserva `"aguardando"` mais antiga na fila FIFO dessa `obraId`:
+   - **se houver reserva aguardando**: a `Reserva` passa a `"pronta"` (`exemplarAtribuidoId = exemplar.id`, `expiraEm = dataDevolucao + 3 dias`), o `Exemplar` passa a `"reservado"` (`RN-07`), e é registrado um `afterCommit` emitindo `ExemplarDevolvido` v1 para `AvisosFacade`;
+   - **se não houver reserva**: o `Exemplar` volta para `"disponivel"`.
+5. Grava `exemplar.devolvido` (e eventuais mudanças em multa/reserva) em `auditoria.eventos` junto com o `COMMIT`.
 
 **Fluxos alternativos / exceções**:
-- **1a.** Exemplar inexistente -> `404 /problems/not-found`; exemplar que não está `"on-loan"` -> `409 /problems/no-active-loan`.
-- **3a.** Falha simulada ao gravar a multa após fechar o empréstimo -> toda a transação sofre `ROLLBACK`, mantendo empréstimo em aberto e exemplar `"on-loan"` (`RN-08`).
+- **1a.** Exemplar inexistente -> `404 /problems/not-found`; exemplar que não está `"emprestado"` -> `409 /problems/sem-emprestimo-ativo`.
+- **3a.** Falha simulada ao gravar a multa após fechar o empréstimo -> toda a transação sofre `ROLLBACK`, mantendo empréstimo ativo e exemplar `"emprestado"` (`RN-08`).
 
 **Por que esta prioridade**: é a fatia didática destacada no Capítulo 3 do curso LES (três critérios essenciais no núcleo: sem atraso e sem reserva, com atraso gera multa atômica, com reserva dispara evento).
-**Teste independente**: devolver em dia sem reserva (`Copy -> available`), devolver com 3 dias de atraso verificando `Fine` de R\$ 3,00 na mesma tx e multa em 2º valor após `PATCH /config/fine-rate`, devolver exemplar de obra com reserva `"waiting"` verificando `Hold -> ready`, `Copy -> reserved` e disparo de `CopyReturned` v1 pós-commit.
+**Teste independente**: devolver em dia sem reserva (`Exemplar -> disponivel`), devolver com 3 dias de atraso verificando `Multa` de R\$ 3,00 na mesma tx e multa em 2º valor após `PATCH /configuracao/tabela-de-multa`, devolver exemplar de obra com reserva `"aguardando"` verificando `Reserva -> pronta`, `Exemplar -> reservado` e disparo de `ExemplarDevolvido` v1 pós-commit.
 
 **Critérios de aceite**:
 
-- **[2.1]** **Dado** exemplar `"on-loan"` devolvido até a `dueDate` e sem reserva aguardando, **quando** chama `POST /api/v1/circulation/returns`, **então** fecha o empréstimo, o exemplar passa a `"available"`, `fine` é `null` e `assignedHold` é `null`.
-- **[2.2]** **Dado** exemplar `"on-loan"` devolvido após a `dueDate`, **quando** devolve, **então** fecha o empréstimo e grava na **mesma transação** a `Fine` pendente com `amountCents = overdueDays * dailyRateCents` vigente em `ConfigFacade` (`RN-04`, `RN-05`, `RN-08`). Se houver erro ao gravar a multa, faz rollback completo do empréstimo e do exemplar.
-- **[2.3]** **Dado** obra com reserva `"waiting"` na fila FIFO, **quando** o exemplar é devolvido, **então** o primeiro `Hold` da fila passa a `"ready"` com `assignedCopyId` e `expiresAt` em 3 dias, o `Copy` passa a `"reserved"`, e após o `COMMIT` o evento `CopyReturned` v1 é entregue à fachada de Avisos (`RN-07`).
-- **[2.4]** **Dado** exemplar em `"available"`, `"reserved"` ou `"retired"`, **quando** tenta devolver, **então** recebe `409 /problems/no-active-loan`.
+- **[2.1]** **Dado** exemplar `"emprestado"` devolvido até a `dataPrevista` e sem reserva aguardando, **quando** chama `POST /api/v1/circulacao/devolucoes`, **então** fecha o empréstimo, o exemplar passa a `"disponivel"`, `multa` é `null` e `reservaAtendida` é `null`.
+- **[2.2]** **Dado** exemplar `"emprestado"` devolvido após a `dataPrevista`, **quando** devolve, **então** fecha o empréstimo e grava na **mesma transação** a `Multa` pendente com `valorCentavos = diasDeAtraso * valorDiarioCentavos` vigente em `TabelaDeMultaFacade` (`RN-04`, `RN-05`, `RN-08`). Se houver erro ao gravar a multa, faz rollback completo do empréstimo e do exemplar.
+- **[2.3]** **Dado** obra com reserva `"aguardando"` na fila FIFO, **quando** o exemplar é devolvido, **então** a primeira `Reserva` da fila passa a `"pronta"` com `exemplarAtribuidoId` e `expiraEm` em 3 dias, o `Exemplar` passa a `"reservado"`, e após o `COMMIT` o evento `ExemplarDevolvido` v1 é entregue à fachada de Avisos (`RN-07`).
+- **[2.4]** **Dado** exemplar em `"disponivel"`, `"reservado"` ou `"baixado"`, **quando** tenta devolver, **então** recebe `409 /problems/sem-emprestimo-ativo`.
 
 ---
 
 ### História 3 — Reservar obra, retirar exemplar reservado e expirar reserva vencida (Prioridade: P1)
 
-**Ator**: Aluno (`student`) e Bibliotecária (`librarian`)
+**Ator**: Aluno (`aluno`) e Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
-1. **Reservar (`placeHold`)**: quando todos os exemplares de uma obra estão indisponíveis (nenhum `"available"`), o aluno (ou a bibliotecária em seu nome) solicita reserva (`POST /api/v1/circulation/holds`), validando matrícula ativa via ACL da Secretaria e ausência de outra reserva ativa para a mesma obra -> cria `Hold` `"waiting"`.
-2. **Retirar reserva (`withdrawReservedCopy`)**: dentro do prazo de 3 dias (`now <= expiresAt`), o aluno comparece ao balcão e a bibliotecária chama `POST /api/v1/circulation/holds/{holdId}/withdraw` -> verifica se o aluno não tem multa pendente e respeita o limite de 3 empréstimos, converte `Hold -> "fulfilled"`, `Copy -> "on-loan"` e abre `Loan`.
-3. **Expirar reserva vencida (`expireHold`)**: após vencer `expiresAt` (`now > expiresAt`), a bibliotecária aciona `POST /api/v1/circulation/holds/{holdId}/expire` -> marca o `Hold` como `"expired"`; se houver outra reserva `"waiting"` na fila FIFO da obra, promove-a imediatamente para `"ready"` (+3 dias) e agenda `CopyReturned` v1 pós-commit mantendo o `Copy` em `"reserved"`; caso contrário, libera o `Copy` de `"reserved"` para `"available"`.
+1. **Reservar (`reservarObra`)**: quando todos os exemplares de uma obra estão indisponíveis (nenhum `"disponivel"`), o aluno (ou a bibliotecária em seu nome) solicita reserva (`POST /api/v1/circulacao/reservas`), validando matrícula ativa via ACL da Secretaria e ausência de outra reserva ativa para a mesma obra -> cria `Reserva` `"aguardando"`.
+2. **Retirar reserva (`retirarExemplarReservado`)**: dentro do prazo de 3 dias (`now <= expiraEm`), o aluno comparece ao balcão e a bibliotecária chama `POST /api/v1/circulacao/reservas/{reservaId}/retirar` -> verifica se o aluno não tem multa pendente e respeita o limite de 3 empréstimos, converte `Reserva -> "concluida"`, `Exemplar -> "emprestado"` e abre `Emprestimo`.
+3. **Expirar reserva vencida (`expirarReserva`)**: após vencer `expiraEm` (`now > expiraEm`), a bibliotecária aciona `POST /api/v1/circulacao/reservas/{reservaId}/expirar` -> marca a `Reserva` como `"expirada"`; se houver outra reserva `"aguardando"` na fila FIFO da obra, promove-a imediatamente para `"pronta"` (+3 dias) e agenda `ExemplarDevolvido` v1 pós-commit mantendo o `Exemplar` em `"reservado"`; caso contrário, libera o `Exemplar` de `"reservado"` para `"disponivel"`.
 
 **Critérios de aceite**:
 
-- **[3.1]** **Dado** uma obra sem nenhum exemplar `"available"` e um aluno ativo sem reserva ativa nessa obra, **quando** envia `POST /api/v1/circulation/holds`, **então** recebe `201` com `Hold` `"waiting"` e entra em ordem FIFO; se houver exemplar `"available"`, recebe `409 /problems/copy-available-use-loan`.
-- **[3.2]** **Dado** um aluno já com reserva `"waiting"` ou `"ready"` na obra, **quando** tenta reservar novamente a mesma obra, **então** recebe `409 /problems/hold-already-exists`.
-- **[3.3]** **Dado** dois alunos na fila FIFO (`A` antes de `B`), **quando** o exemplar é devolvido e `A` comparece antes de `expiresAt`, **então** apenas `A` consegue retirar (`POST /holds/{id}/withdraw`) gerando `Loan` e `Hold -> "fulfilled"`; se a retirada já estiver expirada (`now > expiresAt`), recebe `409 /problems/hold-expired`.
-- **[3.4]** **Dado** uma reserva `"ready"` cujo `expiresAt` já venceu, **quando** a bibliotecária chama `POST /holds/{id}/expire`, **então** marca `"expired"` e: (a) se existir reserva `B` `"waiting"`, promove `B` para `"ready"` e emite `CopyReturned` v1; (b) se a fila estiver vazia, transiciona o `Copy` para `"available"`.
+- **[3.1]** **Dado** uma obra sem nenhum exemplar `"disponivel"` e um aluno ativo sem reserva ativa nessa obra, **quando** envia `POST /api/v1/circulacao/reservas`, **então** recebe `201` com `Reserva` `"aguardando"` e entra em ordem FIFO; se houver exemplar `"disponivel"`, recebe `409 /problems/exemplar-disponivel-para-emprestimo`.
+- **[3.2]** **Dado** um aluno já com reserva `"aguardando"` ou `"pronta"` na obra, **quando** tenta reservar novamente a mesma obra, **então** recebe `409 /problems/reserva-ja-existe`.
+- **[3.3]** **Dado** dois alunos na fila FIFO (`A` antes de `B`), **quando** o exemplar é devolvido e `A` comparece antes de `expiraEm`, **então** apenas `A` consegue retirar (`POST /reservas/{id}/retirar`) gerando `Emprestimo` e `Reserva -> "concluida"`; se a retirada já estiver expirada (`now > expiraEm`), recebe `409 /problems/reserva-expirada`.
+- **[3.4]** **Dado** uma reserva `"pronta"` cujo `expiraEm` já venceu, **quando** a bibliotecária chama `POST /reservas/{id}/expirar`, **então** marca `"expirada"` e: (a) se existir reserva `B` `"aguardando"`, promove `B` para `"pronta"` e emite `ExemplarDevolvido` v1; (b) se a fila estiver vazia, transiciona o `Exemplar` para `"disponivel"`.
 
 ---
 
-### História 4 — Renovar empréstimo ativo (`renewLoan`) (Prioridade: P2)
+### História 4 — Renovar empréstimo ativo (`renovarEmprestimo`) (Prioridade: P2)
 
-**Ator**: Aluno (`student`, nos próprios empréstimos) ou Bibliotecária (`librarian`)
+**Ator**: Aluno (`aluno`, nos próprios empréstimos) ou Bibliotecária (`bibliotecaria`)
 **Critérios de aceite**:
 
-- **[4.1]** **Dado** um empréstimo `"open"` sem reserva `"waiting"` na obra e aluno sem multa pendente, **quando** envia `POST /api/v1/circulation/loans/{loanId}/renew` com `version` atual, **então** `dueDate` avança para 14 dias letivos a partir da data corrente, `renewalsCount` aumenta em 1 e `version` aumenta em 1.
-- **[4.2]** **Dado** uma obra com ao menos uma reserva `"waiting"` aguardando devolução, **quando** tenta renovar o empréstimo de qualquer exemplar dessa obra, **então** recebe `409 /problems/active-hold-blocks-renewal` (`RN-07`).
-- **[4.3]** **Dado** um aluno com multa `"pending"` ou outro aluno tentando renovar empréstimo de terceiros, **quando** envia `renew`, **então** recebe `409 /problems/pending-fine` (multa) ou `403 /problems/forbidden` (outro aluno).
+- **[4.1]** **Dado** um empréstimo `"ativo"` sem reserva `"aguardando"` na obra e aluno sem multa pendente, **quando** envia `POST /api/v1/circulacao/emprestimos/{emprestimoId}/renovar` com `versao` atual, **então** `dataPrevista` avança para 14 dias letivos a partir da data corrente, `quantidadeRenovacoes` aumenta em 1 e `versao` aumenta em 1.
+- **[4.2]** **Dado** uma obra com ao menos uma reserva `"aguardando"` aguardando devolução, **quando** tenta renovar o empréstimo de qualquer exemplar dessa obra, **então** recebe `409 /problems/reserva-ativa-impede-renovacao` (`RN-07`).
+- **[4.3]** **Dado** um aluno com multa `"pendente"` ou outro aluno tentando renovar empréstimo de terceiros, **quando** envia `renovar`, **então** recebe `409 /problems/multa-pendente` (multa) ou `403 /problems/forbidden` (outro aluno).
 - **[4.4]** **Dado** versão defasada no pedido de renovação, **quando** envia, **então** recebe `409 /problems/version-conflict` com `currentVersion`.
 
 ---
 
 ### História 5 — Cadastrar/baixar exemplar, quitar multa e consultar situação do aluno (`RF-05`) (Prioridade: P1)
 
-**Ator**: Bibliotecária (`librarian`) e Aluno (`student`, apenas própria situação)
+**Ator**: Bibliotecária (`bibliotecaria`) e Aluno (`aluno`, apenas própria situação)
 **Critérios de aceite**:
 
-- **[5.1]** **Dado** `workId` existente em `CatalogFacade`, **quando** a bibliotecária envia `POST /api/v1/circulation/copies` com `{ workId, barcode }`, **então** grava `Copy` `"available"` (código em maiúsculas sem espaços nas pontas); código repetido responde `409 /problems/barcode-taken` (`ADR-0006`) e `workId` inexistente responde `404 /problems/not-found`.
-  *Alterado pela spec 006, `[9.1]`: com reserva `"waiting"` na obra, o exemplar novo nasce `"reserved"` para o primeiro da fila ([ADR-0032](../../docs/adr/0032-exemplar-novo-atende-a-fila-de-reserva.md)).*
-- **[5.2]** **Dado** exemplar `"available"`, **quando** a bibliotecária dá baixa definitiva (`POST /copies/{id}/retire` com `version`), **então** passa para `"retired"`; se estiver `"on-loan"` ou `"reserved"`, responde `409 /problems/invalid-copy-state`.
-- **[5.3]** **Dado** aluno com multa `"pending"`, **quando** a bibliotecária chama `POST /api/v1/circulation/fines/{fineId}/pay` com `version`, **então** multa passa para `"paid"` e o aluno volta a poder emprestar e renovar (`RF-02`, `RN-01`).
-- **[5.4]** **Dado** um aluno autenticado consultando a própria matrícula (`GET /api/v1/circulation/students/{registration}/summary`) ou a bibliotecária consultando qualquer aluno, **quando** chama o endpoint, **então** vê `openLoans`, `holds`, `fines` e `activeLoansCount/loanLimit`; se um aluno tentar consultar a matrícula de outro aluno, recebe `403 /problems/forbidden` (`RF-05`).
+- **[5.1]** **Dado** `obraId` existente em `AcervoFacade`, **quando** a bibliotecária envia `POST /api/v1/circulacao/exemplares` com `{ obraId, codigoDeBarras }`, **então** grava `Exemplar` `"disponivel"` (código em maiúsculas sem espaços nas pontas); código repetido responde `409 /problems/codigo-de-barras-ja-cadastrado` (`ADR-0006`) e `obraId` inexistente responde `404 /problems/not-found`.
+  *Alterado pela spec 006, `[9.1]`: com reserva `"aguardando"` na obra, o exemplar novo nasce `"reservado"` para o primeiro da fila ([ADR-0032](../../docs/adr/0032-exemplar-novo-atende-a-fila-de-reserva.md)).*
+- **[5.2]** **Dado** exemplar `"disponivel"`, **quando** a bibliotecária dá baixa definitiva (`POST /exemplares/{id}/dar-baixa` com `versao`), **então** passa para `"baixado"`; se estiver `"emprestado"` ou `"reservado"`, responde `409 /problems/situacao-do-exemplar-invalida`.
+- **[5.3]** **Dado** aluno com multa `"pendente"`, **quando** a bibliotecária chama `POST /api/v1/circulacao/multas/{multaId}/quitar` com `versao`, **então** multa passa para `"quitada"` e o aluno volta a poder emprestar e renovar (`RF-02`, `RN-01`).
+- **[5.4]** **Dado** um aluno autenticado consultando a própria matrícula (`GET /api/v1/circulacao/alunos/{matricula}/resumo`) ou a bibliotecária consultando qualquer aluno, **quando** chama o endpoint, **então** vê `emprestimosAtivos`, `reservas`, `multas` e `quantidadeEmprestimosAtivos/limiteEmprestimos`; se um aluno tentar consultar a matrícula de outro aluno, recebe `403 /problems/forbidden` (`RF-05`).
 - **[5.5]** **Dado** as telas React da Circulação ("Balcão da Bibliotecária" e "Meus Empréstimos"), **quando** usadas no navegador, **então** o usuário realiza empréstimo, devolução com exibição da multa/reserva criada, reserva no catálogo, renovação, retirada/expiração de reserva e quitação de multa em `pt-BR`.
 
 ### Casos de borda
 
-- Transição de estados proibida em `Copy` (ex.: `retired -> available` ou `available -> reserved` sem devolução) lançando erro de invariante no domínio (`domain/`) -> testada sem banco em `copy.test.ts` e morta pelo Stryker.
+- Transição de estados proibida em `Exemplar` (ex.: `baixado -> disponivel` ou `disponivel -> reservado` sem devolução) lançando erro de invariante no domínio (`dominio/`) -> testada sem banco em `circulacao-dominio.test.ts` e morta pelo Stryker.
 - Relógio determinístico injetado (`ClockPort`) para testar cálculo de atraso, vencimento em 14 dias letivos e expiração após 3 dias (`[2.2]`, `[3.3]`, `[3.4]`).
 
 ## Requisitos *(obrigatório)*
 
 ### Requisitos funcionais & Contrato da API
 
-- Contrato em `contracts/openapi/paths/circulation.yaml`.
-- Tabelas `circulation.*` em `contracts/db/migrations/0003_circulation.sql`.
-- Nenhuma FK para `catalog.works` ou `notices.*`.
+- Contrato em `contracts/openapi/paths/circulacao.yaml`.
+- Tabelas `circulacao.*` em `contracts/db/migrations/0003_circulacao.sql`.
+- Nenhuma FK para `acervo.obras` ou `avisos.*`.
 
 ### Regras de negócio, Auditoria e Telemetria
 
 - Implementa integralmente `RN-01` a `RN-08`.
-- Eventos auditados: `copy.registered`, `copy.retired`, `loan.created`, `loan.renewed`, `copy.returned`, `hold.placed`, `hold.fulfilled`, `hold.expired`, `fine.paid`.
+- Eventos auditados: `exemplar.registrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `multa.quitada`.
 
 ## Critérios de sucesso *(obrigatório)*
 
-- **CS-001**: Todos os critérios `[1.1]` a `[5.5]` verificados por testes automatizados, com taxa de mutação ≥ 80% no domínio de Circulação (`Student`, `Copy`, `Loan`, `Fine`, `Hold`, `computeDueDate`, `calculateOverdueFine`).
+- **CS-001**: Todos os critérios `[1.1]` a `[5.5]` verificados por testes automatizados, com taxa de mutação ≥ 80% no domínio de Circulação (`Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva`, `calcularDataPrevista`, `calcularMultaPorAtraso`).
 
 ## Fora do escopo
 
-- Processamento agendado em background (cron) para expirar reservas automaticamente — neste projeto a expiração é acionada explicitamente pela bibliotecária (`expireHold`) após o prazo de 3 dias.
+- Processamento agendado em background (cron) para expirar reservas automaticamente — neste projeto a expiração é acionada explicitamente pela bibliotecária (`expirarReserva`) após o prazo de 3 dias.

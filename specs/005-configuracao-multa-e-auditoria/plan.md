@@ -5,33 +5,33 @@
 
 ## 1. Resumo técnico e aderência à Constituição
 
-- **Contratos**: `contracts/openapi/paths/config.yaml`, `contracts/openapi/paths/audit.yaml`, `contracts/db/migrations/0005_config.sql` e `0006_audit.sql`.
-- **ADRs aplicadas**: ADR-0007 (multa em tabela auditada), ADR-0012/0013 (auditoria append-only e filtros), ADR-0016 (`mod_config` e `audit_reader`), ADR-0020 (cursor), ADR-0021 (`version`).
+- **Contratos**: `contracts/openapi/paths/configuracao.yaml`, `contracts/openapi/paths/auditoria.yaml`, `contracts/db/migrations/0005_configuracao.sql` e `0006_auditoria.sql`.
+- **ADRs aplicadas**: ADR-0007 (multa em tabela auditada), ADR-0012/0013 (auditoria append-only e filtros), ADR-0016 (`mod_configuracao` e `auditoria_reader`), ADR-0020 (cursor), ADR-0021 (`versao`).
 
 ## 2. Estrutura no monorepo e fronteiras
 
 ```text
-packages/modules/config/
-├─ package.json                   exports: ./public, ./module
-├─ public/index.ts                FineRateFacade { currentDailyRateCents }
-├─ domain/
-│  ├─ fine-rate.ts               FineRate (1..100000 centavos, update com version e idempotência)
-│  └─ fine-rate-repository.ts    porta FineRateRepository e CONFIG_SCOPE
-├─ infrastructure/
-│  └─ fine-rate-repository.ts    KyselyFineRateRepository + InMemoryFineRateRepository
-├─ slices/{get-fine-rate,update-fine-rate}/
+packages/modules/configuracao/
+├─ package.json                      exports: ./publico, ./module
+├─ publico/index.ts                  TabelaDeMultaFacade { valorDiarioAtualCentavos }
+├─ dominio/
+│  ├─ tabela-de-multa.ts             TabelaDeMulta (1..100000 centavos, atualização com versao e idempotência)
+│  └─ tabela-de-multa-repository.ts  porta TabelaDeMultaRepository e CONFIGURACAO_SCOPE
+├─ infraestrutura/
+│  └─ tabela-de-multa-repository.ts  KyselyTabelaDeMultaRepository + InMemoryTabelaDeMultaRepository
+├─ fatias/{consultar-tabela-de-multa,atualizar-tabela-de-multa}/
 └─ module.ts
 
-packages/modules/audit/
-├─ package.json                   exports: ./module
-├─ domain/audit-query.ts          validação de filtros e janela temporal (from < to)
-├─ infrastructure/kysely-audit-reader.ts
-├─ slices/list-audit-events/
+packages/modules/auditoria/
+├─ package.json                      exports: ./module
+├─ dominio/consulta-de-auditoria.ts  validação de filtros e janela temporal (de < ate)
+├─ infraestrutura/kysely-auditoria-reader.ts
+├─ fatias/listar-eventos-de-auditoria/
 └─ module.ts
 ```
 
 ## 3. Estratégia de testes (Pirâmide + Mutação)
 
-- `domain/fine-rate.test.ts` + `audit-query.test.ts`: validação de limites, `before`/`after` diff e janela temporal.
-- Integração SQL: prova de `audit_reader` bloqueada para escrita em `audit.events` e atualização atômica com `WHERE version = $n`.
+- `dominio/tabela-de-multa.test.ts` + `consulta-de-auditoria.test.ts`: validação de limites, `antes`/`depois` diff e janela temporal.
+- Integração SQL: prova de `auditoria_reader` bloqueada para escrita em `auditoria.eventos` e atualização atômica com `WHERE versao = $n`.
 - Aceite HTTP + fluxo React (`VersionConflict`): critérios `[1.1]`..`[2.4]`.

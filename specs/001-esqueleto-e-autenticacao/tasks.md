@@ -5,7 +5,7 @@
 ## Fase 1: Contrato e Banco (bloqueante)
 
 - [x] T001 Especificar `/health/*`, `/api/v1/auth/*` e esquemas RFC 9457 em `contracts/openapi/`.
-- [x] T002 Criar `contracts/db/migrations/0001_roles_and_schemas.sql` e `0006_audit.sql` + `contracts/db/README.md`.
+- [x] T002 Criar `contracts/db/migrations/0001_roles_and_schemas.sql` e `0006_auditoria.sql` + `contracts/db/README.md`.
 
 ## Fase 2: Núcleo e Testes de Aceite
 

@@ -11,8 +11,8 @@ A Circulação depende de dois sistemas externos à biblioteca:
 
 ## Decisão
 
-1. **Secretaria → Camada Anticorrupção (ACL)**: definir a porta de domínio `AcademicRegistryPort` devolvendo o modelo limpo `AcademicStudent { registration, fullName, active, courseCode, email }` e isolar os campos crus da Secretaria (`discente`, `ra`, `nome_civil`, `sit_matricula`, `cod_curso`) em `infrastructure/secretaria-acl/`.
-2. **Calendário → Conformista**: definir a porta `SchoolCalendarPort` aceitando diretamente a lista de datas letivas no formato do Calendário em `computeDueDate(loanDate, SCHOOL_LOAN_DAYS, calendar)`, evitando camada de tradução desnecessária para um dado tabular estável.
+1. **Secretaria → Camada Anticorrupção (ACL)**: definir a porta de domínio `SecretariaPort` devolvendo o modelo limpo `AlunoDaSecretaria { matricula, nome, situacaoMatricula, codigoCurso, email }` e isolar os campos crus da Secretaria (`discente`, `ra`, `nome_civil`, `sit_matricula`, `cod_curso`) em `infraestrutura/secretaria-acl/`.
+2. **Calendário → Conformista**: definir a porta `CalendarioAcademicoPort` aceitando diretamente a lista de datas letivas no formato do Calendário em `calcularDataPrevista(dataEmprestimo, PRAZO_PADRAO_EM_DIAS_LETIVOS, calendario)`, evitando camada de tradução desnecessária para um dado tabular estável.
 
 ## Consequências
 

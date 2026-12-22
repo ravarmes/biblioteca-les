@@ -12,12 +12,12 @@ frontend (Vite, Tailwind e TanStack).
 
 | Contexto | Subdomínio | O que faz |
 |---|---|---|
-| **Circulação** (`circulation`) | principal | Exemplares, empréstimo (até 3 em aberto, nenhum com multa pendente, prazo de 14 dias letivos), devolução com multa por atraso, renovação e reserva com fila (quem reservou primeiro leva e tem 3 dias para retirar) |
-| **Acervo** (`catalog`) | suporte | Cadastro e busca de obras |
-| **Aquisição** (`acquisitions`) | suporte | Pedido de compra a um fornecedor, recebimento exemplar a exemplar pelo código de barras (nunca mais do que o encomendado) e encerramento do pedido recebido em parte; os exemplares recebidos seguem para a Circulação e, havendo fila, vão para quem reservou primeiro |
-| **Avisos** (`notices`) | suporte | E-mail para quem reservou, quando o exemplar volta ou quando chega um exemplar novo, uma vez só por reserva |
-| **Configuração** (`config`) | genérico feito em casa | O valor diário da multa (R$ 1,00 no início), com cada mudança auditada |
-| **Auditoria** (`audit`) | genérico feito em casa | A trilha de quem fez o quê, só para consulta |
+| **Circulação** (`circulacao`) | principal | Exemplares, empréstimo (até 3 ativos por aluno, nenhum com multa pendente, prazo de 14 dias letivos), devolução com multa por atraso, renovação e reserva com fila (quem reservou primeiro leva e tem 3 dias para retirar) |
+| **Acervo** (`acervo`) | suporte | Cadastro e busca de obras |
+| **Aquisição** (`aquisicao`) | suporte | Pedido de compra a um fornecedor, recebimento exemplar a exemplar pelo código de barras (nunca mais do que o encomendado) e encerramento do pedido recebido em parte; os exemplares recebidos seguem para a Circulação e, havendo fila, vão para quem reservou primeiro |
+| **Avisos** (`avisos`) | suporte | E-mail para quem reservou, quando o exemplar volta ou quando chega um exemplar novo, uma vez só por reserva |
+| **Configuração** (`configuracao`) | genérico feito em casa | O valor diário da multa (R$ 1,00 no início), com cada mudança auditada |
+| **Auditoria** (`auditoria`) | genérico feito em casa | A trilha de quem fez o quê, só para consulta |
 
 As regras de negócio (RN-01 a RN-14), o mapa de contexto e a máquina de estados do exemplar estão em
 [`docs/dominio.md`](docs/dominio.md).
@@ -37,7 +37,7 @@ mediador, fronteira no banco, prova de extração e o código por contexto.
 ### [O código por contexto](https://ravarmes.github.io/biblioteca-les/architecture/07-codigo-por-contexto.html)
 
 Os dois cortes do monólito modular no código: cada contexto vira um módulo, e cada caso de uso, uma fatia dentro dele. A
-página mostra as pastas e as classes de cada contexto, quem chama quem e o agregado `Student`. Os conceitos de DDD do
+página mostra as pastas e as classes de cada contexto, quem chama quem e o agregado `Aluno`. Os conceitos de DDD do
 curso (entidade, objeto de valor, agregado, invariante, regra de dependência) aparecem lado a lado com o código,
 marcados `confere`, `parcial` ou `diverge`. Ela é também o quadro 07 do portal.
 
@@ -97,14 +97,14 @@ O acervo começa com cinco obras e sete exemplares: `DDD-001`, `DDD-002`, `CA-00
 ### Experimente as regras
 
 1. **O limite de 3.** Como bibliotecária, no balcão, empreste três exemplares para a RA `2026-0001` e tente o quarto. A raiz
-   `Student` recusa (`loan-limit-reached`, RN-02).
+   `Aluno` recusa (`limite-de-emprestimos-atingido`, RN-02).
 2. **A camada anticorrupção.** Empreste um exemplar para a RA `2026-0003`. A Carla existe na Secretaria, mas com a matrícula
    trancada: a tradução diz que ela não está ativa, e o empréstimo é recusado (RN-06).
 3. **A fila de reservas.** Empreste o `REF-001`, o único exemplar de *Refatoração*, para a Ana. Entre como Bruno e reserve a
    obra no catálogo. Volte como bibliotecária e devolva o exemplar: ele fica reservado para o Bruno (RN-07).
 4. **Exemplar novo vai para a fila.** Repita o passo 3 até a reserva do Bruno, mas, em vez de devolver, entre como bibliotecária
    em **Aquisições**, abra um pedido de *Refatoração*, envie e receba um exemplar lendo um código de barras novo: o exemplar já
-   nasce `reserved` para o Bruno, que recebe o aviso de exemplar novo (RN-13). Tentar receber mais do que o pedido é recusado
+   nasce `reservado` para o Bruno, que recebe o aviso de exemplar novo (RN-13). Tentar receber mais do que o pedido é recusado
    (RN-11).
 
 ## Os sistemas de fora são simulados
@@ -113,44 +113,44 @@ A Secretaria acadêmica, o Calendário acadêmico e o serviço de e-mail não ex
 dentro do processo da API, atrás da porta que o domínio declara, como pede o princípio IX da
 [constituição](docs/constitution.md).
 
-- **Secretaria**: o `InMemoryAcademicRegistry`, em
+- **Secretaria**: o `InMemorySecretaria`, em
   [`tradutor-da-secretaria.ts`](packages/modules/circulacao/infraestrutura/tradutor-da-secretaria.ts). Ele guarda os registros
   no formato da Secretaria (`ra`, `nome_civil`, `sit_matricula`...) e passa cada um pela camada anticorrupção
-  (`translateAcademicStudent`). Tem três alunos: Ana e Bruno, matriculados, e Carla, com a matrícula trancada.
-- **Calendário**: o `ConformistCalendarClient`, em
+  (`traduzirAlunoDaSecretaria`). Tem três alunos: Ana e Bruno, matriculados, e Carla, com a matrícula trancada.
+- **Calendário**: o `CalendarioConformistaClient`, em
   [`calendario-client.ts`](packages/modules/circulacao/infraestrutura/calendario-client.ts). Ele recebe `{ dias_letivos }`
   como o Calendário entrega, sem traduzir: é o conformista. Os dias letivos são os de segunda a sexta de 2025 a 2028, menos
   os feriados nacionais de data fixa.
-- **E-mail**: o `InMemoryEmailSender` guarda as mensagens numa lista, sem enviar.
+- **E-mail**: o `InMemoryEnvioDeEmail` guarda as mensagens numa lista, sem enviar.
 
 ## Por onde começar, capítulo a capítulo
 
 | Capítulo | Leia | Veja no código |
 |---|---|---|
 | 1 · DDD estratégico e requisitos | [`docs/dominio.md`](docs/dominio.md) | os módulos em [`packages/modules/`](packages/modules/) e a camada anticorrupção em [`tradutor-da-secretaria.ts`](packages/modules/circulacao/infraestrutura/tradutor-da-secretaria.ts) |
-| 2 · DDD tático e arquitetura limpa | [o código por contexto](https://ravarmes.github.io/biblioteca-les/architecture/07-codigo-por-contexto.html) | [`circulacao/dominio/`](packages/modules/circulacao/dominio/): `Student`, `Copy`, `Loan`, `Fine`, `Hold` e as portas em `ports.ts` |
-| 3 · Monólito modular e fatias verticais | [o portal da arquitetura](https://ravarmes.github.io/biblioteca-les/architecture.html) e [`specs/`](specs/README.md) | as fatias em [`circulacao/fatias/`](packages/modules/circulacao/fatias/), as fachadas em `public/` e as regras de fronteira em [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) |
+| 2 · DDD tático e arquitetura limpa | [o código por contexto](https://ravarmes.github.io/biblioteca-les/architecture/07-codigo-por-contexto.html) | [`circulacao/dominio/`](packages/modules/circulacao/dominio/): `Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva` e as portas em `ports.ts` |
+| 3 · Monólito modular e fatias verticais | [o portal da arquitetura](https://ravarmes.github.io/biblioteca-les/architecture.html) e [`specs/`](specs/README.md) | as fatias em [`circulacao/fatias/`](packages/modules/circulacao/fatias/), as fachadas em `publico/` e as regras de fronteira em [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) |
 | 4 · TDD | os critérios `[n.n]` de cada `specs/*/spec.md` | os `*.test.ts` ao lado do código e o [`stryker.config.mjs`](stryker.config.mjs) |
 
 As decisões estão nas ADRs ([`docs/adr/README.md`](docs/adr/README.md)): 0001 a 0008 são as da biblioteca, 0009 a 0030,
-as da arquitetura deste projeto, e 0031 e 0032, as da Aquisição.
+as da arquitetura deste projeto, 0031 e 0032, as da Aquisição, e 0033, a do idioma dos nomes no código.
 
 ## Como as specs se dividem
 
 Uma spec por capacidade de negócio (`specs/00N-<capacidade>/spec.md`); dentro dela, uma história por caso de uso, com
-critérios `[n.n]` no formato Dado / Quando / Então; no código, uma fatia por caso de uso (`slices/<caso-de-uso>/`) e um
-teste por critério. Uma spec por micro-operação (`lend-copy`, `return-copy`...) separaria regras que dividem o mesmo
+critérios `[n.n]` no formato Dado / Quando / Então; no código, uma fatia por caso de uso (`fatias/<caso-de-uso>/`) e um
+teste por critério. Uma spec por micro-operação (`emprestar-exemplar`, `devolver-exemplar`...) separaria regras que dividem o mesmo
 agregado e a mesma máquina de estados; uma spec só para o sistema todo atrasaria a validação. A decisão está na
 [ADR-0019](docs/adr/0019-organizacao-das-specs-por-capacidade-e-historias.md) e em [`specs/README.md`](specs/README.md).
 
 | Spec | Capacidade | Casos de uso |
 |---|---|---|
-| [`001-esqueleto-e-autenticacao`](specs/001-esqueleto-e-autenticacao/spec.md) | Núcleo HTTP, saúde e login | `/health/live`, `/health/ready`, login por e-mail (`librarian`, `student`), `/api/v1/auth/me` |
-| [`002-acervo-e-catalogo`](specs/002-acervo-e-catalogo/spec.md) | Acervo | Cadastrar obra, buscar no catálogo em até 1 s com cursor, consultar detalhes, `CatalogFacade` |
+| [`001-esqueleto-e-autenticacao`](specs/001-esqueleto-e-autenticacao/spec.md) | Núcleo HTTP, saúde e login | `/health/live`, `/health/ready`, login por e-mail (`bibliotecaria`, `aluno`), `/api/v1/auth/me` |
+| [`002-acervo-e-catalogo`](specs/002-acervo-e-catalogo/spec.md) | Acervo | Cadastrar obra, buscar no catálogo em até 1 s com cursor, consultar detalhes, `AcervoFacade` |
 | [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Emprestar, devolver e apurar multa e reserva, reservar, retirar e expirar reserva, renovar, cadastrar exemplar, pagar multa, ver a conta do aluno |
-| [`004-avisos-e-eventos`](specs/004-avisos-e-eventos/spec.md) | Avisos | Consumir `CopyReturned` v1, enviar e-mail sem repetir (`idempotencyKey`), consultar avisos |
-| [`005-configuracao-multa-e-auditoria`](specs/005-configuracao-multa-e-auditoria/spec.md) | Configuração e Auditoria | Consultar e mudar o valor diário da multa com `version`, consultar a trilha `audit.events` |
-| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Abrir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, registrá-los na Circulação (`CopiesReceived` v1), atender a fila com o exemplar novo e avisar o aluno (`NewCopyReserved` v1) |
+| [`004-avisos-e-eventos`](specs/004-avisos-e-eventos/spec.md) | Avisos | Consumir `ExemplarDevolvido` v1, enviar e-mail sem repetir (`chaveDeIdempotencia`), consultar avisos |
+| [`005-configuracao-multa-e-auditoria`](specs/005-configuracao-multa-e-auditoria/spec.md) | Configuração e Auditoria | Consultar e mudar o valor diário da multa com `versao`, consultar a trilha `auditoria.eventos` |
+| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Abrir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, registrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1) |
 
 ## Mapa do repositório
 
@@ -166,7 +166,7 @@ biblioteca-les-main/
 │  ├─ architecture.html        Portal visual: matriz módulos × camadas e 7 quadros
 │  ├─ architecture/            Os quadros 01 a 07 (o 07 é o código por contexto) e as specs JSON dos diagramas 01 a 06
 │  ├─ img/                     As imagens deste README
-│  └─ adr/                     32 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição)
+│  └─ adr/                     33 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português)
 ├─ contracts/
 │  ├─ openapi/                 Contrato OpenAPI 3.1.1, a fonte da verdade da API
 │  ├─ internal/                Contrato interno entre módulos, quando extraídos para HTTP
@@ -176,10 +176,10 @@ biblioteca-les-main/
 │  ├─ contract/                Esquemas Zod e tipos do contrato
 │  ├─ core/                    Camada transversal: mediador, RFC 9457, banco e unidade de trabalho, migrator, cursor, auditoria
 │  └─ modules/
-│     ├─ catalog/              Acervo
-│     ├─ circulation/          Circulação, com a camada anticorrupção da Secretaria e o conformista do Calendário
-│     ├─ acquisitions/         Aquisição: pedido de compra, recebimento e entrega à Circulação
-│     ├─ notices/              Avisos
+│     ├─ acervo/               Acervo
+│     ├─ circulacao/           Circulação, com a camada anticorrupção da Secretaria e o conformista do Calendário
+│     ├─ aquisicao/            Aquisição: pedido de compra, recebimento e entrega à Circulação
+│     ├─ avisos/               Avisos
 │     ├─ config/               Valor da multa
 │     └─ audit/                Consulta da auditoria
 ├─ apps/

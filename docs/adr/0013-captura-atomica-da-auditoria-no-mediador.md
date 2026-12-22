@@ -13,7 +13,7 @@ Todo caso de uso passa pelo `Mediator` em `packages/core/src/mediator/mediator.t
 
 `tracing → authorization → prepare → unitOfWork → audit → handler` (com `compensate` em falha pós-preparo e `afterCommit` após `COMMIT`).
 
-O handler apenas emite eventos em memória (`ctx.emit(...)`); o comportamento de auditoria persiste todos os eventos em `audit.events` **dentro da mesma transação** do módulo antes do `COMMIT`. Negação de autorização grava `authz.denied` numa transação dedicada de sistema antes de responder `403`.
+O handler apenas emite eventos em memória (`ctx.emit(...)`); o comportamento de auditoria persiste todos os eventos em `auditoria.eventos` **dentro da mesma transação** do módulo antes do `COMMIT`. Negação de autorização grava `authz.denied` numa transação dedicada de sistema antes de responder `403`.
 
 ## Consequências
 

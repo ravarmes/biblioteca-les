@@ -6,7 +6,7 @@
 
 ## Contexto e problema
 
-A Circulação exige transações ACID locais (ex.: registrar devolução no `Copy`, fechar `Loan`, calcular e gravar `Fine` e reservar para o primeiro `Hold` sem condição de corrida), controle de versão otimista com precisão numérica e isolamento de permissões por módulo.
+A Circulação exige transações ACID locais (ex.: registrar devolução no `Exemplar`, fechar `Emprestimo`, calcular e gravar `Multa` e reservar para a primeira `Reserva` da fila sem condição de corrida), controle de versão otimista com precisão numérica e isolamento de permissões por módulo.
 
 ## Decisão
 

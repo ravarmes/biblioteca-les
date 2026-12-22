@@ -9,10 +9,10 @@ Validar ISBN, código de barras, dinheiro ou limite de empréstimos em controlle
 
 ## Decisão
 
-- Modelar conceitos com regras próprias como **Objetos de Valor (Value Objects)** imutáveis validados na construção (`Isbn`, `Barcode`, `Money`, `Email`, `StudentRegistration`, `WorkTitle`).
-- Concentrar invariantes em **Raízes de Agregado** com identidade própria e controle otimista (`Work`, `Copy`, `Student` contendo `Loan[]` e `Fine[]`, `Hold`, `FineRateConfig`).
-- Encapsular regras multi-fatos ou dependentes de portas puras em **Serviços de Domínio** sem I/O (`computeDueDate`, `calculateOverdueFine`, `canBorrow`).
-- Implementar a máquina de estados do `Copy` (`available`, `on-loan`, `reserved`, `retired`) diretamente em métodos do agregado (`markLoaned`, `markReturned`, `withdrawFromHold`, `releaseReservation`, `retire`), recusando transições proibidas com erros tipados.
+- Modelar conceitos com regras próprias como **Objetos de Valor (Value Objects)** imutáveis validados na construção (`Isbn`, `CodigoDeBarras`, `Dinheiro`, `Email`, `Matricula`, `TituloDaObra`).
+- Concentrar invariantes em **Raízes de Agregado** com identidade própria e controle otimista (`Obra`, `Exemplar`, `Aluno` contendo `Emprestimo[]` e `Multa[]`, `Reserva`, `TabelaDeMulta`).
+- Encapsular regras multi-fatos ou dependentes de portas puras em **Serviços de Domínio** sem I/O (`calcularDataPrevista`, `calcularMultaPorAtraso`, `podeTomarEmprestado`).
+- Implementar a máquina de estados do `Exemplar` (`disponivel`, `emprestado`, `reservado`, `baixado`) diretamente em métodos do agregado (`emprestar`, `devolver`, `retirarDaReserva`, `liberarReserva`, `darBaixa`), recusando transições proibidas com erros tipados.
 
 ## Consequências
 
