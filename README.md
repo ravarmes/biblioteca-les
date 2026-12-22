@@ -150,7 +150,7 @@ agregado e a mesma máquina de estados; uma spec só para o sistema todo atrasar
 | [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Emprestar, devolver e apurar multa e reserva, reservar, retirar e expirar reserva, renovar, cadastrar exemplar, pagar multa, ver a conta do aluno |
 | [`004-avisos-e-eventos`](specs/004-avisos-e-eventos/spec.md) | Avisos | Consumir `ExemplarDevolvido` v1, enviar e-mail sem repetir (`chaveDeIdempotencia`), consultar avisos |
 | [`005-configuracao-multa-e-auditoria`](specs/005-configuracao-multa-e-auditoria/spec.md) | Configuração e Auditoria | Consultar e mudar o valor diário da multa com `versao`, consultar a trilha `auditoria.eventos` |
-| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Abrir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, registrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1) |
+| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Abrir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, cadastrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1) |
 
 ## Mapa do repositório
 

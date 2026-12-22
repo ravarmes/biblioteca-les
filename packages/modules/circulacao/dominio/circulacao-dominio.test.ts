@@ -42,8 +42,8 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     // A raiz empresta: cada tomarEmprestado abre o Emprestimo dentro do agregado e sobe a versão; o Aluno lido não muda
     const t1 = "2026-11-10T10:05:00.000Z";
     const dados = (exemplarId: string) => ({ exemplarId, obraId: "obra-1", dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" });
-    const first = aluno.tomarEmprestado(dados("exemplar-1"), t1);
-    expect(first.emprestimo.props).toMatchObject({
+    const primeiro = aluno.tomarEmprestado(dados("exemplar-1"), t1);
+    expect(primeiro.emprestimo.props).toMatchObject({
       exemplarId: "exemplar-1",
       alunoId: aluno.props.id,
       obraId: "obra-1",
@@ -51,40 +51,40 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
       dataPrevista: "2026-11-30",
       situacao: "ativo",
     });
-    expect(first.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props.id)).toEqual([first.emprestimo.props.id]);
-    expect(first.aluno.props.versao).toBe(2);
-    expect(first.aluno.props.atualizadoEm).toBe(t1);
+    expect(primeiro.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props.id)).toEqual([primeiro.emprestimo.props.id]);
+    expect(primeiro.aluno.props.versao).toBe(2);
+    expect(primeiro.aluno.props.atualizadoEm).toBe(t1);
     expect(aluno.emprestimosAtivos).toHaveLength(0);
     expect(aluno.props.versao).toBe(1);
 
-    const second = first.aluno.tomarEmprestado(dados("exemplar-2"), t1);
-    const third = second.aluno.tomarEmprestado(dados("exemplar-3"), t1);
-    expect(third.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props.exemplarId)).toEqual(["exemplar-1", "exemplar-2", "exemplar-3"]);
-    expect(third.aluno.props.versao).toBe(4);
+    const segundo = primeiro.aluno.tomarEmprestado(dados("exemplar-2"), t1);
+    const terceiro = segundo.aluno.tomarEmprestado(dados("exemplar-3"), t1);
+    expect(terceiro.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props.exemplarId)).toEqual(["exemplar-1", "exemplar-2", "exemplar-3"]);
+    expect(terceiro.aluno.props.versao).toBe(4);
 
     // O 4º: com 3 ativos, a própria raiz recusa (RN-02, "< 3" estrito) e nada muda
     try {
-      third.aluno.tomarEmprestado(dados("exemplar-4"), t1);
+      terceiro.aluno.tomarEmprestado(dados("exemplar-4"), t1);
       expect.fail("Esperava limite-de-emprestimos-atingido");
     } catch (err) {
       expect((err as ProblemError).code).toBe("limite-de-emprestimos-atingido");
       expect((err as ProblemError).detail).toBe("O aluno Ana Silva já atingiu o limite de 3 empréstimos em aberto.");
     }
-    expect(third.aluno.emprestimosAtivos).toHaveLength(3);
+    expect(terceiro.aluno.emprestimosAtivos).toHaveLength(3);
 
     // Lido do banco: com 3 ativos recusa; com 2, empresta
-    const emprestimosAtivos = third.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props);
-    const withThree = Aluno.reconstituir(aluno.props, { emprestimosAtivos, multasPendentes: [] });
-    expect(withThree.emprestimosAtivos).toHaveLength(3);
-    expect(() => withThree.tomarEmprestado(dados("exemplar-4"), t1)).toThrowError(/limite de 3 empréstimos/);
-    const withTwo = Aluno.reconstituir(aluno.props, { emprestimosAtivos: emprestimosAtivos.slice(0, 2), multasPendentes: [] });
-    expect(withTwo.tomarEmprestado(dados("exemplar-4"), t1).aluno.emprestimosAtivos).toHaveLength(3);
+    const emprestimosAtivos = terceiro.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props);
+    const comTres = Aluno.reconstituir(aluno.props, { emprestimosAtivos, multasPendentes: [] });
+    expect(comTres.emprestimosAtivos).toHaveLength(3);
+    expect(() => comTres.tomarEmprestado(dados("exemplar-4"), t1)).toThrowError(/limite de 3 empréstimos/);
+    const comDois = Aluno.reconstituir(aluno.props, { emprestimosAtivos: emprestimosAtivos.slice(0, 2), multasPendentes: [] });
+    expect(comDois.tomarEmprestado(dados("exemplar-4"), t1).aluno.emprestimosAtivos).toHaveLength(3);
 
     // Multa pendente, dentro do agregado, bloqueia empréstimo e renovação, e a recusa diz quanto o aluno deve
     const multaPendente: MultaProps = {
       id: "multa-1",
       alunoId: aluno.props.id,
-      emprestimoId: first.emprestimo.props.id,
+      emprestimoId: primeiro.emprestimo.props.id,
       diasDeAtraso: 2,
       valorDiario: Dinheiro.deCentavos(100),
       valor: Dinheiro.deCentavos(200),
@@ -130,38 +130,38 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(() => aluno.garantirQuePodeReservar(false)).not.toThrow();
 
     // Sync com o mesmo e-mail (outro objeto, mesmo valor) e o nome com espaços não incrementa versão
-    const same = aluno.sincronizarComSecretaria(
+    const mesmo = aluno.sincronizarComSecretaria(
       { ...alunoDaSecretaria, nome: " Ana Silva ", email: Email.de(" ana@ALU.EDU.BR ") },
       "2026-11-10T11:00:00.000Z",
     );
-    expect(same.props.versao).toBe(1);
+    expect(mesmo.props.versao).toBe(1);
 
     // Sync alterando apenas o e-mail incrementa versão
-    const emailUpdated = same.sincronizarComSecretaria(
+    const comEmailNovo = mesmo.sincronizarComSecretaria(
       { ...alunoDaSecretaria, email: Email.de("ana.novo@alu.edu.br") },
       "2026-11-10T11:30:00.000Z",
     );
-    expect(emailUpdated.props.versao).toBe(2);
-    expect(emailUpdated.props.email.valor).toBe("ana.novo@alu.edu.br");
+    expect(comEmailNovo.props.versao).toBe(2);
+    expect(comEmailNovo.props.email.valor).toBe("ana.novo@alu.edu.br");
 
-    const nameUpdated = emailUpdated.sincronizarComSecretaria(
+    const comNomeNovo = comEmailNovo.sincronizarComSecretaria(
       { ...alunoDaSecretaria, email: Email.de("ana.novo@alu.edu.br"), nome: "Ana Maria Silva" },
       "2026-11-10T12:00:00.000Z",
     );
-    expect(nameUpdated.props.versao).toBe(3);
-    expect(nameUpdated.props.nome).toBe("Ana Maria Silva");
+    expect(comNomeNovo.props.versao).toBe(3);
+    expect(comNomeNovo.props.nome).toBe("Ana Maria Silva");
 
     // A sincronização muda só os dados do aluno: os empréstimos e as multas continuam no agregado
     const sincronizado = comMulta.sincronizarComSecretaria({ ...alunoDaSecretaria, nome: "Ana S." }, "2026-11-10T12:30:00.000Z");
     expect(sincronizado.props.nome).toBe("Ana S.");
     expect(sincronizado.multasPendentes).toHaveLength(1);
-    const sincronizadoComEmprestimos = withThree.sincronizarComSecretaria({ ...alunoDaSecretaria, nome: "Ana S." }, "2026-11-10T12:30:00.000Z");
+    const sincronizadoComEmprestimos = comTres.sincronizarComSecretaria({ ...alunoDaSecretaria, nome: "Ana S." }, "2026-11-10T12:30:00.000Z");
     expect(sincronizadoComEmprestimos.emprestimosAtivos).toHaveLength(3);
   });
 
   test("[RN-02] [RN-07] máquina de estados de Exemplar incrementa versão em toda transição e rejeita estados inválidos", () => {
     const t0 = "2026-11-10T10:00:00.000Z";
-    const exemplar = Exemplar.registrar({ obraId: newUuidV7(), codigoDeBarras: " ex-001 " }, t0);
+    const exemplar = Exemplar.cadastrar({ obraId: newUuidV7(), codigoDeBarras: " ex-001 " }, t0);
     expect(exemplar.props.codigoDeBarras.ehIgualA(CodigoDeBarras.de("EX-001"))).toBe(true);
     expect(exemplar.props.situacao).toBe("disponivel");
     expect(exemplar.props.versao).toBe(1);
@@ -201,10 +201,10 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(() => baixado.emprestar(t0)).toThrowError(/não pode ser emprestado/);
   });
 
-  test("[RN-13] [ADR-0032] Exemplar.registrarReservado: o exemplar novo de obra com fila nasce reservado, com versão 1", () => {
+  test("[RN-13] [ADR-0032] Exemplar.cadastrarReservado: o exemplar novo de obra com fila nasce reservado, com versão 1", () => {
     const t0 = "2026-12-21T10:00:00.000Z";
     const obraId = newUuidV7();
-    const exemplar = Exemplar.registrarReservado({ obraId, codigoDeBarras: " aq-0001 " }, t0);
+    const exemplar = Exemplar.cadastrarReservado({ obraId, codigoDeBarras: " aq-0001 " }, t0);
 
     expect(exemplar.props).toMatchObject({
       obraId,
@@ -214,8 +214,8 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
       atualizadoEm: t0,
     });
     expect(exemplar.props.codigoDeBarras.ehIgualA(CodigoDeBarras.de("AQ-0001"))).toBe(true);
-    expect(exemplar.props.id).not.toBe(Exemplar.registrarReservado({ obraId, codigoDeBarras: "AQ-0002" }, t0).props.id);
-    expect(() => Exemplar.registrarReservado({ obraId, codigoDeBarras: "x" }, t0)).toThrowError(/Código de barras inválido/);
+    expect(exemplar.props.id).not.toBe(Exemplar.cadastrarReservado({ obraId, codigoDeBarras: "AQ-0002" }, t0).props.id);
+    expect(() => Exemplar.cadastrarReservado({ obraId, codigoDeBarras: "x" }, t0)).toThrowError(/Código de barras inválido/);
 
     // Daí em diante segue a máquina de sempre: retirada pelo aluno ou baixa da reserva
     expect(exemplar.retirarDaReserva(t0).props).toMatchObject({ situacao: "emprestado", versao: 2 });
@@ -224,7 +224,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
 
   test("[RN-13] [ADR-0032] disponível -> reservado continua proibida: nenhuma transição leva o exemplar disponível à reserva", () => {
     const t0 = "2026-12-21T10:00:00.000Z";
-    const disponivel = Exemplar.registrar({ obraId: newUuidV7(), codigoDeBarras: "AQ-0003" }, t0);
+    const disponivel = Exemplar.cadastrar({ obraId: newUuidV7(), codigoDeBarras: "AQ-0003" }, t0);
     expect(disponivel.props.situacao).toBe("disponivel");
 
     // Os dois caminhos que terminam em reservado partem de emprestado (devolução) ou de reservado (baixa da reserva)
@@ -236,7 +236,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
 
   test("[RN-04] [RN-05] calendário de 14 dias letivos, saneamento/ordenação de datas e cálculo de multa", () => {
     // 16 datas com duplicatas, fora de ordem e entradas inválidas (inclusive prefixo/sufixo ruim)
-    const dirtyDays = [
+    const diasSujos = [
       "2026-11-30",
       "invalida",
       "x2026-12-01",
@@ -257,7 +257,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
       "2026-11-26",
       "2026-11-27",
     ];
-    const calendario = new CalendarioAcademico(dirtyDays);
+    const calendario = new CalendarioAcademico(diasSujos);
     expect(calendario.dias).toHaveLength(15);
     expect(calendario.dias[0]).toBe("2026-11-10");
     expect(calendario.dias.at(-1)).toBe("2026-11-30");
@@ -272,12 +272,12 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(contarDiasDeAtraso("2026-11-30", "2026-12-03")).toBe(3);
 
     // Ambas as datas inválidas (devolução > prevista em ordem lexicográfica) lançam validation-error
-    for (const [d, r] of [
+    for (const [prevista, devolucao] of [
       ["2026-11-10", "2026-12-99"],
       ["2026-11-99", "2026-12-01"],
     ] as const) {
       try {
-        contarDiasDeAtraso(d, r);
+        contarDiasDeAtraso(prevista, devolucao);
         expect.fail("Deveria rejeitar data inválida");
       } catch (err) {
         expect((err as ProblemError).code).toBe("validation-error");
@@ -292,7 +292,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(() => calcularMultaPorAtraso(2, Dinheiro.zero())).toThrowError(/positivo/);
 
     expect(
-      Multa.criarSeAtrasada({
+      Multa.criarSeHouverAtraso({
         alunoId: newUuidV7(),
         emprestimoId: newUuidV7(),
         dataPrevistaYmd: "2026-11-30",
@@ -302,7 +302,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
       }),
     ).toBeNull();
 
-    const multa = Multa.criarSeAtrasada({
+    const multa = Multa.criarSeHouverAtraso({
       alunoId: newUuidV7(),
       emprestimoId: newUuidV7(),
       dataPrevistaYmd: "2026-11-30",
@@ -416,8 +416,8 @@ describe("Objetos de valor de Circulação (sem identidade, iguais pelo valor, n
     expect(CodigoDeBarras.de(" bib-10 ").valor).toBe("BIB-10");
     expect(CodigoDeBarras.de(" bib-10 ").ehIgualA(CodigoDeBarras.de("BIB-10"))).toBe(true);
     expect(CodigoDeBarras.de("BIB-10").ehIgualA(CodigoDeBarras.de("BIB-11"))).toBe(false);
-    for (const bad of ["ab", "!EX-01", "EX-01!"]) {
-      const problem = problemOf(() => CodigoDeBarras.de(bad));
+    for (const invalido of ["ab", "!EX-01", "EX-01!"]) {
+      const problem = problemOf(() => CodigoDeBarras.de(invalido));
       expect(problem.code).toBe("validation-error");
       expect(problem.detail).toBe("Código de barras inválido.");
       expect(problem.errors).toEqual([
@@ -430,8 +430,8 @@ describe("Objetos de valor de Circulação (sem identidade, iguais pelo valor, n
     expect(Matricula.de(" 2026-0001 ").valor).toBe("2026-0001");
     expect(Matricula.de(" 2026-0001 ").ehIgualA(Matricula.de("2026-0001"))).toBe(true);
     expect(Matricula.de("2026-0001").ehIgualA(Matricula.de("2026-0002"))).toBe(false);
-    for (const bad of ["1", "!2026-01", "2026_01!"]) {
-      const problem = problemOf(() => Matricula.de(bad));
+    for (const invalido of ["1", "!2026-01", "2026_01!"]) {
+      const problem = problemOf(() => Matricula.de(invalido));
       expect(problem.code).toBe("validation-error");
       expect(problem.detail).toBe("Matrícula acadêmica inválida.");
       expect(problem.errors).toEqual([
@@ -446,15 +446,15 @@ describe("Objetos de valor de Circulação (sem identidade, iguais pelo valor, n
     expect(Email.de("Ana.SILVA@ALU.EDU.BR").valor).toBe("Ana.SILVA@alu.edu.br");
     expect(Email.de(" marta@Escola.Example ").ehIgualA(Email.de("marta@escola.example"))).toBe(true);
     expect(Email.de("MARTA@escola.example").ehIgualA(Email.de("marta@escola.example"))).toBe(false);
-    const bads = [
+    const invalidos = [
       "marta.escola.example",
       "marta@escola",
       "@escola.example",
       "marta silva@escola.example",
       "marta@escola.example x",
     ];
-    for (const bad of bads) {
-      const problem = problemOf(() => Email.de(bad));
+    for (const invalido of invalidos) {
+      const problem = problemOf(() => Email.de(invalido));
       expect(problem.code).toBe("validation-error");
       expect(problem.detail).toBe("E-mail inválido.");
       expect(problem.errors).toEqual([{ field: "email", message: "deve ter um @ e um domínio com ponto, sem espaços" }]);
@@ -469,8 +469,8 @@ describe("Objetos de valor de Circulação (sem identidade, iguais pelo valor, n
     expect(Dinheiro.deCentavos(250).ehIgualA(Dinheiro.deCentavos(251))).toBe(false);
     expect(Dinheiro.deCentavos(350).formatar()).toBe("R$ 3,50");
     expect(Dinheiro.deCentavos(5).formatar()).toBe("R$ 0,05");
-    for (const bad of [-1, 1.5]) {
-      const problem = problemOf(() => Dinheiro.deCentavos(bad));
+    for (const invalido of [-1, 1.5]) {
+      const problem = problemOf(() => Dinheiro.deCentavos(invalido));
       expect(problem.code).toBe("validation-error");
       expect(problem.detail).toBe("Valor em dinheiro inválido: use centavos inteiros, sem valor negativo.");
     }

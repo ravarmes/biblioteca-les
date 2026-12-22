@@ -2,7 +2,7 @@
 import type { CadastrarExemplarRequest, ExemplarDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
-import { type CirculacaoDeps, paraExemplarDto, registrarExemplarNovo, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
+import { cadastrarExemplarNovo, type CirculacaoDeps, paraExemplarDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
 export interface CadastrarExemplarPreparado {
   readonly tituloObra: string;
@@ -29,13 +29,13 @@ export function criarCadastrarExemplarHandler(
     },
     handle: async ({ input, trx, emit, afterCommit, prepared }) => {
       // Todo exemplar novo atende a fila: com reserva aguardando nasce reservado para a mais antiga (RN-13).
-      const { exemplar, reservaAtendida } = await registrarExemplarNovo(
+      const { exemplar, reservaAtendida } = await cadastrarExemplarNovo(
         { repo: repositoryFor(trx), avisos: deps.avisos, afterCommit },
         { obraId: input.obraId, codigoDeBarras: input.codigoDeBarras, tituloObra: prepared.tituloObra },
         clock.nowIso(),
       );
       emit({
-        action: "exemplar.registrado",
+        action: "exemplar.cadastrado",
         resourceType: "exemplar",
         resourceId: exemplar.id,
         changes: {

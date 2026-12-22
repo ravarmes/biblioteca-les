@@ -22,7 +22,7 @@ export function criarListarExemplaresHandler(
     allowedRoles: ["bibliotecaria", "aluno"],
     prepare: async ({ input, read }) => {
       const page = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).listarExemplares(input));
-      const obras = await deps.acervo.buscarObrasPorIds(page.items.map((c) => c.obraId));
+      const obras = await deps.acervo.buscarObrasPorIds(page.items.map((exemplar) => exemplar.obraId));
       const titulos = new Map<string, string>();
       for (const [id, resumo] of obras) {
         titulos.set(id, resumo.titulo);

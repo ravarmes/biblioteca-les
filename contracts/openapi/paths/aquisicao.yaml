@@ -169,7 +169,7 @@ pedidoRecebimentos:
       Restrito à `bibliotecaria`. Cada exemplar é identificado pelo código de barras lido no balcão (ADR-0006).
       O recebimento é tudo ou nada: se algum item passar do encomendado, o lote inteiro é recusado com
       `409 /problems/recebimento-excede-pedido`. O mesmo código repetido no corpo é `400 /problems/validation-error`;
-      código já recebido ou já registrado na Circulação é `409 /problems/codigo-de-barras-ja-cadastrado`; pedido `aberto` ou
+      código já recebido ou já cadastrado na Circulação é `409 /problems/codigo-de-barras-ja-cadastrado`; pedido `aberto` ou
       `cancelado` é `409 /problems/situacao-do-pedido-invalida`. Depois do `COMMIT`, a Aquisição publica o evento
       `ExemplaresRecebidos` v1 para a Circulação (ADR-0031).
     security:

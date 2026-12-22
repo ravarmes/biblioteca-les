@@ -16,6 +16,7 @@ import { CalendarioConformistaClient } from "../infraestrutura/calendario-client
 import { InMemoryCirculacaoRepository } from "../infraestrutura/in-memory-circulacao-repo.ts";
 import { InMemorySecretaria } from "../infraestrutura/tradutor-da-secretaria.ts";
 import { criarCadastrarExemplarHandler } from "./cadastrar-exemplar/handler.ts";
+import { criarCadastrarExemplaresRecebidosHandler } from "./cadastrar-exemplares-recebidos/handler.ts";
 import type { CirculacaoDeps } from "./compartilhado.ts";
 import { criarConsultarDisponibilidadeDaObraHandler } from "./consultar-disponibilidade-da-obra/handler.ts";
 import { criarConsultarResumoDoAlunoHandler } from "./consultar-resumo-do-aluno/handler.ts";
@@ -25,7 +26,6 @@ import { criarEmprestarExemplarHandler } from "./emprestar-exemplar/handler.ts";
 import { criarExpirarReservaHandler } from "./expirar-reserva/handler.ts";
 import { criarListarExemplaresHandler } from "./listar-exemplares/handler.ts";
 import { criarQuitarMultaHandler } from "./quitar-multa/handler.ts";
-import { criarRegistrarExemplaresRecebidosHandler } from "./registrar-exemplares-recebidos/handler.ts";
 import { criarRenovarEmprestimoHandler } from "./renovar-emprestimo/handler.ts";
 import { criarReservarObraHandler } from "./reservar-obra/handler.ts";
 import { criarRetirarExemplarReservadoHandler } from "./retirar-exemplar-reservado/handler.ts";
@@ -88,12 +88,12 @@ function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
     acervo: {
       buscarObra: async (id) => obras.get(id) ?? null,
       buscarObrasPorIds: async (ids) => {
-        const m = new Map<string, ResumoInternoDaObra>();
+        const encontradas = new Map<string, ResumoInternoDaObra>();
         for (const id of ids) {
           const encontrado = obras.get(id);
-          if (encontrado) m.set(id, encontrado);
+          if (encontrado) encontradas.set(id, encontrado);
         }
-        return m;
+        return encontradas;
       },
     },
     tabelaDeMulta: {
@@ -164,30 +164,30 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     ).rejects.toMatchObject({ code: "not-found", detail: "Exemplar não encontrado." });
 
     // Obra sem fila de reserva: o exemplar nasce disponível (com fila, nasce reservado: spec 006 [9.1])
-    const c1 = await mediator.send(cadastrarExemplar, { obraId: obra1.id, codigoDeBarras: "ex-01" }, { principal: bibliotecaria });
-    expect(c1.situacao).toBe("disponivel");
+    const exemplar1 = await mediator.send(cadastrarExemplar, { obraId: obra1.id, codigoDeBarras: "ex-01" }, { principal: bibliotecaria });
+    expect(exemplar1.situacao).toBe("disponivel");
     expect(audit.events.at(-1)).toEqual(
       expect.objectContaining({
-        action: "exemplar.registrado",
+        action: "exemplar.cadastrado",
         resourceType: "exemplar",
-        resourceId: c1.id,
+        resourceId: exemplar1.id,
         changes: { obraId: obra1.id, codigoDeBarras: "EX-01", situacao: "disponivel", reservaAtendidaId: null },
       }),
     );
 
-    const c2 = await mediator.send(cadastrarExemplar, { obraId: obra1.id, codigoDeBarras: "EX-02" }, { principal: bibliotecaria });
-    const c3 = await mediator.send(cadastrarExemplar, { obraId: obra2.id, codigoDeBarras: "EX-03" }, { principal: bibliotecaria });
-    const c4 = await mediator.send(cadastrarExemplar, { obraId: obra2.id, codigoDeBarras: "EX-04" }, { principal: bibliotecaria });
-    const c5 = await mediator.send(cadastrarExemplar, { obraId: obra2.id, codigoDeBarras: "EX-05" }, { principal: bibliotecaria });
+    const exemplar2 = await mediator.send(cadastrarExemplar, { obraId: obra1.id, codigoDeBarras: "EX-02" }, { principal: bibliotecaria });
+    const exemplar3 = await mediator.send(cadastrarExemplar, { obraId: obra2.id, codigoDeBarras: "EX-03" }, { principal: bibliotecaria });
+    const exemplar4 = await mediator.send(cadastrarExemplar, { obraId: obra2.id, codigoDeBarras: "EX-04" }, { principal: bibliotecaria });
+    const exemplar5 = await mediator.send(cadastrarExemplar, { obraId: obra2.id, codigoDeBarras: "EX-05" }, { principal: bibliotecaria });
 
-    expect(c1.codigoDeBarras).toBe("EX-01");
+    expect(exemplar1.codigoDeBarras).toBe("EX-01");
     await expect(
       mediator.send(cadastrarExemplar, { obraId: obra1.id, codigoDeBarras: "EX-01" }, { principal: bibliotecaria }),
     ).rejects.toMatchObject({ code: "codigo-de-barras-ja-cadastrado" });
 
-    const listed = await mediator.send(listarExemplares, { obraId: obra1.id, limit: 20 }, { principal: aluno });
-    expect(listed.items).toHaveLength(2);
-    expect(listed.items[0]?.tituloObra).toBe("Domain-Driven Design");
+    const listados = await mediator.send(listarExemplares, { obraId: obra1.id, limit: 20 }, { principal: aluno });
+    expect(listados.items).toHaveLength(2);
+    expect(listados.items[0]?.tituloObra).toBe("Domain-Driven Design");
 
     // Aluno não pode emprestar no balcão
     await expect(
@@ -200,18 +200,18 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     ).rejects.toMatchObject({ code: "matricula-inativa" });
 
     // Aluno ativo empresta 3 exemplares -> vencimento em 14 dias letivos (2026-11-30)
-    const l1 = await mediator.send(
+    const emprestimo1 = await mediator.send(
       emprestarExemplar,
       { matriculaAluno: "2026-0001", codigoDeBarras: "EX-01" },
       { principal: bibliotecaria },
     );
-    expect(l1.situacao).toBe("ativo");
-    expect(l1.dataPrevista).toBe("2026-11-30");
-    expect(l1.tituloObra).toBe("Domain-Driven Design");
+    expect(emprestimo1.situacao).toBe("ativo");
+    expect(emprestimo1.dataPrevista).toBe("2026-11-30");
+    expect(emprestimo1.tituloObra).toBe("Domain-Driven Design");
     expect(audit.events.at(-1)).toMatchObject({
       action: "emprestimo.criado",
       resourceType: "emprestimo",
-      resourceId: l1.id,
+      resourceId: emprestimo1.id,
       changes: { codigoDeBarras: "EX-01", matriculaAluno: "2026-0001", dataPrevista: "2026-11-30" },
     });
 
@@ -221,17 +221,17 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     ).rejects.toMatchObject({ code: "situacao-do-exemplar-invalida" });
 
     // Não pode dar baixa em exemplar emprestado
-    await expect(mediator.send(darBaixaEmExemplar, { exemplarId: c1.id, versao: 2 }, { principal: bibliotecaria })).rejects.toMatchObject({
+    await expect(mediator.send(darBaixaEmExemplar, { exemplarId: exemplar1.id, versao: 2 }, { principal: bibliotecaria })).rejects.toMatchObject({
       code: "situacao-do-exemplar-invalida",
     });
 
     // Dá baixa definitiva em EX-05 disponível, registra auditoria e bloqueia empréstimo dele
-    const baixado = await mediator.send(darBaixaEmExemplar, { exemplarId: c5.id, versao: 1 }, { principal: bibliotecaria });
+    const baixado = await mediator.send(darBaixaEmExemplar, { exemplarId: exemplar5.id, versao: 1 }, { principal: bibliotecaria });
     expect(baixado.situacao).toBe("baixado");
     expect(audit.events.at(-1)).toMatchObject({
       action: "exemplar.baixado",
       resourceType: "exemplar",
-      resourceId: c5.id,
+      resourceId: exemplar5.id,
       changes: { codigoDeBarras: "EX-05", situacao: { antes: "disponivel", depois: "baixado" } },
     });
     await expect(
@@ -244,7 +244,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     await expect(
       mediator.send(emprestarExemplar, { matriculaAluno: "2026-0001", codigoDeBarras: "EX-04" }, { principal: bibliotecaria }),
     ).rejects.toMatchObject({ code: "limite-de-emprestimos-atingido" });
-    expect(c4.situacao).toBe("disponivel");
+    expect(exemplar4.situacao).toBe("disponivel");
 
     // Paginação de listarExemplares e fallback quando a obra foi removida do catálogo em cache
     const page1 = await mediator.send(listarExemplares, { situacao: "emprestado", limit: 2 }, { principal: bibliotecaria });
@@ -252,28 +252,28 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     expect(page1.nextCursor).toBeTruthy();
 
     obras.delete(obra1.id);
-    const listedFallback = await mediator.send(listarExemplares, { obraId: obra1.id, limit: 20 }, { principal: aluno });
-    expect(listedFallback.items.every((c) => c.tituloObra === "Obra não identificada")).toBe(true);
+    const listadosSemObra = await mediator.send(listarExemplares, { obraId: obra1.id, limit: 20 }, { principal: aluno });
+    expect(listadosSemObra.items.every((exemplar) => exemplar.tituloObra === "Obra não identificada")).toBe(true);
   });
 
   test("[2.1]-[2.4] [5.3] [5.4] devolução no prazo/atraso, resumo completo do aluno, fallback de obra ausente e quitação", async () => {
     const { deps, mediator, audit, clock, obras, obra1, definirValorDiarioCentavos } = buildTestHarness("2026-11-10T10:00:00.000Z");
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
-    const anaPrincipal = aPrincipal({ role: "aluno", matriculaAluno: "2026-0001" });
+    const principalDaAna = aPrincipal({ role: "aluno", matriculaAluno: "2026-0001" });
     const principalSemMatricula = aPrincipal({ role: "aluno", matriculaAluno: null });
 
     const cadastrarExemplar = criarCadastrarExemplarHandler(deps);
     const emprestarExemplar = criarEmprestarExemplarHandler(deps);
     const devolverExemplar = criarDevolverExemplarHandler(deps);
     const quitarMulta = criarQuitarMultaHandler(deps);
-    const resumoHandler = criarConsultarResumoDoAlunoHandler(deps);
+    const consultarResumo = criarConsultarResumoDoAlunoHandler(deps);
     expect(devolverExemplar.name).toBe("circulacao.devolver-exemplar");
     expect(quitarMulta.name).toBe("circulacao.quitar-multa");
-    expect(resumoHandler.name).toBe("circulacao.consultar-resumo-do-aluno");
+    expect(consultarResumo.name).toBe("circulacao.consultar-resumo-do-aluno");
 
     // Aluno ainda não cadastrado localmente, mas existente na Secretaria -> cria via upsert e retorna resumo vazio
     const primeiroResumo = await mediator.send(
-      resumoHandler,
+      consultarResumo,
       { matricula: "2026-0002" },
       { principal: bibliotecaria },
     );
@@ -290,12 +290,12 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
 
     // Aluno inexistente tanto localmente quanto na Secretaria -> not-found
     await expect(
-      mediator.send(resumoHandler, { matricula: "9999-9999" }, { principal: bibliotecaria }),
+      mediator.send(consultarResumo, { matricula: "9999-9999" }, { principal: bibliotecaria }),
     ).rejects.toMatchObject({ code: "not-found", detail: "Aluno com matrícula '9999-9999' não encontrado." });
 
     // Aluno sem matriculaAluno no principal -> forbidden
     await expect(
-      mediator.send(resumoHandler, { matricula: "2026-0001" }, { principal: principalSemMatricula }),
+      mediator.send(consultarResumo, { matricula: "2026-0001" }, { principal: principalSemMatricula }),
     ).rejects.toMatchObject({ code: "forbidden" });
 
     // Devolver codigoDeBarras inexistente / pagar multa inexistente -> not-found
@@ -320,9 +320,9 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
 
     // Resumo antes da devolução lista os 2 empréstimos com código de barras e título da obra
     const resumoIntermediarioDaAna = await mediator.send(
-      resumoHandler,
+      consultarResumo,
       { matricula: " 2026-0001 " },
-      { principal: anaPrincipal },
+      { principal: principalDaAna },
     );
     expect(resumoIntermediarioDaAna.quantidadeEmprestimosAtivos).toBe(2);
     expect(resumoIntermediarioDaAna.emprestimosAtivos[0]?.codigoDeBarras).toBeTruthy();
@@ -368,13 +368,13 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     ).rejects.toMatchObject({ code: "multa-pendente", detail: expect.stringContaining("R$ 7,50") });
 
     // Outro aluno tentando consultar resumo de Ana -> forbidden
-    const brunoPrincipal = aPrincipal({ role: "aluno", matriculaAluno: "2026-0002" });
+    const principalDoBruno = aPrincipal({ role: "aluno", matriculaAluno: "2026-0002" });
     await expect(
-      mediator.send(resumoHandler, { matricula: "2026-0001" }, { principal: brunoPrincipal }),
+      mediator.send(consultarResumo, { matricula: "2026-0001" }, { principal: principalDoBruno }),
     ).rejects.toMatchObject({ code: "forbidden" });
 
     // Ana consulta próprio resumo e vê a multa
-    const resumoAntes = await mediator.send(resumoHandler, { matricula: "2026-0001" }, { principal: anaPrincipal });
+    const resumoAntes = await mediator.send(consultarResumo, { matricula: "2026-0001" }, { principal: principalDaAna });
     expect(resumoAntes.multas).toHaveLength(1);
     expect(resumoAntes.multas[0]?.situacao).toBe("pendente");
 
@@ -397,7 +397,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
 
     // Com obra removida do catálogo, fallback 'Obra não identificada' aparece em resumo e devolverExemplar
     obras.delete(obra1.id);
-    const resumoAlternativo = await mediator.send(resumoHandler, { matricula: "2026-0001" }, { principal: anaPrincipal });
+    const resumoAlternativo = await mediator.send(consultarResumo, { matricula: "2026-0001" }, { principal: principalDaAna });
     expect(resumoAlternativo.emprestimosAtivos[0]?.tituloObra).toBe("Obra não identificada");
     const devolucaoAlternativa = await mediator.send(devolverExemplar, { codigoDeBarras: "EX-10" }, { principal: bibliotecaria });
     expect(devolucaoAlternativa.exemplar.tituloObra).toBe("Obra não identificada");
@@ -431,7 +431,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     const devolverExemplar = criarDevolverExemplarHandler(deps);
     const retirarExemplarReservado = criarRetirarExemplarReservadoHandler(deps);
     const expirarReserva = criarExpirarReservaHandler(deps);
-    const resumoHandler = criarConsultarResumoDoAlunoHandler(deps);
+    const consultarResumo = criarConsultarResumoDoAlunoHandler(deps);
 
     expect(disponibilidade.name).toBe("circulacao.consultar-disponibilidade-da-obra");
     expect(disponibilidade.readOnly).toBe(true);
@@ -461,9 +461,9 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     ).rejects.toMatchObject({ code: "not-found", detail: "Reserva não encontrada." });
 
     // Obra sem nenhum exemplar circulante -> podeReservar false e reservarObra rejeita situacao-do-exemplar-invalida
-    const emptyAv = await mediator.send(disponibilidade, { obraId: obra1.id }, { principal: ana });
-    expect(emptyAv.totalExemplares).toBe(0);
-    expect(emptyAv.podeReservar).toBe(false);
+    const semExemplares = await mediator.send(disponibilidade, { obraId: obra1.id }, { principal: ana });
+    expect(semExemplares.totalExemplares).toBe(0);
+    expect(semExemplares.podeReservar).toBe(false);
     await expect(mediator.send(reservarObra, { obraId: obra1.id }, { principal: ana })).rejects.toMatchObject({
       code: "situacao-do-exemplar-invalida",
       detail: "Esta obra não possui exemplares circulantes ativos para reserva.",
@@ -484,7 +484,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     await mediator.send(cadastrarExemplar, { obraId: obra1.id, codigoDeBarras: "EX-20" }, { principal: bibliotecaria });
     const exemplarBaixado = await mediator.send(cadastrarExemplar, { obraId: obra1.id, codigoDeBarras: "EX-20B" }, { principal: bibliotecaria });
     await mediator.send(darBaixaEmExemplar, { exemplarId: exemplarBaixado.id, versao: 1 }, { principal: bibliotecaria });
-    const cReservadoObra1 = await mediator.send(
+    const exemplarReservado = await mediator.send(
       cadastrarExemplar,
       { obraId: obra1.id, codigoDeBarras: "EX-21" },
       { principal: bibliotecaria },
@@ -505,8 +505,8 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     await mediator.send(emprestarExemplar, { matriculaAluno: "2026-0002", codigoDeBarras: "EX-21" }, { principal: bibliotecaria });
 
     // Total inclui exemplaresBaixados (= 3), mas podeReservar usa (total - baixado = 2 > 0) e disponível === 0
-    const disp = await mediator.send(disponibilidade, { obraId: obra1.id }, { principal: ana });
-    expect(disp).toEqual({
+    const comExemplares = await mediator.send(disponibilidade, { obraId: obra1.id }, { principal: ana });
+    expect(comExemplares).toEqual({
       obraId: obra1.id,
       totalExemplares: 3,
       exemplaresDisponiveis: 0,
@@ -526,9 +526,9 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     ).rejects.toMatchObject({ code: "forbidden" });
 
     // Diego renova o próprio empréstimo como aluno antes de existir reserva
-    const diegoPrincipal = aPrincipal({ role: "aluno", matriculaAluno: "2026-0004" });
+    const principalDoDiego = aPrincipal({ role: "aluno", matriculaAluno: "2026-0004" });
     clock.setNow("2026-11-12T10:00:00.000Z");
-    const renovado = await mediator.send(renovarEmprestimo, { emprestimoId: emprestimo.id, versao: 1 }, { principal: diegoPrincipal });
+    const renovado = await mediator.send(renovarEmprestimo, { emprestimoId: emprestimo.id, versao: 1 }, { principal: principalDoDiego });
     expect(renovado.quantidadeRenovacoes).toBe(1);
     expect(renovado.versao).toBe(2);
     expect(audit.events.at(-1)).toMatchObject({
@@ -594,13 +594,13 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     });
 
     // Enquanto emprestado === 1 e reservado === 1 (emprestado - reservado === 0, mas + === 2!), reservar como Diego funciona!
-    const reservaDiego = await mediator.send(reservarObra, { obraId: obra1.id }, { principal: diegoPrincipal });
+    const reservaDiego = await mediator.send(reservarObra, { obraId: obra1.id }, { principal: principalDoDiego });
     expect(reservaDiego.situacao).toBe("aguardando");
 
     // Resumo de Ana mostra reserva pronta com codigoDeBarrasAtribuido, e resumo de Bruno mostra aguardando com codigoDeBarrasAtribuido null
-    const reservaNoResumoDaAna = await mediator.send(resumoHandler, { matricula: "2026-0001" }, { principal: ana });
+    const reservaNoResumoDaAna = await mediator.send(consultarResumo, { matricula: "2026-0001" }, { principal: ana });
     expect(reservaNoResumoDaAna.reservas[0]?.codigoDeBarrasAtribuido).toBe("EX-20");
-    const reservaNoResumoDoBruno = await mediator.send(resumoHandler, { matricula: "2026-0002" }, { principal: bruno });
+    const reservaNoResumoDoBruno = await mediator.send(consultarResumo, { matricula: "2026-0002" }, { principal: bruno });
     expect(reservaNoResumoDoBruno.reservas[0]?.codigoDeBarrasAtribuido).toBeNull();
 
     // Passam 4 dias (expirou a janela de 3 dias de Ana) -> tentativa de retirar falha com reserva-expirada
@@ -641,7 +641,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     });
 
     // Bruno devolve EX-21 (emprestado no início) -> promove Diego (último da fila), sem mais espera depois dele
-    await mediator.send(devolverExemplar, { codigoDeBarras: cReservadoObra1.codigoDeBarras }, { principal: bibliotecaria });
+    await mediator.send(devolverExemplar, { codigoDeBarras: exemplarReservado.codigoDeBarras }, { principal: bibliotecaria });
     clock.advanceDays(5);
     const ultimaExpirada = await mediator.send(expirarReserva, { reservaId: reservaDiego.id, versao: 2 }, { principal: bibliotecaria });
     expect(ultimaExpirada.reservaExpirada.situacao).toBe("expirada");
@@ -660,10 +660,10 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     // Obra 2 só com exemplar baixado tem podeReservar === false
     const unicoExemplarBaixado = await mediator.send(cadastrarExemplar, { obraId: obra2.id, codigoDeBarras: "EX-W2" }, { principal: bibliotecaria });
     await mediator.send(darBaixaEmExemplar, { exemplarId: unicoExemplarBaixado.id, versao: 1 }, { principal: bibliotecaria });
-    const dispObra2 = await mediator.send(disponibilidade, { obraId: obra2.id }, { principal: ana });
-    expect(dispObra2.totalExemplares).toBe(1);
-    expect(dispObra2.exemplaresBaixados).toBe(1);
-    expect(dispObra2.podeReservar).toBe(false);
+    const soComBaixado = await mediator.send(disponibilidade, { obraId: obra2.id }, { principal: ana });
+    expect(soComBaixado.totalExemplares).toBe(1);
+    expect(soComBaixado.exemplaresBaixados).toBe(1);
+    expect(soComBaixado.podeReservar).toBe(false);
 
     // Fallback de título ausente no catálogo em retirarExemplarReservado / expirarReserva / renovarEmprestimo / darBaixaEmExemplar
     const emprestimoAlternativo = await mediator.send(
@@ -681,7 +681,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
 
     const baixadoAlternativo = await mediator.send(
       darBaixaEmExemplar,
-      { exemplarId: cReservadoObra1.id, versao: ultimaExpirada.exemplar.versao },
+      { exemplarId: exemplarReservado.id, versao: ultimaExpirada.exemplar.versao },
       { principal: bibliotecaria },
     );
     expect(baixadoAlternativo.tituloObra).toBe("Obra não identificada");
@@ -811,7 +811,7 @@ function umEventoExemplaresRecebidos(
 
 /**
  * Obra 1 com o único exemplar (`EMP-01`) emprestado a Diego e a fila de reservas `aguardando` na ordem pedida,
- * uma por segundo (a primeira é a mais antiga). O relógio fica parado em 2026-12-21T10:00:00Z para o registro.
+ * uma por segundo (a primeira é a mais antiga). O relógio fica parado em 2026-12-21T10:00:00Z para o cadastro.
  */
 async function harnessComFila(matriculas: readonly string[]) {
   const harness = buildTestHarness("2026-12-21T09:00:00.000Z");
@@ -869,15 +869,15 @@ function aTransactionalMediator(repo: InMemoryCirculacaoRepository, audit: InMem
   });
 }
 
-describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos e atende a fila (spec 006 História 4)", () => {
-  test("[4.1] obra sem reserva aguardando: os 2 exemplares nascem disponíveis, cada um audita exemplar.registrado com origem aquisicao e nenhum aviso sai", async () => {
+describe("Assinante do ExemplaresRecebidos v1: cadastra os exemplares recebidos e atende a fila (spec 006 História 4)", () => {
+  test("[4.1] obra sem reserva aguardando: os 2 exemplares nascem disponíveis, cada um audita exemplar.cadastrado com origem aquisicao e nenhum aviso sai", async () => {
     const { deps, mediator, audit, repo, obra2, eventosDeExemplarNovoEntregues } = buildTestHarness("2026-12-21T10:00:00.000Z");
-    const registrarRecebidos = criarRegistrarExemplaresRecebidosHandler(deps);
-    expect(registrarRecebidos.name).toBe("circulacao.registrar-exemplares-recebidos");
-    expect(registrarRecebidos.readOnly).toBeUndefined();
+    const cadastrarRecebidos = criarCadastrarExemplaresRecebidosHandler(deps);
+    expect(cadastrarRecebidos.name).toBe("circulacao.cadastrar-exemplares-recebidos");
+    expect(cadastrarRecebidos.readOnly).toBeUndefined();
 
     const result = await mediator.send(
-      registrarRecebidos,
+      cadastrarRecebidos,
       umEventoExemplaresRecebidos([
         { obraId: obra2.id, codigoDeBarras: "AQ-0001" },
         { obraId: obra2.id, codigoDeBarras: "AQ-0002" },
@@ -885,18 +885,18 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
     );
 
     expect(result.codigosDeBarrasIgnorados).toEqual([]);
-    expect(result.registrados.map((exemplar) => [exemplar.codigoDeBarras, exemplar.situacao, exemplar.obraId, exemplar.tituloObra])).toEqual([
+    expect(result.cadastrados.map((exemplar) => [exemplar.codigoDeBarras, exemplar.situacao, exemplar.obraId, exemplar.tituloObra])).toEqual([
       ["AQ-0001", "disponivel", obra2.id, "Clean Architecture"],
       ["AQ-0002", "disponivel", obra2.id, "Clean Architecture"],
     ]);
-    const stored = [...repo.exemplares.values()];
-    expect(stored.map((exemplar) => [exemplar.codigoDeBarras.valor, exemplar.situacao, exemplar.obraId, exemplar.versao])).toEqual([
+    const gravados = [...repo.exemplares.values()];
+    expect(gravados.map((exemplar) => [exemplar.codigoDeBarras.valor, exemplar.situacao, exemplar.obraId, exemplar.versao])).toEqual([
       ["AQ-0001", "disponivel", obra2.id, 1],
       ["AQ-0002", "disponivel", obra2.id, 1],
     ]);
     expect(audit.events).toEqual(
-      result.registrados.map((exemplar) => ({
-        action: "exemplar.registrado",
+      result.cadastrados.map((exemplar) => ({
+        action: "exemplar.cadastrado",
         resourceType: "exemplar",
         resourceId: exemplar.id,
         actorId: null,
@@ -923,11 +923,11 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
     const [reservaA, reservaB] = reservas;
 
     const result = await mediator.send(
-      criarRegistrarExemplaresRecebidosHandler(deps),
+      criarCadastrarExemplaresRecebidosHandler(deps),
       umEventoExemplaresRecebidos([{ obraId: obra1.id, codigoDeBarras: "AQ-0101" }]),
     );
 
-    const [exemplar] = result.registrados;
+    const [exemplar] = result.cadastrados;
     expect(exemplar).toMatchObject({ codigoDeBarras: "AQ-0101", situacao: "reservado", versao: 1, tituloObra: "Domain-Driven Design" });
     expect(repo.reservas.get(reservaA!.id)).toMatchObject({
       situacao: "pronta",
@@ -938,7 +938,7 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
     expect(repo.reservas.get(reservaB!.id)).toMatchObject({ situacao: "aguardando", exemplarAtribuidoId: null, expiraEm: null });
     expect(audit.events.slice(auditoriaAntes)).toEqual([
       expect.objectContaining({
-        action: "exemplar.registrado",
+        action: "exemplar.cadastrado",
         resourceId: exemplar!.id,
         changes: expect.objectContaining({ situacao: "reservado", reservaAtendidaId: reservaA!.id, origem: "aquisicao" }),
       }),
@@ -966,32 +966,32 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
 
   test("[4.3] na ordem do evento: com 1 reserva e 2 exemplares o segundo nasce disponível; com 3 reservas e 2 exemplares a terceira continua aguardando", async () => {
     const umaReserva = await harnessComFila(["2026-0001"]);
-    const first = await umaReserva.mediator.send(
-      criarRegistrarExemplaresRecebidosHandler(umaReserva.deps),
+    const primeira = await umaReserva.mediator.send(
+      criarCadastrarExemplaresRecebidosHandler(umaReserva.deps),
       umEventoExemplaresRecebidos([
         { obraId: umaReserva.obra1.id, codigoDeBarras: "AQ-0202" },
         { obraId: umaReserva.obra1.id, codigoDeBarras: "AQ-0201" },
       ]),
     );
-    expect(first.registrados.map((exemplar) => [exemplar.codigoDeBarras, exemplar.situacao])).toEqual([
+    expect(primeira.cadastrados.map((exemplar) => [exemplar.codigoDeBarras, exemplar.situacao])).toEqual([
       ["AQ-0202", "reservado"],
       ["AQ-0201", "disponivel"],
     ]);
-    expect(umaReserva.repo.reservas.get(umaReserva.reservas[0]!.id)?.exemplarAtribuidoId).toBe(first.registrados[0]!.id);
+    expect(umaReserva.repo.reservas.get(umaReserva.reservas[0]!.id)?.exemplarAtribuidoId).toBe(primeira.cadastrados[0]!.id);
     expect(umaReserva.eventosDeExemplarNovoEntregues.map((evento) => evento.codigoDeBarras)).toEqual(["AQ-0202"]);
 
     const tresReservas = await harnessComFila(["2026-0001", "2026-0002", "2026-0005"]);
     const [reservaA, reservaB, reservaE] = tresReservas.reservas;
-    const second = await tresReservas.mediator.send(
-      criarRegistrarExemplaresRecebidosHandler(tresReservas.deps),
+    const segunda = await tresReservas.mediator.send(
+      criarCadastrarExemplaresRecebidosHandler(tresReservas.deps),
       umEventoExemplaresRecebidos([
         { obraId: tresReservas.obra1.id, codigoDeBarras: "AQ-0301" },
         { obraId: tresReservas.obra1.id, codigoDeBarras: "AQ-0302" },
       ]),
     );
-    expect(second.registrados.map((exemplar) => exemplar.situacao)).toEqual(["reservado", "reservado"]);
-    expect(tresReservas.repo.reservas.get(reservaA!.id)).toMatchObject({ situacao: "pronta", exemplarAtribuidoId: second.registrados[0]!.id });
-    expect(tresReservas.repo.reservas.get(reservaB!.id)).toMatchObject({ situacao: "pronta", exemplarAtribuidoId: second.registrados[1]!.id });
+    expect(segunda.cadastrados.map((exemplar) => exemplar.situacao)).toEqual(["reservado", "reservado"]);
+    expect(tresReservas.repo.reservas.get(reservaA!.id)).toMatchObject({ situacao: "pronta", exemplarAtribuidoId: segunda.cadastrados[0]!.id });
+    expect(tresReservas.repo.reservas.get(reservaB!.id)).toMatchObject({ situacao: "pronta", exemplarAtribuidoId: segunda.cadastrados[1]!.id });
     expect(tresReservas.repo.reservas.get(reservaE!.id)).toMatchObject({ situacao: "aguardando", exemplarAtribuidoId: null });
     expect(
       tresReservas.eventosDeExemplarNovoEntregues.map((evento) => [evento.codigoDeBarras, evento.reservaAtendida.matriculaAluno]),
@@ -1001,21 +1001,21 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
     ]);
   });
 
-  test("[4.4] a reentrega do evento (ou outro evento com código já registrado) não duplica Exemplar, não muda Reserva e não avisa de novo", async () => {
+  test("[4.4] a reentrega do evento (ou outro evento com código já cadastrado) não duplica Exemplar, não muda Reserva e não avisa de novo", async () => {
     const { deps, mediator, audit, repo, obra1, reservas, eventosDeExemplarNovoEntregues } = await harnessComFila([
       "2026-0001",
       "2026-0002",
     ]);
-    const registrarRecebidos = criarRegistrarExemplaresRecebidosHandler(deps);
+    const cadastrarRecebidos = criarCadastrarExemplaresRecebidosHandler(deps);
     const evento = umEventoExemplaresRecebidos([{ obraId: obra1.id, codigoDeBarras: "AQ-0401" }]);
 
-    await mediator.send(registrarRecebidos, evento);
+    await mediator.send(cadastrarRecebidos, evento);
     const exemplaresDepoisDoPrimeiro = new Map(repo.exemplares);
     const reservasDepoisDaPrimeira = new Map(repo.reservas);
     const auditoriaDepoisDaPrimeira = audit.events.length;
 
-    const again = await mediator.send(registrarRecebidos, evento);
-    expect(again).toEqual({ registrados: [], codigosDeBarrasIgnorados: ["AQ-0401"] });
+    const deNovo = await mediator.send(cadastrarRecebidos, evento);
+    expect(deNovo).toEqual({ cadastrados: [], codigosDeBarrasIgnorados: ["AQ-0401"] });
     expect(repo.exemplares).toEqual(exemplaresDepoisDoPrimeiro);
     expect(repo.reservas).toEqual(reservasDepoisDaPrimeira);
     expect(audit.events).toHaveLength(auditoriaDepoisDaPrimeira);
@@ -1023,7 +1023,7 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
 
     // Outro evento: EMP-01 já existe na Circulação (emprestado) e é ignorado; o código novo atende B
     const outro = await mediator.send(
-      registrarRecebidos,
+      cadastrarRecebidos,
       umEventoExemplaresRecebidos([
         { obraId: obra1.id, codigoDeBarras: "EMP-01" },
         { obraId: obra1.id, codigoDeBarras: "AQ-0402" },
@@ -1031,33 +1031,33 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
       ]),
     );
     expect(outro.codigosDeBarrasIgnorados).toEqual(["EMP-01", "AQ-0402"]);
-    expect(outro.registrados.map((exemplar) => [exemplar.codigoDeBarras, exemplar.situacao])).toEqual([["AQ-0402", "reservado"]]);
+    expect(outro.cadastrados.map((exemplar) => [exemplar.codigoDeBarras, exemplar.situacao])).toEqual([["AQ-0402", "reservado"]]);
     expect([...repo.exemplares.values()].filter((exemplar) => exemplar.codigoDeBarras.valor === "EMP-01")).toMatchObject([
       { situacao: "emprestado" },
     ]);
     expect(repo.exemplares.size).toBe(3);
-    expect(repo.reservas.get(reservas[1]!.id)).toMatchObject({ situacao: "pronta", exemplarAtribuidoId: outro.registrados[0]!.id });
+    expect(repo.reservas.get(reservas[1]!.id)).toMatchObject({ situacao: "pronta", exemplarAtribuidoId: outro.cadastrados[0]!.id });
     expect(eventosDeExemplarNovoEntregues.map((entregue) => entregue.codigoDeBarras)).toEqual(["AQ-0401", "AQ-0402"]);
   });
 
   test("[4.4] cadastro manual do mesmo código que vence no meio do caminho: o assinante ignora o código, não atende a fila e não avisa ninguém", async () => {
     const { deps, mediator, audit, repo, obra1, reservas, eventosDeExemplarNovoEntregues } = await harnessComFila(["2026-0001"]);
-    const registrarRecebidos = criarRegistrarExemplaresRecebidosHandler(deps);
+    const cadastrarRecebidos = criarCadastrarExemplaresRecebidosHandler(deps);
 
     // Entre a leitura da fila e o INSERT do assinante, o cadastro manual grava o mesmo código
     const inserirExemplarSeAusente = repo.inserirExemplarSeAusente.bind(repo);
     repo.inserirExemplarSeAusente = async (exemplar) => {
-      await repo.inserirExemplar(Exemplar.registrar({ obraId: exemplar.obraId, codigoDeBarras: exemplar.codigoDeBarras.valor }, exemplar.criadoEm).props);
+      await repo.inserirExemplar(Exemplar.cadastrar({ obraId: exemplar.obraId, codigoDeBarras: exemplar.codigoDeBarras.valor }, exemplar.criadoEm).props);
       return inserirExemplarSeAusente(exemplar);
     };
     const auditoriaAntes = audit.events.length;
 
     const result = await mediator.send(
-      registrarRecebidos,
+      cadastrarRecebidos,
       umEventoExemplaresRecebidos([{ obraId: obra1.id, codigoDeBarras: "AQ-0450" }]),
     );
 
-    expect(result).toEqual({ registrados: [], codigosDeBarrasIgnorados: ["AQ-0450"] });
+    expect(result).toEqual({ cadastrados: [], codigosDeBarrasIgnorados: ["AQ-0450"] });
     expect([...repo.exemplares.values()].filter((exemplar) => exemplar.codigoDeBarras.valor === "AQ-0450")).toMatchObject([
       { situacao: "disponivel" },
     ]);
@@ -1068,24 +1068,24 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
 
   test("[4.5] evento com versaoEsquema 2 ou campo fora do contrato é rejeitado com validation-error e nada é gravado", async () => {
     const { deps, mediator, audit, repo, obra1, eventosDeExemplarNovoEntregues } = buildTestHarness("2026-12-21T10:00:00.000Z");
-    const registrarRecebidos = criarRegistrarExemplaresRecebidosHandler(deps);
+    const cadastrarRecebidos = criarCadastrarExemplaresRecebidosHandler(deps);
     const exemplares = [{ obraId: obra1.id, codigoDeBarras: "AQ-0501" }];
 
     const v2 = { ...umEventoExemplaresRecebidos(exemplares), versaoEsquema: 2 } as unknown as ExemplaresRecebidosEventV1;
-    await expect(mediator.send(registrarRecebidos, v2)).rejects.toMatchObject({ code: "validation-error" });
+    await expect(mediator.send(cadastrarRecebidos, v2)).rejects.toMatchObject({ code: "validation-error" });
     const extra = { ...umEventoExemplaresRecebidos(exemplares), nomeFornecedor: "Livraria Central" } as unknown as ExemplaresRecebidosEventV1;
-    await expect(mediator.send(registrarRecebidos, extra)).rejects.toMatchObject({ code: "validation-error" });
+    await expect(mediator.send(cadastrarRecebidos, extra)).rejects.toMatchObject({ code: "validation-error" });
 
     expect(repo.exemplares.size).toBe(0);
     expect(audit.events).toEqual([]);
     expect(eventosDeExemplarNovoEntregues).toEqual([]);
   });
 
-  test("[4.6] falha ao gravar o segundo exemplar: a transação aborta inteira, nenhuma Reserva muda, ninguém é avisado; a reentrega registra os dois", async () => {
+  test("[4.6] falha ao gravar o segundo exemplar: a transação aborta inteira, nenhuma Reserva muda, ninguém é avisado; a reentrega cadastra os dois", async () => {
     const { deps, repo, obra1, reservas, eventosDeExemplarNovoEntregues } = await harnessComFila(["2026-0001"]);
     const audit = new InMemoryAuditRecorder();
     const mediator = aTransactionalMediator(repo, audit);
-    const registrarRecebidos = criarRegistrarExemplaresRecebidosHandler(deps);
+    const cadastrarRecebidos = criarCadastrarExemplaresRecebidosHandler(deps);
     const evento = umEventoExemplaresRecebidos([
       { obraId: obra1.id, codigoDeBarras: "AQ-0601" },
       { obraId: obra1.id, codigoDeBarras: "AQ-0602" },
@@ -1097,7 +1097,7 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
       if (exemplar.codigoDeBarras.valor === "AQ-0602") throw new Error("falha simulada ao gravar o segundo exemplar");
       return inserirExemplarSeAusente(exemplar);
     };
-    await expect(mediator.send(registrarRecebidos, evento)).rejects.toThrowError(/falha simulada/);
+    await expect(mediator.send(cadastrarRecebidos, evento)).rejects.toThrowError(/falha simulada/);
 
     expect([...repo.exemplares.values()].map((exemplar) => exemplar.codigoDeBarras.valor)).toEqual(["EMP-01"]);
     expect(repo.reservas).toEqual(reservasAntes);
@@ -1105,12 +1105,12 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
     expect(eventosDeExemplarNovoEntregues).toEqual([]);
 
     repo.inserirExemplarSeAusente = inserirExemplarSeAusente;
-    const reentrega = await mediator.send(registrarRecebidos, evento);
-    expect(reentrega.registrados.map((exemplar) => [exemplar.codigoDeBarras, exemplar.situacao])).toEqual([
+    const reentrega = await mediator.send(cadastrarRecebidos, evento);
+    expect(reentrega.cadastrados.map((exemplar) => [exemplar.codigoDeBarras, exemplar.situacao])).toEqual([
       ["AQ-0601", "reservado"],
       ["AQ-0602", "disponivel"],
     ]);
-    expect(repo.reservas.get(reservas[0]!.id)).toMatchObject({ situacao: "pronta", exemplarAtribuidoId: reentrega.registrados[0]!.id });
+    expect(repo.reservas.get(reservas[0]!.id)).toMatchObject({ situacao: "pronta", exemplarAtribuidoId: reentrega.cadastrados[0]!.id });
     expect(audit.events).toHaveLength(2);
     expect(eventosDeExemplarNovoEntregues.map((entregue) => entregue.codigoDeBarras)).toEqual(["AQ-0601"]);
   });
@@ -1122,7 +1122,7 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
 
     await expect(
       mediator.send(
-        criarRegistrarExemplaresRecebidosHandler(deps),
+        criarCadastrarExemplaresRecebidosHandler(deps),
         umEventoExemplaresRecebidos([{ obraId: obra1.id, codigoDeBarras: "AQ-0801" }]),
       ),
     ).rejects.toMatchObject({
@@ -1140,16 +1140,16 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
     // Outra transação mexe na reserva (versão sobe) logo depois de a Circulação lê-la como a primeira da fila
     const buscarProximaReservaDaFila = repo.buscarProximaReservaDaFila.bind(repo);
     repo.buscarProximaReservaDaFila = async (obraId) => {
-      const read = await buscarProximaReservaDaFila(obraId);
-      if (read) {
-        repo.reservas.set(read.id, { ...read, situacao: "cancelada", versao: read.versao + 1 });
+      const lida = await buscarProximaReservaDaFila(obraId);
+      if (lida) {
+        repo.reservas.set(lida.id, { ...lida, situacao: "cancelada", versao: lida.versao + 1 });
       }
-      return read;
+      return lida;
     };
 
     await expect(
       mediator.send(
-        criarRegistrarExemplaresRecebidosHandler(deps),
+        criarCadastrarExemplaresRecebidosHandler(deps),
         umEventoExemplaresRecebidos([{ obraId: obra1.id, codigoDeBarras: "AQ-0802" }]),
       ),
     ).rejects.toMatchObject({ code: "version-conflict", status: 409 });
@@ -1157,16 +1157,16 @@ describe("Assinante do ExemplaresRecebidos v1: registra os exemplares recebidos 
     expect(eventosDeExemplarNovoEntregues).toEqual([]);
   });
 
-  test("obra que saiu do Acervo depois do pedido: o exemplar é registrado com o título 'Obra não identificada'", async () => {
+  test("obra que saiu do Acervo depois do pedido: o exemplar é cadastrado com o título 'Obra não identificada'", async () => {
     const { deps, mediator, obras, obra2 } = buildTestHarness("2026-12-21T10:00:00.000Z");
     obras.delete(obra2.id);
 
     const result = await mediator.send(
-      criarRegistrarExemplaresRecebidosHandler(deps),
+      criarCadastrarExemplaresRecebidosHandler(deps),
       umEventoExemplaresRecebidos([{ obraId: obra2.id, codigoDeBarras: "AQ-0701" }]),
     );
 
-    expect(result.registrados).toMatchObject([{ codigoDeBarras: "AQ-0701", situacao: "disponivel", tituloObra: "Obra não identificada" }]);
+    expect(result.cadastrados).toMatchObject([{ codigoDeBarras: "AQ-0701", situacao: "disponivel", tituloObra: "Obra não identificada" }]);
   });
 });
 
@@ -1194,7 +1194,7 @@ describe("Cadastro manual de exemplar também atende a fila de reserva (spec 006
     expect(repo.reservas.get(reservaB!.id)).toMatchObject({ situacao: "aguardando", exemplarAtribuidoId: null });
     expect(audit.events.slice(auditoriaAntes)).toEqual([
       expect.objectContaining({
-        action: "exemplar.registrado",
+        action: "exemplar.cadastrado",
         resourceType: "exemplar",
         resourceId: exemplar.id,
         changes: { obraId: obra1.id, codigoDeBarras: "DOA-0001", situacao: "reservado", reservaAtendidaId: reservaA!.id },
@@ -1219,7 +1219,7 @@ describe("Cadastro manual de exemplar também atende a fila de reserva (spec 006
     const exemplar = await mediator.send(cadastrarExemplar, { obraId: obra2.id, codigoDeBarras: "DOA-0002" }, { principal: bibliotecaria });
     expect(exemplar).toMatchObject({ codigoDeBarras: "DOA-0002", situacao: "disponivel", tituloObra: "Clean Architecture" });
     expect(audit.events.at(-1)).toMatchObject({
-      action: "exemplar.registrado",
+      action: "exemplar.cadastrado",
       resourceId: exemplar.id,
       changes: { obraId: obra2.id, codigoDeBarras: "DOA-0002", situacao: "disponivel", reservaAtendidaId: null },
     });

@@ -69,7 +69,7 @@ export function criarConsultarResumoDoAlunoHandler(
           if (reserva.exemplarAtribuidoId) exemplarIds.add(reserva.exemplarAtribuidoId);
         }
         const exemplares = await repo.buscarExemplaresPorIds([...exemplarIds]);
-        const codigosDeBarrasPorExemplarId = new Map(exemplares.map((c) => [c.id, c.codigoDeBarras]));
+        const codigosDeBarrasPorExemplarId = new Map(exemplares.map((exemplar) => [exemplar.id, exemplar.codigoDeBarras]));
 
         return { aluno, emprestimosAtivos, reservas, multas, codigosDeBarrasPorExemplarId };
       });

@@ -435,7 +435,7 @@ export function useReceberExemplaresMutation() {
         body: JSON.stringify(body),
       }),
     onSuccess: () => {
-      // O recebimento registra exemplares na Circulação, atende a fila de reservas e dispara avisos.
+      // O recebimento cadastra exemplares na Circulação, atende a fila de reservas e dispara avisos.
       void qc.invalidateQueries({ queryKey: ["aquisicao"] });
       void qc.invalidateQueries({ queryKey: ["circulacao"] });
       void qc.invalidateQueries({ queryKey: ["avisos"] });

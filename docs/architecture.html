@@ -238,11 +238,11 @@ const CELL = {
     authn:["lib_sid obrigatório + X-CSRF-Token","Aluno consulta seus dados; bibliotecária opera o balcão."],
     authz:["bibliotecaria no balcão · aluno em resumo/reserva","reservar-obra checa o aluno; consultar-resumo-do-aluno exige o mesmo aluno ou a bibliotecária."],
     contract:["Schemas de empréstimo, devolução, renovação, reserva e multa + 409","Erros tipados: multa-pendente, limite-de-emprestimos-atingido, situacao-do-exemplar-invalida, version-conflict."],
-    slices:["13 fatias (cadastrar, registrar-exemplares-recebidos, dar-baixa, listar, emprestar, devolver, renovar, reservar, retirar, expirar, quitar-multa, disponibilidade, resumo)","Fluxo canônico ilustrado nos diagramas 03 e 04; registrar-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
+    slices:["13 fatias (cadastrar, cadastrar-exemplares-recebidos, dar-baixa, listar, emprestar, devolver, renovar, reservar, retirar, expirar, quitar-multa, disponibilidade, resumo)","Fluxo canônico ilustrado nos diagramas 03 e 04; cadastrar-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
     domain:["Aluno · Exemplar · Emprestimo · Multa · Reserva · calcularDataPrevista","Até 3 empréstimos (RN-02), multa bloqueia (RN-01), 14 dias letivos (RN-05), FIFO + 3 dias (RN-07); exemplar novo de obra com fila nasce reservado (RN-13)."],
-    public:["CirculacaoFacade · CirculacaoDeps · InMemorySecretaria · CalendarioConformistaClient","Expõe a fachada usada pela Aquisição (tratarExemplaresRecebidos, buscarCodigosDeBarrasRegistrados) e os adaptadores ACL/Conformista da composição."],
+    public:["CirculacaoFacade · CirculacaoDeps · InMemorySecretaria · CalendarioConformistaClient","Expõe a fachada usada pela Aquisição (tratarExemplaresRecebidos, buscarCodigosDeBarrasCadastrados) e os adaptadores ACL/Conformista da composição."],
     db:["schema circulacao · role mod_circulacao","5 tabelas sem FK cruzada para acervo.obras (somente obra_id UUID)."],
-    audit:["emprestimo.criado · exemplar.devolvido · multa.quitada · reserva.*","Toda transição física ou financeira gravada junto no COMMIT (inclui exemplar.registrado com reservaAtendidaId, exemplar.baixado, emprestimo.renovado)."],
+    audit:["emprestimo.criado · exemplar.devolvido · multa.quitada · reserva.*","Toda transição física ou financeira gravada junto no COMMIT (inclui exemplar.cadastrado com reservaAtendidaId, exemplar.baixado, emprestimo.renovado)."],
     edges:["ACL Secretaria + Conformista Calendário","traduzirAlunoDaSecretaria converte discente/sit_matricula; CalendarioConformistaClient lê dias_letivos."]
   },
   acq:{

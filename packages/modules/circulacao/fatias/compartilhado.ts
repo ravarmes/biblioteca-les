@@ -194,7 +194,7 @@ export interface ExemplarNovoInput {
   readonly tituloObra: string;
 }
 
-export interface ExemplarNovoRegistrado {
+export interface ExemplarNovoCadastrado {
   readonly exemplar: ExemplarProps;
   /** A reserva que o exemplar atendeu (agora `pronta`), ou `null` se a obra não tinha fila. */
   readonly reservaAtendida: ReservaProps | null;
@@ -210,23 +210,23 @@ export interface ExemplarNovoRegistrado {
  * exemplar é ignorado e a função devolve `null`, sem tocar na fila. A decisão é do próprio `INSERT … ON CONFLICT
  * DO NOTHING`, então vale também contra um cadastro manual concorrente do mesmo código (ADR-0031).
  */
-export async function registrarExemplarNovo(
+export async function cadastrarExemplarNovo(
   ctx: ExemplarNovoContext,
   input: ExemplarNovoInput,
   nowIso: string,
-): Promise<ExemplarNovoRegistrado>;
-export async function registrarExemplarNovo(
+): Promise<ExemplarNovoCadastrado>;
+export async function cadastrarExemplarNovo(
   ctx: ExemplarNovoContext,
   input: ExemplarNovoInput,
   nowIso: string,
   options: { readonly seAusente: true },
-): Promise<ExemplarNovoRegistrado | null>;
-export async function registrarExemplarNovo(
+): Promise<ExemplarNovoCadastrado | null>;
+export async function cadastrarExemplarNovo(
   ctx: ExemplarNovoContext,
   input: ExemplarNovoInput,
   nowIso: string,
   options?: { readonly seAusente: true },
-): Promise<ExemplarNovoRegistrado | null> {
+): Promise<ExemplarNovoCadastrado | null> {
   const exemplarNovo = { obraId: input.obraId, codigoDeBarras: input.codigoDeBarras };
   const inserir = (props: ExemplarProps): Promise<ExemplarProps | null> =>
     options?.seAusente ? ctx.repo.inserirExemplarSeAusente(props) : ctx.repo.inserirExemplar(props);
@@ -235,11 +235,11 @@ export async function registrarExemplarNovo(
   // duas coisas, a gravação com a versão lida dá `version-conflict` (409), nunca um exemplar `reservado` sem reserva.
   const reservaAguardando = await ctx.repo.buscarProximaReservaDaFila(input.obraId);
   if (!reservaAguardando) {
-    const exemplar = await inserir(Exemplar.registrar(exemplarNovo, nowIso).props);
+    const exemplar = await inserir(Exemplar.cadastrar(exemplarNovo, nowIso).props);
     return exemplar ? { exemplar, reservaAtendida: null } : null;
   }
 
-  const exemplar = await inserir(Exemplar.registrarReservado(exemplarNovo, nowIso).props);
+  const exemplar = await inserir(Exemplar.cadastrarReservado(exemplarNovo, nowIso).props);
   if (!exemplar) return null;
   const promovida = await promoverReserva(ctx.repo, reservaAguardando, exemplar.id, nowIso);
   const { reserva: reservaAtendida, aluno: alunoDestinatario } = promovida;

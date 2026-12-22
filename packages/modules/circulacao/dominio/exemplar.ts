@@ -21,19 +21,19 @@ export class Exemplar {
   }
 
   /** Exemplar novo de obra sem fila de reserva: nasce na estante, `disponivel`. */
-  static registrar(input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
-    return Exemplar.#registrarComo("disponivel", input, nowIso);
+  static cadastrar(input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
+    return Exemplar.#cadastrarComo("disponivel", input, nowIso);
   }
 
   /**
    * Exemplar novo de obra com fila de reserva (ADR-0032): nasce `reservado` para a reserva mais antiga. É uma
    * entrada própria da máquina (`[*] -> reservado`); `disponivel -> reservado` continua proibida.
    */
-  static registrarReservado(input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
-    return Exemplar.#registrarComo("reservado", input, nowIso);
+  static cadastrarReservado(input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
+    return Exemplar.#cadastrarComo("reservado", input, nowIso);
   }
 
-  static #registrarComo(situacao: "disponivel" | "reservado", input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
+  static #cadastrarComo(situacao: "disponivel" | "reservado", input: { obraId: string; codigoDeBarras: string }, nowIso: string): Exemplar {
     return new Exemplar({
       id: newUuidV7(),
       obraId: input.obraId,

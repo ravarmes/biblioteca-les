@@ -26,7 +26,7 @@ export function normalizarFiltroDeAuditoria(input: FiltroDeAuditoria): FiltroDeA
     if (Number.isNaN(deMs) || Number.isNaN(ateMs) || deMs >= ateMs) {
       throw new ProblemError("validation-error", {
         detail: "A janela informada para auditoria é inválida.",
-        errors: [{ field: "de", message: "parâmetro 'from' deve ser anterior a 'to'" }],
+        errors: [{ field: "de", message: "parâmetro 'de' deve ser anterior a 'ate'" }],
       });
     }
   }

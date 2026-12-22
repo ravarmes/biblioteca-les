@@ -7,25 +7,25 @@
 
 O domínio aprovado para a Aquisição diz: se a obra tem fila de reserva, o exemplar novo vai para o primeiro da fila e o aluno é avisado, como na devolução. O autor estendeu a regra a **todo exemplar novo**: o que chega de um pedido de compra e também o que a bibliotecária cadastra à mão (uma doação, por exemplo).
 
-Na Circulação de hoje, o exemplar entra por um só caminho: `Exemplar.registrar` (fatia `cadastrar-exemplar`, spec 003 `[5.1]`), sempre em `disponivel`. A reserva só é atendida na devolução (`emprestado -> reservado`) e na expiração da reserva (`reservado -> reservado`). A transição `disponivel -> reservado` é proibida de propósito (casos de borda da spec 003): sem ela, um exemplar disponível não pode ser tirado da estante por uma reserva, e a reserva só existe quando não há exemplar disponível (`/problems/exemplar-disponivel-para-emprestimo`).
+Na Circulação de hoje, o exemplar entra por um só caminho: `Exemplar.cadastrar` (fatia `cadastrar-exemplar`, spec 003 `[5.1]`), sempre em `disponivel`. A reserva só é atendida na devolução (`emprestado -> reservado`) e na expiração da reserva (`reservado -> reservado`). A transição `disponivel -> reservado` é proibida de propósito (casos de borda da spec 003): sem ela, um exemplar disponível não pode ser tirado da estante por uma reserva, e a reserva só existe quando não há exemplar disponível (`/problems/exemplar-disponivel-para-emprestimo`).
 
-Os dois caminhos de entrada, o registro do exemplar recebido (ADR-0031) e o cadastro manual, precisam então decidir em que estado o `Exemplar` começa quando há fila.
+Os dois caminhos de entrada, o cadastro do exemplar recebido (ADR-0031) e o cadastro manual, precisam então decidir em que estado o `Exemplar` começa quando há fila.
 
 ## Opções consideradas
 
-1. Registrar `disponivel` e, na mesma transação, passar para `reservado`. Exige liberar `disponivel -> reservado` no agregado, e a transição passaria a valer para qualquer caso de uso.
-2. Registrar `disponivel` e deixar a bibliotecária emprestar ao primeiro da fila. Contraria o domínio aprovado (o aluno não é avisado) e deixa o exemplar livre para quem chegar primeiro ao balcão.
+1. Cadastrar `disponivel` e, na mesma transação, passar para `reservado`. Exige liberar `disponivel -> reservado` no agregado, e a transição passaria a valer para qualquer caso de uso.
+2. Cadastrar `disponivel` e deixar a bibliotecária emprestar ao primeiro da fila. Contraria o domínio aprovado (o aluno não é avisado) e deixa o exemplar livre para quem chegar primeiro ao balcão.
 3. Criar uma entrada nova na máquina de estados, `[*] -> reservado`, por uma fábrica própria do agregado, usada sempre que o exemplar novo atende uma reserva.
 
 ## Decisão
 
 Adotar a opção **3**, nos dois caminhos de entrada.
 
-1. O agregado `Exemplar` ganha a fábrica `Exemplar.registrarReservado({ obraId, codigoDeBarras }, nowIso)`, que cria o exemplar direto em `reservado`. `Exemplar.registrar` continua criando em `disponivel`, e `disponivel -> reservado` continua proibida.
-2. As fatias `circulacao.registrar-exemplares-recebidos` (ADR-0031) e `circulacao.cadastrar-exemplar` usam a mesma regra, num ajudante comum em `fatias/compartilhado.ts`, para cada exemplar novo e na mesma transação:
+1. O agregado `Exemplar` ganha a fábrica `Exemplar.cadastrarReservado({ obraId, codigoDeBarras }, nowIso)`, que cria o exemplar direto em `reservado`. `Exemplar.cadastrar` continua criando em `disponivel`, e `disponivel -> reservado` continua proibida.
+2. As fatias `circulacao.cadastrar-exemplares-recebidos` (ADR-0031) e `circulacao.cadastrar-exemplar` usam a mesma regra, num ajudante comum em `fatias/compartilhado.ts`, para cada exemplar novo e na mesma transação:
    - lê a reserva `aguardando` mais antiga da obra (`buscarProximaReservaDaFila`), uma só vez: é ela que decide o estado inicial e é ela que será promovida;
-   - havendo: registra com `Exemplar.registrarReservado`, entrega o exemplar a essa reserva (FIFO) com `promoverReserva`, da mesma família do `promoverReservaMaisAntiga` da devolução e da expiração da reserva; a gravação usa a versão lida, então uma mudança paralela da reserva vira `version-conflict` (`409`) e a transação desfaz tudo (`Reserva.atribuirExemplar`: `pronta`, `exemplarAtribuidoId`, `expiraEm` = agora + 3 dias) e agenda `ExemplarNovoReservado` v1 no `afterCommit`;
-   - não havendo: registra com `Exemplar.registrar` (`disponivel`), como hoje.
+   - havendo: cadastra com `Exemplar.cadastrarReservado`, entrega o exemplar a essa reserva (FIFO) com `promoverReserva`, da mesma família do `promoverReservaMaisAntiga` da devolução e da expiração da reserva; a gravação usa a versão lida, então uma mudança paralela da reserva vira `version-conflict` (`409`) e a transação desfaz tudo (`Reserva.atribuirExemplar`: `pronta`, `exemplarAtribuidoId`, `expiraEm` = agora + 3 dias) e agenda `ExemplarNovoReservado` v1 no `afterCommit`;
+   - não havendo: cadastra com `Exemplar.cadastrar` (`disponivel`), como hoje.
 3. Um exemplar atende no máximo uma reserva, e uma reserva recebe no máximo um exemplar. No recebimento com vários exemplares, a ordem é a do evento: os que sobram nascem `disponivel`, e as reservas a mais continuam `aguardando`.
 4. Daí em diante o exemplar segue a máquina de sempre: retirada pelo aluno (`reservado -> emprestado`) ou expiração da reserva vencida, que passa o exemplar ao próximo da fila ou o libera (`reservado -> reservado` ou `reservado -> disponivel`).
 
@@ -33,8 +33,8 @@ Diagrama do `Exemplar` com a entrada nova (já refletido no `docs/dominio.md` §
 
 ```mermaid
 stateDiagram-v2
-  [*] --> disponivel : registrar exemplar novo [sem fila de reserva]
-  [*] --> reservado : registrar exemplar novo [há fila de reserva]
+  [*] --> disponivel : cadastrar exemplar novo [sem fila de reserva]
+  [*] --> reservado : cadastrar exemplar novo [há fila de reserva]
   disponivel --> emprestado : emprestar
   emprestado --> disponivel : devolver [sem fila de reserva]
   emprestado --> reservado : devolver [há fila de reserva]

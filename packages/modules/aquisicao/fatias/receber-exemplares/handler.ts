@@ -41,10 +41,10 @@ export function criarReceberExemplaresHandler(
     prepare: async ({ input, read }) => {
       const titulos = await prepararTitulosDasObras(deps, read, input.pedidoId);
       const linhas = input.exemplares.map((exemplar) => ({ itemId: exemplar.itemId, codigoDeBarras: CodigoDeBarras.de(exemplar.codigoDeBarras) }));
-      const registrados = await deps.circulacao.buscarCodigosDeBarrasRegistrados(linhas.map((linha) => linha.codigoDeBarras.valor));
-      if (registrados.length > 0) {
+      const cadastrados = await deps.circulacao.buscarCodigosDeBarrasCadastrados(linhas.map((linha) => linha.codigoDeBarras.valor));
+      if (cadastrados.length > 0) {
         throw new ProblemError("codigo-de-barras-ja-cadastrado", {
-          detail: `Código(s) de barras já registrado(s) como exemplar na Circulação: ${registrados.join(", ")}.`,
+          detail: `Código(s) de barras já cadastrado(s) como exemplar na Circulação: ${cadastrados.join(", ")}.`,
         });
       }
       return { titulos, linhas };
@@ -72,7 +72,7 @@ export function criarReceberExemplaresHandler(
           versao: recebido.props.versao,
         },
       });
-      // Depois do COMMIT a Circulação registra os exemplares e atende a fila (RN-12); se ela falhar, o recebimento fica.
+      // Depois do COMMIT a Circulação cadastra os exemplares e atende a fila (RN-12); se ela falhar, o recebimento fica.
       afterCommit(() => deps.circulacao.tratarExemplaresRecebidos(montarExemplaresRecebidosEventV1(evento)));
       return { recebimento: paraRecebimentoDto(recebimento), pedido: paraPedidoDto(recebido, prepared.titulos) };
     },

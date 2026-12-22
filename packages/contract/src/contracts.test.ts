@@ -136,7 +136,7 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
         ReceberExemplaresRequestSchema.parse({ versao, exemplares });
       const exemplar = (codigoDeBarras: string, itemId: string = ITEM_A) => ({ itemId, codigoDeBarras });
 
-      expect(receber([exemplar(" ab-0001 "), exemplar("AB-0002")]).exemplares.map((c) => c.codigoDeBarras)).toEqual(["AB-0001", "AB-0002"]);
+      expect(receber([exemplar(" ab-0001 "), exemplar("AB-0002")]).exemplares.map((recebido) => recebido.codigoDeBarras)).toEqual(["AB-0001", "AB-0002"]);
 
       expect(fieldsOf(() => receber([]))).toEqual(["exemplares"]);
       const hundred = Array.from({ length: 100 }, (_, i) => exemplar(`LIB-${String(i).padStart(4, "0")}`));

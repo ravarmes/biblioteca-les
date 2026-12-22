@@ -82,7 +82,7 @@ export function criarDevolverExemplarHandler(
       const emprestimoSalvo = await repo.atualizarEmprestimoComVersao(emprestimoEncerrado.props, emprestimoAtivo.versao);
 
       let multaSalvaDto: MultaDto | null = null;
-      const multaOuNulo = Multa.criarSeAtrasada({
+      const multaOuNulo = Multa.criarSeHouverAtraso({
         alunoId: emprestimoAtivo.alunoId,
         emprestimoId: emprestimoSalvo.id,
         dataPrevistaYmd: emprestimoSalvo.dataPrevista,

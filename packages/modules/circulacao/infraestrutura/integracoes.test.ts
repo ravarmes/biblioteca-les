@@ -6,14 +6,14 @@ import { exigirAlunoComMatriculaAtiva, InMemorySecretaria, traduzirAlunoDaSecret
 
 describe("Integrações ACL (Secretaria) e Conformista (Calendário)", () => {
   test("[ACL] traduz campos brutos da Secretaria e bloqueia matrícula trancada", async () => {
-    const translated = traduzirAlunoDaSecretaria({
+    const traduzido = traduzirAlunoDaSecretaria({
       ra: " 2026-0099 ",
       nome_civil: " João Pereira ",
       sit_matricula: "CONCLUIDO",
       cod_curso: "EC-01",
       email_institucional: "JOAO@ALU.EDU.BR ",
     });
-    expect(translated).toEqual({
+    expect(traduzido).toEqual({
       matricula: Matricula.de("2026-0099"),
       nome: "João Pereira",
       email: Email.de("joao@alu.edu.br"),
@@ -23,7 +23,7 @@ describe("Integrações ACL (Secretaria) e Conformista (Calendário)", () => {
     });
 
     // E-mail inválido vindo da Secretaria não entra no domínio: volta como falha da integração
-    const badEmail = (() => {
+    const emailInvalido = (() => {
       try {
         traduzirAlunoDaSecretaria({
           ra: "2026-0098",
@@ -37,8 +37,8 @@ describe("Integrações ACL (Secretaria) e Conformista (Calendário)", () => {
       }
       throw new Error("Esperava um ProblemError");
     })();
-    expect(badEmail.code).toBe("internal-error");
-    expect(badEmail.detail).toBe(
+    expect(emailInvalido.code).toBe("internal-error");
+    expect(emailInvalido.detail).toBe(
       "A Secretaria Acadêmica devolveu um e-mail institucional inválido para a matrícula '2026-0098'.",
     );
 

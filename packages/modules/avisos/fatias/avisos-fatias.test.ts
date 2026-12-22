@@ -64,25 +64,25 @@ describe("Fatias do módulo Avisos (spec 004)", () => {
 
     const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
 
-    const first = await facade.tratarExemplarDevolvido(umEventoExemplarDevolvido());
-    expect(first).not.toBeNull();
-    expect(first?.situacao).toBe("enviado");
-    expect(first?.chaveDeIdempotencia).toBe("res-0193b2c0-0000-7000-8000-000000000301");
-    expect(first?.corpo).toContain("2026-0001");
-    expect(first?.corpo).toContain("EX-001");
-    expect(first?.corpo).toContain("2026-11-13T23:59:59.000Z");
+    const primeiro = await facade.tratarExemplarDevolvido(umEventoExemplarDevolvido());
+    expect(primeiro).not.toBeNull();
+    expect(primeiro?.situacao).toBe("enviado");
+    expect(primeiro?.chaveDeIdempotencia).toBe("res-0193b2c0-0000-7000-8000-000000000301");
+    expect(primeiro?.corpo).toContain("2026-0001");
+    expect(primeiro?.corpo).toContain("EX-001");
+    expect(primeiro?.corpo).toContain("2026-11-13T23:59:59.000Z");
     expect(envioDeEmail.mensagensEnviadas).toEqual([
       {
         para: "ana@alu.edu.br",
         assunto: "Exemplar reservado disponível: Domain-Driven Design",
-        corpo: first?.corpo,
+        corpo: primeiro?.corpo,
         chaveDeIdempotencia: "res-0193b2c0-0000-7000-8000-000000000301",
       },
     ]);
     expect(audit.events.at(-1)).toMatchObject({
       action: "aviso.enviado",
       resourceType: "aviso",
-      resourceId: first?.id,
+      resourceId: primeiro?.id,
       changes: {
         reservaId: "0193b2c0-0000-7000-8000-000000000301",
         chaveDeIdempotencia: "res-0193b2c0-0000-7000-8000-000000000301",
@@ -91,8 +91,8 @@ describe("Fatias do módulo Avisos (spec 004)", () => {
     });
 
     // Reentrega com novo eventoId, mas mesmo reservaId -> idempotente sem segundo e-mail
-    const second = await facade.tratarExemplarDevolvido(umEventoExemplarDevolvido({ eventoId: newUuidV7() }));
-    expect(second?.situacao).toBe("ignorado");
+    const segundo = await facade.tratarExemplarDevolvido(umEventoExemplarDevolvido({ eventoId: newUuidV7() }));
+    expect(segundo?.situacao).toBe("ignorado");
     expect(envioDeEmail.mensagensEnviadas).toHaveLength(1);
     expect(audit.events).toHaveLength(1);
   });
@@ -103,12 +103,12 @@ describe("Fatias do módulo Avisos (spec 004)", () => {
     const { mediator } = createInMemoryMediator();
     const envio = criarEnviarAvisoHandler(envioDeEmail, () => repo);
 
-    const none = await mediator.send(envio, umEventoExemplarDevolvido({ reservaAtendida: null }));
-    expect(none).toBeNull();
+    const semReserva = await mediator.send(envio, umEventoExemplarDevolvido({ reservaAtendida: null }));
+    expect(semReserva).toBeNull();
     expect(envioDeEmail.mensagensEnviadas).toHaveLength(0);
 
-    const badVersion = { ...umEventoExemplarDevolvido(), versaoEsquema: 2 } as unknown as ExemplarDevolvidoEventV1;
-    await expect(mediator.send(envio, badVersion)).rejects.toMatchObject({ code: "validation-error" });
+    const versaoInvalida = { ...umEventoExemplarDevolvido(), versaoEsquema: 2 } as unknown as ExemplarDevolvidoEventV1;
+    await expect(mediator.send(envio, versaoInvalida)).rejects.toMatchObject({ code: "validation-error" });
   });
 
   test("[2.1] [2.2] aluno vê apenas próprios avisos, bloqueia aluno sem matrícula ou matrícula alheia e bibliotecária lista tudo", async () => {
@@ -139,24 +139,24 @@ describe("Fatias do módulo Avisos (spec 004)", () => {
     });
 
     const ana = aPrincipal({ role: "aluno", matriculaAluno: "2026-0001" });
-    const anaPage = await mediator.send(listarAvisos, { limit: 20 }, { principal: ana });
-    expect(anaPage.items).toHaveLength(1);
-    expect(anaPage.items[0]?.matriculaAluno).toBe("2026-0001");
+    const avisosDaAna = await mediator.send(listarAvisos, { limit: 20 }, { principal: ana });
+    expect(avisosDaAna.items).toHaveLength(1);
+    expect(avisosDaAna.items[0]?.matriculaAluno).toBe("2026-0001");
 
-    const anaExplicitOwn = await mediator.send(
+    const avisosDaAnaPelaMatricula = await mediator.send(
       listarAvisos,
       { matriculaAluno: "2026-0001", limit: 20 },
       { principal: ana },
     );
-    expect(anaExplicitOwn.items).toHaveLength(1);
+    expect(avisosDaAnaPelaMatricula.items).toHaveLength(1);
 
     await expect(
       mediator.send(listarAvisos, { matriculaAluno: "2026-0002", limit: 20 }, { principal: ana }),
     ).rejects.toMatchObject({ code: "forbidden" });
 
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
-    const allPage = await mediator.send(listarAvisos, { limit: 20 }, { principal: bibliotecaria });
-    expect(allPage.items).toHaveLength(2);
+    const todosOsAvisos = await mediator.send(listarAvisos, { limit: 20 }, { principal: bibliotecaria });
+    expect(todosOsAvisos.items).toHaveLength(2);
 
     const filtradosDaBibliotecaria = await mediator.send(
       listarAvisos,
@@ -179,11 +179,11 @@ describe("Aviso de exemplar novo reservado: AvisosFacade.tratarExemplarNovoReser
 
     const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
     const evento = umEventoExemplarNovoReservado();
-    const first = await facade.tratarExemplarNovoReservado(evento);
+    const primeiro = await facade.tratarExemplarNovoReservado(evento);
 
-    expect(first.situacao).toBe("enviado");
-    expect(first.chaveDeIdempotencia).toBe("res-0193b2c0-0000-7000-8000-000000000301");
-    expect(first.eventoId).toBe(evento.eventoId);
+    expect(primeiro.situacao).toBe("enviado");
+    expect(primeiro.chaveDeIdempotencia).toBe("res-0193b2c0-0000-7000-8000-000000000301");
+    expect(primeiro.eventoId).toBe(evento.eventoId);
     expect(repo.porChave.get("res-0193b2c0-0000-7000-8000-000000000301")).toMatchObject({
       situacao: "enviado",
       reservaId: "0193b2c0-0000-7000-8000-000000000301",
@@ -193,19 +193,19 @@ describe("Aviso de exemplar novo reservado: AvisosFacade.tratarExemplarNovoReser
       {
         para: "ana@alu.edu.br",
         assunto: "Exemplar novo reservado para você: Domain-Driven Design",
-        corpo: first.corpo,
+        corpo: primeiro.corpo,
         chaveDeIdempotencia: "res-0193b2c0-0000-7000-8000-000000000301",
       },
     ]);
-    expect(first.corpo).toContain("exemplar novo");
-    expect(first.corpo).toContain("AQ-0001");
-    expect(first.corpo).toContain("2026-12-24T10:00:00.000Z");
-    expect(first.corpo).not.toMatch(/devolvid/i);
+    expect(primeiro.corpo).toContain("exemplar novo");
+    expect(primeiro.corpo).toContain("AQ-0001");
+    expect(primeiro.corpo).toContain("2026-12-24T10:00:00.000Z");
+    expect(primeiro.corpo).not.toMatch(/devolvid/i);
     expect(audit.events).toEqual([
       expect.objectContaining({
         action: "aviso.enviado",
         resourceType: "aviso",
-        resourceId: first.id,
+        resourceId: primeiro.id,
         changes: {
           reservaId: "0193b2c0-0000-7000-8000-000000000301",
           chaveDeIdempotencia: "res-0193b2c0-0000-7000-8000-000000000301",
@@ -222,9 +222,9 @@ describe("Aviso de exemplar novo reservado: AvisosFacade.tratarExemplarNovoReser
     const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail, () => repo);
 
     await facade.tratarExemplarNovoReservado(umEventoExemplarNovoReservado());
-    const again = await facade.tratarExemplarNovoReservado(umEventoExemplarNovoReservado({ eventoId: newUuidV7() }));
+    const deNovo = await facade.tratarExemplarNovoReservado(umEventoExemplarNovoReservado({ eventoId: newUuidV7() }));
 
-    expect(again.situacao).toBe("ignorado");
+    expect(deNovo.situacao).toBe("ignorado");
     expect(envioDeEmail.mensagensEnviadas).toHaveLength(1);
     expect(repo.porChave.size).toBe(1);
     expect(audit.events).toHaveLength(1);

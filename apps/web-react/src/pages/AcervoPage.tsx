@@ -139,8 +139,8 @@ function DisponibilidadeDaObraRow({
 }
 
 export function AcervoPage({ principal }: { principal: Principal }) {
-  const [searchInput, setSearchInput] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
+  const [textoDaBusca, setTextoDaBusca] = useState("");
+  const [buscaAplicada, setBuscaAplicada] = useState("");
   const [cursor, setCursor] = useState<string | undefined>(undefined);
 
   const [titulo, setTitulo] = useState("");
@@ -149,14 +149,14 @@ export function AcervoPage({ principal }: { principal: Principal }) {
   const [isbn, setIsbn] = useState("");
   const [obraEmEdicao, setObraEmEdicao] = useState<ObraDto | null>(null);
 
-  const obrasQuery = useBuscarObras({ q: appliedQuery || undefined, cursor, limit: 20 });
+  const obrasQuery = useBuscarObras({ q: buscaAplicada || undefined, cursor, limit: 20 });
   const catalogarObra = useCatalogarObraMutation();
   const atualizarObra = useAtualizarObraMutation();
 
   function aoBuscar(e: React.FormEvent) {
     e.preventDefault();
     setCursor(undefined);
-    setAppliedQuery(searchInput.trim());
+    setBuscaAplicada(textoDaBusca.trim());
   }
 
   function aoCatalogar(e: React.FormEvent) {
@@ -230,8 +230,8 @@ export function AcervoPage({ principal }: { principal: Principal }) {
           <input
             id="busca-no-acervo"
             type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+            value={textoDaBusca}
+            onChange={(e) => setTextoDaBusca(e.target.value)}
             placeholder="Buscar por título, autor, assunto ou ISBN..."
             className="min-w-64 flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-teal-700 focus:outline-none"
           />
@@ -241,12 +241,12 @@ export function AcervoPage({ principal }: { principal: Principal }) {
           >
             Buscar
           </button>
-          {appliedQuery || cursor ? (
+          {buscaAplicada || cursor ? (
             <button
               type="button"
               onClick={() => {
-                setSearchInput("");
-                setAppliedQuery("");
+                setTextoDaBusca("");
+                setBuscaAplicada("");
                 setCursor(undefined);
               }}
               className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"

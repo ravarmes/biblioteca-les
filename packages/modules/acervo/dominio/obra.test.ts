@@ -59,9 +59,9 @@ describe("Domínio do Acervo — Obra, Isbn e TituloDaObra (spec 002)", () => {
     expect(isbn10Invalido.detail).toBe("ISBN-10 inválido.");
     expect(isbn10Invalido.errors).toEqual([{ field: "isbn", message: "dígito verificador do ISBN-10 é inválido" }]);
 
-    const badLen = captureProblem(() => Isbn.de("12345"));
-    expect(badLen.detail).toBe("ISBN inválido.");
-    expect(badLen.errors).toEqual([{ field: "isbn", message: "ISBN deve ter 10 ou 13 dígitos" }]);
+    const tamanhoInvalido = captureProblem(() => Isbn.de("12345"));
+    expect(tamanhoInvalido.detail).toBe("ISBN inválido.");
+    expect(tamanhoInvalido.errors).toEqual([{ field: "isbn", message: "ISBN deve ter 10 ou 13 dígitos" }]);
 
     expect(() => Isbn.de("abcdefghij")).toThrowError(ProblemError);
     expect(() => Isbn.de("978032112521A")).toThrowError(ProblemError);
@@ -130,13 +130,13 @@ describe("Domínio do Acervo — Obra, Isbn e TituloDaObra (spec 002)", () => {
     expect(noop.obra.props.versao).toBe(1);
 
     // Mesma quantidade de autores com elemento alterado também detecta diff
-    const editedSameLen = obra.editar({ autores: ["Uncle Bob"] }, 1);
-    expect(editedSameLen.mudou).toBe(true);
-    expect(editedSameLen.mudancas).toEqual({
+    const editadaComMesmoTamanho = obra.editar({ autores: ["Uncle Bob"] }, 1);
+    expect(editadaComMesmoTamanho.mudou).toBe(true);
+    expect(editadaComMesmoTamanho.mudancas).toEqual({
       autores: { antes: ["Robert Martin"], depois: ["Uncle Bob"] },
     });
 
-    const edited = obra.editar(
+    const editada = obra.editar(
       {
         titulo: "Código Limpo (2a ed.)",
         autores: ["Robert C. Martin", "Ana"],
@@ -146,12 +146,12 @@ describe("Domínio do Acervo — Obra, Isbn e TituloDaObra (spec 002)", () => {
       1,
       "2026-11-10T15:00:00.000Z",
     );
-    expect(edited.mudou).toBe(true);
-    expect(edited.obra.props.versao).toBe(2);
-    expect(edited.obra.props.assunto).toBe("Engenharia de Software");
-    expect(edited.obra.props.isbn).toBeNull();
-    expect(edited.obra.props.atualizadoEm).toBe("2026-11-10T15:00:00.000Z");
-    expect(edited.mudancas).toEqual({
+    expect(editada.mudou).toBe(true);
+    expect(editada.obra.props.versao).toBe(2);
+    expect(editada.obra.props.assunto).toBe("Engenharia de Software");
+    expect(editada.obra.props.isbn).toBeNull();
+    expect(editada.obra.props.atualizadoEm).toBe("2026-11-10T15:00:00.000Z");
+    expect(editada.mudancas).toEqual({
       titulo: { antes: "Código Limpo", depois: "Código Limpo (2a ed.)" },
       autores: { antes: ["Robert Martin"], depois: ["Robert C. Martin", "Ana"] },
       assunto: { antes: "Engenharia", depois: "Engenharia de Software" },
@@ -159,14 +159,14 @@ describe("Domínio do Acervo — Obra, Isbn e TituloDaObra (spec 002)", () => {
     });
 
     // Recoloca ISBN e limpa via string vazia
-    const comIsbn = edited.obra.editar({ isbn: "0-306-40615-2" }, 2);
+    const comIsbn = editada.obra.editar({ isbn: "0-306-40615-2" }, 2);
     expect(comIsbn.obra.props.isbn?.ehIgualA(Isbn.de("0-306-40615-2"))).toBe(true);
-    const clearedBlank = comIsbn.obra.editar({ isbn: "   " }, 3);
-    expect(clearedBlank.obra.props.isbn).toBeNull();
+    const semIsbnDeNovo = comIsbn.obra.editar({ isbn: "   " }, 3);
+    expect(semIsbnDeNovo.obra.props.isbn).toBeNull();
 
-    expect(() => edited.obra.editar({ assunto: "Novo" }, 1)).toThrowError(ProblemError);
+    expect(() => editada.obra.editar({ assunto: "Novo" }, 1)).toThrowError(ProblemError);
     try {
-      edited.obra.editar({ assunto: "Novo" }, 1);
+      editada.obra.editar({ assunto: "Novo" }, 1);
     } catch (err) {
       expect((err as ProblemError).code).toBe("version-conflict");
       expect((err as ProblemError).detail).toBe(

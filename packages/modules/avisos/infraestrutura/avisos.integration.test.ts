@@ -28,7 +28,7 @@ describe("Integração SQL do módulo Avisos (idempotência e concorrência no P
     const facade = criarAvisosFacadeEmProcesso(mediator, envioDeEmail);
 
     const reservaId = newUuidV7();
-    const makeEvent = (): ExemplarDevolvidoEventV1 => ({
+    const criarEvento = (): ExemplarDevolvidoEventV1 => ({
       eventoId: newUuidV7(),
       versaoEsquema: 1,
       ocorridoEm: "2026-11-10T15:00:00.000Z",
@@ -46,8 +46,8 @@ describe("Integração SQL do módulo Avisos (idempotência e concorrência no P
     });
 
     const [r1, r2] = await Promise.all([
-      facade.tratarExemplarDevolvido(makeEvent()),
-      facade.tratarExemplarDevolvido(makeEvent()),
+      facade.tratarExemplarDevolvido(criarEvento()),
+      facade.tratarExemplarDevolvido(criarEvento()),
     ]);
 
     const situacoes = [r1?.situacao, r2?.situacao].sort();
@@ -55,13 +55,13 @@ describe("Integração SQL do módulo Avisos (idempotência e concorrência no P
     expect(envioDeEmail.mensagensEnviadas).toHaveLength(1);
     expect(envioDeEmail.mensagensEnviadas[0]?.chaveDeIdempotencia).toBe(`res-${reservaId}`);
 
-    const listHandler = criarListarAvisosHandler();
-    const listed = await mediator.send(
-      listHandler,
+    const listarAvisos = criarListarAvisosHandler();
+    const listados = await mediator.send(
+      listarAvisos,
       { matriculaAluno: "2026-0001", limit: 20 },
       { principal: aPrincipal({ role: "aluno", matriculaAluno: "2026-0001" }) },
     );
-    expect(listed.items).toHaveLength(1);
+    expect(listados.items).toHaveLength(1);
   });
 
   test("[5.2] [CS-003] spec 006: duas entregas concorrentes do mesmo ExemplarNovoReservado v1 em Promise.all enviam um só e-mail", async () => {
@@ -94,12 +94,12 @@ describe("Integração SQL do módulo Avisos (idempotência e concorrência no P
     expect(envioDeEmail.mensagensEnviadas[0]?.chaveDeIdempotencia).toBe(`res-${reservaId}`);
     expect(envioDeEmail.mensagensEnviadas[0]?.assunto).toBe("Exemplar novo reservado para você: Sistemas Operacionais Modernos");
 
-    const listed = await mediator.send(
+    const listados = await mediator.send(
       criarListarAvisosHandler(),
       { matriculaAluno: "2026-0002", limit: 20 },
       { principal: aPrincipal({ role: "aluno", matriculaAluno: "2026-0002" }) },
     );
-    expect(listed.items).toHaveLength(1);
-    expect(listed.items[0]?.chaveDeIdempotencia).toBe(`res-${reservaId}`);
+    expect(listados.items).toHaveLength(1);
+    expect(listados.items[0]?.chaveDeIdempotencia).toBe(`res-${reservaId}`);
   });
 });

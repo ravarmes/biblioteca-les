@@ -3,7 +3,7 @@
 // Um objeto de valor não tem identidade: dois com o mesmo valor são o mesmo (`ehIgualA`). Ele é imutável e
 // nasce válido: a fábrica `de` confere o valor e recusa o inválido, e por isso não circula código de barras,
 // matrícula, e-mail ou dinheiro inválido pelo domínio. O construtor é privado; o `brand` privado impede que o
-// TypeScript aceite um no lugar do outro só porque os dois guardam um `value`.
+// TypeScript aceite um no lugar do outro só porque os dois guardam um `valor`.
 import { ProblemError } from "@biblioteca/core";
 
 export interface ClockPort {

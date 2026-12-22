@@ -62,8 +62,8 @@ describe("Objetos de valor da Aquisição (sem identidade, iguais pelo valor, na
     expect(Dinheiro.deCentavos(150).ehIgualA(Dinheiro.deCentavos(151))).toBe(false);
     expect(Dinheiro.deCentavos(Number.MAX_SAFE_INTEGER).centavos).toBe(Number.MAX_SAFE_INTEGER);
 
-    for (const bad of [-1, 0.5, 89.9, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
-      const problem = problemOf(() => Dinheiro.deCentavos(bad));
+    for (const invalido of [-1, 0.5, 89.9, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+      const problem = problemOf(() => Dinheiro.deCentavos(invalido));
       expect(problem.code).toBe("validation-error");
       expect(problem.detail).toBe("Valor em dinheiro inválido: use centavos inteiros, sem valor negativo.");
     }
@@ -81,8 +81,8 @@ describe("Objetos de valor da Aquisição (sem identidade, iguais pelo valor, na
     expect(NomeDoFornecedor.de("F".repeat(200)).valor).toHaveLength(200);
     expect(NomeDoFornecedor.de(`  ${"F".repeat(200)}  `).valor).toHaveLength(200);
 
-    for (const bad of ["", "   ", "F".repeat(201)]) {
-      const problem = problemOf(() => NomeDoFornecedor.de(bad));
+    for (const invalido of ["", "   ", "F".repeat(201)]) {
+      const problem = problemOf(() => NomeDoFornecedor.de(invalido));
       expect(problem.code).toBe("validation-error");
       expect(problem.errors?.map((e) => e.field)).toEqual(["nomeFornecedor"]);
     }
@@ -101,8 +101,8 @@ describe("Objetos de valor da Aquisição (sem identidade, iguais pelo valor, na
     expect(CodigoDeBarras.de("AB-1").valor).toBe("AB-1");
     expect(CodigoDeBarras.de("A".repeat(32)).valor).toHaveLength(32);
 
-    for (const bad of ["AB1", "A".repeat(33), "AB 0001", "AB_0001", "AB-0001!", ""]) {
-      const problem = problemOf(() => CodigoDeBarras.de(bad));
+    for (const invalido of ["AB1", "A".repeat(33), "AB 0001", "AB_0001", "AB-0001!", ""]) {
+      const problem = problemOf(() => CodigoDeBarras.de(invalido));
       expect(problem.code).toBe("validation-error");
       expect(problem.detail).toBe("Código de barras inválido.");
       expect(problem.errors).toEqual([
@@ -138,15 +138,15 @@ describe("Agregado Pedido — abrir o pedido (spec 006, RN-09)", () => {
     expect(pedido.props.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(pedido.props.nomeFornecedor.valor).toBe("Livraria Central");
 
-    const [first, second] = pedido.props.itens;
-    expect(first!.props).toMatchObject({ obraId: OBRA_A, quantidade: 1, quantidadeRecebida: 0 });
-    expect(first!.props.precoUnitario.centavos).toBe(8990);
-    expect(first!.total.centavos).toBe(8990);
-    expect(first!.saldo).toBe(1);
-    expect(second!.props).toMatchObject({ obraId: OBRA_B, quantidade: 3, quantidadeRecebida: 0 });
-    expect(second!.total.centavos).toBe(13500);
-    expect(second!.saldo).toBe(3);
-    expect(first!.props.id).not.toBe(second!.props.id);
+    const [primeiro, segundo] = pedido.props.itens;
+    expect(primeiro!.props).toMatchObject({ obraId: OBRA_A, quantidade: 1, quantidadeRecebida: 0 });
+    expect(primeiro!.props.precoUnitario.centavos).toBe(8990);
+    expect(primeiro!.total.centavos).toBe(8990);
+    expect(primeiro!.saldo).toBe(1);
+    expect(segundo!.props).toMatchObject({ obraId: OBRA_B, quantidade: 3, quantidadeRecebida: 0 });
+    expect(segundo!.total.centavos).toBe(13500);
+    expect(segundo!.saldo).toBe(3);
+    expect(primeiro!.props.id).not.toBe(segundo!.props.id);
     expect(pedido.total.centavos).toBe(22490);
   });
 
@@ -154,9 +154,9 @@ describe("Agregado Pedido — abrir o pedido (spec 006, RN-09)", () => {
     const abrir = (item: { quantidade: number; precoUnitarioCentavos: number }) =>
       Pedido.abrir({ nomeFornecedor: "Livraria Central", itens: [{ obraId: OBRA_A, ...item }] }, NOW);
 
-    const atLimit = abrir({ quantidade: 1, precoUnitarioCentavos: 1 });
-    expect(atLimit.props.situacao).toBe("aberto");
-    expect(atLimit.total.centavos).toBe(1);
+    const noLimite = abrir({ quantidade: 1, precoUnitarioCentavos: 1 });
+    expect(noLimite.props.situacao).toBe("aberto");
+    expect(noLimite.total.centavos).toBe(1);
 
     for (const quantidade of [0, -1, 1.5]) {
       const problem = problemOf(() => abrir({ quantidade, precoUnitarioCentavos: 100 }));
@@ -174,7 +174,7 @@ describe("Agregado Pedido — abrir o pedido (spec 006, RN-09)", () => {
     }
 
     // O índice do item inválido aparece no campo
-    const second = problemOf(() =>
+    const segundo = problemOf(() =>
       Pedido.abrir(
         {
           nomeFornecedor: "Livraria Central",
@@ -186,36 +186,36 @@ describe("Agregado Pedido — abrir o pedido (spec 006, RN-09)", () => {
         NOW,
       ),
     );
-    expect(second.errors?.[0]?.field).toBe("itens.1.quantidade");
+    expect(segundo.errors?.[0]?.field).toBe("itens.1.quantidade");
   });
 
   test("[1.2] teto numérico: quantidade e preço de 2147483647 (limite do integer do banco) abrem o pedido; 2147483648 é recusado apontando o campo", () => {
-    const CEILING = 2_147_483_647;
+    const TETO = 2_147_483_647;
     const abrir = (item: { quantidade: number; precoUnitarioCentavos: number }) =>
       Pedido.abrir({ nomeFornecedor: "Livraria Central", itens: [{ obraId: OBRA_A, ...item }] }, NOW);
 
     // No teto da quantidade (com preço baixo) e no teto do preço (com quantidade baixa) o total ainda cabe
-    expect(abrir({ quantidade: CEILING, precoUnitarioCentavos: 1 }).total.centavos).toBe(CEILING);
-    expect(abrir({ quantidade: 1, precoUnitarioCentavos: CEILING }).total.centavos).toBe(CEILING);
+    expect(abrir({ quantidade: TETO, precoUnitarioCentavos: 1 }).total.centavos).toBe(TETO);
+    expect(abrir({ quantidade: 1, precoUnitarioCentavos: TETO }).total.centavos).toBe(TETO);
 
-    const tooMany = problemOf(() => abrir({ quantidade: CEILING + 1, precoUnitarioCentavos: 1 }));
-    expect(tooMany.code).toBe("validation-error");
-    expect(tooMany.detail).toBe("Item do pedido inválido.");
-    expect(tooMany.errors).toEqual([{ field: "itens.0.quantidade", message: "quantidade deve ser no máximo 2147483647" }]);
+    const quantidadeAcimaDoTeto = problemOf(() => abrir({ quantidade: TETO + 1, precoUnitarioCentavos: 1 }));
+    expect(quantidadeAcimaDoTeto.code).toBe("validation-error");
+    expect(quantidadeAcimaDoTeto.detail).toBe("Item do pedido inválido.");
+    expect(quantidadeAcimaDoTeto.errors).toEqual([{ field: "itens.0.quantidade", message: "quantidade deve ser no máximo 2147483647" }]);
 
-    const tooExpensive = problemOf(() => abrir({ quantidade: 1, precoUnitarioCentavos: CEILING + 1 }));
-    expect(tooExpensive.code).toBe("validation-error");
-    expect(tooExpensive.errors).toEqual([
+    const precoAcimaDoTeto = problemOf(() => abrir({ quantidade: 1, precoUnitarioCentavos: TETO + 1 }));
+    expect(precoAcimaDoTeto.code).toBe("validation-error");
+    expect(precoAcimaDoTeto.errors).toEqual([
       { field: "itens.0.precoUnitarioCentavos", message: "preço unitário deve ser no máximo 2147483647 centavos" },
     ]);
   });
 
   test("[1.2] total fora do inteiro seguro é recusado na abertura (400), no item e na soma do pedido, e nada chega a ser gravado", () => {
-    const CEILING = 2_147_483_647;
+    const TETO = 2_147_483_647;
     // Cada campo cabe no integer do banco, mas 2147483647 x 2147483647 passa de Number.MAX_SAFE_INTEGER
     const item = problemOf(() =>
       Pedido.abrir(
-        { nomeFornecedor: "Livraria Central", itens: [{ obraId: OBRA_A, quantidade: CEILING, precoUnitarioCentavos: CEILING }] },
+        { nomeFornecedor: "Livraria Central", itens: [{ obraId: OBRA_A, quantidade: TETO, precoUnitarioCentavos: TETO }] },
         NOW,
       ),
     );
@@ -226,8 +226,8 @@ describe("Agregado Pedido — abrir o pedido (spec 006, RN-09)", () => {
     ]);
 
     // Cada item cabe sozinho (4,5e15 < 9,007e15), mas os três juntos passam de MAX_SAFE_INTEGER
-    const big = { quantidade: 2_000_000_000, precoUnitarioCentavos: 2_000_000 };
-    expect(Pedido.abrir({ nomeFornecedor: "Livraria Central", itens: [{ obraId: OBRA_A, ...big }] }, NOW).total.centavos).toBe(
+    const grande = { quantidade: 2_000_000_000, precoUnitarioCentavos: 2_000_000 };
+    expect(Pedido.abrir({ nomeFornecedor: "Livraria Central", itens: [{ obraId: OBRA_A, ...grande }] }, NOW).total.centavos).toBe(
       4_000_000_000_000_000,
     );
     const soma = problemOf(() =>
@@ -235,9 +235,9 @@ describe("Agregado Pedido — abrir o pedido (spec 006, RN-09)", () => {
         {
           nomeFornecedor: "Livraria Central",
           itens: [
-            { obraId: OBRA_A, ...big },
-            { obraId: OBRA_B, ...big },
-            { obraId: OBRA_A, ...big },
+            { obraId: OBRA_A, ...grande },
+            { obraId: OBRA_B, ...grande },
+            { obraId: OBRA_A, ...grande },
           ],
         },
         NOW,
@@ -317,11 +317,11 @@ describe("Agregado Pedido — enviar, cancelar e encerrar (spec 006, RN-10, RN-1
 
   test("[2.3] versão defasada no envio é version-conflict com currentVersion, antes de conferir o estado", () => {
     const aberto = umPedidoAberto();
-    const stale = problemOf(() => aberto.enviar(2, LATER));
-    expect(stale.code).toBe("version-conflict");
-    expect(stale.status).toBe(409);
-    expect(stale.currentVersion).toBe(1);
-    expect(stale.detail).toBe("O pedido foi alterado por outra operação; recarregue antes de continuar.");
+    const versaoAntiga = problemOf(() => aberto.enviar(2, LATER));
+    expect(versaoAntiga.code).toBe("version-conflict");
+    expect(versaoAntiga.status).toBe(409);
+    expect(versaoAntiga.currentVersion).toBe(1);
+    expect(versaoAntiga.detail).toBe("O pedido foi alterado por outra operação; recarregue antes de continuar.");
 
     // A versão é a primeira conferência: pedido já cancelado e versão errada -> version-conflict, não situacao-do-pedido-invalida
     const cancelado = naSituacao("cancelado");
@@ -430,7 +430,7 @@ describe("Agregado Pedido — receber exemplares (spec 006, RN-11, RN-12)", () =
     expect(enviado.props.itens[0]!.props.quantidadeRecebida).toBe(0); // o agregado lido não muda
 
     expect(recebimento.recebidoEm).toBe(LATER);
-    expect(recebimento.exemplares.map((c) => [c.itemId, c.obraId, c.codigoDeBarras.valor])).toEqual([
+    expect(recebimento.exemplares.map((exemplar) => [exemplar.itemId, exemplar.obraId, exemplar.codigoDeBarras.valor])).toEqual([
       [a, OBRA_A, "AB-0001"],
       [a, OBRA_A, "AB-0002"],
     ]);
@@ -453,23 +453,23 @@ describe("Agregado Pedido — receber exemplares (spec 006, RN-11, RN-12)", () =
   test("[3.1] os recebimentos se acumulam: cada confirmação é um Recebimento e o saldo vem da soma", () => {
     const enviado = umPedidoEnviado();
     const { a } = itemIds(enviado);
-    const first = enviado.receber(2, [linha(a, "AB-0001")], NOW);
-    const second = first.pedido.receber(first.pedido.props.versao, [linha(a, "AB-0002")], LATER);
+    const primeiro = enviado.receber(2, [linha(a, "AB-0001")], NOW);
+    const segundo = primeiro.pedido.receber(primeiro.pedido.props.versao, [linha(a, "AB-0002")], LATER);
 
-    expect(second.pedido.props.itens[0]!.props.quantidadeRecebida).toBe(2);
-    expect(second.pedido.props.itens[0]!.saldo).toBe(1);
-    expect(second.pedido.props.situacao).toBe("recebido-em-parte");
-    expect(second.pedido.props.recebimentos.map((r) => r.id)).toEqual([first.recebimento.id, second.recebimento.id]);
-    expect(first.recebimento.id).not.toBe(second.recebimento.id);
+    expect(segundo.pedido.props.itens[0]!.props.quantidadeRecebida).toBe(2);
+    expect(segundo.pedido.props.itens[0]!.saldo).toBe(1);
+    expect(segundo.pedido.props.situacao).toBe("recebido-em-parte");
+    expect(segundo.pedido.props.recebimentos.map((recebimento) => recebimento.id)).toEqual([primeiro.recebimento.id, segundo.recebimento.id]);
+    expect(primeiro.recebimento.id).not.toBe(segundo.recebimento.id);
   });
 
   test("[3.2] receber exatamente o que falta (um de cada) fecha os dois itens e o pedido vira recebido", () => {
     const enviado = umPedidoEnviado();
     const { a, b } = itemIds(enviado);
-    const first = enviado.receber(2, [linha(a, "AB-0001"), linha(a, "AB-0002")], NOW).pedido;
-    expect(first.props.situacao).toBe("recebido-em-parte");
+    const primeiro = enviado.receber(2, [linha(a, "AB-0001"), linha(a, "AB-0002")], NOW).pedido;
+    expect(primeiro.props.situacao).toBe("recebido-em-parte");
 
-    const { pedido } = first.receber(first.props.versao, [linha(a, "AB-0003"), linha(b, "BB-0001")], LATER);
+    const { pedido } = primeiro.receber(primeiro.props.versao, [linha(a, "AB-0003"), linha(b, "BB-0001")], LATER);
 
     expect(pedido.props.situacao).toBe("recebido");
     expect(pedido.props.itens.map((item) => item.saldo)).toEqual([0, 0]);
@@ -477,7 +477,7 @@ describe("Agregado Pedido — receber exemplares (spec 006, RN-11, RN-12)", () =
 
     // Cada exemplar do evento leva a obra do item dele, não a do primeiro item do pedido
     const ultimoRecebimento = pedido.props.recebimentos[1]!;
-    expect(ultimoRecebimento.exemplares.map((c) => [c.itemId, c.obraId])).toEqual([
+    expect(ultimoRecebimento.exemplares.map((exemplar) => [exemplar.itemId, exemplar.obraId])).toEqual([
       [a, OBRA_A],
       [b, OBRA_B],
     ]);
@@ -533,16 +533,16 @@ describe("Agregado Pedido — receber exemplares (spec 006, RN-11, RN-12)", () =
 
     // Várias linhas do mesmo item somam: 4 de A num item de 3
     const { a } = itemIds(enviado);
-    const four = [linha(a, "AB-0001"), linha(a, "AB-0002"), linha(a, "AB-0003"), linha(a, "AB-0004")];
-    expect(problemOf(() => enviado.receber(2, four, LATER)).code).toBe("recebimento-excede-pedido");
-    expect(enviado.receber(2, four.slice(0, 3), LATER).pedido.props.itens[0]!.props.quantidadeRecebida).toBe(3);
+    const quatro = [linha(a, "AB-0001"), linha(a, "AB-0002"), linha(a, "AB-0003"), linha(a, "AB-0004")];
+    expect(problemOf(() => enviado.receber(2, quatro, LATER)).code).toBe("recebimento-excede-pedido");
+    expect(enviado.receber(2, quatro.slice(0, 3), LATER).pedido.props.itens[0]!.props.quantidadeRecebida).toBe(3);
   });
 
   test("[3.3] pedido recebido: qualquer exemplar novo recebe recebimento-excede-pedido, porque nada falta", () => {
     const enviado = umPedidoEnviado();
     const { a, b } = itemIds(enviado);
-    const everything = [linha(a, "AB-0001"), linha(a, "AB-0002"), linha(a, "AB-0003"), linha(b, "BB-0001")];
-    const recebido = enviado.receber(2, everything, NOW).pedido;
+    const tudo = [linha(a, "AB-0001"), linha(a, "AB-0002"), linha(a, "AB-0003"), linha(b, "BB-0001")];
+    const recebido = enviado.receber(2, tudo, NOW).pedido;
     expect(recebido.props.situacao).toBe("recebido");
 
     for (const itemId of [a, b]) {
@@ -566,9 +566,9 @@ describe("Agregado Pedido — receber exemplares (spec 006, RN-11, RN-12)", () =
   test("[3.6] versão defasada no recebimento é version-conflict com currentVersion e é a primeira conferência", () => {
     const enviado = umPedidoEnviado();
     const { a } = itemIds(enviado);
-    const stale = problemOf(() => enviado.receber(1, [linha(a, "AB-0001")], LATER));
-    expect(stale.code).toBe("version-conflict");
-    expect(stale.currentVersion).toBe(2);
+    const versaoAntiga = problemOf(() => enviado.receber(1, [linha(a, "AB-0001")], LATER));
+    expect(versaoAntiga.code).toBe("version-conflict");
+    expect(versaoAntiga.currentVersion).toBe(2);
 
     // Versão errada vence o estado inválido e o item desconhecido: ela é conferida antes de tudo
     const aberto = naSituacao("aberto");
@@ -578,35 +578,35 @@ describe("Agregado Pedido — receber exemplares (spec 006, RN-11, RN-12)", () =
   test("itemId fora do pedido é not-found e é conferido antes do saldo, mesmo com outro item estourando", () => {
     const enviado = umPedidoEnviado();
     const { a } = itemIds(enviado);
-    const alien = "0193b2c0-0000-7000-8000-0000000000ff";
-    const problem = problemOf(() => enviado.receber(2, [linha(a, "AB-0001"), linha(alien, "AB-0002")], LATER));
+    const itemAlheio = "0193b2c0-0000-7000-8000-0000000000ff";
+    const problem = problemOf(() => enviado.receber(2, [linha(a, "AB-0001"), linha(itemAlheio, "AB-0002")], LATER));
     expect(problem.code).toBe("not-found");
     expect(problem.status).toBe(404);
-    expect(problem.detail).toBe(`O item ${alien} não pertence a este pedido.`);
+    expect(problem.detail).toBe(`O item ${itemAlheio} não pertence a este pedido.`);
 
-    const overAndAlien = [linha(a, "AB-0001"), linha(a, "AB-0002"), linha(a, "AB-0003"), linha(a, "AB-0004"), linha(alien, "ZZ-0001")];
-    expect(problemOf(() => enviado.receber(2, overAndAlien, LATER)).code).toBe("not-found");
+    const acimaDoSaldoEAlheio = [linha(a, "AB-0001"), linha(a, "AB-0002"), linha(a, "AB-0003"), linha(a, "AB-0004"), linha(itemAlheio, "ZZ-0001")];
+    expect(problemOf(() => enviado.receber(2, acimaDoSaldoEAlheio, LATER)).code).toBe("not-found");
   });
 
   test("estado é conferido antes do item: pedido aberto com item desconhecido é situacao-do-pedido-invalida", () => {
     const aberto = naSituacao("aberto");
-    const alien = "0193b2c0-0000-7000-8000-0000000000ff";
-    expect(problemOf(() => aberto.receber(1, [linha(alien, "AB-0001")], LATER)).code).toBe("situacao-do-pedido-invalida");
+    const itemAlheio = "0193b2c0-0000-7000-8000-0000000000ff";
+    expect(problemOf(() => aberto.receber(1, [linha(itemAlheio, "AB-0001")], LATER)).code).toBe("situacao-do-pedido-invalida");
   });
 
   test("confirmação sem exemplares ou com o mesmo código duas vezes é validation-error (o Recebimento não repete código)", () => {
     const enviado = umPedidoEnviado();
     const { a, b } = itemIds(enviado);
 
-    const empty = problemOf(() => enviado.receber(2, [], LATER));
-    expect(empty.code).toBe("validation-error");
-    expect(empty.detail).toBe("A confirmação de recebimento precisa de ao menos um exemplar.");
-    expect(empty.errors).toEqual([{ field: "exemplares", message: "informe ao menos um exemplar" }]);
+    const vazio = problemOf(() => enviado.receber(2, [], LATER));
+    expect(vazio.code).toBe("validation-error");
+    expect(vazio.detail).toBe("A confirmação de recebimento precisa de ao menos um exemplar.");
+    expect(vazio.errors).toEqual([{ field: "exemplares", message: "informe ao menos um exemplar" }]);
 
-    const repeated = problemOf(() => enviado.receber(2, [linha(a, "ab-0001"), linha(b, " AB-0001 ")], LATER));
-    expect(repeated.code).toBe("validation-error");
-    expect(repeated.detail).toBe("O código AB-0001 foi lido duas vezes na mesma confirmação.");
-    expect(repeated.errors).toEqual([
+    const repetido = problemOf(() => enviado.receber(2, [linha(a, "ab-0001"), linha(b, " AB-0001 ")], LATER));
+    expect(repetido.code).toBe("validation-error");
+    expect(repetido.detail).toBe("O código AB-0001 foi lido duas vezes na mesma confirmação.");
+    expect(repetido.errors).toEqual([
       { field: "exemplares.1.codigoDeBarras", message: "código de barras repetido na mesma confirmação" },
     ]);
   });
@@ -614,10 +614,10 @@ describe("Agregado Pedido — receber exemplares (spec 006, RN-11, RN-12)", () =
   test("o estado derivado olha todos os itens: faltando só um deles o pedido segue recebido-em-parte", () => {
     const enviado = umPedidoEnviado();
     const { a, b } = itemIds(enviado);
-    const onlyB = enviado.receber(2, [linha(b, "BB-0001")], LATER).pedido;
-    expect(onlyB.props.situacao).toBe("recebido-em-parte");
-    const allA = onlyB.receber(3, [linha(a, "AB-0001"), linha(a, "AB-0002"), linha(a, "AB-0003")], LATER).pedido;
-    expect(allA.props.situacao).toBe("recebido");
+    const soB = enviado.receber(2, [linha(b, "BB-0001")], LATER).pedido;
+    expect(soB.props.situacao).toBe("recebido-em-parte");
+    const todoA = soB.receber(3, [linha(a, "AB-0001"), linha(a, "AB-0002"), linha(a, "AB-0003")], LATER).pedido;
+    expect(todoA.props.situacao).toBe("recebido");
   });
 
   test("o total do pedido não muda ao receber: é o encomendado, não o recebido", () => {

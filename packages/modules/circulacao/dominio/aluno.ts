@@ -73,11 +73,11 @@ export class Aluno {
   }
 
   /** O agregado lido do banco: o aluno com os empréstimos ativos e as multas pendentes dele. */
-  static reconstituir(props: AlunoProps, parts: PartesDoAluno): Aluno {
+  static reconstituir(props: AlunoProps, partes: PartesDoAluno): Aluno {
     return new Aluno(
       props,
-      parts.emprestimosAtivos.map((emprestimo) => Emprestimo.reconstituir(emprestimo)),
-      parts.multasPendentes.map((multa) => Multa.reconstituir(multa)),
+      partes.emprestimosAtivos.map((emprestimo) => Emprestimo.reconstituir(emprestimo)),
+      partes.multasPendentes.map((multa) => Multa.reconstituir(multa)),
     );
   }
 

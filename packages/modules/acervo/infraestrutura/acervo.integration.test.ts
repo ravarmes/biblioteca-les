@@ -61,8 +61,8 @@ describe("Integração SQL do módulo Acervo (PostgreSQL / PGlite)", () => {
       { readOnly: true },
     );
     expect(p2.items).toHaveLength(25);
-    const ids1 = new Set(p1.items.map((w) => w.id));
-    expect(p2.items.some((w) => ids1.has(w.id))).toBe(false);
+    const ids1 = new Set(p1.items.map((obra) => obra.id));
+    expect(p2.items.some((obra) => ids1.has(obra.id))).toBe(false);
 
     // Garante que curingas SQL (% e _) em q são tratados literalmente
     await runInUnitOfWork(managed.db, ACERVO_SCOPE, async (trx) => {

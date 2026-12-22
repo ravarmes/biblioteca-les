@@ -21,7 +21,7 @@ describe("Regras de consulta à auditoria (domínio)", () => {
         expect(p).toBeInstanceOf(ProblemError);
         expect(p.code).toBe("validation-error");
         expect(p.detail).toBe("A janela informada para auditoria é inválida.");
-        expect(p.errors).toEqual([{ field: "de", message: "parâmetro 'from' deve ser anterior a 'to'" }]);
+        expect(p.errors).toEqual([{ field: "de", message: "parâmetro 'de' deve ser anterior a 'ate'" }]);
       }
     }
 

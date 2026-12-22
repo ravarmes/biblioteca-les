@@ -7,8 +7,8 @@ export class CalendarioAcademico {
   readonly #diasLetivosOrdenados: readonly string[];
 
   constructor(diasLetivos: readonly string[]) {
-    const valid = diasLetivos.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
-    this.#diasLetivosOrdenados = [...new Set(valid)].sort();
+    const validos = diasLetivos.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+    this.#diasLetivosOrdenados = [...new Set(validos)].sort();
   }
 
   get dias(): readonly string[] {

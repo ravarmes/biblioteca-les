@@ -41,7 +41,7 @@ interface EventoDeAuditoriaRow {
   readonly ocorrido_em: Date | string;
   readonly request_id: string;
   readonly ator_id: string | null;
-  readonly perfil_ator: string | null;
+  readonly papel_ator: string | null;
   readonly acao: string;
   readonly tipo_recurso: string;
   readonly recurso_id: string | null;
@@ -64,7 +64,7 @@ function mapRow(row: EventoDeAuditoriaRow): EventoDeAuditoriaDto {
     ocorridoEm: row.ocorrido_em instanceof Date ? row.ocorrido_em.toISOString() : new Date(row.ocorrido_em).toISOString(),
     requestId: row.request_id,
     atorId: row.ator_id,
-    perfilAtor: row.perfil_ator,
+    papelAtor: row.papel_ator,
     acao: row.acao,
     tipoRecurso: row.tipo_recurso,
     recursoId: row.recurso_id,
@@ -98,7 +98,7 @@ export class KyselyAuditoriaReader implements AuditoriaReader {
     const fetchLimit = filter.limit + 1;
 
     const res = await sql<EventoDeAuditoriaRow>`
-      SELECT id, ocorrido_em, request_id, ator_id, perfil_ator, acao, tipo_recurso, recurso_id, resultado, motivo, alteracoes
+      SELECT id, ocorrido_em, request_id, ator_id, papel_ator, acao, tipo_recurso, recurso_id, resultado, motivo, alteracoes
       FROM auditoria.eventos
       ${whereClause}
       ORDER BY id DESC

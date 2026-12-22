@@ -30,9 +30,9 @@ export class InMemoryAvisoRepository implements AvisoRepository {
   async listar(filter: FiltroDeAvisos): Promise<PageResult<AvisoDto>> {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : undefined;
     const filtered = Array.from(this.porChave.values())
-      .filter((n) => {
-        if (filter.matriculaAluno && n.matriculaAluno !== filter.matriculaAluno) return false;
-        if (cursorId && n.id >= cursorId) return false;
+      .filter((aviso) => {
+        if (filter.matriculaAluno && aviso.matriculaAluno !== filter.matriculaAluno) return false;
+        if (cursorId && aviso.id >= cursorId) return false;
         return true;
       })
       .sort((a, b) => (a.id > b.id ? -1 : a.id < b.id ? 1 : 0));

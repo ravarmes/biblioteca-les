@@ -31,8 +31,8 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
   }
 
   async buscarAlunoPorMatricula(matricula: Matricula): Promise<AlunoProps | null> {
-    for (const s of this.alunos.values()) {
-      if (s.matricula.ehIgualA(matricula)) return s;
+    for (const aluno of this.alunos.values()) {
+      if (aluno.matricula.ehIgualA(matricula)) return aluno;
     }
     return null;
   }
@@ -69,14 +69,14 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
   /** Os empréstimos ativos e as multas pendentes do aluno (as partes do agregado). */
   #partesDe(alunoId: string): PartesDoAluno {
     return {
-      emprestimosAtivos: [...this.emprestimos.values()].filter((l) => l.alunoId === alunoId && l.situacao === "ativo"),
-      multasPendentes: [...this.multas.values()].filter((f) => f.alunoId === alunoId && f.situacao === "pendente"),
+      emprestimosAtivos: [...this.emprestimos.values()].filter((emprestimo) => emprestimo.alunoId === alunoId && emprestimo.situacao === "ativo"),
+      multasPendentes: [...this.multas.values()].filter((multa) => multa.alunoId === alunoId && multa.situacao === "pendente"),
     };
   }
 
   async inserirExemplar(exemplar: ExemplarProps): Promise<ExemplarProps> {
-    for (const c of this.exemplares.values()) {
-      if (c.codigoDeBarras.ehIgualA(exemplar.codigoDeBarras)) {
+    for (const existente of this.exemplares.values()) {
+      if (existente.codigoDeBarras.ehIgualA(exemplar.codigoDeBarras)) {
         throw new ProblemError("codigo-de-barras-ja-cadastrado", { detail: `Código de barras '${exemplar.codigoDeBarras.valor}' já cadastrado.` });
       }
     }
@@ -85,8 +85,8 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
   }
 
   async inserirExemplarSeAusente(exemplar: ExemplarProps): Promise<ExemplarProps | null> {
-    for (const c of this.exemplares.values()) {
-      if (c.codigoDeBarras.ehIgualA(exemplar.codigoDeBarras)) return null;
+    for (const existente of this.exemplares.values()) {
+      if (existente.codigoDeBarras.ehIgualA(exemplar.codigoDeBarras)) return null;
     }
     this.exemplares.set(exemplar.id, exemplar);
     return exemplar;
@@ -99,22 +99,22 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
   async buscarExemplaresPorIds(exemplarIds: readonly string[]): Promise<ExemplarProps[]> {
     const out: ExemplarProps[] = [];
     for (const id of new Set(exemplarIds)) {
-      const c = this.exemplares.get(id);
-      if (c) out.push(c);
+      const exemplar = this.exemplares.get(id);
+      if (exemplar) out.push(exemplar);
     }
     return out;
   }
 
   async buscarExemplarPorCodigoDeBarras(codigoDeBarras: CodigoDeBarras): Promise<ExemplarProps | null> {
-    for (const c of this.exemplares.values()) {
-      if (c.codigoDeBarras.ehIgualA(codigoDeBarras)) return c;
+    for (const exemplar of this.exemplares.values()) {
+      if (exemplar.codigoDeBarras.ehIgualA(codigoDeBarras)) return exemplar;
     }
     return null;
   }
 
   async buscarExemplaresPorCodigosDeBarras(codigosDeBarras: readonly CodigoDeBarras[]): Promise<ExemplarProps[]> {
     const procurados = new Set(codigosDeBarras.map((codigoDeBarras) => codigoDeBarras.valor));
-    return [...this.exemplares.values()].filter((c) => procurados.has(c.codigoDeBarras.valor));
+    return [...this.exemplares.values()].filter((exemplar) => procurados.has(exemplar.codigoDeBarras.valor));
   }
 
   async atualizarExemplarComVersao(exemplar: ExemplarProps, versaoEsperada: number): Promise<ExemplarProps> {
@@ -135,10 +135,10 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
   async listarExemplares(filter: FiltroDeExemplares): Promise<PageResult<ExemplarProps>> {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : undefined;
     const filtered = Array.from(this.exemplares.values())
-      .filter((c) => {
-        if (filter.obraId && c.obraId !== filter.obraId) return false;
-        if (filter.situacao && c.situacao !== filter.situacao) return false;
-        if (cursorId && c.id >= cursorId) return false;
+      .filter((exemplar) => {
+        if (filter.obraId && exemplar.obraId !== filter.obraId) return false;
+        if (filter.situacao && exemplar.situacao !== filter.situacao) return false;
+        if (cursorId && exemplar.id >= cursorId) return false;
         return true;
       })
       .sort((a, b) => (a.id > b.id ? -1 : a.id < b.id ? 1 : 0));
@@ -150,16 +150,16 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
     let exemplaresEmprestados = 0;
     let exemplaresReservados = 0;
     let exemplaresBaixados = 0;
-    for (const c of this.exemplares.values()) {
-      if (c.obraId !== obraId) continue;
-      if (c.situacao === "disponivel") exemplaresDisponiveis++;
-      else if (c.situacao === "emprestado") exemplaresEmprestados++;
-      else if (c.situacao === "reservado") exemplaresReservados++;
-      else if (c.situacao === "baixado") exemplaresBaixados++;
+    for (const exemplar of this.exemplares.values()) {
+      if (exemplar.obraId !== obraId) continue;
+      if (exemplar.situacao === "disponivel") exemplaresDisponiveis++;
+      else if (exemplar.situacao === "emprestado") exemplaresEmprestados++;
+      else if (exemplar.situacao === "reservado") exemplaresReservados++;
+      else if (exemplar.situacao === "baixado") exemplaresBaixados++;
     }
     let reservasAguardando = 0;
-    for (const h of this.reservas.values()) {
-      if (h.obraId === obraId && h.situacao === "aguardando") reservasAguardando++;
+    for (const reserva of this.reservas.values()) {
+      if (reserva.obraId === obraId && reserva.situacao === "aguardando") reservasAguardando++;
     }
     return { exemplaresDisponiveis, exemplaresEmprestados, exemplaresReservados, exemplaresBaixados, reservasAguardando };
   }
@@ -192,7 +192,7 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
 
   async listarEmprestimosAtivosPorAluno(alunoId: string): Promise<EmprestimoProps[]> {
     return Array.from(this.emprestimos.values())
-      .filter((l) => l.alunoId === alunoId && l.situacao === "ativo")
+      .filter((emprestimo) => emprestimo.alunoId === alunoId && emprestimo.situacao === "ativo")
       .sort((a, b) => (a.id > b.id ? -1 : 1));
   }
 
@@ -222,16 +222,16 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
 
   async listarMultasPorAluno(alunoId: string): Promise<MultaProps[]> {
     return Array.from(this.multas.values())
-      .filter((f) => f.alunoId === alunoId)
+      .filter((multa) => multa.alunoId === alunoId)
       .sort((a, b) => (a.id > b.id ? -1 : 1));
   }
 
   async inserirReserva(reserva: ReservaProps): Promise<ReservaProps> {
-    for (const h of this.reservas.values()) {
+    for (const existente of this.reservas.values()) {
       if (
-        h.alunoId === reserva.alunoId &&
-        h.obraId === reserva.obraId &&
-        (h.situacao === "aguardando" || h.situacao === "pronta")
+        existente.alunoId === reserva.alunoId &&
+        existente.obraId === reserva.obraId &&
+        (existente.situacao === "aguardando" || existente.situacao === "pronta")
       ) {
         throw new ProblemError("reserva-ja-existe", { detail: "Aluno já possui reserva ativa para esta obra." });
       }
@@ -260,11 +260,11 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
   }
 
   async temReservaAtiva(alunoId: string, obraId: string): Promise<boolean> {
-    for (const h of this.reservas.values()) {
+    for (const reserva of this.reservas.values()) {
       if (
-        h.alunoId === alunoId &&
-        h.obraId === obraId &&
-        (h.situacao === "aguardando" || h.situacao === "pronta")
+        reserva.alunoId === alunoId &&
+        reserva.obraId === obraId &&
+        (reserva.situacao === "aguardando" || reserva.situacao === "pronta")
       ) {
         return true;
       }
@@ -273,15 +273,15 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
   }
 
   async temReservaAguardandoNaObra(obraId: string): Promise<boolean> {
-    for (const h of this.reservas.values()) {
-      if (h.obraId === obraId && h.situacao === "aguardando") return true;
+    for (const reserva of this.reservas.values()) {
+      if (reserva.obraId === obraId && reserva.situacao === "aguardando") return true;
     }
     return false;
   }
 
   async buscarProximaReservaDaFila(obraId: string): Promise<ReservaProps | null> {
     const aguardando = Array.from(this.reservas.values())
-      .filter((h) => h.obraId === obraId && h.situacao === "aguardando")
+      .filter((reserva) => reserva.obraId === obraId && reserva.situacao === "aguardando")
       .sort((a, b) => {
         if (a.criadoEm !== b.criadoEm) return a.criadoEm < b.criadoEm ? -1 : 1;
         return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -291,13 +291,13 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
 
   async listarReservasAtivasPorAluno(alunoId: string): Promise<ReservaProps[]> {
     return Array.from(this.reservas.values())
-      .filter((h) => h.alunoId === alunoId && (h.situacao === "aguardando" || h.situacao === "pronta"))
+      .filter((reserva) => reserva.alunoId === alunoId && (reserva.situacao === "aguardando" || reserva.situacao === "pronta"))
       .sort((a, b) => (a.id > b.id ? -1 : 1));
   }
 
   async listarReservasPorAluno(alunoId: string): Promise<ReservaProps[]> {
     return Array.from(this.reservas.values())
-      .filter((h) => h.alunoId === alunoId)
+      .filter((reserva) => reserva.alunoId === alunoId)
       .sort((a, b) => (a.id > b.id ? -1 : 1));
   }
 }

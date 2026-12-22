@@ -35,7 +35,7 @@ export class Multa {
     this.#props = props;
   }
 
-  static criarSeAtrasada(input: {
+  static criarSeHouverAtraso(input: {
     alunoId: string;
     emprestimoId: string;
     dataPrevistaYmd: string;

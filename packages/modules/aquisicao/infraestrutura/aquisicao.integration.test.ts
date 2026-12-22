@@ -254,9 +254,9 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
     return enviado;
   }
 
-  const linhaDe = (pedido: Pedido, indiceDoItem: number, code: string) => ({
+  const linhaDe = (pedido: Pedido, indiceDoItem: number, codigo: string) => ({
     itemId: pedido.props.itens[indiceDoItem]!.props.id,
-    codigoDeBarras: CodigoDeBarras.de(code),
+    codigoDeBarras: CodigoDeBarras.de(codigo),
   });
 
   test("[1.1] inserir grava o pedido com os itens e buscarPorId devolve o mesmo agregado; id inexistente devolve null", async () => {
@@ -292,20 +292,20 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
       code: "version-conflict",
       currentVersion: 2,
     });
-    const unchanged = await inUnitOfWork((repo) => repo.buscarPorId(pedido.props.id));
-    expect(unchanged?.props.situacao).toBe("enviado");
+    const inalterado = await inUnitOfWork((repo) => repo.buscarPorId(pedido.props.id));
+    expect(inalterado?.props.situacao).toBe("enviado");
 
     // Pedido que não existe mais: not-found, não conflito
-    const ghost = umPedidoAberto();
-    await expect(inUnitOfWork((repo) => repo.salvar(ghost.enviar(1, LATER), 1))).rejects.toMatchObject({ code: "not-found" });
+    const inexistente = umPedidoAberto();
+    await expect(inUnitOfWork((repo) => repo.salvar(inexistente.enviar(1, LATER), 1))).rejects.toMatchObject({ code: "not-found" });
   });
 
   test("[3.1] [7.2] salvar com recebimento novo grava o recebimento, os códigos e o saldo do item, e buscarPorId devolve os recebimentos em ordem", async () => {
     const enviado = await umPedidoEnviado();
-    const first = enviado.receber(2, [linhaDe(enviado, 0, "ab-0001"), linhaDe(enviado, 0, "AB-0002")], LATER);
-    await inUnitOfWork((repo) => repo.salvar(first.pedido, 2, first.recebimento));
-    const second = first.pedido.receber(3, [linhaDe(enviado, 1, "BB-0001")], LATER);
-    await inUnitOfWork((repo) => repo.salvar(second.pedido, 3, second.recebimento));
+    const primeiro = enviado.receber(2, [linhaDe(enviado, 0, "ab-0001"), linhaDe(enviado, 0, "AB-0002")], LATER);
+    await inUnitOfWork((repo) => repo.salvar(primeiro.pedido, 2, primeiro.recebimento));
+    const segundo = primeiro.pedido.receber(3, [linhaDe(enviado, 1, "BB-0001")], LATER);
+    await inUnitOfWork((repo) => repo.salvar(segundo.pedido, 3, segundo.recebimento));
 
     const encontrado = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
     expect(encontrado?.props).toMatchObject({ situacao: "recebido-em-parte", versao: 4 });
@@ -313,7 +313,7 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
       [2, 1],
       [1, 0],
     ]);
-    expect(encontrado?.props.recebimentos.map((recebimento) => recebimento.id)).toEqual([first.recebimento.id, second.recebimento.id]);
+    expect(encontrado?.props.recebimentos.map((recebimento) => recebimento.id)).toEqual([primeiro.recebimento.id, segundo.recebimento.id]);
     expect(encontrado?.props.recebimentos[0]?.recebidoEm).toBe(LATER);
     expect(encontrado?.props.recebimentos[0]?.exemplares.map((exemplar) => [exemplar.codigoDeBarras.valor, exemplar.obraId])).toEqual([
       ["AB-0001", OBRA_A],
@@ -324,8 +324,8 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
 
   test("[3.5] buscarCodigosDeBarrasRecebidos devolve só os códigos já recebidos, e o mesmo código em outro recebimento vira codigo-de-barras-ja-cadastrado sem gravar nada", async () => {
     const enviado = await umPedidoEnviado();
-    const first = enviado.receber(2, [linhaDe(enviado, 0, "DUP-0001")], LATER);
-    await inUnitOfWork((repo) => repo.salvar(first.pedido, 2, first.recebimento));
+    const primeiro = enviado.receber(2, [linhaDe(enviado, 0, "DUP-0001")], LATER);
+    await inUnitOfWork((repo) => repo.salvar(primeiro.pedido, 2, primeiro.recebimento));
 
     await expect(
       inUnitOfWork((repo) => repo.buscarCodigosDeBarrasRecebidos([CodigoDeBarras.de("DUP-0001"), CodigoDeBarras.de("NEW-0001")])),
@@ -333,40 +333,40 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
     await expect(inUnitOfWork((repo) => repo.buscarCodigosDeBarrasRecebidos([]))).resolves.toEqual([]);
 
     // O mesmo código lido de novo (neste ou em outro pedido) esbarra no UNIQUE (codigo_de_barras)
-    const again = first.pedido.receber(3, [linhaDe(enviado, 0, "dup-0001")], LATER);
-    await expect(inUnitOfWork((repo) => repo.salvar(again.pedido, 3, again.recebimento))).rejects.toMatchObject({
+    const deNovo = primeiro.pedido.receber(3, [linhaDe(enviado, 0, "dup-0001")], LATER);
+    await expect(inUnitOfWork((repo) => repo.salvar(deNovo.pedido, 3, deNovo.recebimento))).rejects.toMatchObject({
       code: "codigo-de-barras-ja-cadastrado",
     });
     const outro = await umPedidoEnviado();
-    const stolen = outro.receber(2, [linhaDe(outro, 0, "DUP-0001")], LATER);
-    await expect(inUnitOfWork((repo) => repo.salvar(stolen.pedido, 2, stolen.recebimento))).rejects.toMatchObject({
+    const codigoAlheio = outro.receber(2, [linhaDe(outro, 0, "DUP-0001")], LATER);
+    await expect(inUnitOfWork((repo) => repo.salvar(codigoAlheio.pedido, 2, codigoAlheio.recebimento))).rejects.toMatchObject({
       code: "codigo-de-barras-ja-cadastrado",
     });
 
     // A transação do recebimento recusado voltou inteira: pedido, saldo e recebimentos como estavam
-    const unchanged = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
-    expect(unchanged?.props.versao).toBe(3);
-    expect(unchanged?.props.itens[0]?.props.quantidadeRecebida).toBe(1);
-    expect(unchanged?.props.recebimentos).toHaveLength(1);
-    const untouched = await inUnitOfWork((repo) => repo.buscarPorId(outro.props.id));
-    expect(untouched?.props).toMatchObject({ situacao: "enviado", versao: 2 });
-    expect(untouched?.props.recebimentos).toEqual([]);
+    const inalterado = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
+    expect(inalterado?.props.versao).toBe(3);
+    expect(inalterado?.props.itens[0]?.props.quantidadeRecebida).toBe(1);
+    expect(inalterado?.props.recebimentos).toHaveLength(1);
+    const intacto = await inUnitOfWork((repo) => repo.buscarPorId(outro.props.id));
+    expect(intacto?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+    expect(intacto?.props.recebimentos).toEqual([]);
   });
 
   test("[3.5] outra violação de unicidade (o mesmo id de recebimento) não vira codigo-de-barras-ja-cadastrado: o erro do banco sobe como está", async () => {
     const enviado = await umPedidoEnviado();
-    const first = enviado.receber(2, [linhaDe(enviado, 0, "ID-0001")], LATER);
-    await inUnitOfWork((repo) => repo.salvar(first.pedido, 2, first.recebimento));
+    const primeiro = enviado.receber(2, [linhaDe(enviado, 0, "ID-0001")], LATER);
+    await inUnitOfWork((repo) => repo.salvar(primeiro.pedido, 2, primeiro.recebimento));
 
     // Mesmo recebimento (mesmo id) gravado de novo, com um código novo: esbarra no PK de recebimentos, não no UNIQUE (codigo_de_barras)
-    const second = first.pedido.receber(3, [linhaDe(enviado, 1, "ID-0002")], LATER);
-    const failure = await inUnitOfWork((repo) => repo.salvar(second.pedido, 3, first.recebimento)).then(
+    const segundo = primeiro.pedido.receber(3, [linhaDe(enviado, 1, "ID-0002")], LATER);
+    const falha = await inUnitOfWork((repo) => repo.salvar(segundo.pedido, 3, primeiro.recebimento)).then(
       () => null,
       (error: unknown) => error,
     );
 
-    expect(failure).toMatchObject({ code: "23505", constraint: "recebimentos_pkey" });
-    expect(failure).not.toMatchObject({ code: "codigo-de-barras-ja-cadastrado" });
+    expect(falha).toMatchObject({ code: "23505", constraint: "recebimentos_pkey" });
+    expect(falha).not.toMatchObject({ code: "codigo-de-barras-ja-cadastrado" });
   });
 
   test("[3.3] [CS-002] se o domínio deixasse passar, o CHECK do banco recusa o saldo acima do encomendado e vira recebimento-excede-pedido", async () => {
@@ -388,29 +388,29 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
         { itemId: enviado.props.itens[1]!.props.id, obraId: OBRA_B, codigoDeBarras: CodigoDeBarras.de("CHK-0002") },
       ],
     };
-    const forged = Pedido.reconstituir({ ...recebidoAlem.props, recebimentos: [recebimento] });
+    const forjado = Pedido.reconstituir({ ...recebidoAlem.props, recebimentos: [recebimento] });
 
-    await expect(inUnitOfWork((repo) => repo.salvar(forged, 2, recebimento))).rejects.toMatchObject({
+    await expect(inUnitOfWork((repo) => repo.salvar(forjado, 2, recebimento))).rejects.toMatchObject({
       code: "recebimento-excede-pedido",
     });
-    const unchanged = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
-    expect(unchanged?.props).toMatchObject({ situacao: "enviado", versao: 2 });
-    expect(unchanged?.props.itens[1]?.props.quantidadeRecebida).toBe(0);
+    const inalterado = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
+    expect(inalterado?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+    expect(inalterado?.props.itens[1]?.props.quantidadeRecebida).toBe(0);
   });
 
   test("[3.6] [CS-002] duas confirmações em paralelo com a mesma versão: só uma grava, a outra recebe version-conflict e o saldo não passa do encomendado", async () => {
     const enviado = await umPedidoEnviado();
     // Cada bibliotecária leu o pedido na versão 2 e confirma o único exemplar que falta do item B (códigos diferentes)
-    const [readByAna, readByBia] = await Promise.all([
+    const [lidoPorAna, lidoPorBia] = await Promise.all([
       inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id)),
       inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id)),
     ]);
-    const byAna = readByAna!.receber(2, [linhaDe(enviado, 1, "ANA-0001")], LATER);
-    const byBia = readByBia!.receber(2, [linhaDe(enviado, 1, "BIA-0001")], LATER);
+    const porAna = lidoPorAna!.receber(2, [linhaDe(enviado, 1, "ANA-0001")], LATER);
+    const porBia = lidoPorBia!.receber(2, [linhaDe(enviado, 1, "BIA-0001")], LATER);
 
     const results = await Promise.allSettled([
-      inUnitOfWork((repo) => repo.salvar(byAna.pedido, 2, byAna.recebimento)),
-      inUnitOfWork((repo) => repo.salvar(byBia.pedido, 2, byBia.recebimento)),
+      inUnitOfWork((repo) => repo.salvar(porAna.pedido, 2, porAna.recebimento)),
+      inUnitOfWork((repo) => repo.salvar(porBia.pedido, 2, porBia.recebimento)),
     ]);
 
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
@@ -432,32 +432,32 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
       }),
     ).rejects.toThrow("falha injetada");
 
-    const unchanged = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
-    expect(unchanged?.props).toMatchObject({ situacao: "enviado", versao: 2 });
-    expect(unchanged?.props.itens.map((item) => item.props.quantidadeRecebida)).toEqual([0, 0]);
-    expect(unchanged?.props.recebimentos).toEqual([]);
+    const inalterado = await inUnitOfWork((repo) => repo.buscarPorId(enviado.props.id));
+    expect(inalterado?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+    expect(inalterado?.props.itens.map((item) => item.props.quantidadeRecebida)).toEqual([0, 0]);
+    expect(inalterado?.props.recebimentos).toEqual([]);
     await expect(
       inUnitOfWork((repo) => repo.buscarCodigosDeBarrasRecebidos([CodigoDeBarras.de("ROLL-0001"), CodigoDeBarras.de("ROLL-0002")])),
     ).resolves.toEqual([]);
   });
 
   test("[7.1] listar filtra por situação, ordena por id DESC e o cursor percorre cada pedido uma única vez", async () => {
-    const isolated = createManagedDatabase({ databaseUrl: "pglite://memory" });
+    const isolado = createManagedDatabase({ databaseUrl: "pglite://memory" });
     try {
-      await migrateDatabase(isolated, MIGRATIONS_DIR);
-      const inIsolated = <T>(fn: (repo: ReturnType<typeof kyselyPedidoRepository>) => Promise<T>) =>
-        runInUnitOfWork(isolated.db, AQUISICAO_SCOPE, (trx) => fn(kyselyPedidoRepository(trx)));
+      await migrateDatabase(isolado, MIGRATIONS_DIR);
+      const noIsolado = <T>(fn: (repo: ReturnType<typeof kyselyPedidoRepository>) => Promise<T>) =>
+        runInUnitOfWork(isolado.db, AQUISICAO_SCOPE, (trx) => fn(kyselyPedidoRepository(trx)));
 
       const ids: string[] = [];
       for (let index = 0; index < 5; index += 1) {
         const pedido = umPedidoAberto();
-        await inIsolated((repo) => repo.inserir(pedido));
+        await noIsolado((repo) => repo.inserir(pedido));
         // pedidos 1 e 3 são enviados; os outros ficam abertos
-        if (index % 2 === 1) await inIsolated((repo) => repo.salvar(pedido.enviar(1, LATER), 1));
+        if (index % 2 === 1) await noIsolado((repo) => repo.salvar(pedido.enviar(1, LATER), 1));
         ids.push(pedido.props.id);
       }
 
-      const enviado = await inIsolated((repo) => repo.listar({ situacao: "enviado", limit: 20 }));
+      const enviado = await noIsolado((repo) => repo.listar({ situacao: "enviado", limit: 20 }));
       expect(enviado.items.map((pedido) => pedido.props.id)).toEqual([ids[3], ids[1]]);
       expect(enviado.items.every((pedido) => pedido.props.situacao === "enviado")).toBe(true);
       expect(enviado.nextCursor).toBeNull();
@@ -468,7 +468,7 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
       let cursor: string | undefined;
       let pages = 0;
       do {
-        const page = await inIsolated((repo) => repo.listar({ limit: 2, ...(cursor ? { cursor } : {}) }));
+        const page = await noIsolado((repo) => repo.listar({ limit: 2, ...(cursor ? { cursor } : {}) }));
         vistos.push(...page.items.map((pedido) => pedido.props.id));
         cursor = page.nextCursor ?? undefined;
         pages += 1;
@@ -476,11 +476,11 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
       expect(pages).toBe(3);
       expect(vistos).toEqual([...ids].reverse());
 
-      await expect(inIsolated((repo) => repo.listar({ limit: 2, cursor: "lixo" }))).rejects.toMatchObject({
+      await expect(noIsolado((repo) => repo.listar({ limit: 2, cursor: "lixo" }))).rejects.toMatchObject({
         code: "validation-error",
       });
     } finally {
-      await isolated.close();
+      await isolado.close();
     }
   });
 });
@@ -536,10 +536,10 @@ describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo d
     );
 
     expect(result.pedido).toMatchObject({ situacao: "recebido", versao: 3 });
-    const stored = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
+    const gravado = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
       kyselyPedidoRepository(trx).buscarPorId(enviado.id),
     );
-    expect(stored?.props.recebimentos[0]?.exemplares.map((exemplar) => exemplar.codigoDeBarras.valor)).toEqual(["AB-0001"]);
+    expect(gravado?.props.recebimentos[0]?.exemplares.map((exemplar) => exemplar.codigoDeBarras.valor)).toEqual(["AB-0001"]);
     await expect(acoesAuditadas()).resolves.toEqual([
       "pedido.aberto",
       "pedido.enviado",
@@ -561,17 +561,17 @@ describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo d
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     const rejected = results.find((result) => result.status === "rejected") as PromiseRejectedResult;
     expect(rejected.reason).toMatchObject({ code: "version-conflict" });
-    const stored = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
+    const gravado = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
       kyselyPedidoRepository(trx).buscarPorId(enviado.id),
     );
-    expect(stored?.props.itens[0]?.props.quantidadeRecebida).toBe(1);
-    expect(stored?.props.recebimentos).toHaveLength(1);
+    expect(gravado?.props.itens[0]?.props.quantidadeRecebida).toBe(1);
+    expect(gravado?.props.recebimentos).toHaveLength(1);
     expect(circulacao.eventosRecebidos).toHaveLength(1);
   });
 
   test("[3.7] falha ao gravar os códigos, depois do UPDATE do pedido: nada fica no banco, a auditoria do recebimento não entra e a Circulação não é chamada", async () => {
     const enviado = await umPedidoEnviadoDeUmExemplar();
-    const failing: AquisicaoDeps = {
+    const depsComFalha: AquisicaoDeps = {
       ...deps,
       repositoryFor: (trx) => {
         const real = kyselyPedidoRepository(trx);
@@ -590,17 +590,17 @@ describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo d
 
     await expect(
       mediator.send(
-        criarReceberExemplaresHandler(failing),
+        criarReceberExemplaresHandler(depsComFalha),
         { pedidoId: enviado.id, versao: 2, exemplares: [{ itemId: enviado.itens[0]!.id, codigoDeBarras: "ROLL-0001" }] },
         { principal: bibliotecaria },
       ),
     ).rejects.toThrow("falha simulada");
 
-    const stored = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
+    const gravado = await runInUnitOfWork(managed.db, AQUISICAO_SCOPE, (trx) =>
       kyselyPedidoRepository(trx).buscarPorId(enviado.id),
     );
-    expect(stored?.props).toMatchObject({ situacao: "enviado", versao: 2 });
-    expect(stored?.props.recebimentos).toEqual([]);
+    expect(gravado?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+    expect(gravado?.props.recebimentos).toEqual([]);
     await expect(acoesAuditadas()).resolves.not.toContain("pedido.exemplares_recebidos");
     expect(circulacao.eventosRecebidos).toEqual([]);
 

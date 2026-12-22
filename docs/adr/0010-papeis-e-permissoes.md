@@ -11,7 +11,7 @@ As operações da biblioteca dividem responsabilidades claras entre quem opera o
 
 Definir dois papéis explícitos no `Principal` da aplicação:
 
-1. **`bibliotecaria` (Bibliotecária)**: cataloga obras (`Obra`), registra e dá baixa em exemplares (`Exemplar`), executa empréstimo (`emprestarExemplar`), devolução (`devolverExemplar`), retirada de reserva (`retirarExemplarReservado`), expiração de reserva (`expirarReserva`), renovação no balcão (`renovarEmprestimo`), quitação de multa (`quitarMulta`), altera tabela de multa (`atualizarTabelaDeMulta`), consulta qualquer aluno e lê a trilha completa de auditoria (`auditoria.eventos`).
+1. **`bibliotecaria` (Bibliotecária)**: cataloga obras (`Obra`), cadastra e dá baixa em exemplares (`Exemplar`), executa empréstimo (`emprestarExemplar`), devolução (`devolverExemplar`), retirada de reserva (`retirarExemplarReservado`), expiração de reserva (`expirarReserva`), renovação no balcão (`renovarEmprestimo`), quitação de multa (`quitarMulta`), altera tabela de multa (`atualizarTabelaDeMulta`), consulta qualquer aluno e lê a trilha completa de auditoria (`auditoria.eventos`).
 2. **`aluno` (Aluno)**: busca e consulta obras no catálogo, visualiza seus próprios empréstimos/multas/reservas/avisos (`ownership check: alunoId === principal.alunoId`), realiza auto-reserva (`reservarObra`) e auto-renovação de seu próprio empréstimo quando habilitado.
 
 A verificação de políticas fica centralizada numa interface `Authorizer` no núcleo transversal, executada pelo `Mediator` antes de qualquer preparo ou escrita. Tentativas negadas geram registro `authz.denied` em `auditoria.eventos` e retornam `403 forbidden`.

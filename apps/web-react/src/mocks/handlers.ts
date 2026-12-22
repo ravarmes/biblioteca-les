@@ -115,7 +115,7 @@ export function resetMockState(): void {
       ocorridoEm: "2026-11-10T09:05:00.000Z",
       requestId: "req-seed-1",
       atorId: ACCOUNTS[0]!.userId,
-      perfilAtor: "bibliotecaria",
+      papelAtor: "bibliotecaria",
       acao: "obra.catalogada",
       tipoRecurso: "obra",
       recursoId: "0193b2c0-0000-7100-8000-000000000001",
@@ -201,11 +201,11 @@ export const handlers = [
     const url = new URL(request.url);
     const q = url.searchParams.get("q")?.toLowerCase() ?? "";
     const items = mockState.obras.filter(
-      (w) =>
+      (obra) =>
         !q ||
-        w.titulo.toLowerCase().includes(q) ||
-        w.autores.some((a) => a.toLowerCase().includes(q)) ||
-        w.assunto.toLowerCase().includes(q),
+        obra.titulo.toLowerCase().includes(q) ||
+        obra.autores.some((a) => a.toLowerCase().includes(q)) ||
+        obra.assunto.toLowerCase().includes(q),
     );
     return HttpResponse.json({ items, nextCursor: null });
   }),
@@ -229,12 +229,12 @@ export const handlers = [
 
   http.get("/api/v1/circulacao/obras/:obraId/disponibilidade", ({ params }) => {
     const obraId = String(params.obraId);
-    const exemplares = mockState.exemplares.filter((c) => c.obraId === obraId);
-    const exemplaresDisponiveis = exemplares.filter((c) => c.situacao === "disponivel").length;
-    const exemplaresEmprestados = exemplares.filter((c) => c.situacao === "emprestado").length;
-    const exemplaresReservados = exemplares.filter((c) => c.situacao === "reservado").length;
-    const exemplaresBaixados = exemplares.filter((c) => c.situacao === "baixado").length;
-    const reservasAguardando = mockState.reservas.filter((h) => h.obraId === obraId && h.situacao === "aguardando").length;
+    const exemplares = mockState.exemplares.filter((exemplar) => exemplar.obraId === obraId);
+    const exemplaresDisponiveis = exemplares.filter((exemplar) => exemplar.situacao === "disponivel").length;
+    const exemplaresEmprestados = exemplares.filter((exemplar) => exemplar.situacao === "emprestado").length;
+    const exemplaresReservados = exemplares.filter((exemplar) => exemplar.situacao === "reservado").length;
+    const exemplaresBaixados = exemplares.filter((exemplar) => exemplar.situacao === "baixado").length;
+    const reservasAguardando = mockState.reservas.filter((reserva) => reserva.obraId === obraId && reserva.situacao === "aguardando").length;
     return HttpResponse.json({
       obraId,
       totalExemplares: exemplares.length,
@@ -253,7 +253,7 @@ export const handlers = [
 
   http.post("/api/v1/circulacao/exemplares", async ({ request }) => {
     const body = (await request.json()) as { obraId: string; codigoDeBarras: string };
-    const obra = mockState.obras.find((w) => w.id === body.obraId);
+    const obra = mockState.obras.find((obra) => obra.id === body.obraId);
     if (!obra) return problem(404, "not-found", "Obra não encontrada", "Obra inexistente.");
     const exemplar: ExemplarDto = {
       id: nextId(),
@@ -271,7 +271,7 @@ export const handlers = [
 
   http.post("/api/v1/circulacao/emprestimos", async ({ request }) => {
     const body = (await request.json()) as { matriculaAluno: string; codigoDeBarras: string };
-    const exemplar = mockState.exemplares.find((c) => c.codigoDeBarras === body.codigoDeBarras.trim().toUpperCase());
+    const exemplar = mockState.exemplares.find((exemplar) => exemplar.codigoDeBarras === body.codigoDeBarras.trim().toUpperCase());
     if (!exemplar) return problem(404, "not-found", "Não encontrado", "Exemplar não encontrado.");
     if (exemplar.situacao !== "disponivel") return problem(409, "situacao-do-exemplar-invalida", "Indisponível", "Exemplar não disponível.");
     exemplar.situacao = "emprestado";
@@ -297,9 +297,9 @@ export const handlers = [
 
   http.post("/api/v1/circulacao/devolucoes", async ({ request }) => {
     const body = (await request.json()) as { codigoDeBarras: string };
-    const exemplar = mockState.exemplares.find((c) => c.codigoDeBarras === body.codigoDeBarras.trim().toUpperCase());
+    const exemplar = mockState.exemplares.find((exemplar) => exemplar.codigoDeBarras === body.codigoDeBarras.trim().toUpperCase());
     if (!exemplar) return problem(404, "not-found", "Não encontrado", "Exemplar não encontrado.");
-    const emprestimo = mockState.emprestimos.find((l) => l.exemplarId === exemplar.id && l.situacao === "ativo");
+    const emprestimo = mockState.emprestimos.find((emprestimo) => emprestimo.exemplarId === exemplar.id && emprestimo.situacao === "ativo");
     if (!emprestimo) return problem(409, "sem-emprestimo-ativo", "Sem empréstimo", "Exemplar não está emprestado.");
 
     emprestimo.situacao = "devolvido";
@@ -325,7 +325,7 @@ export const handlers = [
   }),
 
   http.post("/api/v1/circulacao/multas/:multaId/quitar", ({ params }) => {
-    const multa = mockState.multas.find((f) => f.id === String(params.multaId));
+    const multa = mockState.multas.find((multa) => multa.id === String(params.multaId));
     if (!multa) return problem(404, "not-found", "Não encontrada", "Multa não encontrada.");
     multa.situacao = "quitada";
     multa.quitadaEm = "2026-12-04T10:00:00.000Z";
@@ -340,10 +340,10 @@ export const handlers = [
       matricula,
       nome: "Ana Beatriz Silva",
       email: "ana@alu.edu.br",
-      quantidadeEmprestimosAtivos: mockState.emprestimos.filter((l) => l.matriculaAluno === matricula && l.situacao === "ativo").length,
+      quantidadeEmprestimosAtivos: mockState.emprestimos.filter((emprestimo) => emprestimo.matriculaAluno === matricula && emprestimo.situacao === "ativo").length,
       limiteEmprestimos: 3,
-      emprestimosAtivos: mockState.emprestimos.filter((l) => l.matriculaAluno === matricula && l.situacao === "ativo"),
-      reservas: mockState.reservas.filter((h) => h.matriculaAluno === matricula),
+      emprestimosAtivos: mockState.emprestimos.filter((emprestimo) => emprestimo.matriculaAluno === matricula && emprestimo.situacao === "ativo"),
+      reservas: mockState.reservas.filter((reserva) => reserva.matriculaAluno === matricula),
       multas: mockState.multas,
     });
   }),
@@ -351,7 +351,7 @@ export const handlers = [
   http.get("/api/v1/avisos", ({ request }) => {
     const url = new URL(request.url);
     const matricula = url.searchParams.get("matriculaAluno");
-    const items = matricula ? mockState.avisos.filter((n) => n.matriculaAluno === matricula) : mockState.avisos;
+    const items = matricula ? mockState.avisos.filter((aviso) => aviso.matriculaAluno === matricula) : mockState.avisos;
     return HttpResponse.json({ items, nextCursor: null });
   }),
 
@@ -384,7 +384,7 @@ export const handlers = [
       ocorridoEm: "2026-11-10T15:00:00.000Z",
       requestId: "req-patch-1",
       atorId: ACCOUNTS[0]!.userId,
-      perfilAtor: "bibliotecaria",
+      papelAtor: "bibliotecaria",
       acao: "tabela_de_multa.atualizada",
       tipoRecurso: "tabela_de_multa",
       recursoId: "padrao",
@@ -420,7 +420,7 @@ export const handlers = [
     };
     const itens: ItemDoPedidoDto[] = [];
     for (const [index, input] of body.itens.entries()) {
-      const obra = mockState.obras.find((w) => w.id === input.obraId);
+      const obra = mockState.obras.find((obra) => obra.id === input.obraId);
       if (!obra) return problem(404, "not-found", "Obra não encontrada", `Obra '${input.obraId}' não encontrada no Acervo.`);
       if (input.quantidade < 1 || input.precoUnitarioCentavos < 1) {
         return problem(400, "validation-error", "Dados inválidos", "Quantidade e preço devem ser de pelo menos 1.", {
@@ -459,7 +459,7 @@ export const handlers = [
   }),
 
   http.post("/api/v1/aquisicao/pedidos/:pedidoId/enviar", async ({ params, request }) => {
-    const pedido = mockState.pedidos.find((o) => o.id === String(params.pedidoId));
+    const pedido = mockState.pedidos.find((pedido) => pedido.id === String(params.pedidoId));
     if (!pedido) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
     const { versao } = (await request.json()) as { versao: number };
     const recusa = recusarAcaoDoPedido(pedido, versao, ["aberto"]);
@@ -469,7 +469,7 @@ export const handlers = [
   }),
 
   http.post("/api/v1/aquisicao/pedidos/:pedidoId/cancelar", async ({ params, request }) => {
-    const pedido = mockState.pedidos.find((o) => o.id === String(params.pedidoId));
+    const pedido = mockState.pedidos.find((pedido) => pedido.id === String(params.pedidoId));
     if (!pedido) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
     const { versao } = (await request.json()) as { versao: number };
     const recusa = recusarAcaoDoPedido(pedido, versao, ["aberto", "enviado"]);
@@ -479,7 +479,7 @@ export const handlers = [
   }),
 
   http.post("/api/v1/aquisicao/pedidos/:pedidoId/encerrar", async ({ params, request }) => {
-    const pedido = mockState.pedidos.find((o) => o.id === String(params.pedidoId));
+    const pedido = mockState.pedidos.find((pedido) => pedido.id === String(params.pedidoId));
     if (!pedido) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
     const { versao } = (await request.json()) as { versao: number };
     const recusa = recusarAcaoDoPedido(pedido, versao, ["recebido-em-parte"]);
@@ -489,7 +489,7 @@ export const handlers = [
   }),
 
   http.post("/api/v1/aquisicao/pedidos/:pedidoId/recebimentos", async ({ params, request }) => {
-    const pedido = mockState.pedidos.find((o) => o.id === String(params.pedidoId));
+    const pedido = mockState.pedidos.find((pedido) => pedido.id === String(params.pedidoId));
     if (!pedido) return problem(404, "not-found", "Não encontrado", "Pedido de compra não encontrado.");
     const body = (await request.json()) as { versao: number; exemplares: Array<{ itemId: string; codigoDeBarras: string }> };
     const exemplares = body.exemplares.map((exemplar) => ({ itemId: exemplar.itemId, codigoDeBarras: exemplar.codigoDeBarras.trim().toUpperCase() }));
@@ -507,18 +507,18 @@ export const handlers = [
     const recusa = recusarAcaoDoPedido(pedido, body.versao, ["enviado", "recebido-em-parte"]);
     if (recusa) return recusa;
 
-    const alreadyKnown = (codigoDeBarras: string) =>
-      mockState.exemplares.some((c) => c.codigoDeBarras === codigoDeBarras) ||
-      mockState.pedidos.some((o) => o.recebimentos.some((r) => r.exemplares.some((c) => c.codigoDeBarras === codigoDeBarras)));
-    const jaRecebidos = exemplares.find((exemplar) => alreadyKnown(exemplar.codigoDeBarras));
+    const jaCadastrado = (codigoDeBarras: string) =>
+      mockState.exemplares.some((exemplar) => exemplar.codigoDeBarras === codigoDeBarras) ||
+      mockState.pedidos.some((pedido) => pedido.recebimentos.some((recebimento) => recebimento.exemplares.some((exemplar) => exemplar.codigoDeBarras === codigoDeBarras)));
+    const jaRecebidos = exemplares.find((exemplar) => jaCadastrado(exemplar.codigoDeBarras));
     if (jaRecebidos) {
       return problem(409, "codigo-de-barras-ja-cadastrado", "Código de barras já cadastrado", `O código '${jaRecebidos.codigoDeBarras}' já pertence a um exemplar.`);
     }
 
     for (const item of pedido.itens) {
-      const read = exemplares.filter((exemplar) => exemplar.itemId === item.id).length;
-      if (item.quantidadeRecebida + read > item.quantidade) {
-        return problem(409, "recebimento-excede-pedido", "Recebimento maior do que o encomendado", `O item '${item.tituloObra}' tem ${item.saldo} exemplar(es) a receber, e foram lidos ${read}.`);
+      const lidos = exemplares.filter((exemplar) => exemplar.itemId === item.id).length;
+      if (item.quantidadeRecebida + lidos > item.quantidade) {
+        return problem(409, "recebimento-excede-pedido", "Recebimento maior do que o encomendado", `O item '${item.tituloObra}' tem ${item.saldo} exemplar(es) a receber, e foram lidos ${lidos}.`);
       }
     }
 

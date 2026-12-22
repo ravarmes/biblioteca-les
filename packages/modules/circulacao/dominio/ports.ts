@@ -56,7 +56,7 @@ export interface CirculacaoRepository {
   buscarExemplarPorId(exemplarId: string): Promise<ExemplarProps | null>;
   buscarExemplaresPorIds(exemplarIds: readonly string[]): Promise<ExemplarProps[]>;
   buscarExemplarPorCodigoDeBarras(codigoDeBarras: CodigoDeBarras): Promise<ExemplarProps | null>;
-  /** Os exemplares já registrados com algum dos códigos (sem ordem garantida); lista vazia não consulta nada. */
+  /** Os exemplares já cadastrados com algum dos códigos (sem ordem garantida); lista vazia não consulta nada. */
   buscarExemplaresPorCodigosDeBarras(codigosDeBarras: readonly CodigoDeBarras[]): Promise<ExemplarProps[]>;
   atualizarExemplarComVersao(exemplar: ExemplarProps, versaoEsperada: number): Promise<ExemplarProps>;
   listarExemplares(filter: FiltroDeExemplares): Promise<PageResult<ExemplarProps>>;

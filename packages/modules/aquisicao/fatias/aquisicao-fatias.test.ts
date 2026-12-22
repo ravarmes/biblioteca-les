@@ -74,7 +74,7 @@ async function semearPedido(h: Harness, situacao: SituacaoDoPedido): Promise<Ped
     NOW,
   );
   const [itemA, itemB] = aberto.props.itens.map((item) => item.props.id) as [string, string];
-  const linha = (itemId: string, code: string) => ({ itemId, codigoDeBarras: CodigoDeBarras.de(code) });
+  const linha = (itemId: string, codigo: string) => ({ itemId, codigoDeBarras: CodigoDeBarras.de(codigo) });
   const porSituacao: Record<SituacaoDoPedido, () => Pedido> = {
     aberto: () => aberto,
     enviado: () => aberto.enviar(1, NOW),
@@ -145,22 +145,22 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
     const h = buildHarness();
     const abrir = criarAbrirPedidoHandler(h.deps);
     const item = (overrides: object) => ({ obraId: h.obraA.id, quantidade: 1, precoUnitarioCentavos: 1, ...overrides });
-    const attempt = (itens: object[]) => h.mediator.send(abrir, { nomeFornecedor: "Livraria", itens } as never, { principal: bibliotecaria });
+    const tentar = (itens: object[]) => h.mediator.send(abrir, { nomeFornecedor: "Livraria", itens } as never, { principal: bibliotecaria });
 
-    for (const bad of [0, -1, 1.5]) {
-      await expect(attempt([item({}), item({ quantidade: bad })])).rejects.toMatchObject({
+    for (const invalida of [0, -1, 1.5]) {
+      await expect(tentar([item({}), item({ quantidade: invalida })])).rejects.toMatchObject({
         code: "validation-error",
         errors: [{ field: "itens.1.quantidade" }],
       });
     }
-    await expect(attempt([item({ precoUnitarioCentavos: 0 })])).rejects.toMatchObject({
+    await expect(tentar([item({ precoUnitarioCentavos: 0 })])).rejects.toMatchObject({
       code: "validation-error",
       errors: [{ field: "itens.0.precoUnitarioCentavos" }],
     });
     expect(h.repo.pedidos.size).toBe(0);
 
-    const accepted = await attempt([item({})]);
-    expect(accepted).toMatchObject({ situacao: "aberto", totalCentavos: 1 });
+    const aceito = await tentar([item({})]);
+    expect(aceito).toMatchObject({ situacao: "aberto", totalCentavos: 1 });
     expect(h.repo.pedidos.size).toBe(1);
   });
 
@@ -185,14 +185,14 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
   test("[1.4] obra fora do Acervo (sozinha ou junto de obras existentes) responde not-found e nenhum pedido é gravado", async () => {
     const h = buildHarness();
     const abrir = criarAbrirPedidoHandler(h.deps);
-    const ghostId = newUuidV7();
-    const ghost = { obraId: ghostId, quantidade: 1, precoUnitarioCentavos: 100 };
+    const obraInexistenteId = newUuidV7();
+    const itemSemObra = { obraId: obraInexistenteId, quantidade: 1, precoUnitarioCentavos: 100 };
     const existente = { obraId: h.obraA.id, quantidade: 2, precoUnitarioCentavos: 100 };
 
-    for (const itens of [[ghost], [existente, ghost]]) {
+    for (const itens of [[itemSemObra], [existente, itemSemObra]]) {
       await expect(h.mediator.send(abrir, { nomeFornecedor: "Livraria", itens }, { principal: bibliotecaria })).rejects.toMatchObject({
         code: "not-found",
-        detail: expect.stringContaining(ghostId),
+        detail: expect.stringContaining(obraInexistenteId),
       });
     }
     expect(h.repo.pedidos.size).toBe(0);
@@ -304,11 +304,11 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
       code: "situacao-do-pedido-invalida",
     });
 
-    const cancelable = await semearPedido(h, "enviado");
+    const cancelavel = await semearPedido(h, "enviado");
     await expect(
-      h.mediator.send(criarCancelarPedidoHandler(h.deps), { pedidoId: cancelable.props.id, versao: 1 }, { principal: bibliotecaria }),
+      h.mediator.send(criarCancelarPedidoHandler(h.deps), { pedidoId: cancelavel.props.id, versao: 1 }, { principal: bibliotecaria }),
     ).rejects.toMatchObject({ code: "version-conflict", currentVersion: 2 });
-    expect((await h.repo.buscarPorId(cancelable.props.id))?.props.situacao).toBe("enviado");
+    expect((await h.repo.buscarPorId(cancelavel.props.id))?.props.situacao).toBe("enviado");
   });
 
   test("[8.1] encerra o pedido recebido-em-parte: encerrado, encerradoEm, versão + 1, o recebido e o saldo ficam, nenhum evento sai e pedido.encerrado é auditado", async () => {
@@ -382,13 +382,13 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
   test("[1.5] aluno recebe forbidden em abrir, enviar, cancelar e encerrar, authz.denied é auditado e nenhum pedido muda", async () => {
     const h = buildHarness();
     const pedido = await semearPedido(h, "aberto");
-    const cases: [string, UseCase<never, PedidoDto, never>, unknown][] = [
+    const casos: [string, UseCase<never, PedidoDto, never>, unknown][] = [
       ["aquisicao.abrir-pedido", criarAbrirPedidoHandler(h.deps) as never, { nomeFornecedor: "X", itens: [] }],
       ["aquisicao.enviar-pedido", criarEnviarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id, versao: 1 }],
       ["aquisicao.cancelar-pedido", criarCancelarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id, versao: 1 }],
       ["aquisicao.encerrar-pedido", criarEncerrarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id, versao: 1 }],
     ];
-    for (const [name, handler, input] of cases) {
+    for (const [name, handler, input] of casos) {
       await expect(h.mediator.send(handler, input as never, { principal: aluno })).rejects.toMatchObject({ code: "forbidden" });
       expect(h.audit.events.at(-1)).toMatchObject({ action: "authz.denied", resourceId: name, result: "negado" });
     }
@@ -429,8 +429,8 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
     ]);
     expect(result.pedido.recebimentos).toEqual([result.recebimento]);
     // Gravado normalizado
-    const stored = await h.repo.buscarPorId(pedido.props.id);
-    expect(stored?.props.recebimentos[0]?.exemplares.map((exemplar) => exemplar.codigoDeBarras.valor)).toEqual(["AB-0001", "AB-0002"]);
+    const gravado = await h.repo.buscarPorId(pedido.props.id);
+    expect(gravado?.props.recebimentos[0]?.exemplares.map((exemplar) => exemplar.codigoDeBarras.valor)).toEqual(["AB-0001", "AB-0002"]);
     expect(h.audit.events.at(-1)).toMatchObject({
       action: "pedido.exemplares_recebidos",
       resourceType: "pedido",
@@ -452,7 +452,7 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
       },
     ]);
     // A consulta à Circulação aconteceu uma vez, no prepare, já com os códigos normalizados
-    expect(h.circulacao.lookups).toEqual([["AB-0001", "AB-0002"]]);
+    expect(h.circulacao.consultas).toEqual([["AB-0001", "AB-0002"]]);
   });
 
   test("[3.2] recebe exatamente o que falta, um de A e um de B: os dois itens zeram o saldo e o pedido vira recebido", async () => {
@@ -523,13 +523,13 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
     expect(h.audit.events).toEqual([]);
   });
 
-  test("[3.5] código já recebido (neste ou em outro pedido) ou já registrado na Circulação é codigo-de-barras-ja-cadastrado; o mesmo código duas vezes na confirmação é validation-error", async () => {
+  test("[3.5] código já recebido (neste ou em outro pedido) ou já cadastrado na Circulação é codigo-de-barras-ja-cadastrado; o mesmo código duas vezes na confirmação é validation-error", async () => {
     const h = buildHarness();
     const pedido = await semearPedido(h, "enviado");
     const outro = await semearPedido(h, "enviado");
     const receber = criarReceberExemplaresHandler(h.deps);
-    const enviar = (target: Pedido, versao: number, exemplares: { itemId: string; codigoDeBarras: string }[]) =>
-      h.mediator.send(receber, { pedidoId: target.props.id, versao, exemplares }, { principal: bibliotecaria });
+    const enviar = (pedidoAlvo: Pedido, versao: number, exemplares: { itemId: string; codigoDeBarras: string }[]) =>
+      h.mediator.send(receber, { pedidoId: pedidoAlvo.props.id, versao, exemplares }, { principal: bibliotecaria });
 
     await enviar(pedido, 2, [exemplarDe(pedido, 0, "DUP-0001"), exemplarDe(pedido, 0, "DUP-0002")]);
     h.circulacao.eventosRecebidos.length = 0;
@@ -544,8 +544,8 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
       detail: expect.stringContaining("DUP-0001"),
     });
 
-    // Já registrado como exemplar na Circulação: a conferência acontece no prepare
-    h.circulacao.codigosDeBarrasRegistrados.add("CIRC-0001").add("CIRC-0002");
+    // Já cadastrado como exemplar na Circulação: a conferência acontece no prepare
+    h.circulacao.codigosDeBarrasCadastrados.add("CIRC-0001").add("CIRC-0002");
     await expect(
       enviar(outro, 2, [exemplarDe(outro, 0, "circ-0001"), exemplarDe(outro, 0, "NEW-0001"), exemplarDe(outro, 0, "circ-0002")]),
     ).rejects.toMatchObject({
@@ -589,7 +589,7 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
   test("[3.7] falha ao gravar os códigos antes do COMMIT: o pedido não muda, a trilha não é escrita e a Circulação não é chamada", async () => {
     const h = buildHarness();
     const pedido = await semearPedido(h, "enviado");
-    const failing: AquisicaoDeps = {
+    const depsComFalha: AquisicaoDeps = {
       ...h.deps,
       repositoryFor: () => ({
         inserir: (pedidoNovo) => h.repo.inserir(pedidoNovo),
@@ -604,7 +604,7 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
 
     await expect(
       h.mediator.send(
-        criarReceberExemplaresHandler(failing),
+        criarReceberExemplaresHandler(depsComFalha),
         { pedidoId: pedido.props.id, versao: 2, exemplares: [exemplarDe(pedido, 0, "AB-0001")] },
         { principal: bibliotecaria },
       ),
@@ -618,7 +618,7 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
   test("[3.1] [RN-12] falha ao entregar o evento depois do COMMIT não desfaz o recebimento: o pedido fica gravado e a resposta é de sucesso", async () => {
     const h = buildHarness();
     const pedido = await semearPedido(h, "enviado");
-    h.circulacao.deliveryError = new Error("Circulação fora do ar");
+    h.circulacao.erroNaEntrega = new Error("Circulação fora do ar");
 
     const result = await h.mediator.send(
       criarReceberExemplaresHandler(h.deps),
@@ -626,7 +626,7 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
       { principal: bibliotecaria },
     );
 
-    expect(h.circulacao.deliveryAttempts).toBe(1);
+    expect(h.circulacao.tentativasDeEntrega).toBe(1);
     expect(result.pedido.situacao).toBe("recebido-em-parte");
     expect((await h.repo.buscarPorId(pedido.props.id))?.props.versao).toBe(3);
     expect(h.audit.events.at(-1)).toMatchObject({ action: "pedido.exemplares_recebidos" });
@@ -640,7 +640,7 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
     await expect(
       h.mediator.send(receber, { pedidoId: newUuidV7(), versao: 1, exemplares: [{ itemId: newUuidV7(), codigoDeBarras: "AB-0001" }] }, { principal: bibliotecaria }),
     ).rejects.toMatchObject({ code: "not-found" });
-    expect(h.circulacao.lookups).toEqual([]);
+    expect(h.circulacao.consultas).toEqual([]);
 
     await expect(
       h.mediator.send(receber, { pedidoId: pedido.props.id, versao: 2, exemplares: [{ itemId: newUuidV7(), codigoDeBarras: "AB-0001" }] }, { principal: bibliotecaria }),
@@ -667,19 +667,19 @@ describe("Fatias da Aquisição: consultar pedidos de compra (spec 006 História
 
     const vistos: string[] = [];
     let cursor: string | undefined;
-    const pageSizes: number[] = [];
+    const tamanhosDasPaginas: number[] = [];
     do {
       const page = await h.mediator.send(listar, { situacao: "enviado", limit: 3, ...(cursor ? { cursor } : {}) }, { principal: bibliotecaria });
       vistos.push(...page.items.map((pedido) => pedido.id));
-      pageSizes.push(page.items.length);
+      tamanhosDasPaginas.push(page.items.length);
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
     expect(vistos).toEqual([...ids.enviado!].reverse());
-    expect(pageSizes).toEqual([3, 1]);
+    expect(tamanhosDasPaginas).toEqual([3, 1]);
 
     // Sem filtro, vêm os sete
-    const all = await h.mediator.send(listar, { limit: 20 }, { principal: bibliotecaria });
-    expect(all.items).toHaveLength(7);
+    const todos = await h.mediator.send(listar, { limit: 20 }, { principal: bibliotecaria });
+    expect(todos.items).toHaveLength(7);
   });
 
   test("[7.1] os títulos da página vêm do Acervo, numa consulta só com as obras dela; obra sumida do Acervo aparece como não identificada; cursor inválido é validation-error", async () => {
@@ -693,8 +693,8 @@ describe("Fatias da Aquisição: consultar pedidos de compra (spec 006 História
     expect(h.consultasAoAcervo).toEqual([[h.obraA.id, h.obraB.id]]);
 
     h.deps.acervo.buscarObrasPorIds = async () => new Map();
-    const ghosts = await h.mediator.send(listar, { limit: 20 }, { principal: bibliotecaria });
-    expect(ghosts.items.find((o) => o.id === pedido.props.id)?.itens[0]?.tituloObra).toBe("Obra não identificada");
+    const semTitulo = await h.mediator.send(listar, { limit: 20 }, { principal: bibliotecaria });
+    expect(semTitulo.items.find((listado) => listado.id === pedido.props.id)?.itens[0]?.tituloObra).toBe("Obra não identificada");
 
     await expect(h.mediator.send(listar, { limit: 20, cursor: "lixo" }, { principal: bibliotecaria })).rejects.toMatchObject({
       code: "validation-error",
@@ -715,23 +715,23 @@ describe("Fatias da Aquisição: consultar pedidos de compra (spec 006 História
       { pedidoId: pedido.props.id, versao: 3, exemplares: [{ itemId: itemA, codigoDeBarras: "AB-0002" }, { itemId: itemB, codigoDeBarras: "BB-0001" }] },
       { principal: bibliotecaria },
     );
-    const get = criarConsultarPedidoHandler(h.deps);
-    expect(get.name).toBe("aquisicao.consultar-pedido");
-    expect(get.readOnly).toBe(true);
+    const consultar = criarConsultarPedidoHandler(h.deps);
+    expect(consultar.name).toBe("aquisicao.consultar-pedido");
+    expect(consultar.readOnly).toBe(true);
 
-    const detail = await h.mediator.send(get, { pedidoId: pedido.props.id }, { principal: bibliotecaria });
+    const detalhe = await h.mediator.send(consultar, { pedidoId: pedido.props.id }, { principal: bibliotecaria });
 
-    expect(detail).toMatchObject({ id: pedido.props.id, situacao: "recebido-em-parte", versao: 4, totalCentavos: 31470 });
-    expect(detail.itens).toMatchObject([
+    expect(detalhe).toMatchObject({ id: pedido.props.id, situacao: "recebido-em-parte", versao: 4, totalCentavos: 31470 });
+    expect(detalhe.itens).toMatchObject([
       { tituloObra: "Domain-Driven Design", quantidade: 3, quantidadeRecebida: 2, saldo: 1, precoUnitarioCentavos: 8990, totalCentavos: 26970 },
       { tituloObra: "Clean Architecture", quantidade: 1, quantidadeRecebida: 1, saldo: 0, precoUnitarioCentavos: 4500, totalCentavos: 4500 },
     ]);
-    expect(detail.recebimentos.map((recebimento) => [recebimento.recebidoEm, recebimento.exemplares.map((exemplar) => exemplar.codigoDeBarras)])).toEqual([
+    expect(detalhe.recebimentos.map((recebimento) => [recebimento.recebidoEm, recebimento.exemplares.map((exemplar) => exemplar.codigoDeBarras)])).toEqual([
       ["2026-12-21T11:00:00.000Z", ["AB-0001"]],
       ["2026-12-22T09:30:00.000Z", ["AB-0002", "BB-0001"]],
     ]);
 
-    await expect(h.mediator.send(get, { pedidoId: newUuidV7() }, { principal: bibliotecaria })).rejects.toMatchObject({
+    await expect(h.mediator.send(consultar, { pedidoId: newUuidV7() }, { principal: bibliotecaria })).rejects.toMatchObject({
       code: "not-found",
     });
   });
@@ -739,17 +739,17 @@ describe("Fatias da Aquisição: consultar pedidos de compra (spec 006 História
   test("[1.5] aluno recebe forbidden em receber, listar e detalhar, e o authz.denied é auditado", async () => {
     const h = buildHarness();
     const pedido = await semearPedido(h, "enviado");
-    const cases: [UseCase<never, unknown, never>, unknown][] = [
+    const casos: [UseCase<never, unknown, never>, unknown][] = [
       [criarReceberExemplaresHandler(h.deps) as never, { pedidoId: pedido.props.id, versao: 2, exemplares: [] }],
       [criarListarPedidosHandler(h.deps) as never, { limit: 20 }],
       [criarConsultarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id }],
     ];
-    for (const [handler, input] of cases) {
+    for (const [handler, input] of casos) {
       await expect(h.mediator.send(handler, input as never, { principal: aluno })).rejects.toMatchObject({ code: "forbidden" });
       expect(h.audit.events.at(-1)).toMatchObject({ action: "authz.denied", resourceId: handler.name, result: "negado" });
     }
     expect(h.audit.events).toHaveLength(3);
-    expect(h.circulacao.lookups).toEqual([]);
+    expect(h.circulacao.consultas).toEqual([]);
     expect((await h.repo.buscarPorId(pedido.props.id))?.props).toMatchObject({ situacao: "enviado", versao: 2 });
   });
 });

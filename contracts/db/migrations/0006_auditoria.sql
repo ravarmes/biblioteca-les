@@ -4,7 +4,7 @@ CREATE TABLE auditoria.eventos (
   ocorrido_em  timestamptz NOT NULL DEFAULT now(),
   request_id   text        NOT NULL,
   ator_id      uuid,
-  perfil_ator  text,
+  papel_ator  text,
   acao         text        NOT NULL,
   tipo_recurso text        NOT NULL,
   recurso_id   text,

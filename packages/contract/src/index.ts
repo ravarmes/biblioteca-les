@@ -625,7 +625,7 @@ export const ListarEventosDeAuditoriaQuerySchema = z
   })
   .strict()
   .refine((q) => !(q.de && q.ate && q.de >= q.ate), {
-    message: "parâmetro 'from' deve ser anterior a 'to'",
+    message: "parâmetro 'de' deve ser anterior a 'ate'",
     path: ["de"],
   });
 
@@ -634,7 +634,7 @@ export interface EventoDeAuditoriaDto {
   readonly ocorridoEm: string;
   readonly requestId: string;
   readonly atorId: string | null;
-  readonly perfilAtor: string | null;
+  readonly papelAtor: string | null;
   readonly acao: string;
   readonly tipoRecurso: string;
   readonly recursoId: string | null;

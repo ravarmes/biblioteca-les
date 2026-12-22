@@ -207,13 +207,13 @@ function AbrirPedidoCard({ aoAbrirPedido }: { aoAbrirPedido: (fornecedor: string
 function PainelDeRecebimento({
   pedido,
   isPending,
-  onConfirm,
-  onClose,
+  aoConfirmar,
+  aoFechar,
 }: {
   pedido: PedidoDto;
   isPending: boolean;
-  onConfirm: (exemplares: ExemplarLido[]) => void;
-  onClose: () => void;
+  aoConfirmar: (exemplares: ExemplarLido[]) => void;
+  aoFechar: () => void;
 }) {
   const { t } = useTranslation();
   const itensPendentes = pedido.itens.filter((item) => item.saldo > 0);
@@ -226,9 +226,9 @@ function PainelDeRecebimento({
 
   function aoLer(e: React.FormEvent) {
     e.preventDefault();
-    const code = codigoDeBarras.trim().toUpperCase();
-    if (!code || !itemId) return;
-    setExemplares([...exemplares, { itemId, codigoDeBarras: code }]);
+    const codigoLido = codigoDeBarras.trim().toUpperCase();
+    if (!codigoLido || !itemId) return;
+    setExemplares([...exemplares, { itemId, codigoDeBarras: codigoLido }]);
     setCodigoDeBarras("");
   }
 
@@ -300,12 +300,12 @@ function PainelDeRecebimento({
         <button
           type="button"
           disabled={isPending || exemplares.length === 0}
-          onClick={() => onConfirm(exemplares)}
+          onClick={() => aoConfirmar(exemplares)}
           className={PRIMARY_BUTTON}
         >
           {isPending ? t("aquisicao.leitor.confirmando") : t("aquisicao.leitor.confirmar")}
         </button>
-        <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+        <button type="button" onClick={aoFechar} className={SECONDARY_BUTTON}>
           {t("aquisicao.leitor.fechar")}
         </button>
       </div>
@@ -373,10 +373,10 @@ export function AquisicaoPage() {
   const [pedidoEmRecebimentoId, setPedidoEmRecebimentoId] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
 
-  const actionError = enviar.error ?? cancelar.error ?? encerrar.error ?? receber.error;
-  const busy = enviar.isPending || cancelar.isPending || encerrar.isPending || receber.isPending;
+  const erroDaAcao = enviar.error ?? cancelar.error ?? encerrar.error ?? receber.error;
+  const ocupado = enviar.isPending || cancelar.isPending || encerrar.isPending || receber.isPending;
 
-  function resetActions() {
+  function limparAcoes() {
     enviar.reset();
     cancelar.reset();
     encerrar.reset();
@@ -385,7 +385,7 @@ export function AquisicaoPage() {
   }
 
   function aoConfirmarRecebimento(pedido: PedidoDto, exemplares: ExemplarLido[]) {
-    resetActions();
+    limparAcoes();
     receber.mutate(
       { pedidoId: pedido.id, versao: pedido.versao, exemplares },
       {
@@ -403,7 +403,7 @@ export function AquisicaoPage() {
 
       <AbrirPedidoCard
         aoAbrirPedido={(fornecedor) => {
-          resetActions();
+          limparAcoes();
           setBanner(t("aquisicao.abrir.aberto", { fornecedor }));
         }}
       />
@@ -433,15 +433,15 @@ export function AquisicaoPage() {
         <div className="mb-4 space-y-2">
           <ProblemAlert error={pedidos.error} />
           <VersionConflictBanner
-            error={actionError}
+            error={erroDaAcao}
             isReloading={pedidos.isFetching}
             onReloadCurrent={() => {
               void pedidos.refetch();
-              resetActions();
+              limparAcoes();
             }}
           />
-          {!(actionError instanceof ApiProblemError && actionError.isVersionConflict) ? (
-            <ProblemAlert error={actionError} onDismiss={resetActions} />
+          {!(erroDaAcao instanceof ApiProblemError && erroDaAcao.isVersionConflict) ? (
+            <ProblemAlert error={erroDaAcao} onDismiss={limparAcoes} />
           ) : null}
           {banner ? (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{banner}</div>
@@ -495,9 +495,9 @@ export function AquisicaoPage() {
                 {pedido.situacao === "aberto" ? (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={ocupado}
                     onClick={() => {
-                      resetActions();
+                      limparAcoes();
                       enviar.mutate({ pedidoId: pedido.id, versao: pedido.versao });
                     }}
                     className={PRIMARY_BUTTON}
@@ -508,9 +508,9 @@ export function AquisicaoPage() {
                 {pedido.situacao === "enviado" || pedido.situacao === "recebido-em-parte" ? (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={ocupado}
                     onClick={() => {
-                      resetActions();
+                      limparAcoes();
                       setPedidoEmRecebimentoId(pedido.id);
                     }}
                     className={PRIMARY_BUTTON}
@@ -521,9 +521,9 @@ export function AquisicaoPage() {
                 {pedido.situacao === "recebido-em-parte" ? (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={ocupado}
                     onClick={() => {
-                      resetActions();
+                      limparAcoes();
                       encerrar.mutate({ pedidoId: pedido.id, versao: pedido.versao });
                     }}
                     className={SECONDARY_BUTTON}
@@ -534,9 +534,9 @@ export function AquisicaoPage() {
                 {pedido.situacao === "aberto" || pedido.situacao === "enviado" ? (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={ocupado}
                     onClick={() => {
-                      resetActions();
+                      limparAcoes();
                       cancelar.mutate({ pedidoId: pedido.id, versao: pedido.versao });
                     }}
                     className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-60"
@@ -550,8 +550,8 @@ export function AquisicaoPage() {
                 <PainelDeRecebimento
                   pedido={pedido}
                   isPending={estaAgindoSobre(receber, pedido)}
-                  onConfirm={(exemplares) => aoConfirmarRecebimento(pedido, exemplares)}
-                  onClose={() => setPedidoEmRecebimentoId(null)}
+                  aoConfirmar={(exemplares) => aoConfirmarRecebimento(pedido, exemplares)}
+                  aoFechar={() => setPedidoEmRecebimentoId(null)}
                 />
               ) : null}
             </article>

@@ -10,9 +10,9 @@ export function ConfiguracaoEAuditoriaPage() {
   const tabelaDeMulta = useTabelaDeMulta();
   const atualizarTabelaDeMulta = useAtualizarTabelaDeMultaMutation();
 
-  const [centavosInput, setCentavosInput] = useState("100");
+  const [centavosDigitados, setCentavosDigitados] = useState("100");
   const [versaoEditada, setVersaoEditada] = useState<number>(1);
-  const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
 
   const [filtroDeAcao, setFiltroDeAcao] = useState("");
   const [filtroDeResultado, setFiltroDeResultado] = useState("");
@@ -27,20 +27,20 @@ export function ConfiguracaoEAuditoriaPage() {
 
   useEffect(() => {
     if (tabelaDeMulta.data) {
-      setCentavosInput(String(tabelaDeMulta.data.valorDiarioCentavos));
+      setCentavosDigitados(String(tabelaDeMulta.data.valorDiarioCentavos));
       setVersaoEditada(tabelaDeMulta.data.versao);
     }
   }, [tabelaDeMulta.data]);
 
   function aoSalvarTabelaDeMulta(e: React.FormEvent) {
     e.preventDefault();
-    setSavedBanner(null);
-    const centavosLidos = Number(centavosInput);
+    setBanner(null);
+    const centavosLidos = Number(centavosDigitados);
     atualizarTabelaDeMulta.mutate(
       { valorDiarioCentavos: centavosLidos, versao: versaoEditada },
       {
         onSuccess: (atualizado) => {
-          setSavedBanner(
+          setBanner(
             `Valor diário atualizado para ${formatarCentavosEmReais(atualizado.valorDiarioCentavos)} (versão v${atualizado.versao}).`,
           );
         },
@@ -66,9 +66,9 @@ export function ConfiguracaoEAuditoriaPage() {
           {!(atualizarTabelaDeMulta.error instanceof ApiProblemError && atualizarTabelaDeMulta.error.isVersionConflict) ? (
             <ProblemAlert error={atualizarTabelaDeMulta.error} onDismiss={() => atualizarTabelaDeMulta.reset()} />
           ) : null}
-          {savedBanner ? (
+          {banner ? (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-              {savedBanner}
+              {banner}
             </div>
           ) : null}
 
@@ -92,8 +92,8 @@ export function ConfiguracaoEAuditoriaPage() {
                 min={1}
                 max={100000}
                 step={1}
-                value={centavosInput}
-                onChange={(e) => setCentavosInput(e.target.value)}
+                value={centavosDigitados}
+                onChange={(e) => setCentavosDigitados(e.target.value)}
                 className="mt-1 w-48 rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
@@ -168,7 +168,7 @@ export function ConfiguracaoEAuditoriaPage() {
                 <tr key={ev.id}>
                   <td className="py-2.5 pr-3 whitespace-nowrap text-slate-600">{formatDateTimePtBr(ev.ocorridoEm)}</td>
                   <td className="py-2.5 pr-3 font-mono font-semibold text-slate-900">{ev.acao}</td>
-                  <td className="py-2.5 pr-3 text-slate-700">{ev.perfilAtor ?? "sistema"}</td>
+                  <td className="py-2.5 pr-3 text-slate-700">{ev.papelAtor ?? "sistema"}</td>
                   <td className="py-2.5 pr-3">
                     <SituacaoBadge situacao={ev.resultado} label={t(`resultadoDaAuditoria.${ev.resultado}`)} />
                   </td>

@@ -31,7 +31,7 @@ CodigoDeBarras:
 Role:
   type: string
   enum: [bibliotecaria, aluno]
-  description: Perfil de autorização na biblioteca (ADR-0010).
+  description: Papel de autorização na biblioteca (ADR-0010).
 
 SituacaoDoExemplar:
   type: string
@@ -604,7 +604,7 @@ AtualizarTabelaDeMultaRequest:
 EventoDeAuditoria:
   type: object
   required:
-    [id, ocorridoEm, requestId, atorId, perfilAtor, acao, tipoRecurso, recursoId, resultado, motivo, alteracoes]
+    [id, ocorridoEm, requestId, atorId, papelAtor, acao, tipoRecurso, recursoId, resultado, motivo, alteracoes]
   properties:
     id:
       $ref: '#/Id'
@@ -616,7 +616,7 @@ EventoDeAuditoria:
       oneOf:
         - $ref: '#/Id'
         - type: 'null'
-    perfilAtor:
+    papelAtor:
       oneOf:
         - type: string
         - type: 'null'

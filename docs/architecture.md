@@ -254,16 +254,16 @@ sequenceDiagram
   participant CI as Circulação (mod_circulacao)
   participant AV as Avisos (mod_avisos)
   B->>AQ: POST recebimentos com versao e códigos
-  AQ->>CI: buscarCodigosDeBarrasRegistrados (prepare, só leitura)
+  AQ->>CI: buscarCodigosDeBarrasCadastrados (prepare, só leitura)
   AQ->>AQ: Pedido.receber e COMMIT
   AQ-->>B: 201 recebimento e pedido
   AQ->>CI: afterCommit tratarExemplaresRecebidos (ExemplaresRecebidos v1)
-  CI->>CI: registra Exemplar, promove Reserva e COMMIT
+  CI->>CI: cadastra Exemplar, promove Reserva e COMMIT
   CI->>AV: afterCommit tratarExemplarNovoReservado (ExemplarNovoReservado v1)
   AV->>AV: grava res-reservaId e envia e-mail uma vez
 ```
 
-Nenhuma fachada de outro módulo é chamada dentro de uma transação: a `AcervoFacade` e a `CirculacaoFacade` entram no `prepare` ou no `afterCommit`. O registro na Circulação é idempotente pelo código de barras (`inserirExemplarSeAusente`, `INSERT ... ON CONFLICT (codigo_de_barras) DO NOTHING`), então reentregar o evento ou cadastrar o mesmo código à mão em paralelo não duplica exemplar. Não há outbox: uma falha na entrega depois do `COMMIT` não desfaz o recebimento (ver [ADR-0031](adr/0031-integracao-da-aquisicao-por-eventos.md)).
+Nenhuma fachada de outro módulo é chamada dentro de uma transação: a `AcervoFacade` e a `CirculacaoFacade` entram no `prepare` ou no `afterCommit`. O cadastro na Circulação é idempotente pelo código de barras (`inserirExemplarSeAusente`, `INSERT ... ON CONFLICT (codigo_de_barras) DO NOTHING`), então reentregar o evento ou cadastrar o mesmo código à mão em paralelo não duplica exemplar. Não há outbox: uma falha na entrega depois do `COMMIT` não desfaz o recebimento (ver [ADR-0031](adr/0031-integracao-da-aquisicao-por-eventos.md)).
 
 ---
 
@@ -273,7 +273,7 @@ Nenhuma fachada de outro módulo é chamada dentro de uma transação: a `Acervo
   - Tela de entrada (exibida automaticamente pelo shell quando não há sessão) — entrada institucional simplificada (login por e-mail ou seleção rápida de perfil em dev: Bibliotecária ou Aluno matriculado/inadimplente/trancado).
   - `/` e `/catalogo` — busca no acervo (título, autor, assunto, ISBN), paginação por cursor ("Carregar mais"), disponibilidade de exemplares e reserva (`reservarObra`).
   - `/meus-emprestimos` — visão do aluno: empréstimos ativos, contagem (ex.: `2 de 3`), prazos, renovação, multas pendentes, reservas na fila e avisos recebidos.
-  - `/balcao` — área da bibliotecária: painéis para **Emprestar**, **Devolver**, **Retirar Reserva / Expirar Reserva**, **Quitar Multa**, **Situação do Aluno** e **Acervo & Exemplares** (cadastrar/editar obra + registrar/baixar exemplar com código de barras).
+  - `/balcao` — área da bibliotecária: painéis para **Emprestar**, **Devolver**, **Retirar Reserva / Expirar Reserva**, **Quitar Multa**, **Situação do Aluno** e **Acervo & Exemplares** (cadastrar/editar obra + cadastrar/baixar exemplar com código de barras).
   - `/aquisicoes` — área da bibliotecária: abrir pedido de compra (obras do catálogo, quantidade e preço em reais, enviado em centavos), **Enviar**, **Cancelar**, **Receber exemplares** lendo os códigos um a um com a contagem do que falta por item, **Encerrar pedido** (só em pedido recebido em parte; o saldo vira "não entregue") e lista de pedidos paginada por cursor ("Ver mais pedidos" acrescenta a página). O aluno não vê o item no menu.
   - `/configuracoes-auditoria` — área da bibliotecária: **Tabela de Multa (ADR-0007)** (com tratamento de `409 version-conflict`) e **Trilha de Auditoria (`auditoria.eventos`)**.
 

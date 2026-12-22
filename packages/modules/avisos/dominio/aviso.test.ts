@@ -18,7 +18,7 @@ describe("Domínio de Avisos (spec 004, ADR-0008, ADR-0024)", () => {
     });
     expect(semReserva).toBeNull();
 
-    const built = montarAvisoDeReservaPronta({
+    const montado = montarAvisoDeReservaPronta({
       eventoId: "0193b2c0-0000-7000-8000-000000000001",
       versaoEsquema: 1,
       ocorridoEm: "2026-11-10T10:00:00Z",
@@ -34,10 +34,10 @@ describe("Domínio de Avisos (spec 004, ADR-0008, ADR-0024)", () => {
         expiraEm: "2026-11-13T10:00:00Z",
       },
     });
-    expect(built).not.toBeNull();
-    expect(built!.chaveDeIdempotencia).toBe(`res-${reservaId}`);
-    expect(built!.assunto).toContain("Estruturas de Dados");
-    expect(built!.corpo).toContain("LIB-001");
+    expect(montado).not.toBeNull();
+    expect(montado!.chaveDeIdempotencia).toBe(`res-${reservaId}`);
+    expect(montado!.assunto).toContain("Estruturas de Dados");
+    expect(montado!.corpo).toContain("LIB-001");
   });
 });
 

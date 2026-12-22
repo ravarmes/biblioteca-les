@@ -39,7 +39,7 @@ export function AppShell({ principal, children }: { principal: Principal; childr
             <div className="text-right text-xs">
               <p className="font-semibold">{principal.displayName}</p>
               <p className="text-teal-200">
-                {t(`perfis.${principal.role}`)}
+                {t(`papeis.${principal.role}`)}
                 {principal.matriculaAluno ? ` • Matrícula ${principal.matriculaAluno}` : ""}
               </p>
             </div>

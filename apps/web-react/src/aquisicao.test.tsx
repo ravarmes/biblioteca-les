@@ -139,20 +139,20 @@ describe("Tela Aquisições (spec 006)", () => {
   test("[spec 006 [7.3]] mostra em pt-BR as recusas do recebimento: acima do pedido, código repetido e já cadastrado, e estado inválido", async () => {
     const user = userEvent.setup();
     entrarComoBibliotecaria();
-    const seeded = semearPedido({ itens: [umItem({ quantidade: 1, saldo: 1, totalCentavos: 8990 })], totalCentavos: 8990 });
+    const semeado = semearPedido({ itens: [umItem({ quantidade: 1, saldo: 1, totalCentavos: 8990 })], totalCentavos: 8990 });
     renderApp();
 
     const pedido = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
     await user.click(within(pedido).getByRole("button", { name: "Receber exemplares" }));
     const field = await within(pedido).findByLabelText("Código de barras do exemplar");
-    const read = async (code: string) => {
-      await user.type(field, code);
+    const ler = async (codigo: string) => {
+      await user.type(field, codigo);
       await user.click(within(pedido).getByRole("button", { name: "Ler código" }));
     };
 
     // acima do pedido: 2 códigos para 1 exemplar encomendado
-    await read("NOVO-0001");
-    await read("NOVO-0002");
+    await ler("NOVO-0001");
+    await ler("NOVO-0002");
     expect(within(pedido).getByText("Domain-Driven Design: faltam 0")).toBeInTheDocument();
     await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
     expect(await screen.findByText(/Recebimento maior do que o encomendado/)).toBeInTheDocument();
@@ -160,14 +160,14 @@ describe("Tela Aquisições (spec 006)", () => {
 
     // o mesmo código lido duas vezes: recusa de borda (400) com o campo apontado
     await user.click(within(pedido).getByRole("button", { name: "Remover código NOVO-0002" }));
-    await read("novo-0001");
+    await ler("novo-0001");
     await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
     expect(await screen.findByText(/código de barras repetido na mesma confirmação/)).toBeInTheDocument();
 
     // código que já pertence a um exemplar do acervo
     await user.click(within(pedido).getAllByRole("button", { name: "Remover código NOVO-0001" })[0]!);
     await user.click(within(pedido).getByRole("button", { name: "Remover código NOVO-0001" }));
-    await read("DDD-001");
+    await ler("DDD-001");
     await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
     expect(await screen.findByText(/Código de barras já cadastrado/)).toBeInTheDocument();
 
@@ -175,7 +175,7 @@ describe("Tela Aquisições (spec 006)", () => {
     mockState.pedidos[0]!.situacao = "cancelado";
     await user.click(within(pedido).getByRole("button", { name: "Confirmar recebimento" }));
     expect(await screen.findByText(/Estado do pedido de compra não permite a operação/)).toBeInTheDocument();
-    expect(seeded.recebimentos).toHaveLength(0);
+    expect(semeado.recebimentos).toHaveLength(0);
   });
 
   test("[spec 006 [7.3]] conflito de versão mostra o VersionConflict com recarga segura", async () => {
@@ -194,9 +194,9 @@ describe("Tela Aquisições (spec 006)", () => {
     await user.click(screen.getByRole("button", { name: "Recarregar dados atuais" }));
     await waitFor(() => expect(screen.queryByText(/Conflito de edição detectado/)).not.toBeInTheDocument());
 
-    const reloaded = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
-    await user.click(within(reloaded).getByRole("button", { name: "Enviar pedido" }));
-    expect(await within(reloaded).findByText("Enviado")).toBeInTheDocument();
+    const recarregado = await screen.findByRole("article", { name: "Pedido de Livraria Central" });
+    await user.click(within(recarregado).getByRole("button", { name: "Enviar pedido" }));
+    expect(await within(recarregado).findByText("Enviado")).toBeInTheDocument();
   });
 
   test("[spec 006 [8.4]] 'Encerrar pedido' só aparece no pedido recebido em parte e, depois de encerrar, o saldo vira 'não entregue'", async () => {
@@ -266,13 +266,13 @@ describe("Tela Aquisições (spec 006)", () => {
     );
     renderApp();
 
-    const first = await screen.findByRole("article", { name: "Pedido de Primeira Ltda" });
-    const second = await screen.findByRole("article", { name: "Pedido de Segunda Ltda" });
-    await user.click(within(first).getByRole("button", { name: "Enviar pedido" }));
+    const primeiro = await screen.findByRole("article", { name: "Pedido de Primeira Ltda" });
+    const segundo = await screen.findByRole("article", { name: "Pedido de Segunda Ltda" });
+    await user.click(within(primeiro).getByRole("button", { name: "Enviar pedido" }));
 
-    expect(await within(first).findByRole("button", { name: "Enviando..." })).toBeDisabled();
-    expect(within(second).queryByRole("button", { name: "Enviando..." })).not.toBeInTheDocument();
-    expect(within(second).getByRole("button", { name: "Enviar pedido" })).toBeDisabled();
+    expect(await within(primeiro).findByRole("button", { name: "Enviando..." })).toBeDisabled();
+    expect(within(segundo).queryByRole("button", { name: "Enviando..." })).not.toBeInTheDocument();
+    expect(within(segundo).getByRole("button", { name: "Enviar pedido" })).toBeDisabled();
   });
 
   test("[spec 006 [7.3]] o aluno não vê o item 'Aquisições' no menu e, na rota, vê o aviso de área exclusiva", async () => {

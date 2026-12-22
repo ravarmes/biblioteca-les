@@ -123,7 +123,7 @@
 ### Regras de negócio, Auditoria e Telemetria
 
 - Implementa integralmente `RN-01` a `RN-08`.
-- Eventos auditados: `exemplar.registrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `multa.quitada`.
+- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `multa.quitada`.
 
 ## Critérios de sucesso *(obrigatório)*
 

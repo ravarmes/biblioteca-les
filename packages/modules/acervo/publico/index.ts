@@ -43,7 +43,7 @@ export function criarAcervoFacadeEmProcesso(db: AnyDatabase): AcervoFacade {
         async (trx) => kyselyObraRepository(trx).buscarPorIds(unique),
         { readOnly: true },
       );
-      return new Map(obras.map((w) => [w.id, paraResumo(w)]));
+      return new Map(obras.map((obra) => [obra.id, paraResumo(obra)]));
     },
   };
 }

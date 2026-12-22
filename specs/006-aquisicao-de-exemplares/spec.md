@@ -45,14 +45,14 @@
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
 1. Com a caixa do fornecedor no balcão, a bibliotecária escolhe o item de cada exemplar que chegou, lê o código de barras dele e confirma (`POST /api/v1/aquisicao/pedidos/{pedidoId}/recebimentos` com `{ versao, exemplares: [{ itemId, codigoDeBarras }] }`).
-2. No `prepare`, o sistema normaliza os códigos (ADR-0006) e pergunta à `CirculacaoFacade.buscarCodigosDeBarrasRegistrados` se algum já pertence a um exemplar registrado (`RN-11`).
+2. No `prepare`, o sistema normaliza os códigos (ADR-0006) e pergunta à `CirculacaoFacade.buscarCodigosDeBarrasCadastrados` se algum já pertence a um exemplar cadastrado (`RN-11`).
 3. Na transação (`mod_aquisicao`), o agregado `Pedido` confere a `versao`, recusa pedido `"aberto"`, `"cancelado"` ou `"encerrado"`, soma os exemplares lidos ao `quantidadeRecebida` de cada item e **recusa o recebimento inteiro** se algum item passar do encomendado (`RN-11`); registra o `Recebimento` e o evento de domínio `ExemplaresRecebidos`, recalcula o estado (`"recebido-em-parte"` ou `"recebido"`) e grava `pedido.exemplares_recebidos`.
 4. Depois do `COMMIT`, o `afterCommit` publica `ExemplaresRecebidos` v1 para a Circulação (História 4, `RN-12`); a resposta é `201` com o recebimento e o pedido.
 
 **Fluxos alternativos / exceções**:
 - **1a.** `exemplares` vazia ou com mais de 100 exemplares, ou código fora do padrão da ADR-0006 -> `400 /problems/validation-error`; `pedidoId` inexistente ou `itemId` de outro pedido -> `404 /problems/not-found`.
 
-**Por que esta prioridade**: materializa a invariante do agregado ("nunca recebe mais do que encomendou") e a fronteira entre dois contextos: o recebimento fecha numa transação, e o registro na Circulação acontece depois, em outra.
+**Por que esta prioridade**: materializa a invariante do agregado ("nunca recebe mais do que encomendou") e a fronteira entre dois contextos: o recebimento fecha numa transação, e o cadastro na Circulação acontece depois, em outra.
 
 **Critérios de aceite**:
 
@@ -60,27 +60,27 @@
 - **[3.2]** **Dado** o pedido de `[3.1]` (falta exatamente 1 exemplar de `A` e 1 de `B`), **quando** a bibliotecária recebe exatamente o que falta, um de cada, **então** os dois itens ficam com `saldo: 0` e o pedido passa a `"recebido"` (`RN-10`, `RN-11`).
 - **[3.3]** **Dado** um item com 1 exemplar faltando, **quando** a confirmação traz 2 exemplares desse item (um a mais do que falta), **então** recebe `409 /problems/recebimento-excede-pedido` e nada é gravado, nem o exemplar que caberia: `quantidadeRecebida`, `versao` e os códigos gravados não mudam e nenhum evento é publicado; num pedido `"recebido"`, qualquer novo exemplar recebe o mesmo `409` (`RN-11`).
 - **[3.4]** **Dado** um pedido `"aberto"` (ainda não enviado) ou `"cancelado"`, **quando** a bibliotecária tenta receber exemplares, **então** recebe `409 /problems/situacao-do-pedido-invalida` e nada é gravado (`RN-10`).
-- **[3.5]** **Dado** um código de barras já recebido em outro recebimento (deste ou de outro pedido) ou já registrado como exemplar na Circulação, **quando** a bibliotecária o lê num recebimento, **então** recebe `409 /problems/codigo-de-barras-ja-cadastrado` e nada é gravado; o mesmo código lido duas vezes na mesma confirmação recebe `400 /problems/validation-error` (ADR-0006, `RN-11`).
+- **[3.5]** **Dado** um código de barras já recebido em outro recebimento (deste ou de outro pedido) ou já cadastrado como exemplar na Circulação, **quando** a bibliotecária o lê num recebimento, **então** recebe `409 /problems/codigo-de-barras-ja-cadastrado` e nada é gravado; o mesmo código lido duas vezes na mesma confirmação recebe `400 /problems/validation-error` (ADR-0006, `RN-11`).
 - **[3.6]** **Dado** um item com 1 exemplar faltando e duas bibliotecárias confirmando ao mesmo tempo, com a mesma `versao`, o recebimento de 1 exemplar desse item (códigos diferentes), **quando** as duas requisições chegam em paralelo, **então** só uma vence (`201`) e a outra recebe `409 /problems/version-conflict`; o `quantidadeRecebida` nunca passa da `quantidade`, garantido também pelo `CHECK` do banco (`RN-11`, ADR-0021).
 - **[3.7]** **Dado** uma falha simulada ao gravar os códigos do recebimento, **quando** a transação aborta antes do `COMMIT`, **então** o pedido, os itens e os códigos ficam como estavam e a `CirculacaoFacade` não é chamada (`RN-12`).
 
 ---
 
-### História 4 — Registrar na Circulação os exemplares recebidos e atender a fila de reserva (`registrarExemplaresRecebidos`) (Prioridade: P1)
+### História 4 — Cadastrar na Circulação os exemplares recebidos e atender a fila de reserva (`cadastrarExemplaresRecebidos`) (Prioridade: P1)
 
 **Ator**: Sistema (pós-`COMMIT` da Aquisição)
 **Fluxo principal (Cockpit)**:
-1. A `CirculacaoFacade.tratarExemplaresRecebidos(evento)` valida o `ExemplaresRecebidos` v1 e executa `circulacao.registrar-exemplares-recebidos` numa transação própria (`mod_circulacao`); o `prepare` lê os títulos das obras pela `AcervoFacade`.
-2. Para cada exemplar, na ordem do evento: código já existente em `circulacao.exemplares` é ignorado (idempotência, ADR-0006); senão, havendo reserva `"aguardando"` na obra, o `Exemplar` nasce `"reservado"`, a reserva mais antiga (FIFO) passa a `"pronta"` com prazo de 3 dias e o `afterCommit` publica `ExemplarNovoReservado` v1 para Avisos (`RN-13`); sem reserva, o `Exemplar` nasce `"disponivel"`. Cada exemplar registrado grava `exemplar.registrado` com `origem: "aquisicao"`, `pedidoId`, `recebimentoId` e `reservaAtendidaId`.
+1. A `CirculacaoFacade.tratarExemplaresRecebidos(evento)` valida o `ExemplaresRecebidos` v1 e executa `circulacao.cadastrar-exemplares-recebidos` numa transação própria (`mod_circulacao`); o `prepare` lê os títulos das obras pela `AcervoFacade`.
+2. Para cada exemplar, na ordem do evento: código já existente em `circulacao.exemplares` é ignorado (idempotência, ADR-0006); senão, havendo reserva `"aguardando"` na obra, o `Exemplar` nasce `"reservado"`, a reserva mais antiga (FIFO) passa a `"pronta"` com prazo de 3 dias e o `afterCommit` publica `ExemplarNovoReservado` v1 para Avisos (`RN-13`); sem reserva, o `Exemplar` nasce `"disponivel"`. Cada exemplar cadastrado grava `exemplar.cadastrado` com `origem: "aquisicao"`, `pedidoId`, `recebimentoId` e `reservaAtendidaId`.
 
 **Critérios de aceite**:
 
-- **[4.1]** **Dado** uma obra sem reserva `"aguardando"`, **quando** `ExemplaresRecebidos` v1 com 2 exemplares dessa obra é entregue à `CirculacaoFacade`, **então** a Circulação registra 2 `Exemplar` `"disponivel"` com os códigos recebidos e o `obraId` da obra, audita `exemplar.registrado` com `origem: "aquisicao"` para cada um, e nenhum aviso é emitido (`RN-12`).
-- **[4.2]** **Dado** uma obra com as reservas `"aguardando"` dos alunos `A` (mais antiga) e `B`, **quando** chega 1 exemplar dessa obra, **então** o `Exemplar` nasce `"reservado"`, a `Reserva` de `A` passa a `"pronta"` com `exemplarAtribuidoId` do exemplar novo e `expiraEm` exatamente 3 dias depois do registro, a `Reserva` de `B` continua `"aguardando"`, e após o `COMMIT` `ExemplarNovoReservado` v1 é entregue à `AvisosFacade` para `A` (`RN-07`, `RN-13`).
+- **[4.1]** **Dado** uma obra sem reserva `"aguardando"`, **quando** `ExemplaresRecebidos` v1 com 2 exemplares dessa obra é entregue à `CirculacaoFacade`, **então** a Circulação cadastra 2 `Exemplar` `"disponivel"` com os códigos recebidos e o `obraId` da obra, audita `exemplar.cadastrado` com `origem: "aquisicao"` para cada um, e nenhum aviso é emitido (`RN-12`).
+- **[4.2]** **Dado** uma obra com as reservas `"aguardando"` dos alunos `A` (mais antiga) e `B`, **quando** chega 1 exemplar dessa obra, **então** o `Exemplar` nasce `"reservado"`, a `Reserva` de `A` passa a `"pronta"` com `exemplarAtribuidoId` do exemplar novo e `expiraEm` exatamente 3 dias depois do cadastro, a `Reserva` de `B` continua `"aguardando"`, e após o `COMMIT` `ExemplarNovoReservado` v1 é entregue à `AvisosFacade` para `A` (`RN-07`, `RN-13`).
 - **[4.3]** **Dado** uma obra com 1 reserva `"aguardando"` (`A`), **quando** chegam 2 exemplares dela no mesmo evento, **então** o primeiro exemplar (na ordem do evento) nasce `"reservado"` para `A` e o segundo nasce `"disponivel"`; **e dado** 3 reservas `"aguardando"` e 2 exemplares, as duas reservas mais antigas passam a `"pronta"`, cada uma com um exemplar, e a terceira continua `"aguardando"` (`RN-13`).
-- **[4.4]** **Dado** um evento `ExemplaresRecebidos` v1 já processado, **quando** o mesmo evento é entregue de novo (ou chega outro evento com um código já registrado na Circulação), **então** nenhum `Exemplar` é duplicado, nenhuma `Reserva` muda e a `AvisosFacade` não é chamada para os códigos já registrados (idempotência pelo código de barras, ADR-0006, `RN-12`).
+- **[4.4]** **Dado** um evento `ExemplaresRecebidos` v1 já processado, **quando** o mesmo evento é entregue de novo (ou chega outro evento com um código já cadastrado na Circulação), **então** nenhum `Exemplar` é duplicado, nenhuma `Reserva` muda e a `AvisosFacade` não é chamada para os códigos já cadastrados (idempotência pelo código de barras, ADR-0006, `RN-12`).
 - **[4.5]** **Dado** um evento com `versaoEsquema: 2` ou com campo fora do contrato, **quando** entregue à `CirculacaoFacade`, **então** é rejeitado com `validation-error` e nada é gravado.
-- **[4.6]** **Dado** um evento com 2 exemplares e uma falha simulada ao gravar o segundo, **quando** a transação aborta, **então** nenhum dos dois exemplares fica registrado, nenhuma `Reserva` muda e a `AvisosFacade` não é chamada; a reentrega do mesmo evento registra os dois (`RN-12`).
+- **[4.6]** **Dado** um evento com 2 exemplares e uma falha simulada ao gravar o segundo, **quando** a transação aborta, **então** nenhum dos dois exemplares fica cadastrado, nenhuma `Reserva` muda e a `AvisosFacade` não é chamada; a reentrega do mesmo evento cadastra os dois (`RN-12`).
 
 ---
 
@@ -125,7 +125,7 @@
 **Ator**: Bibliotecária (`bibliotecaria`), quando o fornecedor não vai completar o pedido, com `POST /api/v1/aquisicao/pedidos/{pedidoId}/encerrar` e `{ versao }`
 **Critérios de aceite**:
 
-- **[8.1]** **Dado** um pedido `"recebido-em-parte"` em que o item `A` recebeu 2 de 3 exemplares, **quando** a bibliotecária envia `POST /api/v1/aquisicao/pedidos/{pedidoId}/encerrar` com a `versao` atual, **então** recebe `200` com `situacao: "encerrado"`, `encerradoEm` preenchido e `versao + 1`; o item `A` mantém `quantidadeRecebida: 2` e o saldo de 1 exemplar fica como não entregue (`saldo: 1`); os exemplares já registrados na Circulação não mudam, nenhum evento é publicado e `pedido.encerrado` é auditado (`RN-14`).
+- **[8.1]** **Dado** um pedido `"recebido-em-parte"` em que o item `A` recebeu 2 de 3 exemplares, **quando** a bibliotecária envia `POST /api/v1/aquisicao/pedidos/{pedidoId}/encerrar` com a `versao` atual, **então** recebe `200` com `situacao: "encerrado"`, `encerradoEm` preenchido e `versao + 1`; o item `A` mantém `quantidadeRecebida: 2` e o saldo de 1 exemplar fica como não entregue (`saldo: 1`); os exemplares já cadastrados na Circulação não mudam, nenhum evento é publicado e `pedido.encerrado` é auditado (`RN-14`).
 - **[8.2]** **Dado** um pedido `"aberto"`, `"enviado"`, `"recebido"` ou `"cancelado"`, **quando** a bibliotecária tenta encerrá-lo, **então** recebe `409 /problems/situacao-do-pedido-invalida` e o pedido não muda; com `versao` defasada num pedido `"recebido-em-parte"`, recebe `409 /problems/version-conflict` com `currentVersion` (`RN-14`, ADR-0021).
 - **[8.3]** **Dado** um pedido `"encerrado"`, **quando** a bibliotecária tenta receber exemplares nele, enviá-lo, cancelá-lo ou encerrá-lo de novo, **então** recebe `409 /problems/situacao-do-pedido-invalida` e nada é gravado (`RN-10`, `RN-14`).
 - **[8.4]** **Dado** a tela "Aquisições", **quando** a bibliotecária abre um pedido `"recebido-em-parte"`, **então** vê a ação "Encerrar pedido", que não aparece nos outros estados; depois de encerrar, o pedido aparece como "Encerrado" e cada item mostra o saldo como "não entregue" (`RN-14`).
@@ -137,7 +137,7 @@
 **Ator**: Bibliotecária (`bibliotecaria`), com `POST /api/v1/circulacao/exemplares` (spec 003 `[5.1]`), por exemplo ao incorporar uma doação
 **Critérios de aceite**:
 
-- **[9.1]** **Dado** uma obra com 1 exemplar emprestado ao aluno `C` e as reservas `"aguardando"` de `A` (mais antiga) e `B`, **quando** a bibliotecária cadastra um exemplar novo dessa obra em `POST /api/v1/circulacao/exemplares`, **então** recebe `201` com o `Exemplar` em `"reservado"`; a `Reserva` de `A` passa a `"pronta"` com `exemplarAtribuidoId` do exemplar e `expiraEm` 3 dias depois, a de `B` continua `"aguardando"`, `exemplar.registrado` é auditado com `reservaAtendidaId`, e após o `COMMIT` `ExemplarNovoReservado` v1 é entregue à `AvisosFacade` para `A` (`RN-13`, ADR-0032).
+- **[9.1]** **Dado** uma obra com 1 exemplar emprestado ao aluno `C` e as reservas `"aguardando"` de `A` (mais antiga) e `B`, **quando** a bibliotecária cadastra um exemplar novo dessa obra em `POST /api/v1/circulacao/exemplares`, **então** recebe `201` com o `Exemplar` em `"reservado"`; a `Reserva` de `A` passa a `"pronta"` com `exemplarAtribuidoId` do exemplar e `expiraEm` 3 dias depois, a de `B` continua `"aguardando"`, `exemplar.cadastrado` é auditado com `reservaAtendidaId`, e após o `COMMIT` `ExemplarNovoReservado` v1 é entregue à `AvisosFacade` para `A` (`RN-13`, ADR-0032).
 - **[9.2]** **Dado** uma obra sem reserva `"aguardando"`, **quando** a bibliotecária cadastra um exemplar, **então** ele nasce `"disponivel"` e nenhum aviso é emitido, como na spec 003 `[5.1]`; código repetido continua `409 /problems/codigo-de-barras-ja-cadastrado` e `obraId` inexistente, `404 /problems/not-found` (`RN-13`).
 
 ### Casos de borda
@@ -167,7 +167,7 @@
 | **RN-09** | Só a bibliotecária abre e opera pedidos de compra. O pedido é feito a um fornecedor e tem ao menos um item; cada item (`ItemDoPedido`) aponta uma obra já catalogada no Acervo (conferida pela `AcervoFacade`), uma quantidade inteira ≥ 1 e um preço unitário em centavos ≥ 1. Obra nova é catalogada antes, no Acervo. |
 | **RN-10** | Estados do pedido: `aberto` -> `enviado` -> `recebido-em-parte` -> `recebido`, e `recebido-em-parte` -> `encerrado` (`RN-14`). O cancelamento (`cancelado`) só é aceito em `aberto` ou `enviado`, isto é, antes do primeiro recebimento. `recebido`, `cancelado` e `encerrado` são finais. |
 | **RN-11** | No recebimento, cada exemplar é identificado pelo código de barras lido no balcão, único em todo o acervo físico (ADR-0006). Pedido aberto (ainda não enviado), cancelado ou encerrado não recebe exemplar, e a quantidade recebida de um item nunca passa da encomendada: o recebimento que passaria é recusado inteiro (invariante do agregado `Pedido`). Num pedido `recebido` nada falta, então qualquer exemplar a mais é recusado por essa invariante. |
-| **RN-12** | Os exemplares recebidos são registrados na Circulação depois do `COMMIT` da Aquisição, pelo evento `ExemplaresRecebidos` v1, numa transação da Circulação; o registro é idempotente pelo código de barras. |
+| **RN-12** | Os exemplares recebidos são cadastrados na Circulação depois do `COMMIT` da Aquisição, pelo evento `ExemplaresRecebidos` v1, numa transação da Circulação; o cadastro é idempotente pelo código de barras. |
 | **RN-13** | Todo exemplar novo, recebido de um pedido ou cadastrado à mão (spec 003 `[5.1]`), de obra com fila de reserva vai para a reserva `aguardando` mais antiga (FIFO): nasce `reservado`, a reserva passa a `pronta` com a janela de 3 dias para retirada, e o aluno é avisado por e-mail idempotente, como na devolução (`RN-07`, `RN-08`). |
 | **RN-14** | Pedido recebido em parte que o fornecedor não vai completar pode ser encerrado pela bibliotecária: passa a `encerrado`, os exemplares que já chegaram ficam como estão (na Aquisição e na Circulação) e o saldo de cada item passa a ser não entregue. Nada é estornado. |
 
@@ -189,7 +189,7 @@ stateDiagram-v2
 
 > No código (ADR-0033), `SituacaoDoPedido` é `"aberto" | "enviado" | "recebido-em-parte" | "recebido" | "cancelado" | "encerrado"`; o Mermaid não aceita hífen no nome do estado. Na Circulação, a máquina do `Exemplar` ganha a entrada `[*] --> reservado` para todo exemplar novo de obra com fila, e `disponivel -> reservado` continua proibida ([ADR-0032](../../docs/adr/0032-exemplar-novo-atende-a-fila-de-reserva.md)).
 
-- Auditoria: `pedido.aberto`, `pedido.enviado`, `pedido.cancelado`, `pedido.encerrado`, `pedido.exemplares_recebidos`; `exemplar.registrado` com `reservaAtendidaId` (e `origem: "aquisicao"` no recebimento); `aviso.enviado`; `authz.denied`. Telemetria com `pedido.id` e `recebimento.id`, sem nome do fornecedor nem e-mail do aluno.
+- Auditoria: `pedido.aberto`, `pedido.enviado`, `pedido.cancelado`, `pedido.encerrado`, `pedido.exemplares_recebidos`; `exemplar.cadastrado` com `reservaAtendidaId` (e `origem: "aquisicao"` no recebimento); `aviso.enviado`; `authz.denied`. Telemetria com `pedido.id` e `recebimento.id`, sem nome do fornecedor nem e-mail do aluno.
 
 ## Critérios de sucesso *(obrigatório)*
 

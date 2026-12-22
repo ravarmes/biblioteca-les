@@ -84,12 +84,12 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
 
     // Edição idempotente sem mudança real não incrementa versão nem emite auditoria
     const countBefore = audit.events.length;
-    const unchanged = await mediator.send(
+    const inalterada = await mediator.send(
       atualizarObra,
       { obraId: criado.id, versao: 1, titulo: "  DDD  " },
       { principal: bibliotecaria },
     );
-    expect(unchanged.versao).toBe(1);
+    expect(inalterada.versao).toBe(1);
     expect(audit.events).toHaveLength(countBefore);
 
     const atualizado = await mediator.send(
@@ -124,32 +124,32 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const aluno = aPrincipal({ role: "aluno" });
 
-    const createdIds: string[] = [];
+    const idsCriados: string[] = [];
     for (let i = 1; i <= 5; i++) {
-      const w = await mediator.send(
+      const obra = await mediator.send(
         catalogarObra,
         { titulo: `Livro ${i}`, autores: [i === 3 ? "Eric Evans" : "Outro Autor"], assunto: "Computação" },
         { principal: bibliotecaria },
       );
-      createdIds.push(w.id);
+      idsCriados.push(obra.id);
     }
 
-    const filtered = await mediator.send(buscarObras, { q: "evans", limit: 20 }, { principal: aluno });
-    expect(filtered.items).toHaveLength(1);
-    expect(filtered.items[0]?.titulo.valor).toBe("Livro 3");
+    const filtradas = await mediator.send(buscarObras, { q: "evans", limit: 20 }, { principal: aluno });
+    expect(filtradas.items).toHaveLength(1);
+    expect(filtradas.items[0]?.titulo.valor).toBe("Livro 3");
 
     const vistos: string[] = [];
     let cursor: string | undefined;
     do {
       const page = await mediator.send(buscarObras, { limit: 2, cursor }, { principal: aluno });
-      vistos.push(...page.items.map((x) => x.id));
+      vistos.push(...page.items.map((obra) => obra.id));
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
 
-    expect(vistos).toEqual([...createdIds].reverse());
+    expect(vistos).toEqual([...idsCriados].reverse());
 
-    const single = await mediator.send(buscarObra, { obraId: createdIds[0]! }, { principal: aluno });
-    expect(single.titulo.valor).toBe("Livro 1");
+    const consultada = await mediator.send(buscarObra, { obraId: idsCriados[0]! }, { principal: aluno });
+    expect(consultada.titulo.valor).toBe("Livro 1");
 
     await expect(
       mediator.send(buscarObra, { obraId: "0193b2c0-0000-7000-8000-000000009999" }, { principal: aluno }),

@@ -120,8 +120,8 @@ describe("API HTTP ponta a ponta (Specs 001 a 005)", () => {
     };
 
     const tokenDaBibliotecaria = await loginAs("bibliotecaria@bib.edu.br");
-    const anaToken = await loginAs("ana@alu.edu.br");
-    const brunoToken = await loginAs("bruno@alu.edu.br");
+    const tokenDaAna = await loginAs("ana@alu.edu.br");
+    const tokenDoBruno = await loginAs("bruno@alu.edu.br");
 
     // 1. Cria obra e exemplar via HTTP
     const obraRes = await instance.app.request("/api/v1/acervo/obras", {
@@ -156,7 +156,7 @@ describe("API HTTP ponta a ponta (Specs 001 a 005)", () => {
     // 3. Bruno reserva a obra enquanto emprestada
     const reservaRes = await instance.app.request("/api/v1/circulacao/reservas", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${brunoToken}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenDoBruno}` },
       body: JSON.stringify({ obraId: obra.id }),
     });
     expect(reservaRes.status).toBe(201);
@@ -195,14 +195,14 @@ describe("API HTTP ponta a ponta (Specs 001 a 005)", () => {
 
     // 6. Bruno vê seu aviso em GET /api/v1/avisos, mas Ana não pode consultar avisos de Bruno
     const avisosDoBruno = await instance.app.request("/api/v1/avisos", {
-      headers: { Authorization: `Bearer ${brunoToken}` },
+      headers: { Authorization: `Bearer ${tokenDoBruno}` },
     });
     expect(avisosDoBruno.status).toBe(200);
     const avisosDoBrunoJson = (await avisosDoBruno.json()) as { items: Array<{ matriculaAluno: string }> };
-    expect(avisosDoBrunoJson.items.some((n) => n.matriculaAluno === "2026-0002")).toBe(true);
+    expect(avisosDoBrunoJson.items.some((aviso) => aviso.matriculaAluno === "2026-0002")).toBe(true);
 
     const avisosNegadosDaAna = await instance.app.request("/api/v1/avisos?matriculaAluno=2026-0002", {
-      headers: { Authorization: `Bearer ${anaToken}` },
+      headers: { Authorization: `Bearer ${tokenDaAna}` },
     });
     expect(avisosNegadosDaAna.status).toBe(403);
 
@@ -215,7 +215,7 @@ describe("API HTTP ponta a ponta (Specs 001 a 005)", () => {
     expect(quitacaoRes.status).toBe(200);
 
     const auditoriaDoAluno = await instance.app.request("/api/v1/eventos-de-auditoria", {
-      headers: { Authorization: `Bearer ${anaToken}` },
+      headers: { Authorization: `Bearer ${tokenDaAna}` },
     });
     expect(auditoriaDoAluno.status).toBe(403);
 
@@ -224,7 +224,7 @@ describe("API HTTP ponta a ponta (Specs 001 a 005)", () => {
     });
     expect(auditoriaDaBibliotecaria.status).toBe(200);
     const auditoriaJson = (await auditoriaDaBibliotecaria.json()) as { items: Array<{ acao: string }> };
-    const actions = new Set(auditoriaJson.items.map((a) => a.acao));
+    const actions = new Set(auditoriaJson.items.map((evento) => evento.acao));
     expect(actions.has("obra.catalogada")).toBe(true);
     expect(actions.has("emprestimo.criado")).toBe(true);
     expect(actions.has("exemplar.devolvido")).toBe(true);
@@ -239,8 +239,8 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
   const NOT_FOUND_ID = "0193b2c0-0000-7f00-8000-000000000999";
   let instance: BibliotecaAppInstance;
   let tokenDaBibliotecaria: string;
-  let anaToken: string;
-  let brunoToken: string;
+  let tokenDaAna: string;
+  let tokenDoBruno: string;
 
   const loginAs = async (email: string): Promise<string> => {
     const res = await instance.app.request("/api/v1/auth/login", {
@@ -290,8 +290,8 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
     });
     const emprestado = await call(tokenDaBibliotecaria, "POST", "/api/v1/circulacao/emprestimos", { matriculaAluno: "2026-0009", codigoDeBarras });
     expect(emprestado.status).toBe(201);
-    expect((await call(anaToken, "POST", "/api/v1/circulacao/reservas", { obraId })).status).toBe(201);
-    expect((await call(brunoToken, "POST", "/api/v1/circulacao/reservas", { obraId })).status).toBe(201);
+    expect((await call(tokenDaAna, "POST", "/api/v1/circulacao/reservas", { obraId })).status).toBe(201);
+    expect((await call(tokenDoBruno, "POST", "/api/v1/circulacao/reservas", { obraId })).status).toBe(201);
     return obraId;
   };
 
@@ -314,8 +314,8 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
       seedDemoData: true,
     });
     tokenDaBibliotecaria = await loginAs("bibliotecaria@bib.edu.br");
-    anaToken = await loginAs("ana@alu.edu.br");
-    brunoToken = await loginAs("bruno@alu.edu.br");
+    tokenDaAna = await loginAs("ana@alu.edu.br");
+    tokenDoBruno = await loginAs("bruno@alu.edu.br");
   });
 
   afterAll(async () => {
@@ -338,14 +338,14 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
     ];
 
     for (const [, method, path, body] of routes) {
-      const res = await call(anaToken, method, path, body);
+      const res = await call(tokenDaAna, method, path, body);
       expect(res.status, `${method} ${path}`).toBe(403);
       expect(res.headers.get("content-type")).toContain("application/problem+json");
       expect(((await res.json()) as { type: string }).type).toBe("/problems/forbidden");
     }
 
-    const unchanged = await call(tokenDaBibliotecaria, "GET", `${BASE}/${pedido.id}`);
-    expect(await unchanged.json()).toEqual(pedido);
+    const inalterado = await call(tokenDaBibliotecaria, "GET", `${BASE}/${pedido.id}`);
+    expect(await inalterado.json()).toEqual(pedido);
     const auditoria = await call(tokenDaBibliotecaria, "GET", "/api/v1/eventos-de-auditoria?acao=authz.denied&limit=100");
     const negado = new Set(((await auditoria.json()) as { items: Array<{ recursoId: string }> }).items.map((e) => e.recursoId));
     for (const [handlerName] of routes) expect(negado.has(handlerName), handlerName).toBe(true);
@@ -368,10 +368,10 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
     const [reservaDoBruno] = await reservasDe("2026-0002", obraId);
     expect(reservaDoBruno).toMatchObject({ situacao: "aguardando", codigoDeBarrasAtribuido: null });
 
-    const avisosDaAna = (await avisosDe(anaToken)).filter((n) => n.assunto.includes("Obra com fila de reservas"));
+    const avisosDaAna = (await avisosDe(tokenDaAna)).filter((aviso) => aviso.assunto.includes("Obra com fila de reservas"));
     expect(avisosDaAna).toHaveLength(1);
     expect(avisosDaAna[0]!.assunto).toContain("Exemplar novo reservado");
-    expect((await avisosDe(brunoToken)).filter((n) => n.assunto.includes("Obra com fila de reservas"))).toHaveLength(0);
+    expect((await avisosDe(tokenDoBruno)).filter((aviso) => aviso.assunto.includes("Obra com fila de reservas"))).toHaveLength(0);
 
     const exemplares = await call(tokenDaBibliotecaria, "GET", `/api/v1/circulacao/exemplares?obraId=${obraId}`);
     const items = ((await exemplares.json()) as { items: Array<{ codigoDeBarras: string; situacao: string }> }).items;
@@ -381,14 +381,14 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
   test("[spec 006 [9.1]] cadastro manual de exemplar de obra com fila: 201 reservado, reserva de Ana pronta e 1 aviso", async () => {
     const obraId = await prepararObraComFila("Obra do cadastro manual", "MAN-C01");
 
-    const registrados = await call(tokenDaBibliotecaria, "POST", "/api/v1/circulacao/exemplares", { obraId, codigoDeBarras: "MAN-N01" });
-    expect(registrados.status).toBe(201);
-    expect(await registrados.json()).toMatchObject({ situacao: "reservado", codigoDeBarras: "MAN-N01" });
+    const cadastrado = await call(tokenDaBibliotecaria, "POST", "/api/v1/circulacao/exemplares", { obraId, codigoDeBarras: "MAN-N01" });
+    expect(cadastrado.status).toBe(201);
+    expect(await cadastrado.json()).toMatchObject({ situacao: "reservado", codigoDeBarras: "MAN-N01" });
 
     expect((await reservasDe("2026-0001", obraId))[0]).toMatchObject({ situacao: "pronta", codigoDeBarrasAtribuido: "MAN-N01" });
     expect((await reservasDe("2026-0002", obraId))[0]).toMatchObject({ situacao: "aguardando" });
-    expect((await avisosDe(anaToken)).filter((n) => n.assunto.includes("Obra do cadastro manual"))).toHaveLength(1);
-    expect((await avisosDe(brunoToken)).filter((n) => n.assunto.includes("Obra do cadastro manual"))).toHaveLength(0);
+    expect((await avisosDe(tokenDaAna)).filter((aviso) => aviso.assunto.includes("Obra do cadastro manual"))).toHaveLength(1);
+    expect((await avisosDe(tokenDoBruno)).filter((aviso) => aviso.assunto.includes("Obra do cadastro manual"))).toHaveLength(0);
   });
 
   test("[ADR-0031] falha na entrega depois do COMMIT: o recebimento fica (201), e a composição registra a falha numa linha JSON, sem dado pessoal", async () => {
@@ -462,17 +462,17 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
     expect(jaRecebidos.status).toBe(409);
     expect(((await jaRecebidos.json()) as { type: string }).type).toBe("/problems/codigo-de-barras-ja-cadastrado");
 
-    const repeated = await call(tokenDaBibliotecaria, "POST", `${BASE}/${pedido.id}/recebimentos`, {
+    const repetido = await call(tokenDaBibliotecaria, "POST", `${BASE}/${pedido.id}/recebimentos`, {
       versao: pedido.versao,
       exemplares: [{ itemId, codigoDeBarras: "CICLO-01" }, { itemId, codigoDeBarras: "ciclo-01" }],
     });
-    expect(repeated.status).toBe(400);
-    expect(((await repeated.json()) as { type: string }).type).toBe("/problems/validation-error");
+    expect(repetido.status).toBe(400);
+    expect(((await repetido.json()) as { type: string }).type).toBe("/problems/validation-error");
 
     // Nenhuma das duas recusas gravou nada: o pedido segue como estava
-    const unchanged = (await (await call(tokenDaBibliotecaria, "GET", `${BASE}/${pedido.id}`)).json()) as PedidoDto;
-    expect(unchanged).toMatchObject({ situacao: "enviado", versao: pedido.versao });
-    expect(unchanged.recebimentos).toEqual([]);
+    const inalterado = (await (await call(tokenDaBibliotecaria, "GET", `${BASE}/${pedido.id}`)).json()) as PedidoDto;
+    expect(inalterado).toMatchObject({ situacao: "enviado", versao: pedido.versao });
+    expect(inalterado.recebimentos).toEqual([]);
   });
 
   test("[spec 006 [7.2]] detalhe do pedido com título do Acervo, saldo e recebimentos; id inexistente: 404", async () => {

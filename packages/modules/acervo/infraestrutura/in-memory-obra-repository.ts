@@ -46,7 +46,7 @@ export class InMemoryObraRepository implements ObraRepository {
   async buscarPorIds(obraIds: readonly string[]): Promise<ObraProps[]> {
     const procurados = new Set(obraIds);
     return Array.from(this.items.values())
-      .filter((w) => procurados.has(w.id))
+      .filter((obra) => procurados.has(obra.id))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
@@ -56,17 +56,17 @@ export class InMemoryObraRepository implements ObraRepository {
     const cursorId = filter.cursor ? decodeCursor(filter.cursor).id : undefined;
 
     const sorted = Array.from(this.items.values())
-      .filter((w) => {
+      .filter((obra) => {
         if (q) {
           const matches =
-            w.titulo.valor.toLowerCase().includes(q) ||
-            w.assunto.toLowerCase().includes(q) ||
-            (w.isbn?.valor.toLowerCase().includes(q) ?? false) ||
-            w.autores.some((a) => a.toLowerCase().includes(q));
+            obra.titulo.valor.toLowerCase().includes(q) ||
+            obra.assunto.toLowerCase().includes(q) ||
+            (obra.isbn?.valor.toLowerCase().includes(q) ?? false) ||
+            obra.autores.some((a) => a.toLowerCase().includes(q));
           if (!matches) return false;
         }
-        if (assunto && !w.assunto.toLowerCase().includes(assunto)) return false;
-        if (cursorId && w.id >= cursorId) return false;
+        if (assunto && !obra.assunto.toLowerCase().includes(assunto)) return false;
+        if (cursorId && obra.id >= cursorId) return false;
         return true;
       })
       .sort((a, b) => (a.id > b.id ? -1 : a.id < b.id ? 1 : 0));

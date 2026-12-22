@@ -76,9 +76,9 @@ describe("Rotas HTTP da Aquisição (borda: status, Location, validação, probl
     expect(encerrado.status).toBe(200);
     expect(PedidoSchema.parse(await encerrado.json())).toMatchObject({ situacao: "encerrado", versao: 4 });
 
-    const detail = await call("GET", `${BASE}/${pedido.id}`);
-    expect(detail.status).toBe(200);
-    expect(PedidoSchema.parse(await detail.json()).itens[0]).toMatchObject({ tituloObra: "Domain-Driven Design", saldo: 1 });
+    const detalhe = await call("GET", `${BASE}/${pedido.id}`);
+    expect(detalhe.status).toBe(200);
+    expect(PedidoSchema.parse(await detalhe.json()).itens[0]).toMatchObject({ tituloObra: "Domain-Driven Design", saldo: 1 });
 
     const outro = PedidoSchema.parse(
       await (await call("POST", BASE, { nomeFornecedor: "Outra", itens: [{ obraId: obraA.id, quantidade: 1, precoUnitarioCentavos: 1 }] })).json(),
@@ -97,34 +97,34 @@ describe("Rotas HTTP da Aquisição (borda: status, Location, validação, probl
     expect(zero.headers.get("content-type")).toContain("application/problem+json");
     expect(await zero.json()).toMatchObject({ type: "/problems/validation-error", errors: [{ field: "itens.0.quantidade" }] });
 
-    const blank = await call("POST", BASE, { nomeFornecedor: "   ", itens: [item] });
-    expect(await blank.json()).toMatchObject({ status: 400, errors: [{ field: "nomeFornecedor" }] });
+    const emBranco = await call("POST", BASE, { nomeFornecedor: "   ", itens: [item] });
+    expect(await emBranco.json()).toMatchObject({ status: 400, errors: [{ field: "nomeFornecedor" }] });
     const semItens = await call("POST", BASE, { nomeFornecedor: "Livraria", itens: [] });
     expect(await semItens.json()).toMatchObject({ status: 400, errors: [{ field: "itens" }] });
     const extra = await call("POST", BASE, { nomeFornecedor: "Livraria", itens: [item], situacao: "enviado" });
     expect(extra.status).toBe(400);
 
     const pedidoId = newUuidV7();
-    const twice = await call("POST", `${BASE}/${pedidoId}/recebimentos`, {
+    const repetido = await call("POST", `${BASE}/${pedidoId}/recebimentos`, {
       versao: 1,
       exemplares: [{ itemId: newUuidV7(), codigoDeBarras: "AB-0001" }, { itemId: newUuidV7(), codigoDeBarras: "ab-0001" }],
     });
-    expect(await twice.json()).toMatchObject({ status: 400, errors: [{ field: "exemplares.1.codigoDeBarras" }] });
-    const empty = await call("POST", `${BASE}/${pedidoId}/recebimentos`, { versao: 1, exemplares: [] });
-    expect(empty.status).toBe(400);
-    const noVersion = await call("POST", `${BASE}/${pedidoId}/enviar`, {});
-    expect(noVersion.status).toBe(400);
-    const badId = await call("POST", `${BASE}/nao-e-uuid/cancelar`, { versao: 1 });
-    expect(badId.status).toBe(400);
-    const notJson = await call("POST", `${BASE}/${pedidoId}/encerrar`, undefined);
-    expect(notJson.status).toBe(400);
+    expect(await repetido.json()).toMatchObject({ status: 400, errors: [{ field: "exemplares.1.codigoDeBarras" }] });
+    const vazio = await call("POST", `${BASE}/${pedidoId}/recebimentos`, { versao: 1, exemplares: [] });
+    expect(vazio.status).toBe(400);
+    const semVersao = await call("POST", `${BASE}/${pedidoId}/enviar`, {});
+    expect(semVersao.status).toBe(400);
+    const idInvalido = await call("POST", `${BASE}/nao-e-uuid/cancelar`, { versao: 1 });
+    expect(idInvalido.status).toBe(400);
+    const semJson = await call("POST", `${BASE}/${pedidoId}/encerrar`, undefined);
+    expect(semJson.status).toBe(400);
   });
 
   test("[1.4] [7.1] [7.2] obra fora do Acervo e pedido inexistente respondem 404; limit fora de 1..100 e cursor inválido, 400; a lista pagina por nextCursor", async () => {
     const { call, obraA } = buildApp();
 
-    const ghost = await call("POST", BASE, { nomeFornecedor: "Livraria", itens: [{ obraId: newUuidV7(), quantidade: 1, precoUnitarioCentavos: 100 }] });
-    expect(ghost.status).toBe(404);
+    const obraInexistente = await call("POST", BASE, { nomeFornecedor: "Livraria", itens: [{ obraId: newUuidV7(), quantidade: 1, precoUnitarioCentavos: 100 }] });
+    expect(obraInexistente.status).toBe(404);
     expect((await call("GET", `${BASE}/${newUuidV7()}`)).status).toBe(404);
     expect((await call("POST", `${BASE}/${newUuidV7()}/enviar`, { versao: 1 })).status).toBe(404);
 
@@ -135,12 +135,12 @@ describe("Rotas HTTP da Aquisição (borda: status, Location, validação, probl
     for (let index = 0; index < 3; index += 1) {
       await call("POST", BASE, { nomeFornecedor: `Livraria ${index}`, itens: [{ obraId: obraA.id, quantidade: 1, precoUnitarioCentavos: 100 }] });
     }
-    const first = PaginaDePedidosSchema.parse(await (await call("GET", `${BASE}?limit=2`)).json());
-    expect(first.items.map((pedido) => pedido.nomeFornecedor)).toEqual(["Livraria 2", "Livraria 1"]);
-    const second = PaginaDePedidosSchema.parse(await (await call("GET", `${BASE}?limit=2&cursor=${first.nextCursor}`)).json());
-    expect(second).toMatchObject({ items: [{ nomeFornecedor: "Livraria 0" }], nextCursor: null });
-    const none = PaginaDePedidosSchema.parse(await (await call("GET", `${BASE}?situacao=enviado`)).json());
-    expect(none.items).toEqual([]);
+    const primeira = PaginaDePedidosSchema.parse(await (await call("GET", `${BASE}?limit=2`)).json());
+    expect(primeira.items.map((pedido) => pedido.nomeFornecedor)).toEqual(["Livraria 2", "Livraria 1"]);
+    const segunda = PaginaDePedidosSchema.parse(await (await call("GET", `${BASE}?limit=2&cursor=${primeira.nextCursor}`)).json());
+    expect(segunda).toMatchObject({ items: [{ nomeFornecedor: "Livraria 0" }], nextCursor: null });
+    const vazia = PaginaDePedidosSchema.parse(await (await call("GET", `${BASE}?situacao=enviado`)).json());
+    expect(vazia.items).toEqual([]);
   });
 
   test("[1.5] sem sessão a rota responde 401 e o aluno, 403 problem+json, nas sete rotas, sem alterar nenhum pedido", async () => {
@@ -163,8 +163,8 @@ describe("Rotas HTTP da Aquisição (borda: status, Location, validação, probl
       expect(await negado.json()).toMatchObject({ type: "/problems/forbidden" });
       expect((await call(method, path, body, null)).status, `${method} ${path}`).toBe(401);
     }
-    const unchanged = PedidoSchema.parse(await (await call("GET", `${BASE}/${pedido.id}`)).json());
-    expect(unchanged).toMatchObject({ situacao: "aberto", versao: 1 });
+    const inalterado = PedidoSchema.parse(await (await call("GET", `${BASE}/${pedido.id}`)).json());
+    expect(inalterado).toMatchObject({ situacao: "aberto", versao: 1 });
     expect(PaginaDePedidosSchema.parse(await (await call("GET", BASE)).json()).items).toHaveLength(1);
   });
 });

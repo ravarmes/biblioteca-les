@@ -23,7 +23,7 @@ export async function writeAuditEvents(trx: Kysely<unknown>, events: readonly Au
     const changesJson = event.changes ? JSON.stringify(event.changes) : null;
     await sql`
       INSERT INTO auditoria.eventos (
-        id, request_id, ator_id, perfil_ator, acao, tipo_recurso, recurso_id, resultado, motivo, alteracoes, trace_id
+        id, request_id, ator_id, papel_ator, acao, tipo_recurso, recurso_id, resultado, motivo, alteracoes, trace_id
       ) VALUES (
         ${id}::uuid,
         ${requestId},

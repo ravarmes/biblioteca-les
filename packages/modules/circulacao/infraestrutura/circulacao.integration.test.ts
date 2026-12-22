@@ -54,14 +54,14 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     await managed.close();
   });
 
-  test("[4.4] buscarExemplaresPorCodigosDeBarras devolve só os exemplares já registrados, igual no repositório em memória e no PostgreSQL", async () => {
+  test("[4.4] buscarExemplaresPorCodigosDeBarras devolve só os exemplares já cadastrados, igual no repositório em memória e no PostgreSQL", async () => {
     const obraId = await semearObra(managed.db, "Redes de Computadores", "Andrew Tanenbaum");
     const t0 = "2026-12-21T10:00:00.000Z";
 
     const exercise = async (repo: CirculacaoRepository) => {
-      await repo.inserirExemplar(Exemplar.registrar({ obraId, codigoDeBarras: "BUS-01" }, t0).props);
-      await repo.inserirExemplar(Exemplar.registrarReservado({ obraId, codigoDeBarras: "BUS-02" }, t0).props);
-      await repo.inserirExemplar(Exemplar.registrar({ obraId, codigoDeBarras: "BUS-03" }, t0).props);
+      await repo.inserirExemplar(Exemplar.cadastrar({ obraId, codigoDeBarras: "BUS-01" }, t0).props);
+      await repo.inserirExemplar(Exemplar.cadastrarReservado({ obraId, codigoDeBarras: "BUS-02" }, t0).props);
+      await repo.inserirExemplar(Exemplar.cadastrar({ obraId, codigoDeBarras: "BUS-03" }, t0).props);
 
       const encontrado = await repo.buscarExemplaresPorCodigosDeBarras([
         CodigoDeBarras.de("bus-02"),
@@ -69,12 +69,12 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
         CodigoDeBarras.de("BUS-404"),
         CodigoDeBarras.de("BUS-01"),
       ]);
-      const none = await repo.buscarExemplaresPorCodigosDeBarras([]);
+      const vazio = await repo.buscarExemplaresPorCodigosDeBarras([]);
       return {
-        encontrado: encontrado.map((c) => ({ codigoDeBarras: c.codigoDeBarras.valor, situacao: c.situacao, obraId: c.obraId })).sort((a, b) =>
+        encontrado: encontrado.map((exemplar) => ({ codigoDeBarras: exemplar.codigoDeBarras.valor, situacao: exemplar.situacao, obraId: exemplar.obraId })).sort((a, b) =>
           a.codigoDeBarras.localeCompare(b.codigoDeBarras),
         ),
-        none,
+        vazio,
       };
     };
 
@@ -83,7 +83,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
         { codigoDeBarras: "BUS-01", situacao: "disponivel", obraId },
         { codigoDeBarras: "BUS-02", situacao: "reservado", obraId },
       ],
-      none: [],
+      vazio: [],
     };
     expect(await exercise(new InMemoryCirculacaoRepository())).toEqual(expected);
     expect(
@@ -96,34 +96,34 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     const t0 = "2026-12-21T10:00:00.000Z";
 
     const exercise = async (repo: CirculacaoRepository) => {
-      const first = await repo.inserirExemplarSeAusente(Exemplar.registrar({ obraId, codigoDeBarras: "ABS-01" }, t0).props);
+      const primeiro = await repo.inserirExemplarSeAusente(Exemplar.cadastrar({ obraId, codigoDeBarras: "ABS-01" }, t0).props);
       // Mesmo código (em outra caixa), com outro id e outro status: não grava nada e não falha
-      const again = await repo.inserirExemplarSeAusente(Exemplar.registrarReservado({ obraId, codigoDeBarras: "abs-01" }, t0).props);
-      const manual = await repo.inserirExemplar(Exemplar.registrar({ obraId, codigoDeBarras: "ABS-02" }, t0).props).then(
+      const deNovo = await repo.inserirExemplarSeAusente(Exemplar.cadastrarReservado({ obraId, codigoDeBarras: "abs-01" }, t0).props);
+      const manual = await repo.inserirExemplar(Exemplar.cadastrar({ obraId, codigoDeBarras: "ABS-02" }, t0).props).then(
         () => "ok",
         (error: unknown) => error,
       );
-      const stored = await repo.buscarExemplaresPorCodigosDeBarras([CodigoDeBarras.de("ABS-01"), CodigoDeBarras.de("ABS-02")]);
+      const gravados = await repo.buscarExemplaresPorCodigosDeBarras([CodigoDeBarras.de("ABS-01"), CodigoDeBarras.de("ABS-02")]);
       // Por último: no PostgreSQL a violação de unicidade aborta a transação
-      const manualAgain = await repo.inserirExemplar(Exemplar.registrar({ obraId, codigoDeBarras: "ABS-02" }, t0).props).then(
+      const manualDeNovo = await repo.inserirExemplar(Exemplar.cadastrar({ obraId, codigoDeBarras: "ABS-02" }, t0).props).then(
         () => "ok",
         (error: unknown) => error,
       );
       return {
-        first: first && { codigoDeBarras: first.codigoDeBarras.valor, situacao: first.situacao, versao: first.versao },
-        again,
+        primeiro: primeiro && { codigoDeBarras: primeiro.codigoDeBarras.valor, situacao: primeiro.situacao, versao: primeiro.versao },
+        deNovo,
         manual,
-        manualAgain: (manualAgain as { code?: string }).code,
-        stored: stored.map((c) => [c.codigoDeBarras.valor, c.situacao]).sort(),
+        manualDeNovo: (manualDeNovo as { code?: string }).code,
+        gravados: gravados.map((exemplar) => [exemplar.codigoDeBarras.valor, exemplar.situacao]).sort(),
       };
     };
 
     const expected = {
-      first: { codigoDeBarras: "ABS-01", situacao: "disponivel", versao: 1 },
-      again: null,
+      primeiro: { codigoDeBarras: "ABS-01", situacao: "disponivel", versao: 1 },
+      deNovo: null,
       manual: "ok",
-      manualAgain: "codigo-de-barras-ja-cadastrado",
-      stored: [
+      manualDeNovo: "codigo-de-barras-ja-cadastrado",
+      gravados: [
         ["ABS-01", "disponivel"],
         ["ABS-02", "disponivel"],
       ],
@@ -178,42 +178,42 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
-    const registrar = criarCadastrarExemplarHandler(deps);
+    const cadastrar = criarCadastrarExemplarHandler(deps);
     const emprestar = criarEmprestarExemplarHandler(deps);
     for (const codigoDeBarras of ["AGR-1", "AGR-2", "AGR-3", "AGR-4"]) {
-      await mediator.send(registrar, { obraId, codigoDeBarras }, { principal: bibliotecaria });
+      await mediator.send(cadastrar, { obraId, codigoDeBarras }, { principal: bibliotecaria });
     }
     const exemplarDoTotem = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
       kyselyCirculacaoRepository(trx).buscarExemplarPorCodigoDeBarras(CodigoDeBarras.de("AGR-4")),
     );
     await mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-1" }, { principal: bibliotecaria });
-    const second = await mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-2" }, { principal: bibliotecaria });
+    const segundo = await mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-2" }, { principal: bibliotecaria });
 
     // O totem lê o Aluno: 2 ativos
-    const readByTotem = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
-      kyselyCirculacaoRepository(trx).carregarAluno(second.alunoId),
+    const lidoPeloTotem = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
+      kyselyCirculacaoRepository(trx).carregarAluno(segundo.alunoId),
     );
-    expect(readByTotem?.emprestimosAtivos).toHaveLength(2);
+    expect(lidoPeloTotem?.emprestimosAtivos).toHaveLength(2);
 
     // O balcão empresta o 3º antes de o totem gravar: a versão do Aluno sobe
     await mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-3" }, { principal: bibliotecaria });
 
     // O totem pede à raiz com o que leu (2 ativos, a raiz aceita) e tenta gravar com a versão lida: recusado
-    const byTotem = readByTotem!.tomarEmprestado(
+    const peloTotem = lidoPeloTotem!.tomarEmprestado(
       { exemplarId: exemplarDoTotem!.id, obraId, dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" },
       clock.nowIso(),
     );
     await expect(
       runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
-        kyselyCirculacaoRepository(trx).salvarAluno(byTotem.aluno, readByTotem!.props.versao),
+        kyselyCirculacaoRepository(trx).salvarAluno(peloTotem.aluno, lidoPeloTotem!.props.versao),
       ),
-    ).rejects.toMatchObject({ code: "version-conflict", currentVersion: readByTotem!.props.versao + 1 });
+    ).rejects.toMatchObject({ code: "version-conflict", currentVersion: lidoPeloTotem!.props.versao + 1 });
 
     // Nada muda: continuam 3 ativos; o totem refaz, a raiz conta 3 e recusa
-    const afterConflict = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
-      kyselyCirculacaoRepository(trx).carregarAluno(second.alunoId),
+    const depoisDoConflito = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
+      kyselyCirculacaoRepository(trx).carregarAluno(segundo.alunoId),
     );
-    expect(afterConflict?.emprestimosAtivos).toHaveLength(3);
+    expect(depoisDoConflito?.emprestimosAtivos).toHaveLength(3);
     await expect(
       mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "AGR-4" }, { principal: bibliotecaria }),
     ).rejects.toMatchObject({ code: "limite-de-emprestimos-atingido" });
@@ -266,35 +266,35 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
           inserirMulta: async () => {
             throw new Error("falha simulada ao gravar multa");
           },
-          sincronizarAlunoDaSecretaria: (a, t) => inner.sincronizarAlunoDaSecretaria(a, t),
+          sincronizarAlunoDaSecretaria: (aluno, nowIso) => inner.sincronizarAlunoDaSecretaria(aluno, nowIso),
           buscarAlunoPorId: (id) => inner.buscarAlunoPorId(id),
           buscarAlunoPorMatricula: (matricula) => inner.buscarAlunoPorMatricula(matricula),
-          carregarAluno: (sid) => inner.carregarAluno(sid),
-          salvarAluno: (st, v) => inner.salvarAluno(st, v),
-          inserirExemplar: (c) => inner.inserirExemplar(c),
-          inserirExemplarSeAusente: (c) => inner.inserirExemplarSeAusente(c),
+          carregarAluno: (alunoId) => inner.carregarAluno(alunoId),
+          salvarAluno: (aluno, versaoEsperada) => inner.salvarAluno(aluno, versaoEsperada),
+          inserirExemplar: (exemplar) => inner.inserirExemplar(exemplar),
+          inserirExemplarSeAusente: (exemplar) => inner.inserirExemplarSeAusente(exemplar),
           buscarExemplarPorId: (id) => inner.buscarExemplarPorId(id),
           buscarExemplaresPorIds: (ids) => inner.buscarExemplaresPorIds(ids),
-          buscarExemplarPorCodigoDeBarras: (b) => inner.buscarExemplarPorCodigoDeBarras(b),
-          buscarExemplaresPorCodigosDeBarras: (bs) => inner.buscarExemplaresPorCodigosDeBarras(bs),
-          atualizarExemplarComVersao: (c, v) => inner.atualizarExemplarComVersao(c, v),
-          listarExemplares: (f) => inner.listarExemplares(f),
-          contarPorObra: (w) => inner.contarPorObra(w),
+          buscarExemplarPorCodigoDeBarras: (codigoDeBarras) => inner.buscarExemplarPorCodigoDeBarras(codigoDeBarras),
+          buscarExemplaresPorCodigosDeBarras: (codigosDeBarras) => inner.buscarExemplaresPorCodigosDeBarras(codigosDeBarras),
+          atualizarExemplarComVersao: (exemplar, versaoEsperada) => inner.atualizarExemplarComVersao(exemplar, versaoEsperada),
+          listarExemplares: (filter) => inner.listarExemplares(filter),
+          contarPorObra: (obraId) => inner.contarPorObra(obraId),
           buscarEmprestimoPorId: (id) => inner.buscarEmprestimoPorId(id),
-          buscarEmprestimoAtivoPorExemplar: (cid) => inner.buscarEmprestimoAtivoPorExemplar(cid),
-          atualizarEmprestimoComVersao: (l, v) => inner.atualizarEmprestimoComVersao(l, v),
-          listarEmprestimosAtivosPorAluno: (sid) => inner.listarEmprestimosAtivosPorAluno(sid),
-          buscarMultaPorId: (fid) => inner.buscarMultaPorId(fid),
-          atualizarMultaComVersao: (f, v) => inner.atualizarMultaComVersao(f, v),
-          listarMultasPorAluno: (sid) => inner.listarMultasPorAluno(sid),
-          inserirReserva: (h) => inner.inserirReserva(h),
-          buscarReservaPorId: (hid) => inner.buscarReservaPorId(hid),
-          atualizarReservaComVersao: (h, v) => inner.atualizarReservaComVersao(h, v),
-          temReservaAtiva: (sid, wid) => inner.temReservaAtiva(sid, wid),
-          temReservaAguardandoNaObra: (wid) => inner.temReservaAguardandoNaObra(wid),
-          buscarProximaReservaDaFila: (wid) => inner.buscarProximaReservaDaFila(wid),
-          listarReservasAtivasPorAluno: (sid) => inner.listarReservasAtivasPorAluno(sid),
-          listarReservasPorAluno: (sid) => inner.listarReservasPorAluno(sid),
+          buscarEmprestimoAtivoPorExemplar: (exemplarId) => inner.buscarEmprestimoAtivoPorExemplar(exemplarId),
+          atualizarEmprestimoComVersao: (emprestimo, versaoEsperada) => inner.atualizarEmprestimoComVersao(emprestimo, versaoEsperada),
+          listarEmprestimosAtivosPorAluno: (alunoId) => inner.listarEmprestimosAtivosPorAluno(alunoId),
+          buscarMultaPorId: (multaId) => inner.buscarMultaPorId(multaId),
+          atualizarMultaComVersao: (multa, versaoEsperada) => inner.atualizarMultaComVersao(multa, versaoEsperada),
+          listarMultasPorAluno: (alunoId) => inner.listarMultasPorAluno(alunoId),
+          inserirReserva: (reserva) => inner.inserirReserva(reserva),
+          buscarReservaPorId: (reservaId) => inner.buscarReservaPorId(reservaId),
+          atualizarReservaComVersao: (reserva, versaoEsperada) => inner.atualizarReservaComVersao(reserva, versaoEsperada),
+          temReservaAtiva: (alunoId, obraId) => inner.temReservaAtiva(alunoId, obraId),
+          temReservaAguardandoNaObra: (obraId) => inner.temReservaAguardandoNaObra(obraId),
+          buscarProximaReservaDaFila: (obraId) => inner.buscarProximaReservaDaFila(obraId),
+          listarReservasAtivasPorAluno: (alunoId) => inner.listarReservasAtivasPorAluno(alunoId),
+          listarReservasPorAluno: (alunoId) => inner.listarReservasPorAluno(alunoId),
         };
       },
     };
@@ -314,10 +314,10 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(resumoDuranteRollback.multas).toHaveLength(0);
 
     // Agora devolve sem falha usando tarifa inicial de 100 centavos/dia -> gera multa de 200 centavos e envia 1 e-mail para Bruno
-    const res1 = await mediator.send(criarDevolverExemplarHandler(baseDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
-    expect(res1.multa?.valorDiarioCentavos).toBe(100);
-    expect(res1.multa?.valorCentavos).toBe(200);
-    expect(res1.reservaAtendida?.situacao).toBe("pronta");
+    const devolucao = await mediator.send(criarDevolverExemplarHandler(baseDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
+    expect(devolucao.multa?.valorDiarioCentavos).toBe(100);
+    expect(devolucao.multa?.valorCentavos).toBe(200);
+    expect(devolucao.reservaAtendida?.situacao).toBe("pronta");
     expect(mensagensEnviadas).toHaveLength(1);
 
     // Atualiza tarifa diária no Config para 250 centavos/dia e garante que a multa anterior de Ana continuou 200 centavos
@@ -364,7 +364,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       runInUnitOfWork(managed.db, { role: "auditoria_reader", searchPath: "auditoria" }, async (trx) => {
         const result = await sql<{ recurso_id: string; alteracoes: Record<string, unknown> }>`
           SELECT recurso_id, alteracoes FROM auditoria.eventos
-          WHERE acao = 'exemplar.registrado' AND alteracoes->>'origem' = 'aquisicao'
+          WHERE acao = 'exemplar.cadastrado' AND alteracoes->>'origem' = 'aquisicao'
           ORDER BY id
         `.execute(trx);
         return result.rows;
@@ -380,17 +380,17 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     return { mediator, deps, mensagensEnviadas, resumoDaAna, auditoriaDaAquisicao, evento };
   }
 
-  test("[4.2] [4.4] [4.5] CirculacaoFacade em processo: buscarCodigosDeBarrasRegistrados lê só o registrado e tratarExemplaresRecebidos atende a fila uma vez só", async () => {
+  test("[4.2] [4.4] [4.5] CirculacaoFacade em processo: buscarCodigosDeBarrasCadastrados lê só o cadastrado e tratarExemplaresRecebidos atende a fila uma vez só", async () => {
     const { mediator, deps, mensagensEnviadas, resumoDaAna, auditoriaDaAquisicao, evento } = await umaObraComAnaAguardando();
     const facade = criarCirculacaoFacadeEmProcesso(mediator, managed.db, deps);
 
-    await expect(facade.buscarCodigosDeBarrasRegistrados([])).resolves.toEqual([]);
-    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0002", "EMP-01", "AQ-0001"])).resolves.toEqual(["EMP-01"]);
+    await expect(facade.buscarCodigosDeBarrasCadastrados([])).resolves.toEqual([]);
+    await expect(facade.buscarCodigosDeBarrasCadastrados(["AQ-0002", "EMP-01", "AQ-0001"])).resolves.toEqual(["EMP-01"]);
 
     const recebido = evento(["AQ-0001", "AQ-0002"]);
     await expect(facade.tratarExemplaresRecebidos(recebido)).resolves.toBeUndefined();
 
-    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0002", "AQ-9999", "AQ-0001"])).resolves.toEqual(["AQ-0002", "AQ-0001"]);
+    await expect(facade.buscarCodigosDeBarrasCadastrados(["AQ-0002", "AQ-9999", "AQ-0001"])).resolves.toEqual(["AQ-0002", "AQ-0001"]);
     const resumo = await resumoDaAna();
     expect(resumo.reservas).toMatchObject([{ situacao: "pronta", codigoDeBarrasAtribuido: "AQ-0001", expiraEm: "2026-12-24T10:00:00.000Z" }]);
     expect(mensagensEnviadas).toHaveLength(1);
@@ -414,10 +414,10 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     // [4.5] Fora do contrato v1: validation-error antes de qualquer gravação
     const v2 = { ...evento(["AQ-0003"]), versaoEsquema: 2 } as unknown as ExemplaresRecebidosEventV1;
     await expect(facade.tratarExemplaresRecebidos(v2)).rejects.toMatchObject({ code: "validation-error" });
-    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0003"])).resolves.toEqual([]);
+    await expect(facade.buscarCodigosDeBarrasCadastrados(["AQ-0003"])).resolves.toEqual([]);
   });
 
-  test("[4.6] falha ao gravar o segundo exemplar no PostgreSQL: nenhum dos dois fica, a reserva não muda e ninguém é avisado; a reentrega registra os dois", async () => {
+  test("[4.6] falha ao gravar o segundo exemplar no PostgreSQL: nenhum dos dois fica, a reserva não muda e ninguém é avisado; a reentrega cadastra os dois", async () => {
     const { mediator, deps, mensagensEnviadas, resumoDaAna, auditoriaDaAquisicao, evento } = await umaObraComAnaAguardando();
 
     class FalhaNoSegundoExemplarRepository extends KyselyCirculacaoRepository {
@@ -435,13 +435,13 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
 
     await expect(failing.tratarExemplaresRecebidos(recebido)).rejects.toThrowError(/falha simulada/);
 
-    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0601", "AQ-0602"])).resolves.toEqual([]);
+    await expect(facade.buscarCodigosDeBarrasCadastrados(["AQ-0601", "AQ-0602"])).resolves.toEqual([]);
     expect((await resumoDaAna()).reservas).toMatchObject([{ situacao: "aguardando", codigoDeBarrasAtribuido: null }]);
     expect(await auditoriaDaAquisicao()).toEqual([]);
     expect(mensagensEnviadas).toEqual([]);
 
     await facade.tratarExemplaresRecebidos(recebido);
-    await expect(facade.buscarCodigosDeBarrasRegistrados(["AQ-0601", "AQ-0602"])).resolves.toEqual(["AQ-0601", "AQ-0602"]);
+    await expect(facade.buscarCodigosDeBarrasCadastrados(["AQ-0601", "AQ-0602"])).resolves.toEqual(["AQ-0601", "AQ-0602"]);
     expect((await resumoDaAna()).reservas).toMatchObject([{ situacao: "pronta", codigoDeBarrasAtribuido: "AQ-0601" }]);
     expect(mensagensEnviadas).toHaveLength(1);
   });

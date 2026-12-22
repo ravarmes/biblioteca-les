@@ -9,7 +9,7 @@ export function LoginPage() {
   const devAccounts = useDevAccounts();
   const login = useLoginMutation();
 
-  function handleSubmit(e: React.FormEvent) {
+  function aoEntrar(e: React.FormEvent) {
     e.preventDefault();
     login.mutate(email);
   }
@@ -27,7 +27,7 @@ export function LoginPage() {
 
         <ProblemAlert error={login.error} />
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form onSubmit={aoEntrar} className="mt-4 space-y-4">
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-slate-800">
               E-mail institucional
@@ -70,7 +70,7 @@ export function LoginPage() {
                     <p className="text-xs text-slate-600">{acc.email}</p>
                   </div>
                   <span className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-teal-900 ring-1 ring-slate-200">
-                    {t(`perfis.${acc.role}`)}
+                    {t(`papeis.${acc.role}`)}
                   </span>
                 </button>
               ))}
