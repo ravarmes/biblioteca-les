@@ -1,4 +1,4 @@
-// Porta do repositório de obras (Clean Architecture: domain define a interface sem acoplamento a SQL).
+// Porta do repositório de obras (Clean Architecture: o domínio define a interface sem acoplamento a SQL).
 import type { ModuleScope, PageResult } from "@biblioteca/core";
 import type { ObraProps } from "./obra.ts";
 

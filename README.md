@@ -180,8 +180,8 @@ biblioteca-les-main/
 │     ├─ circulacao/           Circulação, com a camada anticorrupção da Secretaria e o conformista do Calendário
 │     ├─ aquisicao/            Aquisição: pedido de compra, recebimento e entrega à Circulação
 │     ├─ avisos/               Avisos
-│     ├─ config/               Valor da multa
-│     └─ audit/                Consulta da auditoria
+│     ├─ configuracao/         Valor da multa
+│     └─ auditoria/            Consulta da auditoria
 ├─ apps/
 │  ├─ api-node/                API HTTP: Hono, composição dos módulos (MODULES=* ou só alguns)
 │  └─ web-react/               Front: React 19, Vite, Tailwind, TanStack e i18next em pt-BR

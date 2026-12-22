@@ -23,7 +23,7 @@ paths:
     get:
       operationId: consultarResumoDaObraInterno
       tags: [acervo-interno]
-      summary: Consulta resumo de uma obra (`AcervoFacade.consultarObra`)
+      summary: Consulta resumo de uma obra (`AcervoFacade.buscarObra`)
       parameters:
         - name: obraId
           in: path

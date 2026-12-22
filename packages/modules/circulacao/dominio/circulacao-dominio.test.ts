@@ -41,12 +41,12 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
 
     // A raiz empresta: cada tomarEmprestado abre o Emprestimo dentro do agregado e sobe a versão; o Aluno lido não muda
     const t1 = "2026-11-10T10:05:00.000Z";
-    const dados = (exemplarId: string) => ({ exemplarId, obraId: "work-1", dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" });
-    const first = aluno.tomarEmprestado(dados("copy-1"), t1);
+    const dados = (exemplarId: string) => ({ exemplarId, obraId: "obra-1", dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" });
+    const first = aluno.tomarEmprestado(dados("exemplar-1"), t1);
     expect(first.emprestimo.props).toMatchObject({
-      exemplarId: "copy-1",
+      exemplarId: "exemplar-1",
       alunoId: aluno.props.id,
-      obraId: "work-1",
+      obraId: "obra-1",
       dataEmprestimo: "2026-11-10",
       dataPrevista: "2026-11-30",
       situacao: "ativo",
@@ -57,14 +57,14 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(aluno.emprestimosAtivos).toHaveLength(0);
     expect(aluno.props.versao).toBe(1);
 
-    const second = first.aluno.tomarEmprestado(dados("copy-2"), t1);
-    const third = second.aluno.tomarEmprestado(dados("copy-3"), t1);
-    expect(third.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props.exemplarId)).toEqual(["copy-1", "copy-2", "copy-3"]);
+    const second = first.aluno.tomarEmprestado(dados("exemplar-2"), t1);
+    const third = second.aluno.tomarEmprestado(dados("exemplar-3"), t1);
+    expect(third.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props.exemplarId)).toEqual(["exemplar-1", "exemplar-2", "exemplar-3"]);
     expect(third.aluno.props.versao).toBe(4);
 
     // O 4º: com 3 ativos, a própria raiz recusa (RN-02, "< 3" estrito) e nada muda
     try {
-      third.aluno.tomarEmprestado(dados("copy-4"), t1);
+      third.aluno.tomarEmprestado(dados("exemplar-4"), t1);
       expect.fail("Esperava limite-de-emprestimos-atingido");
     } catch (err) {
       expect((err as ProblemError).code).toBe("limite-de-emprestimos-atingido");
@@ -76,13 +76,13 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     const emprestimosAtivos = third.aluno.emprestimosAtivos.map((emprestimo) => emprestimo.props);
     const withThree = Aluno.reconstituir(aluno.props, { emprestimosAtivos, multasPendentes: [] });
     expect(withThree.emprestimosAtivos).toHaveLength(3);
-    expect(() => withThree.tomarEmprestado(dados("copy-4"), t1)).toThrowError(/limite de 3 empréstimos/);
+    expect(() => withThree.tomarEmprestado(dados("exemplar-4"), t1)).toThrowError(/limite de 3 empréstimos/);
     const withTwo = Aluno.reconstituir(aluno.props, { emprestimosAtivos: emprestimosAtivos.slice(0, 2), multasPendentes: [] });
-    expect(withTwo.tomarEmprestado(dados("copy-4"), t1).aluno.emprestimosAtivos).toHaveLength(3);
+    expect(withTwo.tomarEmprestado(dados("exemplar-4"), t1).aluno.emprestimosAtivos).toHaveLength(3);
 
     // Multa pendente, dentro do agregado, bloqueia empréstimo e renovação, e a recusa diz quanto o aluno deve
     const multaPendente: MultaProps = {
-      id: "fine-1",
+      id: "multa-1",
       alunoId: aluno.props.id,
       emprestimoId: first.emprestimo.props.id,
       diasDeAtraso: 2,
@@ -94,13 +94,13 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
       versao: 1,
     };
     const comMulta = Aluno.reconstituir(aluno.props, { emprestimosAtivos: [], multasPendentes: [multaPendente] });
-    expect(comMulta.multasPendentes.map((multa) => multa.props.id)).toEqual(["fine-1"]);
+    expect(comMulta.multasPendentes.map((multa) => multa.props.id)).toEqual(["multa-1"]);
     expect(aluno.totalDeMultasPendentes().ehIgualA(Dinheiro.zero())).toBe(true);
-    const segundaMulta: MultaProps = { ...multaPendente, id: "fine-2", diasDeAtraso: 1, valor: Dinheiro.deCentavos(150) };
+    const segundaMulta: MultaProps = { ...multaPendente, id: "multa-2", diasDeAtraso: 1, valor: Dinheiro.deCentavos(150) };
     const comDuasMultas = Aluno.reconstituir(aluno.props, { emprestimosAtivos: [], multasPendentes: [multaPendente, segundaMulta] });
     expect(comDuasMultas.totalDeMultasPendentes().formatar()).toBe("R$ 3,50");
     try {
-      comMulta.tomarEmprestado(dados("copy-9"), t1);
+      comMulta.tomarEmprestado(dados("exemplar-9"), t1);
       expect.fail("Esperava multa-pendente");
     } catch (err) {
       expect((err as ProblemError).code).toBe("multa-pendente");

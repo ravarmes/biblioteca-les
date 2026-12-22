@@ -125,7 +125,7 @@ function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
     obras,
     obra1,
     obra2,
-    deliveredEvents: eventosEntregues,
+    eventosEntregues,
     eventosDeExemplarNovoEntregues,
     definirValorDiarioCentavos: (centavos: number) => {
       valorDiarioCentavos = centavos;
@@ -404,7 +404,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
   });
 
   test("[3.1]-[3.4] [4.1]-[4.4] fila FIFO de reserva, expiração com e sem próximo da fila, renovação e disponibilidade", async () => {
-    const { deps, mediator, audit, clock, obras, obra1, obra2, deliveredEvents: eventosEntregues } = buildTestHarness(
+    const { deps, mediator, audit, clock, obras, obra1, obra2, eventosEntregues } = buildTestHarness(
       "2026-11-10T10:00:00.000Z",
     );
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
