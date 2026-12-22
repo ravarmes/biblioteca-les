@@ -1,6 +1,6 @@
 # ADR-0030: Idioma dos identificadores, código e documentação
 
-- **Status**: Aceita (derivada das regras do projeto)
+- **Status**: Substituída pela [ADR-0033](0033-nomes-do-negocio-em-portugues.md)
 - **Data**: 2026-11-10
 
 ## Contexto e problema

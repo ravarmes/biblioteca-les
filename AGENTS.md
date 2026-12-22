@@ -28,30 +28,34 @@ Este repositório implementa a versão do domínio da **biblioteca universitári
    - No banco, cada módulo tem seu próprio `schema` e `role` (`mod_catalog`, `mod_circulation`, `mod_acquisitions`, `mod_notices`, `mod_config`, `audit_reader`), sem `FOREIGN KEY` entre schemas diferentes (referência apenas por ID).
 5. **Contrato antes do código**: toda mudança de rota, payload, problema RFC 9457 ou tabela começa por `contracts/openapi/` ou `contracts/db/`.
 6. **Zonas sensíveis**: alterações em `contracts/openapi/`, `contracts/db/migrations/` e regras de autorização exigem revisão cuidadosa de contrato e impactos antes de implementar.
-7. **Idioma dos identificadores (ADR-0030)**:
-   - Código (classes, métodos, funções, variáveis, tipos, arquivos, pastas, rotas da API, campos JSON, tabelas/colunas SQL, eventos de domínio e códigos `/problems/...`): sempre em **inglês** (`Work`, `Copy`, `Student`, `Loan`, `Fine`, `Hold`, `lendCopy`, `returnCopy`, `CopyReturned`, `/problems/pending-fine`).
-   - **Exceção explícita da camada anticorrupção (ACL)**: os tipos crus recebidos dos sistemas externos na borda (`discente`, `nome_civil`, `sit_matricula`, `cod_curso` da Secretaria; `dias_letivos` do Calendário) mantêm os nomes originais do fornecedor exclusivamente dentro do módulo adaptador/tradutor (`infrastructure/secretaria-*`, `infrastructure/calendar-*`).
-   - Documentação, especificações (`specs/`), ADRs, comentários no código, textos de interface (`pt-BR.json`), detalhes de `ProblemError` e descrições de `test(...)` / `describe(...)`: em **português (`pt-BR`)**.
+7. **Idioma dos nomes ([ADR-0033](docs/adr/0033-nomes-do-negocio-em-portugues.md))**:
+   - **Nome do negócio em português**, em todo lugar: classes, métodos, funções, atributos, variáveis, arquivos, pastas, pacotes, rotas da API, campos JSON, schemas/tabelas/colunas SQL, valores de situação, eventos de domínio e códigos `/problems/...` (`Obra`, `Exemplar`, `Aluno`, `Emprestimo`, `Multa`, `Reserva`, `emprestarExemplar`, `devolverExemplar`, `ExemplarDevolvido`, `/problems/multa-pendente`).
+   - **Nome de padrão em inglês**, como sufixo: `Repository`, `Facade`, `Dto`, `Port`, `Adapter`, `Factory`, `Command`, `Query`, `Props`, `Deps`, `EventV1` (`ObraRepository`, `CirculacaoFacade`, `EmprestimoDto`).
+   - **Infraestrutura técnica em inglês**: `Mediator`, `UnitOfWork`, `ProblemError`, runner de migrations, autenticação e sessão, `ClockPort`, paginação e os códigos de problema genéricos (`validation-error`, `not-found`, `version-conflict`).
+   - **Sem acento e sem cedilha** em identificador, arquivo, pasta, tabela, coluna, rota e valor: `Emprestimo`, `situacao`, `aquisicao`. As camadas do módulo são `dominio/`, `fatias/`, `infraestrutura/` e `publico/`; as pastas de raiz do monorepo não mudam.
+   - **Exceção explícita da camada anticorrupção (ACL)**: os tipos crus recebidos dos sistemas externos na borda (`discente`, `ra`, `nome_civil`, `sit_matricula`, `cod_curso` da Secretaria; `dias_letivos` do Calendário) mantêm os nomes originais do fornecedor exclusivamente dentro do módulo adaptador/tradutor (`infraestrutura/tradutor-da-secretaria.ts`, `infraestrutura/calendario-client.ts`).
+   - Documentação, especificações (`specs/`), ADRs, comentários no código, textos de interface (`pt-BR.json`), detalhes de `ProblemError` e descrições de `test(...)` / `describe(...)`: em **português (`pt-BR`)**, com a ortografia normal.
+   - **Transição**: o código ainda usa os nomes antigos, em inglês, até a troca entrar; esta linha sai junto com ela.
 8. **Qualidade antes de concluir**: `npm run docs:check`, `npm run contract:lint`, `npm run typecheck`, `npm run deps:check`, `npm test`, `npm run mutation` (nota ≥ 80% em domínio e fatias) e `npm run build` devem passar com evidência real registrada.
 
 ## Glossário da Linguagem Ubíqua (por contexto)
 
-| Conceito (pt-BR) | Contexto | Identificador no código (EN) | Observação |
+| Conceito | Contexto | Identificador no código | Observação |
 |---|---|---|---|
-| Obra | `catalog` | `Work`, `WorkTitle`, `Isbn` | Unidade bibliográfica catalogada (título, autores, assunto, ISBN) |
-| Exemplar | `circulation` | `Copy`, `Barcode`, `CopyStatus` | Cópia física na estante; referencia `Work` apenas por `workId`; nasce `available` ou, havendo fila de reserva, `reserved` (`Copy.registerReserved`) |
-| Aluno (balcão) | `circulation` | `Student`, `StudentRegistration` | Raiz de agregado com empréstimos em aberto, multas e versão otimista |
-| Discente (origem) | `Secretaria` (ACL) | `RawAcademicRecord` (`discente`) | Formato externo traduzido na borda por `academic-translator.ts` |
-| Empréstimo | `circulation` | `Loan`, `lendCopy` | Entidade filha de `Student`; vincula `copyId`, prazo e devolução |
-| Multa | `circulation` | `Fine`, `Money`, `payFine` | Valor em centavos (`amountCents`), calculado na mesma transação da devolução |
-| Reserva / Fila | `circulation` | `Hold`, `HoldStatus`, `placeHold`, `withdrawReservedCopy` | Reserva vinculada a um `workId`; janela de retirada de 3 dias após retorno |
-| Tabela de multa | `config` | `FineRateConfig`, `dailyRateCents` | Padrão 100 centavos (R$ 1,00/dia); alterações auditadas |
-| Aviso | `notices` | `NoticeDispatch`, `idempotencyKey`, `CopyReturned`, `NewCopyReserved` | Envio único de e-mail por `idempotencyKey` (`res-<holdId>`) ao retornar exemplar reservado ou ao chegar exemplar novo que atende a reserva |
-| Pedido de compra | `acquisitions` | `PurchaseOrder`, `PurchaseOrderStatus`, `openPurchaseOrder`, `closePurchaseOrder` | Feito a um fornecedor, com ao menos um item; estados `open`, `sent`, `partially-received`, `received`, `cancelled`, `closed` |
-| Item de compra | `acquisitions` | `PurchaseItem`, `Money`, `unitPriceCents` | Obra pedida (só o `workId`), quantidade e preço unitário em centavos; nunca recebe mais do que encomendou |
-| Recebimento | `acquisitions` | `Receipt`, `receiveCopies`, `CopiesReceived` | Conferência de uma caixa pelo código de barras; cada código vira `Copy` na Circulação depois do `COMMIT` |
-| Fornecedor | `acquisitions` | `SupplierName`, `supplierName` | Só o nome no pedido (1 a 200 caracteres); não há cadastro de fornecedores |
-| Dia letivo | `Calendário` | `SchoolCalendar`, `computeDueDate` | Relação Conformista: consome `{ dias_letivos }` direto no serviço de domínio |
+| Obra | `acervo` | `Obra`, `TituloDaObra`, `Isbn` | Unidade bibliográfica catalogada (título, autores, assunto, ISBN) |
+| Exemplar | `circulacao` | `Exemplar`, `CodigoDeBarras`, `SituacaoDoExemplar` | Cópia física na estante; referencia `Obra` apenas por `obraId`; nasce `disponivel` ou, havendo fila de reserva, `reservado` (`Exemplar.registrarReservado`); sai do acervo por baixa (`baixado`) |
+| Aluno (balcão) | `circulacao` | `Aluno`, `Matricula` | Raiz de agregado com empréstimos ativos, multas e versão otimista |
+| Discente (origem) | `Secretaria` (ACL) | `RegistroBrutoDaSecretaria` (`discente`) | Formato externo traduzido na borda por `tradutor-da-secretaria.ts` para `AlunoDaSecretaria` |
+| Empréstimo | `circulacao` | `Emprestimo`, `emprestarExemplar`, `tomarEmprestado` | Entidade filha de `Aluno`; vincula `exemplarId`, prazo e devolução; situações `ativo` e `devolvido` |
+| Multa | `circulacao` | `Multa`, `Dinheiro`, `quitarMulta` | Valor em centavos (`valorCentavos`), calculado na mesma transação da devolução; situações `pendente` e `quitada` |
+| Reserva / Fila | `circulacao` | `Reserva`, `SituacaoDaReserva`, `reservarObra`, `retirarExemplarReservado` | Reserva vinculada a um `obraId`; situações `aguardando`, `pronta`, `concluida`, `expirada` e `cancelada`; janela de retirada de 3 dias após retorno |
+| Tabela de multa | `configuracao` | `TabelaDeMulta`, `valorDiarioCentavos` | Padrão 100 centavos (R$ 1,00/dia); alterações auditadas |
+| Aviso | `avisos` | `AvisoDto`, `chaveDeIdempotencia`, `ExemplarDevolvido`, `ExemplarNovoReservado` | Envio único de e-mail por `chaveDeIdempotencia` (`res-<reservaId>`) ao retornar exemplar reservado ou ao chegar exemplar novo que atende a reserva |
+| Pedido de compra | `aquisicao` | `Pedido`, `SituacaoDoPedido`, `abrirPedido`, `encerrarPedido` | Feito a um fornecedor, com ao menos um item; situações `aberto`, `enviado`, `recebido-em-parte`, `recebido`, `cancelado`, `encerrado` |
+| Item do pedido | `aquisicao` | `ItemDoPedido`, `Dinheiro`, `precoUnitarioCentavos` | Obra pedida (só o `obraId`), quantidade e preço unitário em centavos; nunca recebe mais do que encomendou |
+| Recebimento | `aquisicao` | `Recebimento`, `receberExemplares`, `ExemplaresRecebidos` | Conferência de uma caixa pelo código de barras; cada código vira `Exemplar` na Circulação depois do `COMMIT` |
+| Fornecedor | `aquisicao` | `NomeDoFornecedor`, `nomeFornecedor` | Só o nome no pedido (1 a 200 caracteres); não há cadastro de fornecedores |
+| Dia letivo | `Calendário` | `CalendarioAcademico`, `calcularDataPrevista` | Relação Conformista: consome `{ dias_letivos }` direto no serviço de domínio |
 
 ## Fontes principais
 

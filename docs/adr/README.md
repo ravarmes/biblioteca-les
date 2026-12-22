@@ -5,6 +5,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 - **ADRs `0001`–`0008`**: decisões de fundação da biblioteca — incluindo o histórico da substituição de SMS por e-mail (`0004` → `0008`).
 - **ADRs `0009`–`0030`**: decisões arquiteturais e de processo do projeto, sobre a stack única **Node.js + TypeScript (Hono)** e **React**.
 - **ADRs `0031`–`0032`**: decisões do módulo de Aquisição ([spec 006](../../specs/006-aquisicao-de-exemplares/spec.md)), aceitas junto com a spec, já implementadas.
+- **ADR `0033`**: idioma dos nomes no código; substitui a `0030`.
 
 ## Índice consolidado
 
@@ -46,7 +47,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | [0027](0027-frontend-react-tanstack-shadcn-e-msw.md) | Frontend React 19, Vite, Tailwind, componentes acessíveis, TanStack, i18next `pt-BR` e MSW | Aceita | `apps/web-react` |
 | [0028](0028-disciplina-de-testes-criterios-e-mutacao-stryker.md) | Pirâmide de testes ligada a `[n.n]`, limites extremos e mutação ≥ 80% no Stryker | Aceita | Todo o repositório |
 | [0029](0029-fluxo-spec-kit-e-governanca.md) | Fluxo Spec Kit adaptado, revisão por risco e verificação de fronteiras e docs | Aceita | `specs/`, `tools/`, `AGENTS.md` |
-| [0030](0030-idioma-dos-identificadores-e-documentacao.md) | Código e contrato em inglês (com exceção da ACL crua); documentação, UI e testes em `pt-BR` | Aceita | Todo o repositório |
+| [0030](0030-idioma-dos-identificadores-e-documentacao.md) | Código e contrato em inglês (com exceção da ACL crua); documentação, UI e testes em `pt-BR` | **Substituída pela [ADR-0033](0033-nomes-do-negocio-em-portugues.md)** | Todo o repositório |
 
 ### Bloco 3 — Aquisição de exemplares (spec 006)
 
@@ -54,3 +55,9 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 |---|---|---|---|
 | [0031](0031-integracao-da-aquisicao-por-eventos.md) | Integração da Aquisição por eventos: `CopiesReceived` v1 para a Circulação e `NewCopyReserved` v1 para os Avisos | Aceita | `acquisitions`, `circulation`, `notices` |
 | [0032](0032-exemplar-novo-atende-a-fila-de-reserva.md) | Todo exemplar novo (recebido ou cadastrado) atende a fila de reserva e já nasce `reserved` | Aceita | `circulation` |
+
+### Bloco 4 — Idioma do código
+
+| Número | Decisão | Status | Módulo(s) / Área |
+|---|---|---|---|
+| [0033](0033-nomes-do-negocio-em-portugues.md) | Nomes do negócio em português no código, no banco e na API; padrão e infraestrutura técnica em inglês | Aceita (substitui [ADR-0030](0030-idioma-dos-identificadores-e-documentacao.md)) | Todo o repositório |
