@@ -12,12 +12,12 @@ import {
 import { useMemo, useState } from "react";
 import { useCurrentUser } from "./api/queries.ts";
 import { AppShell } from "./components/app-shell.tsx";
-import { AcquisitionsPage } from "./pages/AcquisitionsPage.tsx";
-import { CatalogPage } from "./pages/CatalogPage.tsx";
-import { DeskPage } from "./pages/DeskPage.tsx";
+import { CatalogPage } from "./pages/AcervoPage.tsx";
+import { AcquisitionsPage } from "./pages/AquisicaoPage.tsx";
+import { DeskPage } from "./pages/BalcaoPage.tsx";
+import { SettingsAndAuditPage } from "./pages/ConfiguracaoEAuditoriaPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
-import { MyLoansPage } from "./pages/MyLoansPage.tsx";
-import { SettingsAndAuditPage } from "./pages/SettingsAndAuditPage.tsx";
+import { MyLoansPage } from "./pages/MeusEmprestimosPage.tsx";
 
 interface RouterContext {
   getPrincipal: () => Principal | undefined;

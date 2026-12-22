@@ -5,12 +5,12 @@
   "dependencies": {
     "@biblioteca/contract": "*",
     "@biblioteca/core": "*",
-    "@biblioteca/module-acquisitions": "*",
-    "@biblioteca/module-audit": "*",
-    "@biblioteca/module-catalog": "*",
-    "@biblioteca/module-circulation": "*",
-    "@biblioteca/module-config": "*",
-    "@biblioteca/module-notices": "*",
+    "@biblioteca/module-acervo": "*",
+    "@biblioteca/module-aquisicao": "*",
+    "@biblioteca/module-auditoria": "*",
+    "@biblioteca/module-avisos": "*",
+    "@biblioteca/module-circulacao": "*",
+    "@biblioteca/module-configuracao": "*",
     "@hono/node-server": "^1.13.8",
     "hono": "^4.7.4",
     "kysely": "^0.28.2"

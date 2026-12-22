@@ -114,11 +114,11 @@ dentro do processo da API, atrás da porta que o domínio declara, como pede o p
 [constituição](docs/constitution.md).
 
 - **Secretaria**: o `InMemoryAcademicRegistry`, em
-  [`academic-translator.ts`](packages/modules/circulation/infrastructure/academic-translator.ts). Ele guarda os registros
+  [`tradutor-da-secretaria.ts`](packages/modules/circulacao/infraestrutura/tradutor-da-secretaria.ts). Ele guarda os registros
   no formato da Secretaria (`ra`, `nome_civil`, `sit_matricula`...) e passa cada um pela camada anticorrupção
   (`translateAcademicStudent`). Tem três alunos: Ana e Bruno, matriculados, e Carla, com a matrícula trancada.
 - **Calendário**: o `ConformistCalendarClient`, em
-  [`calendar-client.ts`](packages/modules/circulation/infrastructure/calendar-client.ts). Ele recebe `{ dias_letivos }`
+  [`calendario-client.ts`](packages/modules/circulacao/infraestrutura/calendario-client.ts). Ele recebe `{ dias_letivos }`
   como o Calendário entrega, sem traduzir: é o conformista. Os dias letivos são os de segunda a sexta de 2025 a 2028, menos
   os feriados nacionais de data fixa.
 - **E-mail**: o `InMemoryEmailSender` guarda as mensagens numa lista, sem enviar.
@@ -127,9 +127,9 @@ dentro do processo da API, atrás da porta que o domínio declara, como pede o p
 
 | Capítulo | Leia | Veja no código |
 |---|---|---|
-| 1 · DDD estratégico e requisitos | [`docs/dominio.md`](docs/dominio.md) | os módulos em [`packages/modules/`](packages/modules/) e a camada anticorrupção em [`academic-translator.ts`](packages/modules/circulation/infrastructure/academic-translator.ts) |
-| 2 · DDD tático e arquitetura limpa | [o código por contexto](https://ravarmes.github.io/biblioteca-les/architecture/07-codigo-por-contexto.html) | [`circulation/domain/`](packages/modules/circulation/domain/): `Student`, `Copy`, `Loan`, `Fine`, `Hold` e as portas em `ports.ts` |
-| 3 · Monólito modular e fatias verticais | [o portal da arquitetura](https://ravarmes.github.io/biblioteca-les/architecture.html) e [`specs/`](specs/README.md) | as fatias em [`circulation/slices/`](packages/modules/circulation/slices/), as fachadas em `public/` e as regras de fronteira em [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) |
+| 1 · DDD estratégico e requisitos | [`docs/dominio.md`](docs/dominio.md) | os módulos em [`packages/modules/`](packages/modules/) e a camada anticorrupção em [`tradutor-da-secretaria.ts`](packages/modules/circulacao/infraestrutura/tradutor-da-secretaria.ts) |
+| 2 · DDD tático e arquitetura limpa | [o código por contexto](https://ravarmes.github.io/biblioteca-les/architecture/07-codigo-por-contexto.html) | [`circulacao/dominio/`](packages/modules/circulacao/dominio/): `Student`, `Copy`, `Loan`, `Fine`, `Hold` e as portas em `ports.ts` |
+| 3 · Monólito modular e fatias verticais | [o portal da arquitetura](https://ravarmes.github.io/biblioteca-les/architecture.html) e [`specs/`](specs/README.md) | as fatias em [`circulacao/fatias/`](packages/modules/circulacao/fatias/), as fachadas em `public/` e as regras de fronteira em [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) |
 | 4 · TDD | os critérios `[n.n]` de cada `specs/*/spec.md` | os `*.test.ts` ao lado do código e o [`stryker.config.mjs`](stryker.config.mjs) |
 
 As decisões estão nas ADRs ([`docs/adr/README.md`](docs/adr/README.md)): 0001 a 0008 são as da biblioteca, 0009 a 0030,

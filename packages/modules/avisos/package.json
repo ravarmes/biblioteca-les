@@ -1,0 +1,14 @@
+{
+  "name": "@biblioteca/module-avisos",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./publico": "./publico/index.ts",
+    "./module": "./module.ts"
+  },
+  "dependencies": {
+    "@biblioteca/contract": "*",
+    "@biblioteca/core": "*",
+    "kysely": "^0.28.2"
+  }
+}

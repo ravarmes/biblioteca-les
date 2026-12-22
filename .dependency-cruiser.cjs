@@ -4,22 +4,22 @@
 module.exports = {
   forbidden: [
     {
-      name: "modulo-so-pelo-public",
-      comment: "Um módulo de negócio só importa outro pelo diretório public/ dele.",
+      name: "modulo-so-pelo-publico",
+      comment: "Um módulo de negócio só importa outro pelo diretório publico/ dele.",
       severity: "error",
       from: { path: "^packages/modules/([^/]+)/" },
       to: {
         path: "^packages/modules/([^/]+)/",
-        pathNot: ["^packages/modules/$1/", "^packages/modules/[^/]+/public/"],
+        pathNot: ["^packages/modules/$1/", "^packages/modules/[^/]+/publico/"],
       },
     },
     {
       name: "dominio-puro-nao-importa-infra-ou-fatias",
-      comment: "Clean Architecture: domain/ dentro de um módulo não importa infrastructure/, slices/ nem HTTP/SQL.",
+      comment: "Clean Architecture: dominio/ dentro de um módulo não importa infraestrutura/, fatias/ nem HTTP/SQL.",
       severity: "error",
-      from: { path: "^packages/modules/([^/]+)/domain/" },
+      from: { path: "^packages/modules/([^/]+)/dominio/" },
       to: {
-        path: ["^packages/modules/$1/(infrastructure|slices)/", "^kysely$", "^hono$"],
+        path: ["^packages/modules/$1/(infraestrutura|fatias)/", "^kysely$", "^hono$"],
       },
     },
     {
@@ -37,13 +37,13 @@ module.exports = {
       to: { path: "^apps/" },
     },
     {
-      name: "app-api-usa-modulo-pelo-public-ou-module",
-      comment: "A composição em apps/api-node só importa module.ts ou public/ de cada módulo.",
+      name: "app-api-usa-modulo-pelo-publico-ou-module",
+      comment: "A composição em apps/api-node só importa module.ts ou publico/ de cada módulo.",
       severity: "error",
       from: { path: "^apps/api-" },
       to: {
         path: "^packages/modules/[^/]+/",
-        pathNot: ["^packages/modules/[^/]+/(public/|module\\.ts$)"],
+        pathNot: ["^packages/modules/[^/]+/(publico/|module\\.ts$)"],
       },
     },
     {

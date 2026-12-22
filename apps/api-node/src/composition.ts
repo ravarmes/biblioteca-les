@@ -13,11 +13,11 @@ import {
   requestIdMiddleware,
 } from "@biblioteca/core";
 import { migrateDatabase } from "@biblioteca/core/migrator";
-import { registerAcquisitionsModule } from "@biblioteca/module-acquisitions/module";
-import { registerAuditModule } from "@biblioteca/module-audit/module";
-import { registerCatalogModule } from "@biblioteca/module-catalog/module";
-import { type CatalogFacade, CatalogHttpClient, createInProcessCatalogFacade } from "@biblioteca/module-catalog/public";
-import { registerCirculationModule } from "@biblioteca/module-circulation/module";
+import { registerAcquisitionsModule } from "@biblioteca/module-aquisicao/module";
+import { registerAuditModule } from "@biblioteca/module-auditoria/module";
+import { registerCatalogModule } from "@biblioteca/module-acervo/module";
+import { type CatalogFacade, CatalogHttpClient, createInProcessCatalogFacade } from "@biblioteca/module-acervo/publico";
+import { registerCirculationModule } from "@biblioteca/module-circulacao/module";
 import {
   type CirculationDeps,
   type ClockPort,
@@ -25,11 +25,11 @@ import {
   createInProcessCirculationFacade,
   generateAcademicDaysRange,
   InMemoryAcademicRegistry,
-} from "@biblioteca/module-circulation/public";
-import { registerConfigModule } from "@biblioteca/module-config/module";
-import { createInProcessFineRateFacade } from "@biblioteca/module-config/public";
-import { InMemoryEmailSender, registerNoticesModule } from "@biblioteca/module-notices/module";
-import { createInProcessNoticesFacade } from "@biblioteca/module-notices/public";
+} from "@biblioteca/module-circulacao/publico";
+import { registerConfigModule } from "@biblioteca/module-configuracao/module";
+import { createInProcessFineRateFacade } from "@biblioteca/module-configuracao/publico";
+import { InMemoryEmailSender, registerNoticesModule } from "@biblioteca/module-avisos/module";
+import { createInProcessNoticesFacade } from "@biblioteca/module-avisos/publico";
 import { cors } from "hono/cors";
 import { logAfterCommitError } from "./after-commit-log.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";

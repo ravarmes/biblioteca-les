@@ -1,0 +1,17 @@
+{
+  "name": "@biblioteca/module-circulacao",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./publico": "./publico/index.ts",
+    "./module": "./module.ts"
+  },
+  "dependencies": {
+    "@biblioteca/contract": "*",
+    "@biblioteca/core": "*",
+    "@biblioteca/module-acervo": "*",
+    "@biblioteca/module-avisos": "*",
+    "@biblioteca/module-configuracao": "*",
+    "kysely": "^0.28.2"
+  }
+}

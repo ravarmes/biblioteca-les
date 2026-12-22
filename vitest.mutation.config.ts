@@ -6,8 +6,8 @@ export default defineConfig({
     environment: "node",
     include: [
       "packages/core/src/**/*.test.ts",
-      "packages/modules/*/domain/**/*.test.ts",
-      "packages/modules/*/slices/**/*.test.ts",
+      "packages/modules/*/dominio/**/*.test.ts",
+      "packages/modules/*/fatias/**/*.test.ts",
     ],
     exclude: ["**/*.integration.test.ts", "**/node_modules/**"],
     testTimeout: 15_000,

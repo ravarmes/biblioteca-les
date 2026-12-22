@@ -43,7 +43,7 @@ describe("Runner de migrations e fronteira entre schemas no PostgreSQL (ADR-0016
     const dir = mkdtempSync(join(tmpdir(), "bib-mig-"));
     try {
       cpSync(MIGRATIONS_DIR, dir, { recursive: true });
-      writeFileSync(join(dir, "0002_catalog.sql"), "-- adulterado\nSELECT 1;\n", "utf8");
+      writeFileSync(join(dir, "0002_acervo.sql"), "-- adulterado\nSELECT 1;\n", "utf8");
       await expect(migrateDatabase(managed, dir)).rejects.toThrow(/checksum/i);
     } finally {
       rmSync(dir, { recursive: true, force: true });

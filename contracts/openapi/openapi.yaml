@@ -50,49 +50,49 @@ paths:
   /api/v1/auth/me:
     $ref: ./paths/auth.yaml#/me
   /api/v1/catalog/works:
-    $ref: ./paths/catalog.yaml#/works
+    $ref: ./paths/acervo.yaml#/works
   /api/v1/catalog/works/{workId}:
-    $ref: ./paths/catalog.yaml#/work
+    $ref: ./paths/acervo.yaml#/work
   /api/v1/circulation/copies:
-    $ref: ./paths/circulation.yaml#/copies
+    $ref: ./paths/circulacao.yaml#/copies
   /api/v1/circulation/copies/{copyId}/retire:
-    $ref: ./paths/circulation.yaml#/copyRetire
+    $ref: ./paths/circulacao.yaml#/copyRetire
   /api/v1/circulation/works/{workId}/availability:
-    $ref: ./paths/circulation.yaml#/workAvailability
+    $ref: ./paths/circulacao.yaml#/workAvailability
   /api/v1/circulation/loans:
-    $ref: ./paths/circulation.yaml#/loans
+    $ref: ./paths/circulacao.yaml#/loans
   /api/v1/circulation/loans/{loanId}/renew:
-    $ref: ./paths/circulation.yaml#/loanRenew
+    $ref: ./paths/circulacao.yaml#/loanRenew
   /api/v1/circulation/returns:
-    $ref: ./paths/circulation.yaml#/returns
+    $ref: ./paths/circulacao.yaml#/returns
   /api/v1/circulation/holds:
-    $ref: ./paths/circulation.yaml#/holds
+    $ref: ./paths/circulacao.yaml#/holds
   /api/v1/circulation/holds/{holdId}/withdraw:
-    $ref: ./paths/circulation.yaml#/holdWithdraw
+    $ref: ./paths/circulacao.yaml#/holdWithdraw
   /api/v1/circulation/holds/{holdId}/expire:
-    $ref: ./paths/circulation.yaml#/holdExpire
+    $ref: ./paths/circulacao.yaml#/holdExpire
   /api/v1/circulation/fines/{fineId}/pay:
-    $ref: ./paths/circulation.yaml#/finePay
+    $ref: ./paths/circulacao.yaml#/finePay
   /api/v1/circulation/students/{registration}/summary:
-    $ref: ./paths/circulation.yaml#/studentSummary
+    $ref: ./paths/circulacao.yaml#/studentSummary
   /api/v1/acquisitions/purchase-orders:
-    $ref: ./paths/acquisitions.yaml#/purchaseOrders
+    $ref: ./paths/aquisicao.yaml#/purchaseOrders
   /api/v1/acquisitions/purchase-orders/{orderId}:
-    $ref: ./paths/acquisitions.yaml#/purchaseOrder
+    $ref: ./paths/aquisicao.yaml#/purchaseOrder
   /api/v1/acquisitions/purchase-orders/{orderId}/send:
-    $ref: ./paths/acquisitions.yaml#/purchaseOrderSend
+    $ref: ./paths/aquisicao.yaml#/purchaseOrderSend
   /api/v1/acquisitions/purchase-orders/{orderId}/receipts:
-    $ref: ./paths/acquisitions.yaml#/purchaseOrderReceipts
+    $ref: ./paths/aquisicao.yaml#/purchaseOrderReceipts
   /api/v1/acquisitions/purchase-orders/{orderId}/cancel:
-    $ref: ./paths/acquisitions.yaml#/purchaseOrderCancel
+    $ref: ./paths/aquisicao.yaml#/purchaseOrderCancel
   /api/v1/acquisitions/purchase-orders/{orderId}/close:
-    $ref: ./paths/acquisitions.yaml#/purchaseOrderClose
+    $ref: ./paths/aquisicao.yaml#/purchaseOrderClose
   /api/v1/notices:
-    $ref: ./paths/notices.yaml#/notices
+    $ref: ./paths/avisos.yaml#/notices
   /api/v1/config/fine-rate:
-    $ref: ./paths/config.yaml#/fineRate
+    $ref: ./paths/configuracao.yaml#/fineRate
   /api/v1/audit-events:
-    $ref: ./paths/audit.yaml#/auditEvents
+    $ref: ./paths/auditoria.yaml#/auditEvents
 components:
   securitySchemes:
     cookieAuth:

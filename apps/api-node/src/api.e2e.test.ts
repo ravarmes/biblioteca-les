@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import type { HoldDto, PurchaseOrderDto, ReceiveCopiesResultDto, StudentSummaryDto } from "@biblioteca/contract";
-import { FixedClock } from "@biblioteca/module-circulation/public";
+import { FixedClock } from "@biblioteca/module-circulacao/publico";
 import { createLibraryApp, type LibraryAppInstance } from "./composition.ts";
 
 function extractCookieValue(setCookies: string[], name: string): string | null {
