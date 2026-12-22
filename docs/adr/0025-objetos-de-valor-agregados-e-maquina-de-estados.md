@@ -11,7 +11,7 @@ Validar ISBN, código de barras, dinheiro ou limite de empréstimos em controlle
 
 - Modelar conceitos com regras próprias como **Objetos de Valor (Value Objects)** imutáveis validados na construção (`Isbn`, `CodigoDeBarras`, `Dinheiro`, `Email`, `Matricula`, `TituloDaObra`).
 - Concentrar invariantes em **Raízes de Agregado** com identidade própria e controle otimista (`Obra`, `Exemplar`, `Aluno` contendo `Emprestimo[]` e `Multa[]`, `Reserva`, `TabelaDeMulta`).
-- Encapsular regras multi-fatos ou dependentes de portas puras em **Serviços de Domínio** sem I/O (`calcularDataPrevista`, `calcularMultaPorAtraso`, `podeTomarEmprestado`).
+- Encapsular regras multi-fatos ou dependentes de portas puras em **Serviços de Domínio** sem I/O (`calcularDataPrevista`, `calcularMultaPorAtraso`). O limite de empréstimos e a multa pendente são da raiz `Aluno`, em `Aluno.tomarEmprestado`.
 - Implementar a máquina de estados do `Exemplar` (`disponivel`, `emprestado`, `reservado`, `baixado`) diretamente em métodos do agregado (`emprestar`, `devolver`, `retirarDaReserva`, `liberarReserva`, `darBaixa`), recusando transições proibidas com erros tipados.
 
 ## Consequências
