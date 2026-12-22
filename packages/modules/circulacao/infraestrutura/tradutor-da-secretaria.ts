@@ -85,8 +85,8 @@ export class InMemorySecretaria implements SecretariaPort {
   readonly #registros = new Map<string, RegistroBrutoDaSecretaria>();
 
   constructor(registrosIniciais: readonly RegistroBrutoDaSecretaria[] = REGISTROS_PADRAO_DA_SECRETARIA) {
-    for (const r of registrosIniciais) {
-      this.definirRegistroBruto(r);
+    for (const registro of registrosIniciais) {
+      this.definirRegistroBruto(registro);
     }
   }
 
