@@ -112,7 +112,7 @@ function paraReservaAtendidaV1(reservaPromovida: ReservaProps, alunoDestinatario
   };
 }
 
-/** Devolução ou baixa de reserva que passou o exemplar ao próximo da fila (spec 003, ADR-0024). */
+/** Devolução ou expiração de reserva que passou o exemplar ao próximo da fila (spec 003, ADR-0024). */
 export function montarExemplarDevolvidoEventV1(params: ReservaProntaEventParams): ExemplarDevolvidoEventV1 {
   return {
     eventoId: newUuidV7(),

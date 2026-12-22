@@ -130,7 +130,7 @@ export class Aluno {
     }
     if (this.#emprestimosAtivos.length >= LIMITE_DE_EMPRESTIMOS_DO_ALUNO) {
       throw new ProblemError("limite-de-emprestimos-atingido", {
-        detail: `O aluno ${this.#props.nome} já atingiu o limite de ${LIMITE_DE_EMPRESTIMOS_DO_ALUNO} empréstimos em aberto.`,
+        detail: `O aluno ${this.#props.nome} já atingiu o limite de ${LIMITE_DE_EMPRESTIMOS_DO_ALUNO} empréstimos ativos.`,
       });
     }
     const emprestimo = Emprestimo.abrir({

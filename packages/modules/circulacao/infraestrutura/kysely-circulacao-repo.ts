@@ -237,7 +237,7 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
         currentVersion: atual.versao,
       });
     }
-    // Os empréstimos ativos do agregado: os que já estavam no banco ficam como estão; o aberto pela raiz entra.
+    // Os empréstimos ativos do agregado: os que já estavam no banco ficam como estão; o criado pela raiz entra.
     for (const emprestimo of aluno.emprestimosAtivos) {
       await this.#inserirEmprestimoSeAusente(emprestimo.props);
     }
@@ -421,7 +421,7 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
       `.execute(this.#trx);
     } catch (error) {
       if (isPgUniqueViolation(error)) {
-        throw new ProblemError("situacao-do-exemplar-invalida", { detail: "Exemplar já possui empréstimo aberto." });
+        throw new ProblemError("situacao-do-exemplar-invalida", { detail: "Exemplar já possui empréstimo ativo." });
       }
       throw error;
     }

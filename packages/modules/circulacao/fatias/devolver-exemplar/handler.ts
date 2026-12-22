@@ -69,7 +69,7 @@ export function criarDevolverExemplarHandler(
       const emprestimoAtivo = await repo.buscarEmprestimoAtivoPorExemplar(exemplarProps.id);
       if (!emprestimoAtivo) {
         throw new ProblemError("sem-emprestimo-ativo", {
-          detail: `Não há empréstimo em aberto para o exemplar '${codigoDeBarras.valor}'.`,
+          detail: `Não há empréstimo ativo para o exemplar '${codigoDeBarras.valor}'.`,
         });
       }
 

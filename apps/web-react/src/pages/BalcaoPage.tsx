@@ -167,7 +167,7 @@ export function BalcaoPage() {
 
       <Card
         title="Situação do Aluno no Balcão"
-        subtitle="Consulte empréstimos em aberto, retire/expire reservas e quite multas."
+        subtitle="Consulte empréstimos ativos, retire/expire reservas e quite multas."
       >
         <form
           onSubmit={(e) => {
@@ -265,7 +265,7 @@ export function BalcaoPage() {
                               onClick={() => expirarReserva.mutate({ reservaId: reserva.id, versao: reserva.versao })}
                               className="rounded border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-60"
                             >
-                              Dar baixa (expirada)
+                              Expirar reserva
                             </button>
                           </>
                         ) : null}

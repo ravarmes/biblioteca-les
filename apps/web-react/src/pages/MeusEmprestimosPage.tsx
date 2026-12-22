@@ -16,9 +16,9 @@ export function MeusEmprestimosPage({ principal }: { principal: Principal }) {
 
   if (!matricula) {
     return (
-      <Card title="Área do Estudante">
+      <Card title="Área do Aluno">
         <p className="text-sm text-slate-600">
-          Seu usuário não possui matrícula de estudante associada. Utilize o Balcão para consultar matrículas.
+          Seu usuário não possui matrícula de aluno associada. Utilize o Balcão para consultar matrículas.
         </p>
       </Card>
     );
@@ -55,7 +55,7 @@ export function MeusEmprestimosPage({ principal }: { principal: Principal }) {
           ) : null}
 
           {resumo.data && resumo.data.emprestimosAtivos.length === 0 ? (
-            <p className="text-sm text-slate-600">Você não possui empréstimos em aberto no momento.</p>
+            <p className="text-sm text-slate-600">Você não possui empréstimos ativos no momento.</p>
           ) : null}
 
           <div className="grid gap-3">

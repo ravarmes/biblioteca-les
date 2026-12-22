@@ -108,5 +108,5 @@ Tomadas ao especificar, dentro do domínio aprovado. As três questões levadas 
 - **Encerrar não publica evento** (nada a jusante o consome) e não grava coluna de saldo: o não entregue é o `saldo` de um pedido `encerrado`; `encerradoEm` e `pedido.encerrado`, como no cancelamento.
 - **Reserva de obra sem exemplar em circulação continua recusada** (spec 003, `reservar-obra`): não há fila para obra só encomendada, e todos os exemplares novos dela nascem `disponivel`.
 - **Sem outbox**: se o processo cair entre o `COMMIT` do recebimento e o cadastro na Circulação, o exemplar fica só na Aquisição. O risco é o que a ADR-0024 já aceitou; o contorno é o `cadastrar-exemplar` manual, e a reentrega o ignora.
-- **Os dois eventos de reserva pronta convivem**: a devolução e a baixa de reserva seguem com `ExemplarDevolvido` v1; unificar num `ReservaPronta` v1 mexeria nas specs 003 e 004 e fica fora desta entrega.
+- **Os dois eventos de reserva pronta convivem**: a devolução e a expiração de reserva seguem com `ExemplarDevolvido` v1; unificar num `ReservaPronta` v1 mexeria nas specs 003 e 004 e fica fora desta entrega.
 - Qualquer mudança de critério durante a implementação volta primeiro para a spec, com registro aqui (regra 1 do `AGENTS.md`).

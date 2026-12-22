@@ -68,7 +68,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
       expect.fail("Esperava limite-de-emprestimos-atingido");
     } catch (err) {
       expect((err as ProblemError).code).toBe("limite-de-emprestimos-atingido");
-      expect((err as ProblemError).detail).toBe("O aluno Ana Silva já atingiu o limite de 3 empréstimos em aberto.");
+      expect((err as ProblemError).detail).toBe("O aluno Ana Silva já atingiu o limite de 3 empréstimos ativos.");
     }
     expect(terceiro.aluno.emprestimosAtivos).toHaveLength(3);
 
@@ -217,7 +217,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(exemplar.props.id).not.toBe(Exemplar.cadastrarReservado({ obraId, codigoDeBarras: "AQ-0002" }, t0).props.id);
     expect(() => Exemplar.cadastrarReservado({ obraId, codigoDeBarras: "x" }, t0)).toThrowError(/Código de barras inválido/);
 
-    // Daí em diante segue a máquina de sempre: retirada pelo aluno ou baixa da reserva
+    // Daí em diante segue a máquina de sempre: retirada pelo aluno ou expiração da reserva
     expect(exemplar.retirarDaReserva(t0).props).toMatchObject({ situacao: "emprestado", versao: 2 });
     expect(exemplar.liberarReserva(false, t0).props).toMatchObject({ situacao: "disponivel", versao: 2 });
   });
@@ -227,7 +227,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     const disponivel = Exemplar.cadastrar({ obraId: newUuidV7(), codigoDeBarras: "AQ-0003" }, t0);
     expect(disponivel.props.situacao).toBe("disponivel");
 
-    // Os dois caminhos que terminam em reservado partem de emprestado (devolução) ou de reservado (baixa da reserva)
+    // Os dois caminhos que terminam em reservado partem de emprestado (devolução) ou de reservado (expiração da reserva)
     expect(() => disponivel.devolver(true, t0)).toThrowError(ProblemError);
     expect(() => disponivel.devolver(true, t0)).toThrowError(/não está emprestado/);
     expect(() => disponivel.liberarReserva(true, t0)).toThrowError(/não está no estado reservado/);

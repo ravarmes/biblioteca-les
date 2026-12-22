@@ -73,7 +73,7 @@ export class Reserva {
     }
     if (this.#props.expiraEm !== null && Date.parse(nowIso) > Date.parse(this.#props.expiraEm)) {
       throw new ProblemError("reserva-expirada", {
-        detail: "O prazo de 3 dias para retirada desta reserva já expirou; dê baixa antes de liberar o exemplar.",
+        detail: "O prazo de 3 dias para retirada desta reserva já expirou; expire a reserva antes de liberar o exemplar.",
       });
     }
     return new Reserva({
@@ -86,7 +86,7 @@ export class Reserva {
   expirar(versaoEsperada: number, nowIso: string): Reserva {
     if (this.#props.situacao !== "pronta") {
       throw new ProblemError("situacao-do-exemplar-invalida", {
-        detail: "Apenas reservas com exemplar aguardando retirada ('pronta') podem receber baixa por expiração.",
+        detail: "Apenas reservas com exemplar aguardando retirada ('pronta') podem ser expiradas.",
       });
     }
     if (this.#props.versao !== versaoEsperada) {

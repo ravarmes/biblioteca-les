@@ -57,7 +57,7 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
     for (const emprestimo of emprestimosNovos) {
       for (const existente of this.emprestimos.values()) {
         if (existente.exemplarId === emprestimo.exemplarId && existente.situacao === "ativo") {
-          throw new ProblemError("situacao-do-exemplar-invalida", { detail: "Exemplar já possui empréstimo em aberto." });
+          throw new ProblemError("situacao-do-exemplar-invalida", { detail: "Exemplar já possui empréstimo ativo." });
         }
       }
     }

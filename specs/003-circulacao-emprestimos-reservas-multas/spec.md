@@ -33,7 +33,7 @@
 - **[1.3]** **Dado** um exemplar no estado `"emprestado"`, `"reservado"` ou `"baixado"`, **quando** tenta emprestar, **então** recebe `409 /problems/situacao-do-exemplar-invalida` (`RN-07`).
 - **[1.4]** **Dado** um aluno com multa `"pendente"`, **quando** tenta emprestar, **então** recebe `409 /problems/multa-pendente` (`RN-01`).
 - **[1.5]** **Dado** um aluno cuja situação na Secretaria é `"TRANCADO"`, `"CANCELADO"` ou `"CONCLUIDO"`, **quando** tenta emprestar, **então** recebe `409 /problems/matricula-inativa` sem criar registro em `circulacao.alunos` (`RN-06`).
-- **[1.6]** **Dado** duas bibliotecárias tentando emprestar exatamente o mesmo exemplar simultaneamente, **quando** enviam em paralelo, **então** apenas uma vence (`201`) e a outra recebe `409` sem duplicar empréstimo aberto (`UNIQUE emprestimos_um_ativo_por_exemplar_idx` + `versao`).
+- **[1.6]** **Dado** duas bibliotecárias tentando emprestar exatamente o mesmo exemplar simultaneamente, **quando** enviam em paralelo, **então** apenas uma vence (`201`) e a outra recebe `409` sem duplicar empréstimo ativo (`UNIQUE emprestimos_um_ativo_por_exemplar_idx` + `versao`).
 
 ---
 

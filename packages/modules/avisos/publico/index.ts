@@ -9,7 +9,7 @@ import { type AvisoRepositoryFactory, kyselyAvisoRepository } from "../infraestr
 export type { EnvioDeEmailPort, MensagemDeEmail };
 
 export interface AvisosFacade {
-  /** Exemplar devolvido (ou liberado pela baixa de reserva) que atendeu a reserva; `null` se não havia reserva. */
+  /** Exemplar devolvido (ou liberado pela expiração de reserva) que atendeu a reserva; `null` se não havia reserva. */
   tratarExemplarDevolvido(evento: ExemplarDevolvidoEventV1): Promise<AvisoDto | null>;
   /** Exemplar novo, recebido ou cadastrado, que atendeu a reserva; mesma chave `res-<reservaId>` da devolução. */
   tratarExemplarNovoReservado(evento: ExemplarNovoReservadoEventV1): Promise<AvisoDto>;

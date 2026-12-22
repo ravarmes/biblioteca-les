@@ -609,7 +609,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
       mediator.send(retirarExemplarReservado, { reservaId: reservaAna.id, versao: 2 }, { principal: bibliotecaria }),
     ).rejects.toMatchObject({ code: "reserva-expirada" });
 
-    // Bibliotecária dá baixa na reserva expirada de Ana -> a reserva de Bruno passa a pronta e dispara o 2º aviso!
+    // Bibliotecária expira a reserva vencida de Ana -> a reserva de Bruno passa a pronta e dispara o 2º aviso!
     const reservaExpirada1 = await mediator.send(expirarReserva, { reservaId: reservaAna.id, versao: 2 }, { principal: bibliotecaria });
     expect(reservaExpirada1.reservaExpirada.situacao).toBe("expirada");
     expect(reservaExpirada1.exemplar.situacao).toBe("reservado");
@@ -748,7 +748,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     // Devolve EX-91 mas empréstimo sumiu no banco -> sem-emprestimo-ativo
     await expect(toctouMediator.send(devolverExemplar, { codigoDeBarras: "EX-91" }, { principal: bibliotecaria })).rejects.toMatchObject({
       code: "sem-emprestimo-ativo",
-      detail: "Não há empréstimo em aberto para o exemplar 'EX-91'.",
+      detail: "Não há empréstimo ativo para o exemplar 'EX-91'.",
     });
 
     // Restaura o empréstimo e apaga o aluno para cobrir internal-error de integridade em devolverExemplar / renovarEmprestimo

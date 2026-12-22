@@ -11,7 +11,7 @@
   },
   "papeis": {
     "bibliotecaria": "Bibliotecária",
-    "aluno": "Estudante"
+    "aluno": "Aluno"
   },
   "situacaoDoExemplar": {
     "disponivel": "Disponível",
@@ -20,7 +20,7 @@
     "baixado": "Baixado"
   },
   "situacaoDoEmprestimo": {
-    "ativo": "Em aberto",
+    "ativo": "Ativo",
     "devolvido": "Devolvido"
   },
   "situacaoDaReserva": {

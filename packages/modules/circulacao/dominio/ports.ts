@@ -40,7 +40,7 @@ export interface CirculacaoRepository {
   carregarAluno(alunoId: string): Promise<Aluno | null>;
   /**
    * Grava o agregado Aluno inteiro: a versão sobe 1 só se ainda for `versaoEsperada` (senão
-   * `version-conflict`) e os empréstimos abertos pela raiz entram junto. É o único caminho para criar um
+   * `version-conflict`) e os empréstimos criados pela raiz entram junto. É o único caminho para criar um
    * empréstimo: não há `inserirEmprestimo` na porta, e a regra dos 3 ativos mora só no `Aluno.tomarEmprestado`.
    */
   salvarAluno(aluno: Aluno, versaoEsperada: number): Promise<Aluno>;

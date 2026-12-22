@@ -23,7 +23,7 @@ export const PROBLEM_CATALOG: Readonly<Record<ProblemCode, ProblemSpec>> = {
   "multa-pendente": { status: 409, title: "Aluno possui multa pendente" },
   "limite-de-emprestimos-atingido": { status: 409, title: "Limite de empréstimos atingido" },
   "situacao-do-exemplar-invalida": { status: 409, title: "Estado do exemplar não permite a operação" },
-  "sem-emprestimo-ativo": { status: 409, title: "Exemplar não possui empréstimo aberto" },
+  "sem-emprestimo-ativo": { status: 409, title: "Exemplar não possui empréstimo ativo" },
   "exemplar-disponivel-para-emprestimo": { status: 409, title: "Há exemplar disponível no acervo; faça empréstimo no balcão" },
   "reserva-ja-existe": { status: 409, title: "Aluno já possui reserva ativa para esta obra" },
   "reserva-expirada": { status: 409, title: "Prazo de retirada da reserva expirado" },

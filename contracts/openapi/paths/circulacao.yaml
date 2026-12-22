@@ -315,7 +315,7 @@ reservaRetirar:
             $ref: ../components/schemas.yaml#/VersaoInput
     responses:
       '200':
-        description: Reserva concluída e empréstimo aberto.
+        description: Reserva concluída e empréstimo criado.
         content:
           application/json:
             schema:
@@ -337,7 +337,7 @@ reservaExpirar:
   post:
     operationId: expirarReserva
     tags: [circulacao]
-    summary: Dá baixa em reserva expirada após 3 dias, promovendo o próximo ou liberando o exemplar
+    summary: Expira a reserva não retirada em 3 dias, promovendo o próximo ou liberando o exemplar
     security:
       - cookieAuth: []
       - bearerAuth: []
