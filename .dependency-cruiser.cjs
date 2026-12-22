@@ -19,7 +19,7 @@ module.exports = {
       severity: "error",
       from: { path: "^packages/modules/([^/]+)/dominio/" },
       to: {
-        path: ["^packages/modules/$1/(infraestrutura|fatias)/", "^kysely$", "^hono$"],
+        path: ["^packages/modules/$1/(infraestrutura|fatias)/", "^node_modules/(kysely|hono)/"],
       },
     },
     {
@@ -70,7 +70,8 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "(^|/)(node_modules|dist|scratch)/" },
+    // kysely e hono ficam no grafo, como pontas (doNotFollow), para a regra do domínio puro enxergá-los.
+    exclude: { path: "^(?!node_modules/(kysely|hono)/).*(^|/)(node_modules|dist|scratch)/" },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ["exports"],
