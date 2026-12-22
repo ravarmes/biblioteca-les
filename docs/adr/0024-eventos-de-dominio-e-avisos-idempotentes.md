@@ -1,4 +1,4 @@
-# ADR-0024: Eventos de domínio (`ExemplarDevolvido` v1) e avisos idempotentes
+# ADR-0024: Eventos de domínio (`CopyReturned` v1) e avisos idempotentes
 
 - **Status**: Aceita (RN-08)
 - **Data**: 2026-11-10

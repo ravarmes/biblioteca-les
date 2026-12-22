@@ -1,4 +1,4 @@
-# ADR-0032: Todo exemplar novo atende a fila de reserva e já nasce `reservado`
+# ADR-0032: Todo exemplar novo atende a fila de reserva e já nasce `reserved`
 
 - **Status**: Aceita (junto com a [spec 006](../../specs/006-aquisicao-de-exemplares/spec.md), já implementada)
 - **Data**: 2026-12-21

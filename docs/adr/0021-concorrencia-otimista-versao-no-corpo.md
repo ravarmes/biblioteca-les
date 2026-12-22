@@ -1,4 +1,4 @@
-# ADR-0021: Concorrência otimista com `versao` no corpo
+# ADR-0021: Concorrência otimista com `version` no corpo
 
 - **Status**: Aceita
 - **Data**: 2026-11-10

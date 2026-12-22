@@ -1,4 +1,4 @@
-# ADR-0031: Integração da Aquisição por eventos — `ExemplaresRecebidos` v1 para a Circulação e `ExemplarNovoReservado` v1 para os Avisos
+# ADR-0031: Integração da Aquisição por eventos — `CopiesReceived` v1 para a Circulação e `NewCopyReserved` v1 para os Avisos
 
 - **Status**: Aceita (junto com a [spec 006](../../specs/006-aquisicao-de-exemplares/spec.md), já implementada)
 - **Data**: 2026-12-21
