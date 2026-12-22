@@ -3,7 +3,7 @@
 Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 
 - **ADRs `0001`–`0008`**: decisões de fundação da biblioteca — incluindo o histórico da substituição de SMS por e-mail (`0004` → `0008`).
-- **ADRs `0009`–`0030`**: decisões arquiteturais e de processo AI-First do projeto, sobre a stack única **Node.js + TypeScript (Hono)** e **React**.
+- **ADRs `0009`–`0030`**: decisões arquiteturais e de processo do projeto, sobre a stack única **Node.js + TypeScript (Hono)** e **React**.
 - **ADRs `0031`–`0032`**: decisões do módulo de Aquisição ([spec 006](../../specs/006-aquisicao-de-exemplares/spec.md)), aceitas junto com a spec, já implementadas.
 
 ## Índice consolidado
@@ -45,7 +45,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | [0026](0026-stack-nodejs-typescript-hono-e-ferramental.md) | Stack Node.js 22+, TypeScript estrito, Hono e `@hono/node-server` | Aceita | `apps/api-node`, `packages/` |
 | [0027](0027-frontend-react-tanstack-shadcn-e-msw.md) | Frontend React 19, Vite, Tailwind, componentes acessíveis, TanStack, i18next `pt-BR` e MSW | Aceita | `apps/web-react` |
 | [0028](0028-disciplina-de-testes-criterios-e-mutacao-stryker.md) | Pirâmide de testes ligada a `[n.n]`, limites extremos e mutação ≥ 80% no Stryker | Aceita | Todo o repositório |
-| [0029](0029-fluxo-spec-kit-e-governanca-ai-first.md) | Fluxo Spec Kit adaptado, revisão por risco e verificação de fronteiras e docs | Aceita | `specs/`, `tools/`, `AGENTS.md` |
+| [0029](0029-fluxo-spec-kit-e-governanca.md) | Fluxo Spec Kit adaptado, revisão por risco e verificação de fronteiras e docs | Aceita | `specs/`, `tools/`, `AGENTS.md` |
 | [0030](0030-idioma-dos-identificadores-e-documentacao.md) | Código e contrato em inglês (com exceção da ACL crua); documentação, UI e testes em `pt-BR` | Aceita | Todo o repositório |
 
 ### Bloco 3 — Aquisição de exemplares (spec 006)

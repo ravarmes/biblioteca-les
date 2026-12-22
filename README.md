@@ -6,9 +6,7 @@ Ele segue a arquitetura de monólito modular, fatias verticais, contrato primeir
 role por módulo no banco. A stack é uma só: **Node.js 22 + TypeScript** no backend (Hono e Kysely) e **React 19** no
 frontend (Vite, Tailwind e TanStack).
 
-> **Experimente sem instalar nada:** abra a demonstração das aulas,
-> <https://psychic-giggle-69576pvqv6w3w7j-5173.app.github.dev/>, que fica no ar enquanto o Codespace do professor está
-> ligado, ou rode o projeto no seu próprio [Codespace](#rode-no-codespaces).
+> **Experimente sem instalar nada:** rode o projeto no seu próprio [Codespace](#rode-no-codespaces).
 
 ## O que o sistema faz
 
@@ -73,8 +71,7 @@ por mês no plano Free, e a máquina de 2 núcleos gasta 2 por hora.
 - **Para estudar e mexer no código:** `npm run dev` e, em outro terminal, `npm run dev:web`. O Codespaces avisa quando a
   porta 5173 abre, e o front aparece numa aba do navegador.
 - **Para mostrar a outras pessoas:** `npm run demo`. O comando compila o front, sobe a API e o front na porta 5173, torna
-  essa porta pública e mostra o endereço (`https://<codespace>-5173.app.github.dev`; o da demonstração das aulas é
-  <https://psychic-giggle-69576pvqv6w3w7j-5173.app.github.dev/>). Quem tiver o endereço abre o sistema no navegador,
+  essa porta pública e mostra o endereço (`https://<codespace>-5173.app.github.dev`). Quem tiver o endereço abre o sistema no navegador,
   sem conta no GitHub. Os dados ficam em memória, os mesmos para todos, e voltam ao início quando o comando para
   (Ctrl+C).
 

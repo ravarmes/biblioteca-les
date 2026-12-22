@@ -1,4 +1,4 @@
-# ADR-0029: Fluxo Spec Kit adaptado e verificações automáticas AI-First
+# ADR-0029: Fluxo Spec Kit adaptado e verificações automáticas
 
 - **Status**: Aceita
 - **Data**: 2026-11-10

@@ -1,6 +1,6 @@
 # Biblioteca Universitária — orientações para o agente
 
-Este repositório implementa a versão do domínio da **biblioteca universitária** seguindo padrões de monólito modular, fatias verticais, contrato primeiro e fluxo AI-First, sobre stack única **Node.js + TypeScript** (backend Hono) e **React** (frontend). Leia antes de propor ou editar qualquer arquivo.
+Este repositório implementa a versão do domínio da **biblioteca universitária** seguindo padrões de monólito modular, fatias verticais, contrato primeiro e desenvolvimento assistido por IA com o Spec Kit, sobre stack única **Node.js + TypeScript** (backend Hono) e **React** (frontend). Leia antes de propor ou editar qualquer arquivo.
 
 ## Visão do sistema
 
