@@ -27,6 +27,10 @@ o `RF13` é Emprestar exemplar, e o `UC01` tem os mesmos cinco passos.
 O cronograma é um exemplo: as pessoas, as horas e os valores são inventados, e a ferramenta conta os dias de segunda a sexta,
 sem descontar os feriados.
 
+A ordem das fatias é a do risco. O contexto principal começa pela fatia mais complexa, emprestar exemplar, e nenhuma fatia dele
+espera um cadastro: até a tela de catalogar obra ficar pronta, bastam alguns registros de teste no banco. Só os contratos precisam
+vir antes. Com eles prontos, a Carla cuida dos contextos de suporte enquanto o Bruno faz a Circulação.
+
 ## De um número a outro
 
 O [`docs/dominio.md`](../dominio.md) resume os requisitos em seis, de `RF-01` a `RF-06`. O Documento de Requisitos detalha os
