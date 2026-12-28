@@ -11,14 +11,14 @@
       {
         "id": "prepare",
         "label": "Autorização + preparo",
-        "focus": ["endpoint", "mediator", "config", "catalog"],
-        "note": "Mediador checa role=bibliotecaria; TabelaDeMultaFacade e AcervoFacade rodam em prepare fora da transação."
+        "focus": ["endpoint", "mediator", "catalog"],
+        "note": "Mediador checa role=bibliotecaria; a AcervoFacade roda em prepare, fora da transação."
       },
       {
         "id": "tx",
         "label": "Transação + auditoria",
         "focus": ["mediator", "handler", "pg"],
-        "note": "Emprestimo fechado, Multa criada, Reserva promovida e auditoria.eventos gravados no mesmo COMMIT."
+        "note": "Emprestimo fechado, valor diário lido, Multa criada, Reserva promovida e auditoria.eventos gravados no mesmo COMMIT."
       },
       {
         "id": "after",
@@ -46,12 +46,6 @@
       "type": "messagebus",
       "label": "Mediador",
       "sublabel": "packages/core"
-    },
-    {
-      "id": "config",
-      "type": "cloud",
-      "label": "Configuração",
-      "sublabel": "mod_configuracao"
     },
     {
       "id": "catalog",
@@ -86,11 +80,11 @@
     },
     {
       "from": 220,
-      "to": 308,
+      "to": 278,
       "label": "Preparo fora da tx"
     },
     {
-      "from": 316,
+      "from": 286,
       "to": 494,
       "label": "Unidade de trabalho + auditoria"
     },
@@ -118,18 +112,10 @@
       "variant": "emphasis"
     },
     {
-      "id": "prep_rate",
-      "from": "mediator",
-      "to": "config",
-      "y": 236,
-      "label": "prepare: valorDiarioAtualCentavos()",
-      "variant": "default"
-    },
-    {
       "id": "prep_work",
       "from": "mediator",
       "to": "catalog",
-      "y": 266,
+      "y": 236,
       "label": "prepare: buscarObra(obraId)",
       "variant": "default"
     },
@@ -137,15 +123,15 @@
       "id": "prep_ret",
       "from": "catalog",
       "to": "mediator",
-      "y": 296,
-      "label": "valorDiarioCentavos + tituloObra",
+      "y": 266,
+      "label": "tituloObra",
       "variant": "return"
     },
     {
       "id": "uow_begin",
       "from": "mediator",
       "to": "pg",
-      "y": 330,
+      "y": 300,
       "label": "BEGIN + set_config(circulacao, mod_circulacao)",
       "variant": "default"
     },
@@ -153,9 +139,17 @@
       "id": "run_handler",
       "from": "mediator",
       "to": "handler",
-      "y": 360,
+      "y": 330,
       "label": "handle(ctx)",
       "variant": "emphasis"
+    },
+    {
+      "id": "read_fine",
+      "from": "handler",
+      "to": "pg",
+      "y": 360,
+      "label": "SELECT tabelas_de_multa (valor do dia)",
+      "variant": "default"
     },
     {
       "id": "db_write",
@@ -228,26 +222,20 @@
       "type": "messagebus"
     },
     {
-      "participant": "config",
-      "from": 231,
-      "to": 248,
-      "type": "cloud"
-    },
-    {
       "participant": "catalog",
-      "from": 261,
-      "to": 302,
+      "from": 231,
+      "to": 272,
       "type": "cloud"
     },
     {
       "participant": "handler",
-      "from": 355,
+      "from": 325,
       "to": 426,
       "type": "backend"
     },
     {
       "participant": "pg",
-      "from": 325,
+      "from": 295,
       "to": 486,
       "type": "database"
     },
@@ -263,7 +251,7 @@
       "dot": "emerald",
       "title": "Mesma transação (RN-08)",
       "items": [
-        "Exemplar + Emprestimo + Multa + Reserva + auditoria.eventos commitam juntos",
+        "O valor diário, o Emprestimo, a Multa, o Exemplar, a Reserva e a auditoria ficam no mesmo COMMIT (ADR-0035)",
         "Negado na autorização grava authz.denied à parte e retorna 403 RFC 9457 (ADR-0013)"
       ]
     },
@@ -271,7 +259,7 @@
       "dot": "amber",
       "title": "Preparo fora da transação",
       "items": [
-        "TabelaDeMultaFacade e AcervoFacade leem antes de abrir lock em circulacao",
+        "A AcervoFacade lê o título da obra antes de abrir lock em circulacao",
         "Evita duas conexões simultâneas presas ou deadlocks"
       ]
     },

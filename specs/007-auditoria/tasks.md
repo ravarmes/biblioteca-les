@@ -12,5 +12,5 @@
 
 ## Fase 3: Frontend React e Verificação Final
 
-- [x] T003 Implementar em `/configuracoes-auditoria` a tabela filtrável de `auditoria.eventos` (`[1.4]`).
+- [x] T003 Implementar em `/multa-e-auditoria` a tabela filtrável de `auditoria.eventos` (`[1.4]`).
 - [x] T004 Rodar todos os portões (`docs:check`, `contract:lint`, `typecheck`, `deps:check`, `test`, `mutation`, `build`).

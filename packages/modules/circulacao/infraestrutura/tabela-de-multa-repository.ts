@@ -1,7 +1,8 @@
+// Repositórios da tabela de multa: em memória (testes de fatia) e PostgreSQL (schema circulacao, ADR-0035).
 import { ProblemError, typed } from "@biblioteca/core";
 import { type Kysely, sql } from "kysely";
+import type { TabelaDeMultaRepository } from "../dominio/ports.ts";
 import { TABELA_DE_MULTA_PADRAO_ID, TabelaDeMulta, type TabelaDeMultaProps } from "../dominio/tabela-de-multa.ts";
-import type { TabelaDeMultaRepository } from "../dominio/tabela-de-multa-repository.ts";
 
 export type TabelaDeMultaRepositoryFactory = (trx: Kysely<unknown>) => TabelaDeMultaRepository;
 
@@ -12,8 +13,8 @@ interface TabelaDeMultaRow {
   readonly atualizado_em: Date | string;
 }
 
-interface ConfiguracaoDb {
-  "configuracao.tabelas_de_multa": TabelaDeMultaRow;
+interface TabelaDeMultaDb {
+  "circulacao.tabelas_de_multa": TabelaDeMultaRow;
 }
 
 function mapRow(row: TabelaDeMultaRow): TabelaDeMultaProps {
@@ -45,16 +46,16 @@ export class InMemoryTabelaDeMultaRepository implements TabelaDeMultaRepository 
 }
 
 export class KyselyTabelaDeMultaRepository implements TabelaDeMultaRepository {
-  readonly #trx: Kysely<ConfiguracaoDb>;
+  readonly #trx: Kysely<TabelaDeMultaDb>;
 
   constructor(trx: Kysely<unknown>) {
-    this.#trx = typed<ConfiguracaoDb>(trx);
+    this.#trx = typed<TabelaDeMultaDb>(trx);
   }
 
   async obterAtual(): Promise<TabelaDeMultaProps> {
     const res = await sql<TabelaDeMultaRow>`
       SELECT id, valor_diario_centavos, versao, atualizado_em
-      FROM configuracao.tabelas_de_multa
+      FROM circulacao.tabelas_de_multa
       WHERE id = ${TABELA_DE_MULTA_PADRAO_ID}
       LIMIT 1
     `.execute(this.#trx);
@@ -66,7 +67,7 @@ export class KyselyTabelaDeMultaRepository implements TabelaDeMultaRepository {
 
   async atualizarComVersao(proximo: TabelaDeMultaProps, versaoEsperada: number): Promise<TabelaDeMultaProps> {
     const res = await sql<TabelaDeMultaRow>`
-      UPDATE configuracao.tabelas_de_multa
+      UPDATE circulacao.tabelas_de_multa
       SET
         valor_diario_centavos = ${proximo.valorDiarioCentavos},
         versao = versao + 1,

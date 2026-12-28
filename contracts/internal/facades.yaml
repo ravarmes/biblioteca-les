@@ -5,7 +5,7 @@ info:
   summary: Contrato interno entre processos quando um módulo é extraído (ADR-0009, ADR-0015).
   description: |
     Usado pelo `AcervoHttpClient` quando a aplicação sobe no modo separado (`MODULES=acervo` num
-    processo e `MODULES=circulacao,avisos,configuracao,auditoria` + `ACERVO_ADAPTER=http` noutro).
+    processo e `MODULES=circulacao,avisos,auditoria` + `ACERVO_ADAPTER=http` noutro).
     Fora da rede interna, rotas `/internal/v1/*` exigem token de serviço.
   license:
     name: MIT

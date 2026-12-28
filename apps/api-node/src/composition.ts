@@ -26,8 +26,6 @@ import {
   gerarDiasLetivos,
   InMemorySecretaria,
 } from "@biblioteca/module-circulacao/publico";
-import { registrarConfiguracaoModule } from "@biblioteca/module-configuracao/module";
-import { criarTabelaDeMultaFacadeEmProcesso } from "@biblioteca/module-configuracao/publico";
 import { InMemoryEnvioDeEmail, registrarAvisosModule } from "@biblioteca/module-avisos/module";
 import { criarAvisosFacadeEmProcesso } from "@biblioteca/module-avisos/publico";
 import { cors } from "hono/cors";
@@ -36,7 +34,7 @@ import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
 import { ensureDemoSeed } from "./seed.ts";
 
-export const AVAILABLE_MODULES = ["acervo", "configuracao", "avisos", "auditoria", "circulacao", "aquisicao"] as const;
+export const AVAILABLE_MODULES = ["acervo", "avisos", "auditoria", "circulacao", "aquisicao"] as const;
 export type ModuleName = (typeof AVAILABLE_MODULES)[number];
 
 export interface CriarBibliotecaAppOptions {
@@ -155,9 +153,6 @@ export async function criarBibliotecaApp(options: CriarBibliotecaAppOptions = {}
   if (activeSet.has("acervo")) {
     registrarAcervoModule(app, mediator, managedDb.db, { internalServiceToken });
   }
-  if (activeSet.has("configuracao")) {
-    registrarConfiguracaoModule(app, mediator);
-  }
   if (activeSet.has("avisos")) {
     registrarAvisosModule(app, mediator);
   }
@@ -190,7 +185,6 @@ export async function criarBibliotecaApp(options: CriarBibliotecaAppOptions = {}
 
     const circulacaoDeps: CirculacaoDeps = {
       acervo: acervoFacade,
-      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managedDb.db),
       avisos: criarAvisosFacadeEmProcesso(mediator, envioDeEmail),
       secretaria,
       calendario,

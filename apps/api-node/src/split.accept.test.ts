@@ -16,7 +16,7 @@ describe("Modo separado (ADR-0015): Acervo em processo próprio atendendo Circul
 
     circulacaoService = await criarBibliotecaApp({
       databaseUrl: "pglite://memory",
-      modules: "circulacao,configuracao,avisos,auditoria",
+      modules: "circulacao,avisos,auditoria",
       acervoAdapter: "http",
       acervoUrl: "http://acervo.internal",
       internalServiceToken: SERVICE_TOKEN,
@@ -91,7 +91,7 @@ describe("Modo separado (ADR-0015): Acervo em processo próprio atendendo Circul
   test("[ADR-0015] responde 503 service-unavailable se o serviço de Acervo estiver fora do ar", async () => {
     const circulacaoQuebrada = await criarBibliotecaApp({
       databaseUrl: "pglite://memory",
-      modules: "circulacao,configuracao,avisos,auditoria",
+      modules: "circulacao,avisos,auditoria",
       acervoAdapter: "http",
       acervoUrl: "http://acervo.down",
       internalServiceToken: SERVICE_TOKEN,

@@ -3,7 +3,7 @@
 **Pasta da fatia**: `specs/003-circulacao-emprestimos-reservas-multas/`
 **Data**: 2026-11-10
 **Status**: Implementada
-**Módulo(s)**: `circulacao` (domínio essencial) · consome `acervo/publico`, `configuracao/publico`, `avisos/publico` · schema `circulacao` (`mod_circulacao`)
+**Módulo(s)**: `circulacao` (domínio essencial) · consome `acervo/publico`, `avisos/publico` · schema `circulacao` (`mod_circulacao`)
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
 
@@ -42,8 +42,9 @@
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
 1. A bibliotecária lê o código de barras do exemplar devolvido (`POST /api/v1/circulacao/devolucoes`).
-2. No `prepare` (fora da transação de Circulação), o Mediador lê o valor diário da multa pela fachada `TabelaDeMultaFacade` (ADR-0007) e o título da obra pela `AcervoFacade`.
+2. No `prepare` (fora da transação de Circulação), o Mediador lê o título da obra pela `AcervoFacade`.
 3. Dentro da mesma transação (`mod_circulacao`), o handler fecha o `Emprestimo` (`situacao: "devolvido"`, `dataDevolucao`), calcula os dias em atraso (`dataPrevista` até `dataDevolucao`):
+   - o valor diário vigente vem de `circulacao.tabelas_de_multa` (História 7, ADR-0007), lido na própria transação;
    - se houver atraso (`diasDeAtraso > 0`), cria `Multa` (`diasDeAtraso * valorDiarioCentavos`, `situacao: "pendente"`) na **mesma transação** (`RN-08`).
 4. Verifica na tabela `circulacao.reservas` se existe reserva `"aguardando"` mais antiga na fila FIFO dessa `obraId`:
    - **se houver reserva aguardando**: a `Reserva` passa a `"pronta"` (`exemplarAtribuidoId = exemplar.id`, `expiraEm = dataDevolucao + 3 dias`), o `Exemplar` passa a `"reservado"` (`RN-07`), e é registrado um `afterCommit` emitindo `ExemplarDevolvido` v1 para `AvisosFacade`;
@@ -55,12 +56,12 @@
 - **3a.** Falha simulada ao gravar a multa após fechar o empréstimo -> toda a transação sofre `ROLLBACK`, mantendo empréstimo ativo e exemplar `"emprestado"` (`RN-08`).
 
 **Por que esta prioridade**: é a fatia didática destacada no Capítulo 3 do curso LES (três critérios essenciais no núcleo: sem atraso e sem reserva, com atraso gera multa atômica, com reserva dispara evento).
-**Teste independente**: devolver em dia sem reserva (`Exemplar -> disponivel`), devolver com 3 dias de atraso verificando `Multa` de R\$ 3,00 na mesma tx e multa em 2º valor após `PATCH /configuracao/tabela-de-multa`, devolver exemplar de obra com reserva `"aguardando"` verificando `Reserva -> pronta`, `Exemplar -> reservado` e disparo de `ExemplarDevolvido` v1 pós-commit.
+**Teste independente**: devolver em dia sem reserva (`Exemplar -> disponivel`), devolver com 3 dias de atraso verificando `Multa` de R\$ 3,00 na mesma tx e multa em 2º valor após `PATCH /circulacao/tabela-de-multa`, devolver exemplar de obra com reserva `"aguardando"` verificando `Reserva -> pronta`, `Exemplar -> reservado` e disparo de `ExemplarDevolvido` v1 pós-commit.
 
 **Critérios de aceite**:
 
 - **[2.1]** **Dado** exemplar `"emprestado"` devolvido até a `dataPrevista` e sem reserva aguardando, **quando** chama `POST /api/v1/circulacao/devolucoes`, **então** fecha o empréstimo, o exemplar passa a `"disponivel"`, `multa` é `null` e `reservaAtendida` é `null`.
-- **[2.2]** **Dado** exemplar `"emprestado"` devolvido após a `dataPrevista`, **quando** devolve, **então** fecha o empréstimo e grava na **mesma transação** a `Multa` pendente com `valorCentavos = diasDeAtraso * valorDiarioCentavos` vigente em `TabelaDeMultaFacade` (`RN-04`, `RN-05`, `RN-08`). Se houver erro ao gravar a multa, faz rollback completo do empréstimo e do exemplar.
+- **[2.2]** **Dado** exemplar `"emprestado"` devolvido após a `dataPrevista`, **quando** devolve, **então** fecha o empréstimo e grava na **mesma transação** a `Multa` pendente com `valorCentavos = diasDeAtraso * valorDiarioCentavos` vigente em `TabelaDeMulta` (`RN-04`, `RN-05`, `RN-08`). Se houver erro ao gravar a multa, faz rollback completo do empréstimo e do exemplar.
 - **[2.3]** **Dado** obra com reserva `"aguardando"` na fila FIFO, **quando** o exemplar é devolvido, **então** a primeira `Reserva` da fila passa a `"pronta"` com `exemplarAtribuidoId` e `expiraEm` em 3 dias, o `Exemplar` passa a `"reservado"`, e após o `COMMIT` o evento `ExemplarDevolvido` v1 é entregue à fachada de Avisos (`RN-07`).
 - **[2.4]** **Dado** exemplar em `"disponivel"`, `"reservado"` ou `"baixado"`, **quando** tenta devolver, **então** recebe `409 /problems/sem-emprestimo-ativo`.
 
@@ -138,8 +139,38 @@
 - **[6.9]** **Dado** uma `versao` defasada ou dois cancelamentos simultâneos, **quando** enviados, **então** só um vale e o outro recebe `409`.
 - **[6.10]** **Dado** a tela do balcão, **quando** a bibliotecária cancela um empréstimo, **então** a tela pede o motivo antes de confirmar e o empréstimo sai da lista de ativos.
 
+### História 7 — Consultar e ajustar o valor diário da multa (`atualizarTabelaDeMulta`) (Prioridade: P1)
+
+**Ator**: Bibliotecária (`bibliotecaria`) e Aluno (`aluno`, apenas leitura)
+**Alteração**: era a spec 005, do módulo Configuração, até 28/12/2026. O valor da multa é da Circulação, que é quem a cobra, e a história veio para cá com os mesmos critérios ([ADR-0035](../../docs/adr/0035-valor-da-multa-na-circulacao.md)). No CASE é o `UC15`.
+**Fluxo principal (Cockpit)**:
+1. O usuário consulta `GET /api/v1/circulacao/tabela-de-multa` e obtém `{ id: "padrao", valorDiarioCentavos: 100, versao: 1, atualizadoEm }` (padrão R\$ 1,00/dia definido na ADR-0007).
+2. Quando precisa alterar a tarifa diária sem deploy, a bibliotecária envia `PATCH /api/v1/circulacao/tabela-de-multa` com `{ valorDiarioCentavos, versao }`.
+3. O agregado `TabelaDeMulta` valida o intervalo (`1..100000` centavos inteiros), aplica o incremento de `versao` e grava `WHERE id = 'padrao' AND versao = $version`.
+4. Na mesma transação (`mod_circulacao`), o Mediador grava em `auditoria.eventos` a ação `tabela_de_multa.atualizada` com `alteracoes: { valorDiarioCentavos: { antes, depois } }` (exigência explícita da ADR-0007).
+5. As devoluções seguintes leem o novo valor na própria transação, enquanto multas já gravadas preservam o `valor_diario_centavos` vigente no momento da devolução (`RN-04`, `RN-08`).
+
+**Fluxos alternativos / exceções**:
+- **2a.** Aluno tenta alterar o valor -> `403 /problems/forbidden`.
+- **2b.** Valor `valorDiarioCentavos <= 0`, decimal, ausente ou campo desconhecido -> `400 /problems/validation-error`.
+- **3a.** `versao` enviada difere da atual no banco -> `409 /problems/version-conflict` com `currentVersion` (ADR-0021).
+- **3b.** `valorDiarioCentavos` igual ao atual com a versão atual -> responde `200` com o registro inalterado, sem incrementar versão nem gerar evento de auditoria.
+
+**Por que esta prioridade**: operacionaliza a ADR-0007 (valor em tabela auditada sem deploy) e demonstra concorrência otimista (`409` + componente `VersionConflict`) e integridade histórica das multas antigas.
+**Teste independente**: alterar tarifa de `100` para `250`, conferir `tabela_de_multa.atualizada` em `auditoria.eventos`, tentar gravar com a versão antiga recebendo `409`, e confirmar que nova devolução atrasada usa `250` enquanto multa anterior permaneceu `100`.
+
+**Critérios de aceite**:
+
+- **[7.1]** **Dado** o sistema migrado, **quando** qualquer usuário autenticado chama `GET /api/v1/circulacao/tabela-de-multa`, **então** recebe `200` com `{ id: "padrao", valorDiarioCentavos: 100, versao: 1 }`.
+- **[7.2]** **Dado** uma bibliotecária autenticada, **quando** envia `PATCH /api/v1/circulacao/tabela-de-multa` com `{ valorDiarioCentavos: 250, versao: 1 }`, **então** recebe `200` com `versao: 2` e evento `tabela_de_multa.atualizada` em `auditoria.eventos` registrando `antes: 100` e `depois: 250` (ADR-0007).
+- **[7.3]** **Dado** uma `versao` defasada ou duas alterações simultâneas, **quando** enviadas, **então** a primeira vence e a segunda recebe `409 /problems/version-conflict` com `currentVersion`.
+- **[7.4]** **Dado** um aluno tentando `PATCH /api/v1/circulacao/tabela-de-multa`, **quando** envia, **então** recebe `403 /problems/forbidden`.
+- **[7.5]** **Dado** uma multa já registrada a `100` centavos/dia antes da alteração, **quando** a tarifa muda para `250` e ocorre nova devolução com atraso, **então** a multa antiga continua com `valorDiarioCentavos: 100` e a nova usa `250`.
+- **[7.6]** **Dado** a tela React da tabela de multa, **quando** duas abas tentam salvar com a mesma versão, **então** a segunda vê o alerta de conflito de versão com o botão "Recarregar dados atuais" (`[7.3]`).
+
 ### Casos de borda
 
+- `PATCH /api/v1/circulacao/tabela-de-multa` com mesmo valor e versão atual -> `200` sem incremento nem evento (`[7.2]`).
 - Transição de estados proibida em `Exemplar` (ex.: `baixado -> disponivel` ou `disponivel -> reservado` sem devolução) lançando erro de invariante no domínio (`dominio/`) -> testada sem banco em `circulacao-dominio.test.ts` e morta pelo Stryker.
 - Relógio determinístico injetado (`ClockPort`) para testar cálculo de atraso, vencimento em 14 dias letivos e expiração após 3 dias (`[2.2]`, `[3.3]`, `[3.4]`).
 
@@ -148,19 +179,20 @@
 ### Requisitos funcionais & Contrato da API
 
 - Contrato em `contracts/openapi/paths/circulacao.yaml`.
-- Tabelas `circulacao.*` em `contracts/db/migrations/0003_circulacao.sql`; a situação `cancelado` e `circulacao.cancelamentos_de_emprestimo`, em `0008_cancelar_emprestimo.sql`.
+- Tabelas `circulacao.*` em `contracts/db/migrations/0003_circulacao.sql`; a situação `cancelado` e `circulacao.cancelamentos_de_emprestimo`, em `0008_cancelar_emprestimo.sql`; e `circulacao.tabelas_de_multa`, criada em `0005_configuracao.sql` e trazida para este schema em `0009_multa_na_circulacao.sql`.
 - Nenhuma FK para `acervo.obras` ou `avisos.*`.
 
 ### Regras de negócio, Auditoria e Telemetria
 
 - Implementa integralmente `RN-01` a `RN-08`.
-- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `emprestimo.cancelado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `multa.quitada`.
+- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `emprestimo.cancelado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `multa.quitada`, `tabela_de_multa.atualizada` (com `valorDiarioCentavos { antes, depois }`).
 
 ## Critérios de sucesso *(obrigatório)*
 
-- **CS-001**: Todos os critérios `[1.1]` a `[6.10]` verificados por testes automatizados, com taxa de mutação ≥ 80% no domínio de Circulação (`Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva`, `calcularDataPrevista`, `calcularMultaPorAtraso`).
+- **CS-001**: Todos os critérios `[1.1]` a `[7.6]` verificados por testes automatizados, com taxa de mutação ≥ 80% no domínio de Circulação (`Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva`, `TabelaDeMulta`, `calcularDataPrevista`, `calcularMultaPorAtraso`).
 
 ## Fora do escopo
 
 - Processamento agendado em background (cron) para expirar reservas automaticamente — neste projeto a expiração é acionada explicitamente pela bibliotecária (`expirarReserva`) após o prazo de 3 dias.
 - Reabrir a reserva que o aluno já tinha retirado: cancelado o empréstimo, a reserva continua `"concluida"`, e o aluno que ainda quer a obra reserva de novo.
+- Tabelas de multa por categoria de obra ou curso: há uma única tarifa diária (`id = 'padrao'`) na versão reduzida da biblioteca (ADR-0007).

@@ -15,7 +15,7 @@ import { AppShell } from "./components/app-shell.tsx";
 import { AcervoPage } from "./pages/AcervoPage.tsx";
 import { AquisicaoPage } from "./pages/AquisicaoPage.tsx";
 import { BalcaoPage } from "./pages/BalcaoPage.tsx";
-import { ConfiguracaoEAuditoriaPage } from "./pages/ConfiguracaoEAuditoriaPage.tsx";
+import { MultaEAuditoriaPage } from "./pages/MultaEAuditoriaPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { MeusEmprestimosPage } from "./pages/MeusEmprestimosPage.tsx";
 
@@ -102,10 +102,10 @@ export function criarBibliotecaRouter(history: RouterHistory = createBrowserHist
     component: () => <ExigirBibliotecaria>{() => <AquisicaoPage />}</ExigirBibliotecaria>,
   });
 
-  const configuracaoRoute = createRoute({
+  const multaEAuditoriaRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: "/configuracoes-auditoria",
-    component: () => <ExigirBibliotecaria>{() => <ConfiguracaoEAuditoriaPage />}</ExigirBibliotecaria>,
+    path: "/multa-e-auditoria",
+    component: () => <ExigirBibliotecaria>{() => <MultaEAuditoriaPage />}</ExigirBibliotecaria>,
   });
 
   const routeTree = rootRoute.addChildren([
@@ -114,7 +114,7 @@ export function criarBibliotecaRouter(history: RouterHistory = createBrowserHist
     meusEmprestimosRoute,
     balcaoRoute,
     aquisicaoRoute,
-    configuracaoRoute,
+    multaEAuditoriaRoute,
   ]);
 
   return createRouter({

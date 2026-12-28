@@ -1,4 +1,4 @@
-// Domínio da tabela de multa configurável (ADR-0007, spec 005 [1.1]-[1.5]).
+// O valor diário da multa por atraso, que a bibliotecária ajusta (RN-04, ADR-0007, ADR-0035, spec 003 [7.1]-[7.5]).
 import { ProblemError } from "@biblioteca/core";
 
 export const TABELA_DE_MULTA_PADRAO_ID = "padrao";

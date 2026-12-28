@@ -5,7 +5,7 @@ import { useAtualizarTabelaDeMultaMutation, useEventosDeAuditoria, useTabelaDeMu
 import { Card, formatarCentavosEmReais, formatDateTimePtBr, ProblemAlert, SituacaoBadge } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
 
-export function ConfiguracaoEAuditoriaPage() {
+export function MultaEAuditoriaPage() {
   const { t } = useTranslation();
   const tabelaDeMulta = useTabelaDeMulta();
   const atualizarTabelaDeMulta = useAtualizarTabelaDeMultaMutation();
@@ -52,7 +52,7 @@ export function ConfiguracaoEAuditoriaPage() {
     <div className="space-y-6">
       <Card
         title="Valor Diário da Multa (ADR-0007)"
-        subtitle="Configuração editável sem novo deploy, com concorrência otimista por versão e auditoria atômica."
+        subtitle="Editável sem novo deploy, com concorrência otimista por versão e auditoria atômica."
       >
         <div className="space-y-3">
           <VersionConflictBanner

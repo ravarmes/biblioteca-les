@@ -1,6 +1,6 @@
 # ADR-0017: Distribuição de dados entre schemas
 
-- **Status**: Aceita
+- **Status**: Aceita — `tabelas_de_multa` foi para o schema `circulacao`, e o `configuracao` deixou de existir ([ADR-0035](0035-valor-da-multa-na-circulacao.md))
 - **Data**: 2026-11-10
 
 ## Contexto e problema

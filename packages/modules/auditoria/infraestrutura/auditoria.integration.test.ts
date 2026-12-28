@@ -33,7 +33,7 @@ describe("Integração SQL do módulo Auditoria (role auditoria_reader somente l
     const aluno = aPrincipal({ role: "aluno" });
 
     // Grava três eventos simulando módulos autorizados
-    await runInUnitOfWork(managed.db, { role: "mod_configuracao", searchPath: "configuracao" }, async (trx) => {
+    await runInUnitOfWork(managed.db, { role: "mod_circulacao", searchPath: "circulacao" }, async (trx) => {
       await writeAuditEvents(trx, [
         { action: "obra.catalogada", resourceType: "obra", resourceId: "w1", actorId: bibliotecaria.userId, actorRole: "bibliotecaria" },
         {

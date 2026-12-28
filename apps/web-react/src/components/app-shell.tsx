@@ -24,7 +24,7 @@ export function AppShell({ principal, children }: { principal: Principal; childr
     { to: "/meus-emprestimos", label: t("nav.meusEmprestimos"), show: principal.role === "aluno" },
     { to: "/balcao", label: t("nav.balcao"), show: principal.role === "bibliotecaria" },
     { to: "/aquisicoes", label: t("nav.aquisicao"), show: principal.role === "bibliotecaria" },
-    { to: "/configuracoes-auditoria", label: t("nav.configuracao"), show: principal.role === "bibliotecaria" },
+    { to: "/multa-e-auditoria", label: t("nav.multaEAuditoria"), show: principal.role === "bibliotecaria" },
   ].filter((item) => item.show);
 
   return (

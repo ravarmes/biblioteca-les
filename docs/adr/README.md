@@ -6,6 +6,8 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 - **ADRs `0009`–`0030`**: decisões arquiteturais e de processo do projeto, sobre a stack única **Node.js + TypeScript (Hono)** e **React**.
 - **ADRs `0031`–`0032`**: decisões do módulo de Aquisição ([spec 006](../../specs/006-aquisicao-de-exemplares/spec.md)), aceitas junto com a spec, já implementadas.
 - **ADR `0033`**: idioma dos nomes no código; substitui a `0030`.
+- **ADR `0034`**: cancelar o empréstimo registrado por engano.
+- **ADR `0035`**: o valor diário da multa é da Circulação; altera a `0007` e a `0017`.
 
 ## Índice consolidado
 
@@ -19,7 +21,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | [0004](0004-aviso-por-sms.md) | Envio inicial de avisos de reserva por SMS | **Substituída pela [ADR-0008](0008-aviso-por-email.md)** | `avisos` |
 | [0005](0005-busca-no-proprio-banco.md) | Busca textual no próprio banco PostgreSQL do Acervo (RNF ≤ 1 s) | Aceita | `acervo` |
 | [0006](0006-codigo-de-barras.md) | Identificação física de exemplares por código de barras único | Aceita | `circulacao` |
-| [0007](0007-multa-em-tabela.md) | Valor diário da multa em tabela configurável e auditada | Aceita | `configuracao`, `circulacao`, `auditoria` |
+| [0007](0007-multa-em-tabela.md) | Valor diário da multa em tabela configurável e auditada | Aceita (o lugar da tabela mudou na [ADR-0035](0035-valor-da-multa-na-circulacao.md)) | `circulacao`, `auditoria` |
 | [0008](0008-aviso-por-email.md) | Avisos de exemplar reservado disponíveis por e-mail (idempotente) | Aceita (substitui [ADR-0004](0004-aviso-por-sms.md)) | `avisos` |
 
 ### Bloco 2 — Arquitetura Modular, Banco, API e Frontend (Padrões do Projeto)
@@ -34,11 +36,11 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | [0014](0014-contrato-openapi-zod-e-rfc9457.md) | Contrato OpenAPI 3.1.1 primeiro, validação estrita Zod e erros RFC 9457 | Aceita | `contracts/openapi`, `contract` |
 | [0015](0015-estrutura-do-modulo-fatias-verticais-hibridas.md) | Módulos com fatias verticais híbridas (`publico/`, `dominio/`, `infraestrutura/`, `fatias/`) | Aceita | `packages/modules/*` |
 | [0016](0016-fronteira-no-banco-schema-e-role-por-modulo.md) | Fronteira física no banco: um schema e uma role `NOLOGIN` por módulo | Aceita | `contracts/db`, `core` |
-| [0017](0017-distribuicao-de-dados-entre-schemas.md) | Distribuição de tabelas entre `acervo`, `circulacao`, `avisos`, `configuracao` e `auditoria` | Aceita | `contracts/db` |
+| [0017](0017-distribuicao-de-dados-entre-schemas.md) | Distribuição de tabelas entre os schemas dos módulos | Aceita (o schema `configuracao` saiu na [ADR-0035](0035-valor-da-multa-na-circulacao.md)) | `contracts/db` |
 | [0018](0018-runner-de-migrations-especificado.md) | Runner especificado de migrations SQL em UTF-8, checksum SHA-256 e lock consultivo | Aceita | `contracts/db`, `core` |
 | [0019](0019-organizacao-das-specs-por-capacidade-e-historias.md) | Organização das specs: capacidade → história por caso de uso → critério `[n.n]` | Aceita | `specs/`, SDD |
 | [0020](0020-paginacao-por-cursor-e-convencoes-da-api.md) | Paginação opaca por cursor (`limit`, `cursor`, `nextCursor`) e convenções HTTP | Aceita | `contracts/openapi`, `core` |
-| [0021](0021-concorrencia-otimista-versao-no-corpo.md) | Controle otimista com `versao` no corpo e resposta `409 version-conflict` | Aceita | `acervo`, `circulacao`, `configuracao` |
+| [0021](0021-concorrencia-otimista-versao-no-corpo.md) | Controle otimista com `versao` no corpo e resposta `409 version-conflict` | Aceita | `acervo`, `circulacao` |
 | [0022](0022-acesso-a-dados-kysely-e-postgres-local.md) | Acesso a dados via Kysely com driver PostgreSQL 18 (`pg`) e runtime embutido `PGlite` | Aceita | `core`, `infraestrutura` |
 | [0023](0023-integracoes-externas-acl-secretaria-e-conformista-calendario.md) | Fronteiras externas: ACL para Secretaria e Conformista para Calendário | Aceita | `circulacao` |
 | [0024](0024-eventos-de-dominio-e-avisos-idempotentes.md) | Evento `ExemplarDevolvido` v1 pós-commit e despacho idempotente por `chaveDeIdempotencia` | Aceita | `circulacao`, `avisos` |
@@ -67,3 +69,9 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | Número | Decisão | Status | Módulo(s) / Área |
 |---|---|---|---|
 | [0034](0034-cancelar-emprestimo-registrado-por-engano.md) | Empréstimo registrado por engano é cancelado, com motivo e sem multa, e o registro continua no histórico | Aceita | `circulacao` |
+
+### Bloco 6 — Fronteiras dos contextos
+
+| Número | Decisão | Status | Módulo(s) / Área |
+|---|---|---|---|
+| [0035](0035-valor-da-multa-na-circulacao.md) | O valor diário da multa é da Circulação, e o módulo Configuração deixa de existir | Aceita (altera as [ADR-0007](0007-multa-em-tabela.md) e [ADR-0017](0017-distribuicao-de-dados-entre-schemas.md)) | `circulacao` |

@@ -5,8 +5,8 @@
 
 ## 1. Resumo técnico e aderência à Constituição
 
-- **Contratos**: `contracts/openapi/paths/circulacao.yaml`, `contracts/db/migrations/0003_circulacao.sql` e, para a História 6, `0008_cancelar_emprestimo.sql`.
-- **ADRs aplicadas**: ADR-0006 (`CodigoDeBarras`), ADR-0013 (auditoria atômica e `afterCommit`), ADR-0015 (fatias verticais híbridas), ADR-0016 (`mod_circulacao`, sem FK cruzada), ADR-0017 (cópia local `circulacao.alunos`), ADR-0021 (`versao` + `409`), ADR-0023 (ACL Secretaria + Conformista Calendário), ADR-0024 (`ExemplarDevolvido` v1), ADR-0025 (VOs e máquina de estados), ADR-0034 (cancelar empréstimo registrado por engano).
+- **Contratos**: `contracts/openapi/paths/circulacao.yaml`, `contracts/db/migrations/0003_circulacao.sql`, para a História 6, `0008_cancelar_emprestimo.sql` e, para a História 7, `0009_multa_na_circulacao.sql`.
+- **ADRs aplicadas**: ADR-0006 (`CodigoDeBarras`), ADR-0007 (multa em tabela auditada), ADR-0013 (auditoria atômica e `afterCommit`), ADR-0015 (fatias verticais híbridas), ADR-0016 (`mod_circulacao`, sem FK cruzada), ADR-0017 (cópia local `circulacao.alunos`), ADR-0021 (`versao` + `409`), ADR-0023 (ACL Secretaria + Conformista Calendário), ADR-0024 (`ExemplarDevolvido` v1), ADR-0025 (VOs e máquina de estados), ADR-0034 (cancelar empréstimo registrado por engano), ADR-0035 (o valor da multa é da Circulação).
 
 ## 2. Estrutura no monorepo e fronteiras
 
@@ -21,6 +21,8 @@ packages/modules/circulacao/
 │  ├─ exemplar.ts                 Exemplar + estados (disponivel | emprestado | reservado | baixado)
 │  ├─ emprestimo.ts               Emprestimo + renovar + encerrar + cancelar
 │  ├─ multa.ts                    Multa + Dinheiro + quitar
+│  ├─ tabela-de-multa.ts          TabelaDeMulta (1..100000 centavos, `versao`, sem mudança quando o valor é igual)
+│  ├─ tabela-de-multa.test.ts     Limites e `antes`/`depois`
 │  ├─ reserva.ts                  Reserva + atribuirExemplar + concluir + expirar
 │  ├─ aluno.ts                    Agregado Aluno (RN-01, RN-02, RN-03)
 │  ├─ ports.ts                    Repositórios, SecretariaPort, CalendarioAcademicoPort
@@ -30,6 +32,7 @@ packages/modules/circulacao/
 │  ├─ calendario-client.ts        Conformista (dias_letivos)
 │  ├─ kysely-circulacao-repo.ts   Consultas SQL em circulacao.*
 │  ├─ in-memory-circulacao-repo.ts
+│  ├─ tabela-de-multa-repository.ts KyselyTabelaDeMultaRepository + InMemoryTabelaDeMultaRepository
 │  ├─ integracoes.test.ts         Testes da ACL Secretaria e Conformista Calendário
 │  └─ circulacao.integration.test.ts Testes PGlite (constraints, concorrência e version-conflict)
 ├─ fatias/
@@ -45,6 +48,8 @@ packages/modules/circulacao/
 │  ├─ retirar-exemplar-reservado/
 │  ├─ expirar-reserva/
 │  ├─ quitar-multa/
+│  ├─ consultar-tabela-de-multa/
+│  ├─ atualizar-tabela-de-multa/
 │  └─ consultar-resumo-do-aluno/
 └─ module.ts
 ```
@@ -59,3 +64,4 @@ packages/modules/circulacao/
 - **Integração PostgreSQL (PGlite)**: `UNIQUE emprestimos_um_ativo_por_exemplar_idx`, `UNIQUE reservas_uma_ativa_por_aluno_e_obra_idx`, `UNIQUE codigo_de_barras`, concorrência de empréstimo paralelo (`[1.6]`), `version-conflict` (`[4.4]`).
 - **API E2E + React**: cenários completos ponta a ponta (`[5.5]`, `[6.10]`).
 - **Cancelar empréstimo** (`[6.1]`–`[6.10]`): domínio (`Emprestimo.cancelar`), fatia em memória, PGlite (o cancelamento só se acrescenta e só um entre dois simultâneos vale), rota em `cancelar-emprestimo.e2e.test.ts` e tela do balcão.
+- **Valor diário da multa** (`[7.1]`–`[7.6]`): domínio (`TabelaDeMulta`), fatia em memória, PGlite (multa antiga preservada depois do reajuste), a migration `0009` levando o valor e a versão que já existiam, HTTP em `api.e2e.test.ts` e tela com `VersionConflictBanner`.

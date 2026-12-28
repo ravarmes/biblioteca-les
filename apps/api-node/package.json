@@ -10,7 +10,6 @@
     "@biblioteca/module-auditoria": "*",
     "@biblioteca/module-avisos": "*",
     "@biblioteca/module-circulacao": "*",
-    "@biblioteca/module-configuracao": "*",
     "@hono/node-server": "^1.13.8",
     "hono": "^4.7.4",
     "kysely": "^0.28.2"

@@ -38,7 +38,7 @@
 **Fluxo principal (Cockpit)**:
 1. O usuário abre a tela de login (ou seletor rápido em ambiente de demonstração) e seleciona ou informa seu e-mail institucional.
 2. O sistema valida o formato do corpo (`LoginRequest` estrito via Zod), localiza a conta ativa em `auth.accounts`, cria uma sessão em `auth.sessions` (role `mod_auth`) e emite os cookies `lib_sid` (`HttpOnly`, `SameSite=Lax`) e `lib_csrf` para o navegador, além de retornar `accessToken` para clientes HTTP/testes e registrar `auth.login` na tabela `auditoria.eventos`.
-3. O frontend consulta `GET /api/v1/auth/me` e exibe a área correspondente ao papel (`bibliotecaria` vê o Balcão e Configurações/Auditoria; `aluno` vê Catálogo e Meus Empréstimos).
+3. O frontend consulta `GET /api/v1/auth/me` e exibe a área correspondente ao papel (`bibliotecaria` vê o Balcão e Multa e Auditoria; `aluno` vê Catálogo e Meus Empréstimos).
 4. Ao clicar em sair (`POST /api/v1/auth/logout` com cookie + `X-CSRF-Token`), a sessão é removida do servidor, os cookies são limpos e `auth.logout` é gravado na auditoria.
 
 **Fluxos alternativos / exceções**:

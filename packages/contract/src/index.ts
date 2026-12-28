@@ -396,6 +396,25 @@ export interface PaginaDeExemplaresDto {
   readonly nextCursor: string | null;
 }
 
+export const AtualizarTabelaDeMultaRequestSchema = z
+  .object({
+    valorDiarioCentavos: z
+      .number()
+      .int("valor diário deve ser inteiro em centavos")
+      .min(1, "valor diário mínimo é 1 centavo")
+      .max(100_000, "valor diário máximo é R$ 1.000,00"),
+    versao: z.number().int().min(1),
+  })
+  .strict();
+export type AtualizarTabelaDeMultaRequest = z.infer<typeof AtualizarTabelaDeMultaRequestSchema>;
+
+export interface TabelaDeMultaDto {
+  readonly id: string;
+  readonly valorDiarioCentavos: number;
+  readonly versao: number;
+  readonly atualizadoEm: string;
+}
+
 // --- Aquisição (spec 006) ---
 export const PedidoIdParamsSchema = z.object({ pedidoId: IdSchema }).strict();
 
@@ -602,26 +621,6 @@ export interface AvisoDto {
 export interface PaginaDeAvisosDto {
   readonly items: readonly AvisoDto[];
   readonly nextCursor: string | null;
-}
-
-// --- Configuração ---
-export const AtualizarTabelaDeMultaRequestSchema = z
-  .object({
-    valorDiarioCentavos: z
-      .number()
-      .int("valor diário deve ser inteiro em centavos")
-      .min(1, "valor diário mínimo é 1 centavo")
-      .max(100_000, "valor diário máximo é R$ 1.000,00"),
-    versao: z.number().int().min(1),
-  })
-  .strict();
-export type AtualizarTabelaDeMultaRequest = z.infer<typeof AtualizarTabelaDeMultaRequestSchema>;
-
-export interface TabelaDeMultaDto {
-  readonly id: string;
-  readonly valorDiarioCentavos: number;
-  readonly versao: number;
-  readonly atualizadoEm: string;
 }
 
 // --- Auditoria ---

@@ -242,7 +242,7 @@ describe("Núcleo (@biblioteca/core)", () => {
       allowedRoles: ["bibliotecaria"],
       prepare: async ({ input, read }) => {
         order.push("prepare");
-        const extra = await read({ role: "mod_configuracao", searchPath: "configuracao" }, async () => input.val * 2);
+        const extra = await read({ role: "mod_circulacao", searchPath: "circulacao" }, async () => input.val * 2);
         return { extra };
       },
       handle: async ({ input, prepared, afterCommit }) => {
@@ -260,7 +260,7 @@ describe("Núcleo (@biblioteca/core)", () => {
     // Não emitiu nenhum evento -> writeAudit NÃO deve ser chamado
     expect(auditBatches).toHaveLength(0);
     expect(uowCalls).toEqual([
-      { scope: { role: "mod_configuracao", searchPath: "configuracao" }, readOnly: true },
+      { scope: { role: "mod_circulacao", searchPath: "circulacao" }, readOnly: true },
       { scope: { role: "mod_acervo", searchPath: "acervo_5" }, readOnly: true },
     ]);
 

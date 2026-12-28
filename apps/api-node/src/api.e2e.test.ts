@@ -11,7 +11,7 @@ function extractCookieValue(setCookies: string[], name: string): string | null {
   return null;
 }
 
-describe("API HTTP ponta a ponta (Specs 001 a 005 e 007)", () => {
+describe("API HTTP ponta a ponta (specs 001 a 004 e 007)", () => {
   let instance: BibliotecaAppInstance;
   const clock = new FixedClock("2026-11-10T10:00:00.000Z");
 
@@ -108,7 +108,7 @@ describe("API HTTP ponta a ponta (Specs 001 a 005 e 007)", () => {
     expect(meAfterLogout.status).toBe(401);
   });
 
-  test("[specs 002-005 e 007] jornada completa: cadastro -> empréstimo -> reserva -> devolução atrasada + aviso -> quitação -> auditoria", async () => {
+  test("[specs 002-004 e 007] jornada completa: cadastro -> empréstimo -> reserva -> devolução atrasada + aviso -> quitação -> auditoria", async () => {
     const loginAs = async (email: string): Promise<string> => {
       const res = await instance.app.request("/api/v1/auth/login", {
         method: "POST",
@@ -161,20 +161,36 @@ describe("API HTTP ponta a ponta (Specs 001 a 005 e 007)", () => {
     });
     expect(reservaRes.status).toBe(201);
 
-    // 4. Bibliotecária reajusta multa diária para R$ 2,00 (200 centavos) e verifica conflito 409
-    const tabelaPatch = await instance.app.request("/api/v1/configuracao/tabela-de-multa", {
+    // 4. Ana vê o valor vigente da multa e não pode mudá-lo [7.1]
+    const tabelaVistaPelaAna = await instance.app.request("/api/v1/circulacao/tabela-de-multa", {
+      headers: { Authorization: `Bearer ${tokenDaAna}` },
+    });
+    expect(tabelaVistaPelaAna.status).toBe(200);
+    expect(await tabelaVistaPelaAna.json()).toMatchObject({ id: "padrao", valorDiarioCentavos: 100, versao: 1 });
+
+    const patchDaAna = await instance.app.request("/api/v1/circulacao/tabela-de-multa", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenDaAna}` },
+      body: JSON.stringify({ valorDiarioCentavos: 1, versao: 1 }),
+    });
+    expect(patchDaAna.status).toBe(403);
+
+    // Bibliotecária reajusta multa diária para R$ 2,00 (200 centavos) e verifica conflito 409 [7.2] [7.3]
+    const tabelaPatch = await instance.app.request("/api/v1/circulacao/tabela-de-multa", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenDaBibliotecaria}` },
       body: JSON.stringify({ valorDiarioCentavos: 200, versao: 1 }),
     });
     expect(tabelaPatch.status).toBe(200);
+    expect(await tabelaPatch.json()).toMatchObject({ valorDiarioCentavos: 200, versao: 2 });
 
-    const stalePatch = await instance.app.request("/api/v1/configuracao/tabela-de-multa", {
+    const stalePatch = await instance.app.request("/api/v1/circulacao/tabela-de-multa", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenDaBibliotecaria}` },
       body: JSON.stringify({ valorDiarioCentavos: 300, versao: 1 }),
     });
     expect(stalePatch.status).toBe(409);
+    expect(await stalePatch.json()).toMatchObject({ currentVersion: 2 });
 
     // 5. Ana devolve 4 dias após o vencimento -> multa de 4 * 200 = 800 centavos + aviso enviado para Bruno
     clock.setNow(`${emprestimo.dataPrevista}T14:00:00.000Z`);

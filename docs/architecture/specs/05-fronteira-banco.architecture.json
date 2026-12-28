@@ -9,7 +9,7 @@
       {
         "id": "modules",
         "label": "Isolamento dos módulos",
-        "focus": ["m_cat", "r_cat", "s_cat", "m_circ", "r_circ", "s_circ", "m_acq", "r_acq", "s_acq", "m_not", "r_not", "s_not", "m_cfg", "r_cfg", "s_cfg"],
+        "focus": ["m_cat", "r_cat", "s_cat", "m_circ", "r_circ", "s_circ", "m_acq", "r_acq", "s_acq", "m_not", "r_not", "s_not"],
         "note": "Cada módulo veste apenas sua role NOLOGIN e só tem GRANT no próprio schema."
       },
       {
@@ -71,7 +71,7 @@
       "id": "s_circ",
       "type": "database",
       "label": "circulacao.*",
-      "sublabel": "alunos · exemplares · emprestimos · …",
+      "sublabel": "emprestimos · multas · tabelas_de_multa · …",
       "pos": [590, 145],
       "size": [240, 58]
     },
@@ -124,35 +124,11 @@
       "size": [240, 58]
     },
     {
-      "id": "m_cfg",
-      "type": "backend",
-      "label": "modules/configuracao",
-      "sublabel": "Tabela de multa",
-      "pos": [40, 430],
-      "size": [190, 58]
-    },
-    {
-      "id": "r_cfg",
-      "type": "security",
-      "label": "mod_configuracao",
-      "sublabel": "role NOLOGIN",
-      "pos": [320, 430],
-      "size": [170, 58]
-    },
-    {
-      "id": "s_cfg",
-      "type": "database",
-      "label": "configuracao.tabelas_de_multa",
-      "sublabel": "ADR-0007 · versao",
-      "pos": [590, 430],
-      "size": [240, 58]
-    },
-    {
       "id": "m_auth",
       "type": "backend",
       "label": "core/auth",
       "sublabel": "Sessões e login",
-      "pos": [40, 525],
+      "pos": [40, 430],
       "size": [190, 58]
     },
     {
@@ -160,7 +136,7 @@
       "type": "security",
       "label": "mod_auth",
       "sublabel": "role NOLOGIN",
-      "pos": [320, 525],
+      "pos": [320, 430],
       "size": [170, 58]
     },
     {
@@ -168,7 +144,7 @@
       "type": "database",
       "label": "auth.*",
       "sublabel": "accounts · sessions",
-      "pos": [590, 525],
+      "pos": [590, 430],
       "size": [240, 58]
     },
     {
@@ -176,7 +152,7 @@
       "type": "database",
       "label": "auditoria.eventos",
       "sublabel": "append-only · sem UPDATE/DELETE",
-      "pos": [590, 630],
+      "pos": [590, 535],
       "size": [240, 64]
     },
     {
@@ -184,7 +160,7 @@
       "type": "messagebus",
       "label": "Mediador (auditoria)",
       "sublabel": "packages/core · mesma tx",
-      "pos": [930, 575],
+      "pos": [930, 480],
       "size": [220, 58]
     },
     {
@@ -192,7 +168,7 @@
       "type": "security",
       "label": "auditoria_reader",
       "sublabel": "modules/auditoria · SELECT",
-      "pos": [930, 680],
+      "pos": [930, 585],
       "size": [220, 58]
     }
   ],
@@ -200,12 +176,12 @@
     {
       "kind": "security-group",
       "label": "Roles NOLOGIN (set_config por transação)",
-      "wraps": ["r_cat", "r_circ", "r_acq", "r_not", "r_cfg", "r_auth"]
+      "wraps": ["r_cat", "r_circ", "r_acq", "r_not", "r_auth"]
     },
     {
       "kind": "region",
       "label": "PostgreSQL 18 / PGlite — schemas isolados",
-      "wraps": ["s_cat", "s_circ", "s_acq", "s_not", "s_cfg", "s_auth", "s_audit"],
+      "wraps": ["s_cat", "s_circ", "s_acq", "s_not", "s_auth", "s_audit"],
       "pad": 32
     }
   ],
@@ -218,8 +194,6 @@
     { "id": "ra_q", "from": "r_acq", "to": "s_acq", "label": "GRANT", "variant": "security" },
     { "id": "mn", "from": "m_not", "to": "r_not", "label": "set_config" },
     { "id": "rn", "from": "r_not", "to": "s_not", "label": "GRANT", "variant": "security" },
-    { "id": "mg", "from": "m_cfg", "to": "r_cfg", "label": "set_config" },
-    { "id": "rg", "from": "r_cfg", "to": "s_cfg", "label": "GRANT", "variant": "security" },
     { "id": "ma", "from": "m_auth", "to": "r_auth", "label": "set_config" },
     { "id": "ra", "from": "r_auth", "to": "s_auth", "label": "GRANT", "variant": "security" },
     { "id": "ab", "from": "a_beh", "to": "s_audit", "label": "INSERT", "variant": "emphasis", "fromSide": "left", "toSide": "right" },
@@ -238,7 +212,7 @@
       "dot": "amber",
       "title": "Runner especificado",
       "items": [
-        "0001..0008 aplicadas com pg_advisory_lock e checksum SHA-256 (ADR-0018)",
+        "0001..0009 aplicadas com pg_advisory_lock e checksum SHA-256 (ADR-0018)",
         "Compatível com PostgreSQL 18 e PGlite embutido (ADR-0022)"
       ]
     },

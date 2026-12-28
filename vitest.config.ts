@@ -14,6 +14,8 @@ export default defineConfig({
             "apps/api-node/**/*.test.ts",
           ],
           testTimeout: 30_000,
+          // A preparação dos testes de banco aplica todas as migrations; em máquina carregada, passa dos 10 s do padrão.
+          hookTimeout: 30_000,
         },
       },
       {

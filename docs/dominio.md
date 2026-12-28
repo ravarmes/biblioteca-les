@@ -33,7 +33,7 @@ Consolidação completa do modelo estratégico definido no **Capítulo 1** do cu
 | **RN-01** | Aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais. | Invariante do agregado `Aluno` (`Aluno.tomarEmprestado()` nas fatias `emprestar-exemplar` e `retirar-exemplar-reservado`; `Aluno.garantirQuePodeRenovar()` em `renovar-emprestimo`), conferida pelas multas pendentes que a raiz guarda |
 | **RN-02** | Cada aluno pode manter no máximo **3 empréstimos ativos** ao mesmo tempo. | Invariante do agregado `Aluno` (`LIMITE_DE_EMPRESTIMOS_DO_ALUNO = 3`): `Aluno.tomarEmprestado()` conta os empréstimos ativos que a raiz guarda, e o repositório grava o Aluno inteiro com a versão lida (`salvarAluno`), o único caminho para criar empréstimo |
 | **RN-03** | Todo empréstimo referencia um aluno e um exemplar físico distintos pelo identificador (`alunoId`, `exemplarId`). Referência do exemplar para a obra usa apenas `obraId`. | Agregados `Aluno`, `Emprestimo` e `Exemplar` sem acoplamento de tabela com `acervo` |
-| **RN-04** | A multa diária por atraso é lida de tabela de configuração (padrão **R$ 1,00 / dia**, 100 centavos); toda alteração na tabela é auditada (quem, quando, antes e depois). | Módulo `configuracao` (`TabelaDeMulta`) + auditoria do mediador (ADR-0007) |
+| **RN-04** | A multa diária por atraso é lida de tabela de configuração (padrão **R$ 1,00 / dia**, 100 centavos); toda alteração na tabela é auditada (quem, quando, antes e depois). | Agregado `TabelaDeMulta` em `circulacao/dominio` + auditoria do mediador (ADR-0007, ADR-0035) |
 | **RN-05** | O prazo padrão de empréstimo (e renovação) é de **14 dias letivos**, calculado considerando o calendário acadêmico oficial. | Serviço de domínio puro `calcularDataPrevista` + adaptador Conformista `Calendário` |
 | **RN-06** | Apenas aluno com **matrícula ativa** na Secretaria acadêmica pode tomar empréstimo ou registrar reserva. | Porta `SecretariaPort` + ACL `tradutor-da-secretaria.ts` na borda da Circulação |
 | **RN-07** | Máquina de estados do `Exemplar`: `disponivel`, `emprestado`, `reservado`, `baixado`. Na devolução de exemplar de obra com reserva ativa em fila, o estado passa para `reservado` (nunca `disponivel`) e inicia a janela de **3 dias** para retirada pelo primeiro aluno da fila. | Máquina de estados dentro do agregado `Exemplar` + coordenação transacional na fatia `devolverExemplar` |
@@ -55,7 +55,7 @@ Consolidação completa do modelo estratégico definido no **Capítulo 1** do cu
 | **Acervo (`acervo`)** | Catalogar obras (`Obra`), indexar e buscar no catálogo | **De Suporte** | Necessário para a Circulação, porém é cadastro/consulta sem regras concorrentes complexas |
 | **Avisos (`avisos`)** | Receber notificações de retorno de reserva e de exemplar novo reservado e enviar e-mail sem duplicidade | **De Suporte** | Apoia RF-04 e encapsula idempotência sobre serviço externo de envio |
 | **Aquisições (`aquisicao`)** | Pedido de compra a fornecedor (`Pedido`, `ItemDoPedido`), recebimento pelo código de barras (`Recebimento`) e entrega dos exemplares novos à Circulação | **De Suporte (implementada, spec 006)** | Mapeada no modelo estratégico (`ItemDoPedido` separado de `Obra` e `Exemplar`) e implementada como o sexto módulo (RN-09 a RN-14, RF-06); suporta a Circulação sem ter as regras do balcão |
-| **Configuração (`configuracao`) & Auditoria (`auditoria`)** | Parâmetro da tabela de multa e trilha imutável de auditoria | **Genérico feito em casa** | Transversal simples: `auditoria` aproveita o mediador transversal e `auditoria.eventos` |
+| **Auditoria (`auditoria`)** | Trilha imutável de quem fez o quê e quando | **Genérico feito em casa** | Transversal simples: `auditoria` aproveita o mediador transversal e `auditoria.eventos` |
 | **Autenticação / E-mail SMTP** | Identidade universitária (ADR-0002) e transporte de e-mail | **Genérico de fora** | Envolvido atrás de portas/adaptadores (`Authenticator`, `EnvioDeEmailPort`) |
 
 ---
@@ -82,7 +82,6 @@ flowchart LR
   ACQ -->|"Linguagem Publicada v1: ExemplaresRecebidos via CirculacaoFacade"| CIRC
   CIRC -->|"Linguagem Publicada v1: ExemplarDevolvido e ExemplarNovoReservado"| NOT["Avisos (Suporte)"]
   NOT -->|"Porta EnvioDeEmailPort"| SMTP["Serviço de E-mail (fora)"]
-  CONF["Configuração (Genérico em casa)"] -.->|"TabelaDeMultaFacade / leitura"| CIRC
   CORE["Auditoria Transversal (core + auditoria)"] -.->|"INSERT na tx do módulo"| CIRC
 ```
 

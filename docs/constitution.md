@@ -11,7 +11,7 @@ Toda mudança na API externa, nos erros RFC 9457 (`/problems/<código>`) ou no e
 Fronteira que depende só de disciplina humana quebra. Neste repositório:
 
 - **No código**: `packages/modules/<módulo>/` só é importado por outro módulo através de `/publico`; `package.json#exports` impede atalhos internos no runtime e o `dependency-cruiser` falha quando um módulo importa o interno de outro, quando `dominio/` importa `infraestrutura/`, `fatias/`, Kysely ou Hono, e quando uma aplicação entra num módulo sem passar por `publico/` ou `module.ts`. Nenhuma regra barra uma fatia que importa outra do mesmo módulo: isso fica para a revisão.
-- **No banco**: cada módulo possui seu próprio schema PostgreSQL e sua própria role `NOLOGIN` (`mod_acervo`, `mod_circulacao`, `mod_avisos`, `mod_configuracao`, `auditoria_reader`). Chaves estrangeiras cruzam apenas tabelas dentro do mesmo schema; referências entre módulos (como `Exemplar.obraId`) guardam somente o UUID.
+- **No banco**: cada módulo possui seu próprio schema PostgreSQL e sua própria role `NOLOGIN` (`mod_acervo`, `mod_circulacao`, `mod_avisos`, `auditoria_reader`). Chaves estrangeiras cruzam apenas tabelas dentro do mesmo schema; referências entre módulos (como `Exemplar.obraId`) guardam somente o UUID.
 
 ## III. Isolamento do domínio e integridade transacional
 

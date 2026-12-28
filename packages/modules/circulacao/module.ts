@@ -1,10 +1,12 @@
 // Registro das rotas HTTP do módulo Circulação (spec 003).
 import type { ApiRouter, Mediator } from "@biblioteca/core";
+import { registrarAtualizarTabelaDeMultaEndpoint } from "./fatias/atualizar-tabela-de-multa/endpoint.ts";
 import { registrarCadastrarExemplarEndpoint } from "./fatias/cadastrar-exemplar/endpoint.ts";
 import { registrarCancelarEmprestimoEndpoint } from "./fatias/cancelar-emprestimo/endpoint.ts";
 import type { CirculacaoDeps } from "./fatias/compartilhado.ts";
 import { registrarConsultarDisponibilidadeDaObraEndpoint } from "./fatias/consultar-disponibilidade-da-obra/endpoint.ts";
 import { registrarConsultarResumoDoAlunoEndpoint } from "./fatias/consultar-resumo-do-aluno/endpoint.ts";
+import { registrarConsultarTabelaDeMultaEndpoint } from "./fatias/consultar-tabela-de-multa/endpoint.ts";
 import { registrarDarBaixaEmExemplarEndpoint } from "./fatias/dar-baixa-em-exemplar/endpoint.ts";
 import { registrarDevolverExemplarEndpoint } from "./fatias/devolver-exemplar/endpoint.ts";
 import { registrarEmprestarExemplarEndpoint } from "./fatias/emprestar-exemplar/endpoint.ts";
@@ -30,5 +32,7 @@ export function registrarCirculacaoModule(app: ApiRouter, mediator: Mediator, de
   registrarRetirarExemplarReservadoEndpoint(app, mediator, deps);
   registrarExpirarReservaEndpoint(app, mediator, deps);
   registrarQuitarMultaEndpoint(app, mediator, deps);
+  registrarConsultarTabelaDeMultaEndpoint(app, mediator, deps);
+  registrarAtualizarTabelaDeMultaEndpoint(app, mediator, deps);
   registrarConsultarResumoDoAlunoEndpoint(app, mediator, deps);
 }

@@ -45,7 +45,7 @@ export const queryKeys = {
   exemplares: (obraId?: string, situacao?: SituacaoDoExemplar, cursor?: string) => ["circulacao", "exemplares", { obraId, situacao, cursor }] as const,
   resumoDoAluno: (matricula: string) => ["circulacao", "resumo-do-aluno", matricula] as const,
   avisos: (matriculaAluno?: string, cursor?: string) => ["avisos", { matriculaAluno, cursor }] as const,
-  tabelaDeMulta: ["configuracao", "tabela-de-multa"] as const,
+  tabelaDeMulta: ["circulacao", "tabela-de-multa"] as const,
   pedidos: (situacao?: SituacaoDoPedido) => ["aquisicao", "pedidos", { situacao }] as const,
   eventosDeAuditoria: (filters: Record<string, string | undefined>) => ["auditoria", "eventos", filters] as const,
 };
@@ -365,7 +365,7 @@ export function useListarAvisos(params: { matriculaAluno?: string; limit?: numbe
 export function useTabelaDeMulta() {
   return useQuery({
     queryKey: queryKeys.tabelaDeMulta,
-    queryFn: () => apiRequest<TabelaDeMultaDto>("/api/v1/configuracao/tabela-de-multa"),
+    queryFn: () => apiRequest<TabelaDeMultaDto>("/api/v1/circulacao/tabela-de-multa"),
   });
 }
 
@@ -373,7 +373,7 @@ export function useAtualizarTabelaDeMultaMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: AtualizarTabelaDeMultaRequest) =>
-      apiRequest<TabelaDeMultaDto>("/api/v1/configuracao/tabela-de-multa", {
+      apiRequest<TabelaDeMultaDto>("/api/v1/circulacao/tabela-de-multa", {
         method: "PATCH",
         body: JSON.stringify(body),
       }),

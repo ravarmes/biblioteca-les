@@ -14,13 +14,16 @@ import { Exemplar } from "../dominio/exemplar.ts";
 import { FixedClock } from "../dominio/objetos-de-valor.ts";
 import { CalendarioConformistaClient } from "../infraestrutura/calendario-client.ts";
 import { InMemoryCirculacaoRepository } from "../infraestrutura/in-memory-circulacao-repo.ts";
+import { InMemoryTabelaDeMultaRepository } from "../infraestrutura/tabela-de-multa-repository.ts";
 import { InMemorySecretaria } from "../infraestrutura/tradutor-da-secretaria.ts";
+import { criarAtualizarTabelaDeMultaHandler } from "./atualizar-tabela-de-multa/handler.ts";
 import { criarCadastrarExemplarHandler } from "./cadastrar-exemplar/handler.ts";
 import { criarCadastrarExemplaresRecebidosHandler } from "./cadastrar-exemplares-recebidos/handler.ts";
 import { criarCancelarEmprestimoHandler } from "./cancelar-emprestimo/handler.ts";
 import type { CirculacaoDeps } from "./compartilhado.ts";
 import { criarConsultarDisponibilidadeDaObraHandler } from "./consultar-disponibilidade-da-obra/handler.ts";
 import { criarConsultarResumoDoAlunoHandler } from "./consultar-resumo-do-aluno/handler.ts";
+import { criarConsultarTabelaDeMultaHandler } from "./consultar-tabela-de-multa/handler.ts";
 import { criarDarBaixaEmExemplarHandler } from "./dar-baixa-em-exemplar/handler.ts";
 import { criarDevolverExemplarHandler } from "./devolver-exemplar/handler.ts";
 import { criarEmprestarExemplarHandler } from "./emprestar-exemplar/handler.ts";
@@ -57,7 +60,7 @@ function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
   const obras = new Map<string, ResumoInternoDaObra>();
   const eventosEntregues: ExemplarDevolvidoEventV1[] = [];
   const eventosDeExemplarNovoEntregues: ExemplarNovoReservadoEventV1[] = [];
-  let valorDiarioCentavos = 100;
+  const tabelaDeMulta = new InMemoryTabelaDeMultaRepository();
 
   const obra1: ResumoInternoDaObra = {
     id: newUuidV7(),
@@ -97,9 +100,6 @@ function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
         return encontradas;
       },
     },
-    tabelaDeMulta: {
-      valorDiarioAtualCentavos: async () => valorDiarioCentavos,
-    },
     avisos: {
       tratarExemplarDevolvido: async (evento) => {
         eventosEntregues.push(evento);
@@ -114,6 +114,7 @@ function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
     calendario: new CalendarioConformistaClient({ dias_letivos: diasLetivos }),
     clock,
     repositoryFor: () => repo,
+    tabelaDeMultaRepositoryFor: () => tabelaDeMulta,
   };
 
   const { mediator, audit } = createInMemoryMediator();
@@ -128,9 +129,6 @@ function buildTestHarness(initialNow = "2026-11-10T10:00:00.000Z") {
     obra2,
     eventosEntregues,
     eventosDeExemplarNovoEntregues,
-    definirValorDiarioCentavos: (centavos: number) => {
-      valorDiarioCentavos = centavos;
-    },
   };
 }
 
@@ -257,8 +255,8 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     expect(listadosSemObra.items.every((exemplar) => exemplar.tituloObra === "Obra não identificada")).toBe(true);
   });
 
-  test("[2.1]-[2.4] [5.3] [5.4] devolução no prazo/atraso, resumo completo do aluno, fallback de obra ausente e quitação", async () => {
-    const { deps, mediator, audit, clock, obras, obra1, definirValorDiarioCentavos } = buildTestHarness("2026-11-10T10:00:00.000Z");
+  test("[2.1]-[2.4] [5.3] [5.4] [7.5] devolução no prazo/atraso, resumo completo do aluno, fallback de obra ausente e quitação", async () => {
+    const { deps, mediator, audit, clock, obras, obra1 } = buildTestHarness("2026-11-10T10:00:00.000Z");
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const principalDaAna = aPrincipal({ role: "aluno", matriculaAluno: "2026-0001" });
     const principalSemMatricula = aPrincipal({ role: "aluno", matriculaAluno: null });
@@ -350,8 +348,8 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
       },
     });
 
-    // Tarifa atualizada para 250 centavos/dia; devolve EX-11 3 dias após 2026-11-30 (= 2026-12-03)
-    definirValorDiarioCentavos(250);
+    // A bibliotecária muda o valor para 250 centavos/dia; devolve EX-11 3 dias após 2026-11-30 (= 2026-12-03)
+    await mediator.send(criarAtualizarTabelaDeMultaHandler(deps), { valorDiarioCentavos: 250, versao: 1 }, { principal: bibliotecaria });
     clock.setNow("2026-12-03T15:00:00.000Z");
     const devolucaoAtrasada = await mediator.send(devolverExemplar, { codigoDeBarras: "EX-11" }, { principal: bibliotecaria });
     expect(devolucaoAtrasada.multa).not.toBeNull();
@@ -1416,5 +1414,46 @@ describe("Cancelar empréstimo registrado por engano (spec 003 História 6, ADR-
     obras.delete(obra1.id);
     const resultado = await cancelar(emprestimo.id);
     expect(resultado.emprestimo.tituloObra).toBe("Obra não identificada");
+  });
+});
+
+describe("Valor diário da multa (spec 003 História 7, ADR-0007 e ADR-0035)", () => {
+  test("[7.1]-[7.4] consulta o valor padrão, ignora valor igual, atualiza com auditoria completa e recusa aluno e versão antiga", async () => {
+    const { deps, mediator, audit } = buildTestHarness("2026-11-10T10:00:00.000Z");
+    const consultarTabelaDeMulta = criarConsultarTabelaDeMultaHandler(deps);
+    const atualizarTabelaDeMulta = criarAtualizarTabelaDeMultaHandler(deps);
+    expect(consultarTabelaDeMulta.name).toBe("circulacao.consultar-tabela-de-multa");
+    expect(consultarTabelaDeMulta.readOnly).toBe(true);
+    expect(atualizarTabelaDeMulta.name).toBe("circulacao.atualizar-tabela-de-multa");
+
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
+    const aluno = aPrincipal({ role: "aluno" });
+
+    const inicial = await mediator.send(consultarTabelaDeMulta, {}, { principal: aluno });
+    expect(inicial).toMatchObject({ id: "padrao", valorDiarioCentavos: 100, versao: 1 });
+    await expect(mediator.send(consultarTabelaDeMulta, {}, { principal: bibliotecaria })).resolves.toEqual(inicial);
+
+    await expect(
+      mediator.send(atualizarTabelaDeMulta, { valorDiarioCentavos: 300, versao: 1 }, { principal: aluno }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+
+    // Mesmo valor: não gera evento de auditoria nem altera a versão
+    const eventosAntes = audit.events.length;
+    const semMudanca = await mediator.send(atualizarTabelaDeMulta, { valorDiarioCentavos: 100, versao: 1 }, { principal: bibliotecaria });
+    expect(semMudanca.versao).toBe(1);
+    expect(audit.events).toHaveLength(eventosAntes);
+
+    const atualizado = await mediator.send(atualizarTabelaDeMulta, { valorDiarioCentavos: 250, versao: 1 }, { principal: bibliotecaria });
+    expect(atualizado).toMatchObject({ valorDiarioCentavos: 250, versao: 2, atualizadoEm: "2026-11-10T10:00:00.000Z" });
+    expect(audit.events.at(-1)).toMatchObject({
+      action: "tabela_de_multa.atualizada",
+      resourceType: "tabela_de_multa",
+      resourceId: "padrao",
+      changes: { valorDiarioCentavos: { antes: 100, depois: 250 } },
+    });
+
+    await expect(
+      mediator.send(atualizarTabelaDeMulta, { valorDiarioCentavos: 500, versao: 1 }, { principal: bibliotecaria }),
+    ).rejects.toMatchObject({ code: "version-conflict", currentVersion: 2 });
   });
 });

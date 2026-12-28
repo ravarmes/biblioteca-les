@@ -33,3 +33,11 @@
 - [x] T015 Fatia `cancelar-emprestimo` com atendimento da fila e auditoria, mais a prova no PostgreSQL (`[6.1]`–`[6.9]`).
 - [x] T016 Tela do balcão: lista de empréstimos ativos com o cancelamento (`[6.10]`).
 - [x] T017 Rodar todos os portões.
+
+## Fase 6: Valor diário da multa (História 7, vinda da spec 005)
+
+- [x] T018 Contrato: rota `/api/v1/circulacao/tabela-de-multa` em `circulacao.yaml` e migration `0009_multa_na_circulacao.sql`, que leva a tabela com o valor e a versão que ela tem.
+- [x] T019 Domínio e fatias `consultar-tabela-de-multa` e `atualizar-tabela-de-multa` dentro de `circulacao` (`[7.1]`–`[7.4]`).
+- [x] T020 `devolver-exemplar` lê o valor vigente na própria transação, sem fachada (`[2.2]`, `[7.5]`).
+- [x] T021 Tela `/multa-e-auditoria`: editor da multa com `VersionConflictBanner` (`[7.6]`).
+- [x] T022 Retirar o módulo `configuracao` e rodar todos os portões.

@@ -445,6 +445,63 @@ multaQuitar:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
+tabelaDeMulta:
+  get:
+    operationId: consultarTabelaDeMulta
+    tags: [circulacao]
+    summary: Consulta o valor diário vigente da multa
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    responses:
+      '200':
+        description: Valor diário vigente da multa, com a versão.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/TabelaDeMulta
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+  patch:
+    operationId: atualizarTabelaDeMulta
+    tags: [circulacao]
+    summary: Atualiza o valor diário da multa com registro obrigatório na auditoria (ADR-0007)
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/AtualizarTabelaDeMultaRequest
+    responses:
+      '200':
+        description: Valor diário atualizado e auditado (`tabela_de_multa.atualizada`).
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/TabelaDeMulta
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '409':
+        $ref: ../components/common.yaml#/responses/Conflict
+
 alunoResumo:
   parameters:
     - $ref: ../components/common.yaml#/parameters/Matricula

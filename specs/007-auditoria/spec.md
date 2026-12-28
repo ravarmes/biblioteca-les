@@ -1,7 +1,7 @@
 # Especificação: Consulta da Trilha de Auditoria
 
 **Pasta da fatia**: `specs/007-auditoria/`
-**Data**: 2026-11-10 (separada da spec 005 em 28/12/2026)
+**Data**: 2026-11-10 (spec própria desde 28/12/2026)
 **Status**: Implementada
 **Módulo(s)**: `auditoria` (`auditoria_reader`)
 
@@ -24,7 +24,7 @@
 - **[1.1]** **Dado** operações auditadas (`obra.catalogada`, `emprestimo.criado`, `exemplar.devolvido`, `tabela_de_multa.atualizada`), **quando** a bibliotecária chama `GET /api/v1/eventos-de-auditoria`, **então** vê os eventos em ordem `id DESC` com ator, ação, resultado, `requestId` e `alteracoes`.
 - **[1.2]** **Dado** filtros `?acao=tabela_de_multa.atualizada&resultado=sucesso` ou janela `?de=...&ate=...` ou paginação por `cursor`, **quando** consulta, **então** retorna apenas os eventos correspondentes sem pular nem repetir itens; `de >= ate` responde `400 /problems/validation-error`.
 - **[1.3]** **Dado** um `aluno` autenticado, **quando** chama `GET /api/v1/eventos-de-auditoria`, **então** recebe `403 /problems/forbidden`.
-- **[1.4]** **Dado** a tela React de "Configurações e Auditoria", **quando** a bibliotecária salva um novo valor de multa, **então** consegue revisar logo abaixo os eventos auditados (`[1.1]`).
+- **[1.4]** **Dado** a tela React "Multa e Auditoria", **quando** a bibliotecária salva um novo valor de multa, **então** consegue revisar logo abaixo os eventos auditados (`[1.1]`).
 
 ### Casos de borda
 

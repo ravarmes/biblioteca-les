@@ -22,11 +22,12 @@ Em projetos modernos guiados por especificação, existem três abordagens poss�
 |---|---|---|---|
 | [`001-esqueleto-e-autenticacao/`](001-esqueleto-e-autenticacao/spec.md) | Núcleo + Autenticação (`health`, `/api/v1/auth/*`) | H1 Saúde do serviço · H2 Sessão universitária (`bibliotecaria`/`aluno`) e `/api/v1/auth/me` | Implementada |
 | [`002-acervo-e-catalogo/`](002-acervo-e-catalogo/spec.md) | `acervo` (Acervo) | H1 Cadastrar obra · H2 Buscar e consultar obras em ≤ 1 s + `AcervoFacade` | Implementada |
-| [`003-circulacao-emprestimos-reservas-multas/`](003-circulacao-emprestimos-reservas-multas/spec.md) | `circulacao` (Circulação — Core) | H1 Emprestar (`emprestarExemplar`) · H2 Devolver (`devolverExemplar`) · H3 Reservar e retirar/expirar (`reservarObra`, `retirarExemplarReservado`, `expirarReserva`) · H4 Renovar (`renovarEmprestimo`) · H5 Cadastrar exemplar (`cadastrarExemplar`), quitar multa (`quitarMulta`) e ver situação do aluno · H6 Cancelar empréstimo registrado por engano (`cancelarEmprestimo`) | Implementada |
+| [`003-circulacao-emprestimos-reservas-multas/`](003-circulacao-emprestimos-reservas-multas/spec.md) | `circulacao` (Circulação — Core) | H1 Emprestar (`emprestarExemplar`) · H2 Devolver (`devolverExemplar`) · H3 Reservar e retirar/expirar (`reservarObra`, `retirarExemplarReservado`, `expirarReserva`) · H4 Renovar (`renovarEmprestimo`) · H5 Cadastrar exemplar (`cadastrarExemplar`), quitar multa (`quitarMulta`) e ver situação do aluno · H6 Cancelar empréstimo registrado por engano (`cancelarEmprestimo`) · H7 Consultar e ajustar o valor diário da multa (`atualizarTabelaDeMulta`) | Implementada |
 | [`004-avisos-e-eventos/`](004-avisos-e-eventos/spec.md) | `avisos` (Avisos) | H1 Processar `ExemplarDevolvido` v1 e despachar e-mail idempotente · H2 Listar avisos do aluno | Implementada |
-| [`005-configuracao/`](005-configuracao/spec.md) | `configuracao` | H1 Consultar e alterar valor diário da multa com `versao` (ADR-0007) | Implementada |
 | [`006-aquisicao-de-exemplares/`](006-aquisicao-de-exemplares/spec.md) | `aquisicao` (Aquisição) + `circulacao` e `avisos` | H1 Abrir pedido de compra · H2 Enviar ao fornecedor · H3 Receber exemplares pelo código de barras · H4 Cadastrar na Circulação e atender a fila (`ExemplaresRecebidos` v1) · H5 Avisar o aluno (`ExemplarNovoReservado` v1) · H6 Cancelar antes do primeiro recebimento · H7 Consultar pedidos e tela da bibliotecária · H8 Encerrar pedido recebido em parte · H9 Cadastro manual também atende a fila | Implementada |
 | [`007-auditoria/`](007-auditoria/spec.md) | `auditoria` | H1 Consultar trilha de auditoria (`auditoria.eventos`) | Implementada |
+
+Não há pasta `005`. Ela era de um módulo Configuração, que só guardava o valor diário da multa; o valor é da Circulação, e a história foi para a spec 003 ([ADR-0035](../docs/adr/0035-valor-da-multa-na-circulacao.md)). As outras pastas ficaram com o número que tinham, porque o código e os testes o citam.
 
 ---
 

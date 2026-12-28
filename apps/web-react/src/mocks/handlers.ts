@@ -378,11 +378,11 @@ export const handlers = [
     return HttpResponse.json({ items, nextCursor: null });
   }),
 
-  http.get("/api/v1/configuracao/tabela-de-multa", () => {
+  http.get("/api/v1/circulacao/tabela-de-multa", () => {
     return HttpResponse.json(mockState.tabelaDeMulta);
   }),
 
-  http.patch("/api/v1/configuracao/tabela-de-multa", async ({ request }) => {
+  http.patch("/api/v1/circulacao/tabela-de-multa", async ({ request }) => {
     const body = (await request.json()) as { valorDiarioCentavos: number; versao: number };
     if (mockState.forcarConflitoNoProximoPatchDaTabelaDeMulta || body.versao !== mockState.tabelaDeMulta.versao) {
       mockState.forcarConflitoNoProximoPatchDaTabelaDeMulta = false;

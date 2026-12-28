@@ -57,7 +57,7 @@
       "id": "pg",
       "type": "database",
       "label": "PostgreSQL 18 / PGlite",
-      "sublabel": "6 módulos · 7 schemas",
+      "sublabel": "5 módulos · 6 schemas",
       "pos": [950, 220],
       "size": [250, 64]
     },
@@ -158,7 +158,7 @@
       "dot": "violet",
       "title": "Isolamento no banco",
       "items": [
-        "7 schemas (auth, acervo, circulacao, aquisicao, avisos, configuracao, auditoria) com roles NOLOGIN",
+        "6 schemas (auth, acervo, circulacao, aquisicao, avisos, auditoria) com roles NOLOGIN",
         "Zero foreign key cruzada entre módulos (ADR-0016, ADR-0017)"
       ]
     },

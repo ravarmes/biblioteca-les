@@ -14,7 +14,8 @@ contracts/db/
 │  ├─ 0005_configuracao.sql
 │  ├─ 0006_auditoria.sql
 │  ├─ 0007_aquisicao.sql
-│  └─ 0008_cancelar_emprestimo.sql
+│  ├─ 0008_cancelar_emprestimo.sql
+│  └─ 0009_multa_na_circulacao.sql
 └─ README.md
 ```
 
@@ -22,7 +23,7 @@ contracts/db/
 - Duas migrations com a mesma versão geram erro explícito antes de tocar o banco.
 - Arquivos em UTF-8 com LF; o checksum é o **SHA-256** hexadecimal minúsculo dos bytes exatos do arquivo.
 - **Migration já aplicada é imutável.** Alterações de esquema seguem expandir -> migrar código -> contrair.
-- Nomes são qualificados com o schema (`acervo.obras`, `circulacao.emprestimos`, `aquisicao.pedidos`, `avisos.envios`, `configuracao.tabelas_de_multa`, `auditoria.eventos`).
+- Nomes são qualificados com o schema (`acervo.obras`, `circulacao.emprestimos`, `aquisicao.pedidos`, `avisos.envios`, `auditoria.eventos`).
 
 ## 2. Schemas e roles
 
@@ -30,11 +31,12 @@ contracts/db/
 |---|---|---|---|
 | Autenticação local (`packages/core` / auth) | `mod_auth` | `auth` | `SELECT, INSERT, UPDATE, DELETE` em `auth.*` |
 | Acervo (`packages/modules/acervo`) | `mod_acervo` | `acervo` | `SELECT, INSERT, UPDATE` em `acervo.obras` + `INSERT` em `auditoria.eventos` |
-| Circulação (`packages/modules/circulacao`) | `mod_circulacao` | `circulacao` | `SELECT, INSERT, UPDATE` em `alunos`, `exemplares`, `emprestimos`, `multas` e `reservas`; só `SELECT, INSERT` em `cancelamentos_de_emprestimo` + `INSERT` em `auditoria.eventos` |
+| Circulação (`packages/modules/circulacao`) | `mod_circulacao` | `circulacao` | `SELECT, INSERT, UPDATE` em `alunos`, `exemplares`, `emprestimos`, `multas` e `reservas`; só `SELECT, INSERT` em `cancelamentos_de_emprestimo`; só `SELECT, UPDATE` em `tabelas_de_multa` + `INSERT` em `auditoria.eventos` |
 | Aquisição (`packages/modules/aquisicao`) | `mod_aquisicao` | `aquisicao` | `SELECT, INSERT, UPDATE` em `pedidos` e `itens_do_pedido`; só `SELECT, INSERT` em `recebimentos` e `exemplares_recebidos` + `INSERT` em `auditoria.eventos` |
 | Avisos (`packages/modules/avisos`) | `mod_avisos` | `avisos` | `SELECT, INSERT` em `avisos.envios` + `INSERT` em `auditoria.eventos` |
-| Configuração (`packages/modules/configuracao`) | `mod_configuracao` | `configuracao` | `SELECT, INSERT, UPDATE` em `configuracao.tabelas_de_multa` + `INSERT` em `auditoria.eventos` |
 | Leitura da auditoria (`packages/modules/auditoria`) | `auditoria_reader` | `auditoria` | Somente `SELECT` em `auditoria.eventos` |
+
+Até a `0008` havia um sétimo schema, `configuracao`, só com o valor diário da multa; a `0009` levou a tabela para `circulacao` e o removeu ([ADR-0035](../../docs/adr/0035-valor-da-multa-na-circulacao.md)). A role `mod_configuracao` continua existindo no servidor, sem privilégio nenhum.
 
 A aplicação executa com uma identidade base sem permissões diretas (`app`, `NOINHERIT`) e, a cada `UnitOfWork`, veste a role do módulo com `SELECT set_config('role', '<role>', true), set_config('search_path', '<schema>, public', true)`.
 

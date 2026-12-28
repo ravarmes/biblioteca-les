@@ -1,6 +1,6 @@
 # ADR-0007: Valor diário da multa em tabela configurável e auditada
 
-- **Status**: Aceita
+- **Status**: Aceita — o lugar da tabela mudou na [ADR-0035](0035-valor-da-multa-na-circulacao.md): ela é da Circulação
 - **Data**: 2026-11-10
 - **Contexto**: Fundação da Biblioteca e RN-04.
 

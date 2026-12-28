@@ -16,10 +16,10 @@ import {
   promoverReservaMaisAntiga,
   resolveClock,
   resolveRepoFactory,
+  resolveTabelaDeMultaRepoFactory,
 } from "../compartilhado.ts";
 
 export interface DevolverExemplarPreparado {
-  readonly valorDiarioCentavos: number;
   readonly tituloObra: string;
 }
 
@@ -27,6 +27,7 @@ export function criarDevolverExemplarHandler(
   deps: CirculacaoDeps,
 ): UseCase<DevolverExemplarRequest, DevolverExemplarResultadoDto, DevolverExemplarPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
+  const tabelaDeMultaRepositoryFor = resolveTabelaDeMultaRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
@@ -35,7 +36,6 @@ export function criarDevolverExemplarHandler(
     allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {
       const codigoDeBarras = CodigoDeBarras.de(input.codigoDeBarras);
-      const valorDiarioCentavos = await deps.tabelaDeMulta.valorDiarioAtualCentavos();
       const exemplar = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarExemplarPorCodigoDeBarras(codigoDeBarras));
       if (!exemplar) {
         throw new ProblemError("not-found", {
@@ -43,10 +43,7 @@ export function criarDevolverExemplarHandler(
         });
       }
       const obra = await deps.acervo.buscarObra(exemplar.obraId);
-      return {
-        valorDiarioCentavos,
-        tituloObra: obra?.titulo ?? "Obra não identificada",
-      };
+      return { tituloObra: obra?.titulo ?? "Obra não identificada" };
     },
     handle: async ({ input, trx, emit, afterCommit, prepared }) => {
       const repo = repositoryFor(trx);
@@ -81,13 +78,15 @@ export function criarDevolverExemplarHandler(
       const emprestimoEncerrado = Emprestimo.reconstituir(emprestimoAtivo).encerrar(todayYmd);
       const emprestimoSalvo = await repo.atualizarEmprestimoComVersao(emprestimoEncerrado.props, emprestimoAtivo.versao);
 
+      // A tabela é da própria Circulação (ADR-0035): a mesma transação lê o valor vigente e grava a multa.
+      const { valorDiarioCentavos } = await tabelaDeMultaRepositoryFor(trx).obterAtual();
       let multaSalvaDto: MultaDto | null = null;
       const multaOuNulo = Multa.criarSeHouverAtraso({
         alunoId: emprestimoAtivo.alunoId,
         emprestimoId: emprestimoSalvo.id,
         dataPrevistaYmd: emprestimoSalvo.dataPrevista,
         dataDevolucaoYmd: todayYmd,
-        valorDiario: Dinheiro.deCentavos(prepared.valorDiarioCentavos),
+        valorDiario: Dinheiro.deCentavos(valorDiarioCentavos),
         nowIso,
       });
       if (multaOuNulo) {

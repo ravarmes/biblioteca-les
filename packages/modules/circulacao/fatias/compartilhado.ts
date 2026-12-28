@@ -4,7 +4,6 @@ import type { EmprestimoDto, ExemplarDevolvidoEventV1, ExemplarDto, ExemplarNovo
 import { type AfterCommitAction, newUuidV7, ProblemError } from "@biblioteca/core";
 import type { AcervoFacade } from "@biblioteca/module-acervo/publico";
 import type { AvisosFacade } from "@biblioteca/module-avisos/publico";
-import type { TabelaDeMultaFacade } from "@biblioteca/module-configuracao/publico";
 import type { EmprestimoProps } from "../dominio/emprestimo.ts";
 import { Exemplar, type ExemplarProps } from "../dominio/exemplar.ts";
 import type { MultaProps } from "../dominio/multa.ts";
@@ -12,15 +11,16 @@ import { type ClockPort, type CodigoDeBarras, type Email, type Matricula, System
 import type { AlunoProps, CalendarioAcademicoPort, CirculacaoRepository, SecretariaPort } from "../dominio/ports.ts";
 import { Reserva, type ReservaProps } from "../dominio/reserva.ts";
 import { type CirculacaoRepositoryFactory, kyselyCirculacaoRepository } from "../infraestrutura/kysely-circulacao-repo.ts";
+import { kyselyTabelaDeMultaRepository, type TabelaDeMultaRepositoryFactory } from "../infraestrutura/tabela-de-multa-repository.ts";
 
 export interface CirculacaoDeps {
   readonly acervo: AcervoFacade;
-  readonly tabelaDeMulta: TabelaDeMultaFacade;
   readonly avisos: AvisosFacade;
   readonly secretaria: SecretariaPort;
   readonly calendario: CalendarioAcademicoPort;
   readonly clock?: ClockPort;
   readonly repositoryFor?: CirculacaoRepositoryFactory;
+  readonly tabelaDeMultaRepositoryFor?: TabelaDeMultaRepositoryFactory;
 }
 
 export function resolveClock(deps: CirculacaoDeps): ClockPort {
@@ -29,6 +29,10 @@ export function resolveClock(deps: CirculacaoDeps): ClockPort {
 
 export function resolveRepoFactory(deps: CirculacaoDeps): CirculacaoRepositoryFactory {
   return deps.repositoryFor ?? kyselyCirculacaoRepository;
+}
+
+export function resolveTabelaDeMultaRepoFactory(deps: CirculacaoDeps): TabelaDeMultaRepositoryFactory {
+  return deps.tabelaDeMultaRepositoryFor ?? kyselyTabelaDeMultaRepository;
 }
 
 export function paraExemplarDto(exemplar: ExemplarProps, tituloObra: string): ExemplarDto {

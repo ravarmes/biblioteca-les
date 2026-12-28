@@ -2,7 +2,7 @@
 
 > Visão de conjunto das decisões registradas em [`docs/adr/`](adr/README.md). Cada seção conecta o modelo de domínio da biblioteca às decisões técnicas de monólito modular, fatias verticais, fronteiras no PostgreSQL, contratos e testes.
 
-> **Páginas interativas `docs/architecture/01` a `06`:** foram ajustadas à mão depois da spec 006 (módulo de Aquisição, sete schemas, migrações `0001..0007`, `CirculacaoFacade` em `publico/`), porque o gerador Archify não estava disponível. O desenho do módulo de Aquisição nas páginas `02` e `05` é provisório (na `02`, fora da moldura `packages/modules`); regenere as seis páginas a partir de `docs/architecture/specs/*.json` quando o gerador estiver à mão. A página `07` e o portal `docs/architecture.html` são escritos à mão.
+> **Páginas interativas `docs/architecture/01` a `06`:** foram ajustadas à mão depois da spec 006 (módulo de Aquisição, `CirculacaoFacade` em `publico/`) e da ADR-0035 (valor da multa na Circulação, cinco módulos, seis schemas, migrações `0001..0009`), porque o gerador Archify não estava disponível. O desenho do módulo de Aquisição nas páginas `02` e `05` é provisório (na `02`, fora da moldura `packages/modules`); regenere as seis páginas a partir de `docs/architecture/specs/*.json` quando o gerador estiver à mão. A página `07` e o portal `docs/architecture.html` são escritos à mão.
 
 ---
 
@@ -24,7 +24,7 @@ flowchart LR
   api -->|"Porta EnvioDeEmailPort<br/>após COMMIT"| mail[Serviço de E-mail<br/>SMTP / fake local]
 ```
 
-- A API sobe como monólito único por padrão (`MODULES=*`) e permite ativar apenas um subconjunto de módulos (`MODULES=acervo` vs `MODULES=circulacao,avisos,configuracao,auditoria`) com comunicação entre módulos trocada de **em processo** para **HTTP interno** (`/internal/v1/...`) via `ACERVO_ADAPTER=http` ([ADR-0009](adr/0009-monolito-modular-com-extracao-provada.md)).
+- A API sobe como monólito único por padrão (`MODULES=*`) e permite ativar apenas um subconjunto de módulos (`MODULES=acervo` vs `MODULES=circulacao,avisos,auditoria`) com comunicação entre módulos trocada de **em processo** para **HTTP interno** (`/internal/v1/...`) via `ACERVO_ADAPTER=http` ([ADR-0009](adr/0009-monolito-modular-com-extracao-provada.md)).
 - A Aquisição (`aquisicao`) fala com o Acervo e a Circulação pelas fachadas em processo (`AcervoFacade` e `CirculacaoFacade`): com ela ativa, a partida exige `acervo` e `circulacao` no mesmo processo, e `MODULES=acervo` não a sobe ([ADR-0031](adr/0031-integracao-da-aquisicao-por-eventos.md)).
 - Integrações externas ficam atrás de portas explícitas: `SecretariaPort` (**ACL** da Secretaria) e `CalendarioAcademicoPort` (**Conformista** do Calendário) ([ADR-0023](adr/0023-integracoes-externas-acl-secretaria-e-conformista-calendario.md)).
 
@@ -41,7 +41,6 @@ flowchart TB
   AUD --> CIRC[Módulo Circulação<br/>circulacao]
   AUD --> ACQ[Módulo Aquisição<br/>aquisicao]
   AUD --> NOT[Módulo Avisos<br/>avisos]
-  AUD --> CONF[Módulo Configuração<br/>configuracao]
   AUD --> ADTR[Módulo Auditoria<br/>auditoria]
 ```
 
@@ -62,7 +61,7 @@ packages/modules/<modulo>/
 
 ---
 
-## 4. Modelo de domínio (Circulação, Acervo, Aquisição, Avisos, Configuração)
+## 4. Modelo de domínio (Circulação, Acervo, Aquisição, Avisos)
 
 ```mermaid
 classDiagram
@@ -172,10 +171,9 @@ classDiagram
 | Schema | Role com privilégios | Tabelas principais | Regra de isolamento |
 |---|---|---|---|
 | `acervo` | `mod_acervo` | `obras` | Busca no próprio banco (≤ 1 s) |
-| `circulacao` | `mod_circulacao` | `alunos`, `exemplares`, `emprestimos`, `cancelamentos_de_emprestimo`, `multas`, `reservas` | Referencia `obra_id` apenas por UUID, sem FK entre schemas |
+| `circulacao` | `mod_circulacao` | `alunos`, `exemplares`, `emprestimos`, `cancelamentos_de_emprestimo`, `multas`, `tabelas_de_multa`, `reservas` | Referencia `obra_id` apenas por UUID, sem FK entre schemas |
 | `aquisicao` | `mod_aquisicao` | `pedidos`, `itens_do_pedido`, `recebimentos`, `exemplares_recebidos` | Referencia `obra_id` apenas por UUID, sem FK entre schemas; `UNIQUE (codigo_de_barras)` e `CHECK (quantidade_recebida BETWEEN 0 AND quantidade)`; `recebimentos` e `exemplares_recebidos` só de acréscimo; `permission denied` em `circulacao.*` e `acervo.*` |
 | `avisos` | `mod_avisos` | `envios` | `chave_de_idempotencia` `UNIQUE` garante aviso único |
-| `configuracao` | `mod_configuracao` | `tabelas_de_multa` | Padrão 100 centavos (R$ 1,00/dia); versão otimista |
 | `auditoria` | INSERT para todos os módulos; SELECT apenas `auditoria_reader` | `eventos` | Somente acréscimo (append-only); sem `UPDATE`/`DELETE` |
 
 Toda unidade de trabalho executa na abertura da transação:
@@ -221,15 +219,15 @@ sequenceDiagram
 sequenceDiagram
   participant U as Navegador (Bibliotecaria)
   participant M as Mediador (packages/core)
-  participant CF as TabelaDeMultaFacade
+  participant AC as AcervoFacade
   participant P as PostgreSQL
   participant EV as AvisosFacade (afterCommit)
   participant EM as EnvioDeEmailPort
   U->>M: POST /api/v1/circulacao/devolucoes (codigoDeBarras)
-  M->>CF: valorDiarioAtualCentavos() via prepare
-  CF-->>M: 100 (ou valor vigente)
+  M->>AC: buscarObra(obraId) via prepare
+  AC-->>M: título da obra
   M->>P: BEGIN + set_config(circulacao, mod_circulacao)
-  M->>P: fecha Emprestimo, calcula Multa se atrasado, verifica a fila de reservas
+  M->>P: fecha Emprestimo, lê o valor diário em tabelas_de_multa, calcula Multa se atrasado, verifica a fila de reservas
   alt existe Reserva aguardando
     M->>P: Exemplar situacao = reservado e Reserva situacao = pronta (3 dias)
   else sem reserva
@@ -275,7 +273,7 @@ Nenhuma fachada de outro módulo é chamada dentro de uma transação: a `Acervo
   - `/meus-emprestimos` — visão do aluno: empréstimos ativos, contagem (ex.: `2 de 3`), prazos, renovação, multas pendentes, reservas na fila e avisos recebidos.
   - `/balcao` — área da bibliotecária: painéis para **Emprestar**, **Devolver**, **Retirar Reserva / Expirar Reserva**, **Quitar Multa**, **Situação do Aluno** e **Acervo & Exemplares** (cadastrar/editar obra + cadastrar/baixar exemplar com código de barras).
   - `/aquisicoes` — área da bibliotecária: abrir pedido de compra (obras do catálogo, quantidade e preço em reais, enviado em centavos), **Enviar**, **Cancelar**, **Receber exemplares** lendo os códigos um a um com a contagem do que falta por item, **Encerrar pedido** (só em pedido recebido em parte; o saldo vira "não entregue") e lista de pedidos paginada por cursor ("Ver mais pedidos" acrescenta a página). O aluno não vê o item no menu.
-  - `/configuracoes-auditoria` — área da bibliotecária: **Tabela de Multa (ADR-0007)** (com tratamento de `409 version-conflict`) e **Trilha de Auditoria (`auditoria.eventos`)**.
+  - `/multa-e-auditoria` — área da bibliotecária: **Tabela de Multa (ADR-0007, ADR-0035)** (com tratamento de `409 version-conflict`) e **Trilha de Auditoria (`auditoria.eventos`)**.
 
 ---
 

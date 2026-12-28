@@ -10,7 +10,6 @@ import {
 import { migrateDatabase } from "@biblioteca/core/migrator";
 import { aPrincipal } from "@biblioteca/core/testing";
 import { criarAcervoFacadeEmProcesso } from "@biblioteca/module-acervo/publico";
-import { criarConfiguracaoHandlersEmProcesso, criarTabelaDeMultaFacadeEmProcesso } from "@biblioteca/module-configuracao/publico";
 import { criarAvisosFacadeEmProcesso, type MensagemDeEmail } from "@biblioteca/module-avisos/publico";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -21,7 +20,9 @@ import { InMemorySecretaria } from "./tradutor-da-secretaria.ts";
 import { CalendarioConformistaClient, gerarDiasLetivos } from "./calendario-client.ts";
 import { InMemoryCirculacaoRepository } from "./in-memory-circulacao-repo.ts";
 import { KyselyCirculacaoRepository, kyselyCirculacaoRepository } from "./kysely-circulacao-repo.ts";
+import { kyselyTabelaDeMultaRepository } from "./tabela-de-multa-repository.ts";
 import { criarCirculacaoFacadeEmProcesso } from "../publico/index.ts";
+import { criarAtualizarTabelaDeMultaHandler } from "../fatias/atualizar-tabela-de-multa/handler.ts";
 import { criarConsultarResumoDoAlunoHandler } from "../fatias/consultar-resumo-do-aluno/handler.ts";
 import { criarEmprestarExemplarHandler } from "../fatias/emprestar-exemplar/handler.ts";
 import { criarReservarObraHandler } from "../fatias/reservar-obra/handler.ts";
@@ -144,7 +145,6 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
 
     const deps: CirculacaoDeps = {
       acervo: criarAcervoFacadeEmProcesso(managed.db),
-      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managed.db),
       avisos: criarAvisosFacadeEmProcesso(mediator, { enviar: async () => undefined }),
       secretaria: new InMemorySecretaria(),
       calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
@@ -173,7 +173,6 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
 
     const deps: CirculacaoDeps = {
       acervo: criarAcervoFacadeEmProcesso(managed.db),
-      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managed.db),
       avisos: criarAvisosFacadeEmProcesso(mediator, { enviar: async () => undefined }),
       secretaria: new InMemorySecretaria(),
       calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
@@ -220,7 +219,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     ).rejects.toMatchObject({ code: "limite-de-emprestimos-atingido" });
   });
 
-  test("[2.2] [1.3 spec 004] [1.5 spec 005] falha ao gravar multa faz rollback total e preserva afterCommit; tarifa antiga fica imutável", async () => {
+  test("[2.2] [7.5] [1.3 spec 004] falha ao gravar multa faz rollback total e preserva afterCommit; tarifa antiga fica imutável", async () => {
     const mensagensEnviadas: MensagemDeEmail[] = [];
     const envioDeEmail = {
       enviar: async (msg: MensagemDeEmail) => {
@@ -236,7 +235,6 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
 
     const baseDeps: CirculacaoDeps = {
       acervo: criarAcervoFacadeEmProcesso(managed.db),
-      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managed.db),
       avisos: criarAvisosFacadeEmProcesso(mediator, envioDeEmail),
       secretaria: new InMemorySecretaria(),
       calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
@@ -322,8 +320,8 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(devolucao.reservaAtendida?.situacao).toBe("pronta");
     expect(mensagensEnviadas).toHaveLength(1);
 
-    // Atualiza tarifa diária no Config para 250 centavos/dia e garante que a multa anterior de Ana continuou 200 centavos
-    const { atualizarTabelaDeMulta } = criarConfiguracaoHandlersEmProcesso();
+    // A bibliotecária muda o valor diário para 250 centavos: a multa anterior de Ana continua 200 centavos
+    const atualizarTabelaDeMulta = criarAtualizarTabelaDeMultaHandler(baseDeps);
     await mediator.send(atualizarTabelaDeMulta, { valorDiarioCentavos: 250, versao: 1 }, { principal: bibliotecaria });
 
     const resumoDaAnaDepoisDaTabela = await mediator.send(
@@ -345,7 +343,6 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     const obraId = await semearObra(managed.db, "Sistemas Distribuídos", "Maarten van Steen");
     const deps: CirculacaoDeps = {
       acervo: criarAcervoFacadeEmProcesso(managed.db),
-      tabelaDeMulta: criarTabelaDeMultaFacadeEmProcesso(managed.db),
       avisos: criarAvisosFacadeEmProcesso(mediator, {
         enviar: async (mensagem) => {
           mensagensEnviadas.push(mensagem);
@@ -381,6 +378,23 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     });
     return { mediator, deps, mensagensEnviadas, resumoDaAna, auditoriaDaAquisicao, evento };
   }
+
+  test("[7.3] duas alterações do valor da multa a partir da mesma versão: o SQL grava a primeira e recusa a segunda", async () => {
+    // Direto no repositório: pela fatia, o domínio barraria a versão antiga antes de o SQL rodar.
+    const alterar = (valorDiarioCentavos: number) =>
+      runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, async (trx) =>
+        kyselyTabelaDeMultaRepository(trx).atualizarComVersao(
+          { id: "padrao", valorDiarioCentavos, versao: 1, atualizadoEm: "2026-11-10T10:00:00.000Z" },
+          1,
+        ),
+      );
+
+    expect(await alterar(250)).toMatchObject({ valorDiarioCentavos: 250, versao: 2 });
+    await expect(alterar(300)).rejects.toMatchObject({ code: "version-conflict", currentVersion: 2 });
+
+    const vigente = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) => kyselyTabelaDeMultaRepository(trx).obterAtual());
+    expect(vigente).toMatchObject({ valorDiarioCentavos: 250, versao: 2 });
+  });
 
   test("[4.2] [4.4] [4.5] CirculacaoFacade em processo: buscarCodigosDeBarrasCadastrados lê só o cadastrado e tratarExemplaresRecebidos atende a fila uma vez só", async () => {
     const { mediator, deps, mensagensEnviadas, resumoDaAna, auditoriaDaAquisicao, evento } = await umaObraComAnaAguardando();

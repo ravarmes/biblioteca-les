@@ -8,6 +8,7 @@ import type { ExemplarProps } from "./exemplar.ts";
 import type { MultaProps } from "./multa.ts";
 import type { CodigoDeBarras, Matricula } from "./objetos-de-valor.ts";
 import type { ReservaProps } from "./reserva.ts";
+import type { TabelaDeMultaProps } from "./tabela-de-multa.ts";
 
 export type { AlunoDaSecretaria, AlunoProps };
 
@@ -85,6 +86,12 @@ export interface CirculacaoRepository {
   buscarProximaReservaDaFila(obraId: string): Promise<ReservaProps | null>;
   listarReservasAtivasPorAluno(alunoId: string): Promise<ReservaProps[]>;
   listarReservasPorAluno(alunoId: string): Promise<ReservaProps[]>;
+}
+
+/** O valor diário da multa (ADR-0035): um registro só, com versão própria e sem relação com os outros agregados. */
+export interface TabelaDeMultaRepository {
+  obterAtual(): Promise<TabelaDeMultaProps>;
+  atualizarComVersao(proximo: TabelaDeMultaProps, versaoEsperada: number): Promise<TabelaDeMultaProps>;
 }
 
 export interface SecretariaPort {

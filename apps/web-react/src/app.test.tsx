@@ -130,7 +130,7 @@ describe("Frontend React da Biblioteca Universitária (MSW + Testing Library)", 
     expect(screen.getByText(/Só um empréstimo ativo pode ser cancelado/i)).toBeInTheDocument();
   });
 
-  test("[spec 005 [1.6]] [spec 007 [1.4]] tela de multa trata 409 version-conflict com recarga segura e exibe trilha de auditoria", async () => {
+  test("[spec 003 [7.6]] [spec 007 [1.4]] tela de multa trata 409 version-conflict com recarga segura e exibe trilha de auditoria", async () => {
     const user = userEvent.setup();
     mockState.currentUser = {
       userId: "0193b2c0-0000-7000-8000-000000000001",
@@ -140,7 +140,7 @@ describe("Frontend React da Biblioteca Universitária (MSW + Testing Library)", 
       matriculaAluno: null,
     };
     mockState.forcarConflitoNoProximoPatchDaTabelaDeMulta = true;
-    renderApp("/configuracoes-auditoria");
+    renderApp("/multa-e-auditoria");
 
     expect(await screen.findByText(/Tarifa vigente:/i)).toBeInTheDocument();
 

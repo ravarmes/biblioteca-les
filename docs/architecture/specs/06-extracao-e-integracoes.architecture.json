@@ -42,7 +42,7 @@
       "id": "api_circ",
       "type": "backend",
       "label": "Processo Balcão",
-      "sublabel": "MODULES=circulacao,avisos,configuracao,auditoria",
+      "sublabel": "MODULES=circulacao,avisos,auditoria",
       "pos": [380, 350],
       "size": [270, 64],
       "tag": "ACERVO_ADAPTER=http"

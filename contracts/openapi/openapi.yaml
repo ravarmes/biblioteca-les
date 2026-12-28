@@ -32,8 +32,6 @@ tags:
     description: Pedidos de compra, recebimento de exemplares e encerramento (`mod_aquisicao`)
   - name: avisos
     description: Avisos disparados por eventos de domínio (`mod_avisos`)
-  - name: configuracao
-    description: Parâmetros administrativos e tabela de multa (`mod_configuracao`)
   - name: auditoria
     description: Consulta da trilha de auditoria (`auditoria_reader`)
 paths:
@@ -75,6 +73,8 @@ paths:
     $ref: ./paths/circulacao.yaml#/reservaExpirar
   /api/v1/circulacao/multas/{multaId}/quitar:
     $ref: ./paths/circulacao.yaml#/multaQuitar
+  /api/v1/circulacao/tabela-de-multa:
+    $ref: ./paths/circulacao.yaml#/tabelaDeMulta
   /api/v1/circulacao/alunos/{matricula}/resumo:
     $ref: ./paths/circulacao.yaml#/alunoResumo
   /api/v1/aquisicao/pedidos:
@@ -91,8 +91,6 @@ paths:
     $ref: ./paths/aquisicao.yaml#/pedidoEncerrar
   /api/v1/avisos:
     $ref: ./paths/avisos.yaml#/avisos
-  /api/v1/configuracao/tabela-de-multa:
-    $ref: ./paths/configuracao.yaml#/tabelaDeMulta
   /api/v1/eventos-de-auditoria:
     $ref: ./paths/auditoria.yaml#/eventosDeAuditoria
 components:
