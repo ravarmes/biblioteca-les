@@ -20,15 +20,20 @@ você abrir na ferramenta e comparar com o seu, e o que a ferramenta exporta del
 
 ## O que muda em relação aos vídeos
 
-Os vídeos das atividades param numa versão reduzida: um caso de uso escrito por inteiro, um dicionário de campos, um
-requisito não funcional. Aqui o projeto está completo: 34 requisitos funcionais, 22 casos de uso com 104 critérios de aceite e
-31 tarefas no cronograma. O que aparece nos vídeos continua com o mesmo nome e o mesmo número: o `RF13` é Emprestar exemplar, e o
+Os vídeos das atividades param numa versão reduzida: um caso de uso escrito por inteiro, um dicionário de campos, duas
+regras de negócio, um requisito não funcional. Aqui o projeto está completo: 34 requisitos funcionais, 14 regras de negócio, 22
+casos de uso com 104 critérios de aceite e 31 tarefas no cronograma. O que aparece nos vídeos continua com o mesmo nome e o mesmo número: o `RF13` é Emprestar exemplar, e o
 `UC01` tem os quatro passos com que ele fica depois da atividade 08.
 
 Um caso de uso é uma fatia e uma tarefa no cronograma, e pode atender vários requisitos. O cadastro mostra bem: cadastrar,
 listar, visualizar e dar baixa em exemplar são quatro requisitos, de `RF09` a `RF12`, e um caso de uso só, o `UC17`, Manter
 exemplar. Já cada ação do balcão é um caso de uso próprio. Devolver (`UC03`) e cancelar (`UC16`) são dois: devolver encerra um
 empréstimo que aconteceu, e cancelar desfaz um que foi registrado por engano.
+
+Regra de negócio e requisito não funcional ficam em listas separadas. A regra valeria até com fichas de papel: "cada aluno pode
+manter no máximo 3 empréstimos ativos" é a `RN-02`. Ela é escrita uma vez, na seção 4 do Documento de Requisitos, e os requisitos e os
+critérios de aceite apontam para ela pelo número. O requisito não funcional diz como o sistema se comporta, traz a medida que o
+confere e fica na seção 3: o tempo de resposta da busca é o `RNF01`.
 
 O cronograma é um exemplo: as pessoas, as horas e os valores são inventados, e a ferramenta conta os dias de segunda a sexta,
 sem descontar os feriados.

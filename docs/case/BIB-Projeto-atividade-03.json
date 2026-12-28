@@ -51,7 +51,9 @@
             "purpose": "Ler a matrícula no balcão e trazer da Secretaria o nome, o e-mail e a situação da matrícula.",
             "subConcept": "Aluno",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-06 (enunciado em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-06"
+            ]
           },
           {
             "id": "RF02",
@@ -83,7 +85,10 @@
             "actor": "Aluno, Bibliotecária",
             "purpose": "Encontrar obras por título, autor, assunto ou ISBN.",
             "subConcept": "Obra",
-            "linkedUseCaseIds": []
+            "linkedUseCaseIds": [],
+            "supplementaryIds": [
+              "RNF01"
+            ]
           },
           {
             "id": "RF06",
@@ -116,7 +121,9 @@
             "purpose": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
             "subConcept": "Exemplar",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-13 — exemplar novo de obra com fila, comprado ou cadastrado à mão, vai para a reserva mais antiga: nasce reservado, com 3 dias para a retirada, e o aluno é avisado."
+            "businessRuleIds": [
+              "RN-13"
+            ]
           },
           {
             "id": "RF10",
@@ -133,7 +140,9 @@
             "purpose": "Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado.",
             "subConcept": "Exemplar",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-07"
+            ]
           },
           {
             "id": "RF12",
@@ -246,7 +255,14 @@
             "purpose": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
             "subConcept": "Empréstimo",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-01 — aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais.\nRN-02 — cada aluno pode manter no máximo 3 empréstimos ativos ao mesmo tempo.\nRN-03 — todo empréstimo aponta um aluno e um exemplar físico, cada um pelo seu identificador.\nRN-05 — o prazo do empréstimo e da renovação é de 14 dias letivos, contados pelo calendário acadêmico.\nRN-06 — só aluno com matrícula ativa na Secretaria pode tomar empréstimo ou registrar reserva.\nRN-07 — o exemplar está disponível, emprestado, reservado ou baixado. Devolvido com fila de reserva na obra, ele passa a reservado, nunca a disponível, e o primeiro da fila tem 3 dias para retirá-lo."
+            "businessRuleIds": [
+              "RN-01",
+              "RN-02",
+              "RN-03",
+              "RN-05",
+              "RN-06",
+              "RN-07"
+            ]
           },
           {
             "id": "RF14",
@@ -255,7 +271,9 @@
             "purpose": "Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê.",
             "subConcept": "Empréstimo",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-07"
+            ]
           },
           {
             "id": "RF15",
@@ -272,7 +290,11 @@
             "purpose": "Estender o prazo de um empréstimo ativo.",
             "subConcept": "Empréstimo",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-01, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-01",
+              "RN-05",
+              "RN-07"
+            ]
           },
           {
             "id": "RF17",
@@ -281,7 +303,9 @@
             "purpose": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
             "subConcept": "Reserva",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-06 (enunciado em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-06"
+            ]
           },
           {
             "id": "RF18",
@@ -290,7 +314,12 @@
             "purpose": "Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo.",
             "subConcept": "Reserva",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-01, RN-02, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-01",
+              "RN-02",
+              "RN-05",
+              "RN-07"
+            ]
           },
           {
             "id": "RF19",
@@ -299,7 +328,9 @@
             "purpose": "Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.",
             "subConcept": "Reserva",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-07"
+            ]
           },
           {
             "id": "RF20",
@@ -308,7 +339,11 @@
             "purpose": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
             "subConcept": "Devolução",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-04 — a multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo.\nRN-08 — a devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva.\nRN-07 (enunciado em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-04",
+              "RN-07",
+              "RN-08"
+            ]
           },
           {
             "id": "RF21",
@@ -317,7 +352,9 @@
             "purpose": "Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.",
             "subConcept": "Multa",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-01 (enunciado em Emprestar exemplar)"
+            "businessRuleIds": [
+              "RN-01"
+            ]
           },
           {
             "id": "RF22",
@@ -334,7 +371,12 @@
             "purpose": "Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.",
             "subConcept": "Multa",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-04 (enunciado em Devolver exemplar)"
+            "businessRuleIds": [
+              "RN-04"
+            ],
+            "supplementaryIds": [
+              "RNF04"
+            ]
           },
           {
             "id": "RF24",
@@ -343,7 +385,9 @@
             "purpose": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
             "subConcept": "Aquisição de exemplares",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-09 — só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero."
+            "businessRuleIds": [
+              "RN-09"
+            ]
           },
           {
             "id": "RF25",
@@ -352,7 +396,9 @@
             "purpose": "Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares.",
             "subConcept": "Aquisição de exemplares",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-10 — o pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento."
+            "businessRuleIds": [
+              "RN-10"
+            ]
           },
           {
             "id": "RF26",
@@ -361,7 +407,12 @@
             "purpose": "Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele.",
             "subConcept": "Aquisição de exemplares",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-11 — no recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro.\nRN-12 — os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares.\nRN-10 (enunciado em Enviar pedido ao fornecedor)\nRN-13 (enunciado em Cadastrar exemplar)"
+            "businessRuleIds": [
+              "RN-10",
+              "RN-11",
+              "RN-12",
+              "RN-13"
+            ]
           },
           {
             "id": "RF27",
@@ -370,7 +421,9 @@
             "purpose": "Desistir de um pedido do qual nada chegou.",
             "subConcept": "Aquisição de exemplares",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-10 (enunciado em Enviar pedido ao fornecedor)"
+            "businessRuleIds": [
+              "RN-10"
+            ]
           },
           {
             "id": "RF28",
@@ -379,7 +432,9 @@
             "purpose": "Fechar o pedido que o fornecedor não vai completar.",
             "subConcept": "Aquisição de exemplares",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-14 — pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue."
+            "businessRuleIds": [
+              "RN-14"
+            ]
           },
           {
             "id": "RF29",
@@ -396,7 +451,10 @@
             "purpose": "Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo.",
             "subConcept": "Aviso",
             "linkedUseCaseIds": [],
-            "nonFunctionalNotes": "RN-08 (enunciado em Devolver exemplar)\nRN-13 (enunciado em Cadastrar exemplar)"
+            "businessRuleIds": [
+              "RN-08",
+              "RN-13"
+            ]
           },
           {
             "id": "RF31",
@@ -638,6 +696,9 @@
             "purpose": "Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta.",
             "subConcept": "Histórico de alterações",
             "linkedUseCaseIds": [],
+            "supplementaryIds": [
+              "RNF04"
+            ],
             "reportKey": "relatorio-2"
           }
         ],
@@ -758,25 +819,101 @@
         "id": "RNF01",
         "category": "Desempenho",
         "name": "Tempo de resposta da busca",
-        "description": "A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo."
+        "description": "A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo.",
+        "measure": "Com 1.000 obras no acervo, 95% das buscas respondem nesse tempo."
       },
       {
         "id": "RNF02",
         "category": "Implementação",
         "name": "Fronteira entre as áreas",
-        "description": "Cada área do sistema só acessa os dados de outra pela interface que ela oferece, e uma verificação automática acusa a quebra."
+        "description": "Cada área do sistema só acessa os dados de outra pela interface que ela oferece.",
+        "measure": "Uma verificação automática, que roda junto com os testes, acusa a quebra."
       },
       {
         "id": "RNF03",
         "category": "Confiabilidade",
         "name": "Testes das regras",
-        "description": "Todo critério de aceite tem um teste automatizado, e os testes das regras de negócio alcançam nota de mutação de pelo menos 80%."
+        "description": "Os testes automatizados acusam a regra de negócio que alguém quebrar.",
+        "measure": "Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%."
       },
       {
         "id": "RNF04",
         "category": "Segurança",
         "name": "Histórico de alterações",
-        "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado."
+        "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.",
+        "measure": "O teste de cada operação confere o registro, e o banco só deixa incluir."
+      }
+    ],
+    "businessRules": [
+      {
+        "id": "RN-01",
+        "statement": "Aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais.",
+        "type": "Restrição"
+      },
+      {
+        "id": "RN-02",
+        "statement": "Cada aluno pode manter no máximo 3 empréstimos ativos ao mesmo tempo.",
+        "type": "Restrição"
+      },
+      {
+        "id": "RN-03",
+        "statement": "Todo empréstimo aponta um aluno e um exemplar físico, cada um pelo seu identificador.",
+        "type": "Fato"
+      },
+      {
+        "id": "RN-04",
+        "statement": "A multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo.",
+        "type": "Cálculo"
+      },
+      {
+        "id": "RN-05",
+        "statement": "O prazo do empréstimo e da renovação é de 14 dias letivos, contados pelo calendário acadêmico.",
+        "type": "Cálculo"
+      },
+      {
+        "id": "RN-06",
+        "statement": "Só aluno com matrícula ativa na Secretaria pode tomar empréstimo ou registrar reserva.",
+        "type": "Restrição"
+      },
+      {
+        "id": "RN-07",
+        "statement": "O exemplar está disponível, emprestado, reservado ou baixado. Devolvido com fila de reserva na obra, ele passa a reservado, nunca a disponível, e o primeiro da fila tem 3 dias para retirá-lo.",
+        "type": "Ativador de ação"
+      },
+      {
+        "id": "RN-08",
+        "statement": "A devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva.",
+        "type": "Restrição"
+      },
+      {
+        "id": "RN-09",
+        "statement": "Só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero.",
+        "type": "Restrição"
+      },
+      {
+        "id": "RN-10",
+        "statement": "O pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento.",
+        "type": "Restrição"
+      },
+      {
+        "id": "RN-11",
+        "statement": "No recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro.",
+        "type": "Restrição"
+      },
+      {
+        "id": "RN-12",
+        "statement": "Os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares.",
+        "type": "Ativador de ação"
+      },
+      {
+        "id": "RN-13",
+        "statement": "Exemplar novo de obra com fila, comprado ou cadastrado à mão, vai para a reserva mais antiga: nasce reservado, com 3 dias para a retirada, e o aluno é avisado.",
+        "type": "Ativador de ação"
+      },
+      {
+        "id": "RN-14",
+        "statement": "Pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue.",
+        "type": "Restrição"
       }
     ]
   },
