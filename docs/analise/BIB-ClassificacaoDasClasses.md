@@ -24,3 +24,7 @@
 `Emprestimo` e `Multa` fazem parte do agregado `Aluno`, e `Cancelamento` acompanha o `Emprestimo` que foi cancelado; `ItemDoPedido` e `Recebimento`, do agregado `Pedido`. A Aquisição também
 usa `Dinheiro` e `CodigoDeBarras`, mas com classes próprias: um contexto não importa o domínio do outro. O diagrama mostra só as
 da Circulação.
+
+Toda raiz de agregado e toda entidade tem `id`; objeto de valor não tem. Quem aponta para outra classe guarda uma cópia do `id` dela:
+o `obraId` do `Exemplar` é o `id` da `Obra`. Como a `Obra` é de outro contexto, o Acervo, não há linha no diagrama nem chave estrangeira no banco
+([ADR-0016](../adr/0016-fronteira-no-banco-schema-e-role-por-modulo.md)).

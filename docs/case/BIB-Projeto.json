@@ -3866,29 +3866,35 @@
           {
             "id": "Reserva-a1",
             "visibility": "-",
-            "name": "alunoId",
+            "name": "id",
             "type": "String"
           },
           {
             "id": "Reserva-a2",
             "visibility": "-",
-            "name": "obraId",
+            "name": "alunoId",
             "type": "String"
           },
           {
             "id": "Reserva-a3",
             "visibility": "-",
-            "name": "exemplarAtribuidoId",
+            "name": "obraId",
             "type": "String"
           },
           {
             "id": "Reserva-a4",
             "visibility": "-",
-            "name": "situacao",
+            "name": "exemplarAtribuidoId",
             "type": "String"
           },
           {
             "id": "Reserva-a5",
+            "visibility": "-",
+            "name": "situacao",
+            "type": "String"
+          },
+          {
+            "id": "Reserva-a6",
             "visibility": "-",
             "name": "expiraEm",
             "type": "Date"
@@ -3931,23 +3937,29 @@
           {
             "id": "Aluno-a1",
             "visibility": "-",
+            "name": "id",
+            "type": "String"
+          },
+          {
+            "id": "Aluno-a2",
+            "visibility": "-",
             "name": "matricula",
             "type": "Matricula"
           },
           {
-            "id": "Aluno-a2",
+            "id": "Aluno-a3",
             "visibility": "-",
             "name": "nome",
             "type": "String"
           },
           {
-            "id": "Aluno-a3",
+            "id": "Aluno-a4",
             "visibility": "-",
             "name": "email",
             "type": "Email"
           },
           {
-            "id": "Aluno-a4",
+            "id": "Aluno-a5",
             "visibility": "-",
             "name": "situacaoMatricula",
             "type": "String"
@@ -3997,47 +4009,53 @@
           {
             "id": "Emprestimo-a1",
             "visibility": "-",
-            "name": "alunoId",
+            "name": "id",
             "type": "String"
           },
           {
             "id": "Emprestimo-a2",
             "visibility": "-",
-            "name": "exemplarId",
+            "name": "alunoId",
             "type": "String"
           },
           {
             "id": "Emprestimo-a3",
             "visibility": "-",
-            "name": "obraId",
+            "name": "exemplarId",
             "type": "String"
           },
           {
             "id": "Emprestimo-a4",
             "visibility": "-",
-            "name": "dataEmprestimo",
-            "type": "Date"
+            "name": "obraId",
+            "type": "String"
           },
           {
             "id": "Emprestimo-a5",
             "visibility": "-",
-            "name": "dataPrevista",
+            "name": "dataEmprestimo",
             "type": "Date"
           },
           {
             "id": "Emprestimo-a6",
             "visibility": "-",
-            "name": "dataDevolucao",
+            "name": "dataPrevista",
             "type": "Date"
           },
           {
             "id": "Emprestimo-a7",
             "visibility": "-",
+            "name": "dataDevolucao",
+            "type": "Date"
+          },
+          {
+            "id": "Emprestimo-a8",
+            "visibility": "-",
             "name": "quantidadeRenovacoes",
             "type": "int"
           },
           {
-            "id": "Emprestimo-a8",
+            "id": "Emprestimo-a9",
             "visibility": "-",
             "name": "situacao",
             "type": "String"
@@ -4111,35 +4129,41 @@
           {
             "id": "Multa-a1",
             "visibility": "-",
-            "name": "alunoId",
+            "name": "id",
             "type": "String"
           },
           {
             "id": "Multa-a2",
             "visibility": "-",
-            "name": "emprestimoId",
+            "name": "alunoId",
             "type": "String"
           },
           {
             "id": "Multa-a3",
             "visibility": "-",
+            "name": "emprestimoId",
+            "type": "String"
+          },
+          {
+            "id": "Multa-a4",
+            "visibility": "-",
             "name": "diasDeAtraso",
             "type": "int"
           },
           {
-            "id": "Multa-a4",
+            "id": "Multa-a5",
             "visibility": "-",
             "name": "valorDiario",
             "type": "Dinheiro"
           },
           {
-            "id": "Multa-a5",
+            "id": "Multa-a6",
             "visibility": "-",
             "name": "valor",
             "type": "Dinheiro"
           },
           {
-            "id": "Multa-a6",
+            "id": "Multa-a7",
             "visibility": "-",
             "name": "situacao",
             "type": "String"
@@ -4247,17 +4271,23 @@
           {
             "id": "Exemplar-a1",
             "visibility": "-",
-            "name": "obraId",
+            "name": "id",
             "type": "String"
           },
           {
             "id": "Exemplar-a2",
             "visibility": "-",
+            "name": "obraId",
+            "type": "String"
+          },
+          {
+            "id": "Exemplar-a3",
+            "visibility": "-",
             "name": "codigoDeBarras",
             "type": "CodigoDeBarras"
           },
           {
-            "id": "Exemplar-a3",
+            "id": "Exemplar-a4",
             "visibility": "-",
             "name": "situacao",
             "type": "String"
@@ -4333,23 +4363,29 @@
           {
             "id": "Obra-a1",
             "visibility": "-",
+            "name": "id",
+            "type": "String"
+          },
+          {
+            "id": "Obra-a2",
+            "visibility": "-",
             "name": "titulo",
             "type": "TituloDaObra"
           },
           {
-            "id": "Obra-a2",
+            "id": "Obra-a3",
             "visibility": "-",
             "name": "autores",
             "type": "String[]"
           },
           {
-            "id": "Obra-a3",
+            "id": "Obra-a4",
             "visibility": "-",
             "name": "assunto",
             "type": "String"
           },
           {
-            "id": "Obra-a4",
+            "id": "Obra-a5",
             "visibility": "-",
             "name": "isbn",
             "type": "Isbn"
@@ -4416,29 +4452,35 @@
           {
             "id": "Pedido-a1",
             "visibility": "-",
-            "name": "nomeFornecedor",
+            "name": "id",
             "type": "String"
           },
           {
             "id": "Pedido-a2",
             "visibility": "-",
-            "name": "situacao",
+            "name": "nomeFornecedor",
             "type": "String"
           },
           {
             "id": "Pedido-a3",
             "visibility": "-",
+            "name": "situacao",
+            "type": "String"
+          },
+          {
+            "id": "Pedido-a4",
+            "visibility": "-",
             "name": "enviadoEm",
             "type": "Date"
           },
           {
-            "id": "Pedido-a4",
+            "id": "Pedido-a5",
             "visibility": "-",
             "name": "canceladoEm",
             "type": "Date"
           },
           {
-            "id": "Pedido-a5",
+            "id": "Pedido-a6",
             "visibility": "-",
             "name": "encerradoEm",
             "type": "Date"
@@ -4495,23 +4537,29 @@
           {
             "id": "ItemDoPedido-a1",
             "visibility": "-",
-            "name": "obraId",
+            "name": "id",
             "type": "String"
           },
           {
             "id": "ItemDoPedido-a2",
             "visibility": "-",
+            "name": "obraId",
+            "type": "String"
+          },
+          {
+            "id": "ItemDoPedido-a3",
+            "visibility": "-",
             "name": "quantidade",
             "type": "int"
           },
           {
-            "id": "ItemDoPedido-a3",
+            "id": "ItemDoPedido-a4",
             "visibility": "-",
             "name": "precoUnitario",
             "type": "Dinheiro"
           },
           {
-            "id": "ItemDoPedido-a4",
+            "id": "ItemDoPedido-a5",
             "visibility": "-",
             "name": "quantidadeRecebida",
             "type": "int"
@@ -4547,11 +4595,17 @@
           {
             "id": "Recebimento-a1",
             "visibility": "-",
+            "name": "id",
+            "type": "String"
+          },
+          {
+            "id": "Recebimento-a2",
+            "visibility": "-",
             "name": "recebidoEm",
             "type": "Date"
           },
           {
-            "id": "Recebimento-a2",
+            "id": "Recebimento-a3",
             "visibility": "-",
             "name": "codigosDeBarras",
             "type": "CodigoDeBarras[]"
@@ -4572,23 +4626,29 @@
           {
             "id": "Aviso-a1",
             "visibility": "-",
-            "name": "destinatario",
+            "name": "id",
             "type": "String"
           },
           {
             "id": "Aviso-a2",
             "visibility": "-",
-            "name": "assunto",
+            "name": "destinatario",
             "type": "String"
           },
           {
             "id": "Aviso-a3",
             "visibility": "-",
-            "name": "mensagem",
+            "name": "assunto",
             "type": "String"
           },
           {
             "id": "Aviso-a4",
+            "visibility": "-",
+            "name": "mensagem",
+            "type": "String"
+          },
+          {
+            "id": "Aviso-a5",
             "visibility": "-",
             "name": "reservaId",
             "type": "String"
@@ -4617,11 +4677,17 @@
           {
             "id": "TabelaDeMulta-a1",
             "visibility": "-",
+            "name": "id",
+            "type": "String"
+          },
+          {
+            "id": "TabelaDeMulta-a2",
+            "visibility": "-",
             "name": "valorDiario",
             "type": "Dinheiro"
           },
           {
-            "id": "TabelaDeMulta-a2",
+            "id": "TabelaDeMulta-a3",
             "visibility": "-",
             "name": "atualizadoEm",
             "type": "Date"
