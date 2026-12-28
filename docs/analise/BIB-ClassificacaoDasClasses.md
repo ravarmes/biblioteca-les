@@ -8,7 +8,7 @@
 | Obra           | aggregate root | Acervo       |
 | Pedido         | aggregate root | Aquisição    |
 | Aviso          | aggregate root | Avisos       |
-| TabelaDeMulta  | aggregate root | Configuração |
+| TabelaDeMulta  | aggregate root | Circulação   |
 | Emprestimo     | entity         | Circulação   |
 | Multa          | entity         | Circulação   |
 | ItemDoPedido   | entity         | Aquisição    |

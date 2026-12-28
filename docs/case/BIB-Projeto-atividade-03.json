@@ -1528,14 +1528,14 @@
     },
     {
       "id": "23",
-      "name": "Circulação · Manter exemplar",
+      "name": "Circulação · Ajustar valor diário da multa",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 16,
+      "durationHours": 8,
       "iteration": 3,
-      "priority": "Média",
+      "priority": "Baixa",
       "status": "Pendente",
       "dependencies": [
         "22"
@@ -1550,6 +1550,34 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
+        "RF22",
+        "RF23"
+      ]
+    },
+    {
+      "id": "24",
+      "name": "Circulação · Manter exemplar",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 16,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "23"
+      ],
+      "predecessors": [
+        {
+          "taskId": "23",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
         "RF09",
         "RF10",
         "RF11",
@@ -1557,7 +1585,7 @@
       ]
     },
     {
-      "id": "24",
+      "id": "25",
       "name": "Aquisição · Cancelar pedido de compra",
       "assignedResourceIds": [
         "res-1798413042393"
@@ -1584,35 +1612,8 @@
       ]
     },
     {
-      "id": "25",
-      "name": "Aquisição · Encerrar pedido recebido em parte",
-      "assignedResourceIds": [
-        "res-1798413042393"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Baixa",
-      "status": "Pendente",
-      "dependencies": [
-        "24"
-      ],
-      "predecessors": [
-        {
-          "taskId": "24",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF28"
-      ]
-    },
-    {
       "id": "26",
-      "name": "Configuração · Ajustar valor diário da multa",
+      "name": "Aquisição · Encerrar pedido recebido em parte",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1634,8 +1635,7 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF22",
-        "RF23"
+        "RF28"
       ]
     },
     {
@@ -1761,12 +1761,12 @@
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
-        "23",
+        "24",
         "30"
       ],
       "predecessors": [
         {
-          "taskId": "23",
+          "taskId": "24",
           "type": "FS",
           "lagDays": 0
         },

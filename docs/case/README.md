@@ -70,9 +70,9 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 | 003, `[5.3]` | `UC04` Quitar multa |
 | 003, `[5.4]` | `UC18` Consultar situação do aluno |
 | 003, `[6.1]` a `[6.10]` | `UC16` Cancelar empréstimo, na mesma ordem |
+| 003, `[7.1]` a `[7.6]` | `UC15` Ajustar valor diário da multa |
 | 004, história 1 | `UC06` Avisar o aluno |
 | 004, história 2 | `UC21` Consultar avisos enviados |
-| 005, história 1 | `UC15` Ajustar valor diário da multa |
 | 006, histórias 1 e 2 | `UC05` Abrir pedido de compra e `UC12` Enviar pedido ao fornecedor |
 | 006, histórias 3 e 4 | `UC08` Receber exemplares |
 | 006, história 5 | `UC06` Avisar o aluno |

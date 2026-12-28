@@ -2408,7 +2408,7 @@
       "actors": [
         "Bibliotecária"
       ],
-      "context": "Configuração",
+      "context": "Circulação",
       "preConditions": [
         "Existe um valor em vigor na tabela (RN-04)."
       ],
@@ -4470,12 +4470,12 @@
       {
         "id": "classe-TabelaDeMulta",
         "type": "uml_class",
-        "x": 1930,
+        "x": 20,
         "y": 590,
         "width": 200,
         "height": 90,
         "label": "TabelaDeMulta",
-        "fillColor": "#fef08a",
+        "fillColor": "#fed7aa",
         "attributes": [
           {
             "id": "TabelaDeMulta-a1",
@@ -5150,6 +5150,35 @@
     },
     {
       "id": "23",
+      "name": "Circulação · Ajustar valor diário da multa",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "22"
+      ],
+      "predecessors": [
+        {
+          "taskId": "22",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF22",
+        "RF23"
+      ],
+      "linkedUseCaseId": "DCU15"
+    },
+    {
+      "id": "24",
       "name": "Circulação · Manter exemplar",
       "assignedResourceIds": [
         "res-1798413041627"
@@ -5160,11 +5189,11 @@
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "22"
+        "23"
       ],
       "predecessors": [
         {
-          "taskId": "22",
+          "taskId": "23",
           "type": "FS",
           "lagDays": 0
         }
@@ -5180,7 +5209,7 @@
       "linkedUseCaseId": "DCU17"
     },
     {
-      "id": "24",
+      "id": "25",
       "name": "Aquisição · Cancelar pedido de compra",
       "assignedResourceIds": [
         "res-1798413042393"
@@ -5208,36 +5237,8 @@
       "linkedUseCaseId": "DCU13"
     },
     {
-      "id": "25",
-      "name": "Aquisição · Encerrar pedido recebido em parte",
-      "assignedResourceIds": [
-        "res-1798413042393"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Baixa",
-      "status": "Pendente",
-      "dependencies": [
-        "24"
-      ],
-      "predecessors": [
-        {
-          "taskId": "24",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF28"
-      ],
-      "linkedUseCaseId": "DCU14"
-    },
-    {
       "id": "26",
-      "name": "Configuração · Ajustar valor diário da multa",
+      "name": "Aquisição · Encerrar pedido recebido em parte",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -5259,10 +5260,9 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF22",
-        "RF23"
+        "RF28"
       ],
-      "linkedUseCaseId": "DCU15"
+      "linkedUseCaseId": "DCU14"
     },
     {
       "id": "27",
@@ -5391,12 +5391,12 @@
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
-        "23",
+        "24",
         "30"
       ],
       "predecessors": [
         {
-          "taskId": "23",
+          "taskId": "24",
           "type": "FS",
           "lagDays": 0
         },
