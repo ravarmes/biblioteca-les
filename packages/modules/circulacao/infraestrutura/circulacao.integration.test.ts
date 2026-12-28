@@ -26,6 +26,7 @@ import { criarConsultarResumoDoAlunoHandler } from "../fatias/consultar-resumo-d
 import { criarEmprestarExemplarHandler } from "../fatias/emprestar-exemplar/handler.ts";
 import { criarReservarObraHandler } from "../fatias/reservar-obra/handler.ts";
 import { criarCadastrarExemplarHandler } from "../fatias/cadastrar-exemplar/handler.ts";
+import { criarCancelarEmprestimoHandler } from "../fatias/cancelar-emprestimo/handler.ts";
 import { criarDevolverExemplarHandler } from "../fatias/devolver-exemplar/handler.ts";
 import type { CirculacaoDeps } from "../fatias/compartilhado.ts";
 
@@ -283,6 +284,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
           buscarEmprestimoPorId: (id) => inner.buscarEmprestimoPorId(id),
           buscarEmprestimoAtivoPorExemplar: (exemplarId) => inner.buscarEmprestimoAtivoPorExemplar(exemplarId),
           atualizarEmprestimoComVersao: (emprestimo, versaoEsperada) => inner.atualizarEmprestimoComVersao(emprestimo, versaoEsperada),
+          registrarCancelamentoDeEmprestimo: (cancelamento) => inner.registrarCancelamentoDeEmprestimo(cancelamento),
           listarEmprestimosAtivosPorAluno: (alunoId) => inner.listarEmprestimosAtivosPorAluno(alunoId),
           buscarMultaPorId: (multaId) => inner.buscarMultaPorId(multaId),
           atualizarMultaComVersao: (multa, versaoEsperada) => inner.atualizarMultaComVersao(multa, versaoEsperada),
@@ -444,5 +446,97 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     await expect(facade.buscarCodigosDeBarrasCadastrados(["AQ-0601", "AQ-0602"])).resolves.toEqual(["AQ-0601", "AQ-0602"]);
     expect((await resumoDaAna()).reservas).toMatchObject([{ situacao: "pronta", codigoDeBarrasAtribuido: "AQ-0601" }]);
     expect(mensagensEnviadas).toHaveLength(1);
+  });
+
+  test("[6.1] [6.2] [6.3] cancelar no PostgreSQL: o empréstimo fica com situação cancelado, o cancelamento guarda quem, quando e por quê, a reserva da Ana é atendida e o e-mail sai depois do COMMIT", async () => {
+    const { mediator, deps, mensagensEnviadas, resumoDaAna } = await umaObraComAnaAguardando();
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
+    const [ativo] = (
+      await mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
+    ).emprestimosAtivos;
+
+    const resultado = await mediator.send(
+      criarCancelarEmprestimoHandler(deps),
+      { emprestimoId: ativo!.id, motivo: "Lido o código do livro errado.", versao: ativo!.versao },
+      { principal: bibliotecaria },
+    );
+    expect(resultado.exemplar.situacao).toBe("reservado");
+    expect(mensagensEnviadas).toHaveLength(1);
+    expect((await resumoDaAna()).reservas[0]?.situacao).toBe("pronta");
+
+    const gravado = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, async (trx) => {
+      const linhas = await sql<Record<string, unknown>>`
+        SELECT e.situacao, e.data_devolucao, c.motivo, c.cancelado_por, c.cancelado_em
+        FROM circulacao.emprestimos e JOIN circulacao.cancelamentos_de_emprestimo c ON c.emprestimo_id = e.id
+        WHERE e.id = ${ativo!.id}::uuid
+      `.execute(trx);
+      return linhas.rows;
+    });
+    expect(gravado).toEqual([
+      {
+        situacao: "cancelado",
+        data_devolucao: null,
+        motivo: "Lido o código do livro errado.",
+        cancelado_por: bibliotecaria.userId,
+        cancelado_em: new Date("2026-12-21T10:00:00.000Z"),
+      },
+    ]);
+  });
+
+  test("[6.2] o cancelamento só se acrescenta: a aplicação não altera, não apaga e não grava um segundo para o mesmo empréstimo", async () => {
+    const { mediator, deps } = await umaObraComAnaAguardando();
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
+    const [ativo] = (
+      await mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
+    ).emprestimosAtivos;
+    const cancelar = () =>
+      mediator.send(
+        criarCancelarEmprestimoHandler(deps),
+        { emprestimoId: ativo!.id, motivo: "Matrícula errada.", versao: ativo!.versao },
+        { principal: bibliotecaria },
+      );
+
+    // Dois cliques: o segundo encontra o empréstimo já cancelado.
+    const respostas = await Promise.allSettled([cancelar(), cancelar()]);
+    expect(respostas.filter((resposta) => resposta.status === "fulfilled")).toHaveLength(1);
+    expect(respostas.find((resposta) => resposta.status === "rejected")).toMatchObject({ reason: { code: "sem-emprestimo-ativo" } });
+
+    const naCirculacao = (comando: ReturnType<typeof sql>) =>
+      runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, async (trx) => comando.execute(trx));
+    await expect(naCirculacao(sql`UPDATE circulacao.cancelamentos_de_emprestimo SET motivo = 'outro'`)).rejects.toThrowError(/permission denied/);
+    await expect(naCirculacao(sql`DELETE FROM circulacao.cancelamentos_de_emprestimo`)).rejects.toThrowError(/permission denied/);
+    await expect(
+      naCirculacao(sql`
+        INSERT INTO circulacao.cancelamentos_de_emprestimo (emprestimo_id, motivo, cancelado_por, cancelado_em)
+        VALUES (${ativo!.id}::uuid, 'de novo', ${bibliotecaria.userId}::uuid, now())
+      `),
+    ).rejects.toThrowError(/duplicate key/);
+  });
+
+  test("[6.9] devolver e cancelar ao mesmo tempo: a versão do empréstimo barra quem grava por último", async () => {
+    const { mediator, deps } = await umaObraComAnaAguardando();
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
+    const [ativo] = (
+      await mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
+    ).emprestimosAtivos;
+
+    // Um balcão lê o empréstimo para devolver, e o outro o cancela antes de o primeiro gravar
+    const lido = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) => kyselyCirculacaoRepository(trx).buscarEmprestimoPorId(ativo!.id));
+    await mediator.send(
+      criarCancelarEmprestimoHandler(deps),
+      { emprestimoId: ativo!.id, motivo: "Matrícula errada.", versao: ativo!.versao },
+      { principal: bibliotecaria },
+    );
+
+    await expect(
+      runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) =>
+        kyselyCirculacaoRepository(trx).atualizarEmprestimoComVersao(
+          { ...lido!, situacao: "devolvido", dataDevolucao: "2026-12-21", versao: lido!.versao + 1 },
+          lido!.versao,
+        ),
+      ),
+    ).rejects.toMatchObject({ code: "version-conflict" });
+    const depois = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) => kyselyCirculacaoRepository(trx).buscarEmprestimoPorId(ativo!.id));
+    expect(depois).toMatchObject({ situacao: "cancelado", dataDevolucao: null });
   });
 });

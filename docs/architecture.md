@@ -172,7 +172,7 @@ classDiagram
 | Schema | Role com privilégios | Tabelas principais | Regra de isolamento |
 |---|---|---|---|
 | `acervo` | `mod_acervo` | `obras` | Busca no próprio banco (≤ 1 s) |
-| `circulacao` | `mod_circulacao` | `alunos`, `exemplares`, `emprestimos`, `multas`, `reservas` | Referencia `obra_id` apenas por UUID, sem FK entre schemas |
+| `circulacao` | `mod_circulacao` | `alunos`, `exemplares`, `emprestimos`, `cancelamentos_de_emprestimo`, `multas`, `reservas` | Referencia `obra_id` apenas por UUID, sem FK entre schemas |
 | `aquisicao` | `mod_aquisicao` | `pedidos`, `itens_do_pedido`, `recebimentos`, `exemplares_recebidos` | Referencia `obra_id` apenas por UUID, sem FK entre schemas; `UNIQUE (codigo_de_barras)` e `CHECK (quantidade_recebida BETWEEN 0 AND quantidade)`; `recebimentos` e `exemplares_recebidos` só de acréscimo; `permission denied` em `circulacao.*` e `acervo.*` |
 | `avisos` | `mod_avisos` | `envios` | `chave_de_idempotencia` `UNIQUE` garante aviso único |
 | `configuracao` | `mod_configuracao` | `tabelas_de_multa` | Padrão 100 centavos (R$ 1,00/dia); versão otimista |

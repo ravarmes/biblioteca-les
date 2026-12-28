@@ -107,6 +107,37 @@
 - **[5.4]** **Dado** um aluno autenticado consultando a própria matrícula (`GET /api/v1/circulacao/alunos/{matricula}/resumo`) ou a bibliotecária consultando qualquer aluno, **quando** chama o endpoint, **então** vê `emprestimosAtivos`, `reservas`, `multas` e `quantidadeEmprestimosAtivos/limiteEmprestimos`; se um aluno tentar consultar a matrícula de outro aluno, recebe `403 /problems/forbidden` (`RF-05`).
 - **[5.5]** **Dado** as telas React da Circulação ("Balcão da Bibliotecária" e "Meus Empréstimos"), **quando** usadas no navegador, **então** o usuário realiza empréstimo, devolução com exibição da multa/reserva criada, reserva no catálogo, renovação, retirada/expiração de reserva e quitação de multa em `pt-BR`.
 
+---
+
+### História 6 — Cancelar empréstimo registrado por engano (`cancelarEmprestimo`) (Prioridade: P2)
+
+**Ator**: Bibliotecária (`bibliotecaria`)
+**Alteração**: história acrescentada em 28/12/2026 ([ADR-0034](../../docs/adr/0034-cancelar-emprestimo-registrado-por-engano.md)). No CASE é o `UC16`, e os critérios seguem a mesma ordem.
+**Fluxo principal (Cockpit)**:
+1. No balcão, a bibliotecária consulta a matrícula, escolhe o empréstimo ativo e pede o cancelamento.
+2. O sistema pede o motivo; ela escreve e confirma (`POST /api/v1/circulacao/emprestimos/{emprestimoId}/cancelar` com `{ motivo, versao }`).
+3. Numa só transação, o `Emprestimo` passa a `"cancelado"`, o motivo, quem cancelou e quando ficam em `circulacao.cancelamentos_de_emprestimo`, o `Exemplar` volta a `"disponivel"` e `emprestimo.cancelado` é auditado.
+
+**Fluxos alternativos / exceções**:
+- **1a.** Usuário com papel `aluno` -> `403 /problems/forbidden`.
+- **2a.** Motivo em branco ou acima de 200 caracteres -> `400 /problems/validation-error` no campo `motivo`.
+- **3a.** Empréstimo já devolvido ou já cancelado -> `409 /problems/sem-emprestimo-ativo`.
+- **3b.** `versao` defasada -> `409 /problems/version-conflict`.
+- **3c.** Há reserva `"aguardando"` na obra -> o exemplar vai para a mais antiga, como na devolução (`RN-07`).
+
+**Critérios de aceite**:
+
+- **[6.1]** **Dado** um empréstimo `"ativo"` de uma obra sem fila, **quando** a bibliotecária o cancela com um motivo, **então** ele passa a `"cancelado"` e o exemplar volta a `"disponivel"`.
+- **[6.2]** **Dado** um empréstimo cancelado, **quando** alguém consulta o histórico, **então** o registro continua lá, com o motivo, quem cancelou e quando, e a aplicação não consegue alterar nem apagar o cancelamento.
+- **[6.3]** **Dado** uma obra com reserva `"aguardando"`, **quando** o empréstimo é cancelado, **então** a reserva mais antiga passa a `"pronta"` por 3 dias, o exemplar passa a `"reservado"` e o aluno é avisado depois do `COMMIT` (`RN-07`).
+- **[6.4]** **Dado** um empréstimo `"devolvido"` ou já `"cancelado"`, **quando** a bibliotecária tenta cancelar, **então** recebe `409 /problems/sem-emprestimo-ativo` e nada muda.
+- **[6.5]** **Dado** o motivo em branco, **quando** ela confirma, **então** o campo `motivo` acusa o erro e nada muda.
+- **[6.6]** **Dado** um empréstimo já vencido, **quando** é cancelado, **então** nenhuma multa é criada.
+- **[6.7]** **Dado** um aluno com 3 empréstimos ativos, **quando** um deles é cancelado, **então** ele pode tomar outro emprestado (`RN-02`).
+- **[6.8]** **Dado** um aluno autenticado, **quando** tenta cancelar um empréstimo, mesmo o próprio, **então** recebe `403 /problems/forbidden`.
+- **[6.9]** **Dado** uma `versao` defasada ou dois cancelamentos simultâneos, **quando** enviados, **então** só um vale e o outro recebe `409`.
+- **[6.10]** **Dado** a tela do balcão, **quando** a bibliotecária cancela um empréstimo, **então** a tela pede o motivo antes de confirmar e o empréstimo sai da lista de ativos.
+
 ### Casos de borda
 
 - Transição de estados proibida em `Exemplar` (ex.: `baixado -> disponivel` ou `disponivel -> reservado` sem devolução) lançando erro de invariante no domínio (`dominio/`) -> testada sem banco em `circulacao-dominio.test.ts` e morta pelo Stryker.
@@ -117,18 +148,19 @@
 ### Requisitos funcionais & Contrato da API
 
 - Contrato em `contracts/openapi/paths/circulacao.yaml`.
-- Tabelas `circulacao.*` em `contracts/db/migrations/0003_circulacao.sql`.
+- Tabelas `circulacao.*` em `contracts/db/migrations/0003_circulacao.sql`; a situação `cancelado` e `circulacao.cancelamentos_de_emprestimo`, em `0008_cancelar_emprestimo.sql`.
 - Nenhuma FK para `acervo.obras` ou `avisos.*`.
 
 ### Regras de negócio, Auditoria e Telemetria
 
 - Implementa integralmente `RN-01` a `RN-08`.
-- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `multa.quitada`.
+- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `emprestimo.cancelado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `multa.quitada`.
 
 ## Critérios de sucesso *(obrigatório)*
 
-- **CS-001**: Todos os critérios `[1.1]` a `[5.5]` verificados por testes automatizados, com taxa de mutação ≥ 80% no domínio de Circulação (`Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva`, `calcularDataPrevista`, `calcularMultaPorAtraso`).
+- **CS-001**: Todos os critérios `[1.1]` a `[6.10]` verificados por testes automatizados, com taxa de mutação ≥ 80% no domínio de Circulação (`Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva`, `calcularDataPrevista`, `calcularMultaPorAtraso`).
 
 ## Fora do escopo
 
 - Processamento agendado em background (cron) para expirar reservas automaticamente — neste projeto a expiração é acionada explicitamente pela bibliotecária (`expirarReserva`) após o prazo de 3 dias.
+- Reabrir a reserva que o aluno já tinha retirado: cancelado o empréstimo, a reserva continua `"concluida"`, e o aluno que ainda quer a obra reserva de novo.

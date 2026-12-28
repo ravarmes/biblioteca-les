@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   AbrirPedidoRequestSchema,
   AtualizarTabelaDeMultaRequestSchema,
+  CancelarEmprestimoRequestSchema,
   CatalogarObraRequestSchema,
   CodigoDeBarrasSchema,
   ExemplarDevolvidoEventV1Schema,
@@ -11,6 +12,7 @@ import {
   ListarPedidosQuerySchema,
   PROBLEM_CODES,
   ReceberExemplaresRequestSchema,
+  SituacaoDoEmprestimoSchema,
   SituacaoDoPedidoSchema,
 } from "./index.ts";
 
@@ -53,6 +55,26 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
       reservaAtendida: null,
     });
     expect(parsed.codigoDeBarras).toBe("LIB-101");
+  });
+
+  test("[6.5] cancelar empréstimo exige motivo escrito, com até 200 caracteres, e a versão lida", () => {
+    expect(CancelarEmprestimoRequestSchema.parse({ motivo: "  matrícula errada  ", versao: 1 })).toEqual({
+      motivo: "matrícula errada",
+      versao: 1,
+    });
+    expect(CancelarEmprestimoRequestSchema.parse({ motivo: "m".repeat(200), versao: 1 }).motivo).toHaveLength(200);
+    for (const invalido of [
+      { versao: 1 },
+      { motivo: "", versao: 1 },
+      { motivo: "   ", versao: 1 },
+      { motivo: "m".repeat(201), versao: 1 },
+      { motivo: "matrícula errada" },
+      { motivo: "matrícula errada", versao: 0 },
+      { motivo: "matrícula errada", versao: 1, canceladoPor: "outra pessoa" },
+    ]) {
+      expect(() => CancelarEmprestimoRequestSchema.parse(invalido)).toThrow();
+    }
+    expect(SituacaoDoEmprestimoSchema.options).toEqual(["ativo", "devolvido", "cancelado"]);
   });
 
   describe("Aquisição (spec 006)", () => {

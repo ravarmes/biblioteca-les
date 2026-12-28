@@ -3,7 +3,7 @@ import type { SituacaoDaMulta, SituacaoDaReserva, SituacaoDoEmprestimo, Situacao
 import { decodeCursor, newUuidV7, type PageResult, ProblemError, toPage, typed } from "@biblioteca/core";
 import { type Kysely, sql } from "kysely";
 import { Aluno, type AlunoDaSecretaria, type AlunoProps } from "../dominio/aluno.ts";
-import type { EmprestimoProps } from "../dominio/emprestimo.ts";
+import type { Cancelamento, EmprestimoProps } from "../dominio/emprestimo.ts";
 import type { ExemplarProps } from "../dominio/exemplar.ts";
 import type { MultaProps } from "../dominio/multa.ts";
 import { CodigoDeBarras, Dinheiro, Email, Matricula } from "../dominio/objetos-de-valor.ts";
@@ -478,6 +478,18 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
       ORDER BY id DESC
     `.execute(this.#trx);
     return res.rows.map(mapearEmprestimo);
+  }
+
+  async registrarCancelamentoDeEmprestimo(cancelamento: Cancelamento): Promise<void> {
+    await sql`
+      INSERT INTO circulacao.cancelamentos_de_emprestimo (emprestimo_id, motivo, cancelado_por, cancelado_em)
+      VALUES (
+        ${cancelamento.emprestimoId}::uuid,
+        ${cancelamento.motivo},
+        ${cancelamento.canceladoPor}::uuid,
+        ${cancelamento.canceladoEm}::timestamptz
+      )
+    `.execute(this.#trx);
   }
 
   async inserirMulta(multa: MultaProps): Promise<MultaProps> {

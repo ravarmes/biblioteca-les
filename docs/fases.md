@@ -10,7 +10,7 @@ Roteiro de construção para uma única stack (**Node.js + TypeScript + React**)
 - ADRs `0001`–`0008` (históricas da biblioteca) + `0009`–`0030` (arquitetura Node + React; depois, a `0033` substituiu a `0030`).
 - Arquitetura documentada em [`docs/architecture.md`](architecture.md), [`docs/architecture.html`](architecture.html) e `docs/architecture/`.
 - Contratos OpenAPI 3.1.1 (`contracts/openapi/`) e SQL PostgreSQL 18 (`contracts/db/`).
-- Specs `001` a `005` completas com `spec.md`, `plan.md` e `tasks.md`.
+- Specs `001` a `005` e `007` completas com `spec.md`, `plan.md` e `tasks.md`.
 
 ## Fase 1 — Monorepo, núcleo transversal (`packages/core`) e contratos executáveis
 
@@ -29,11 +29,11 @@ Roteiro de construção para uma única stack (**Node.js + TypeScript + React**)
 - Módulo `acervo` (`Obra`, busca paginada ≤ 1 s, cadastro pela bibliotecária e fachada `AcervoFacade.buscarObra(id)`).
 - Front React inicial com shell autenticado, busca no catálogo e testes Vitest + MSW.
 
-## Fase 3 — Circulação (Core), Avisos e Configuração/Auditoria (`specs/003`, `004`, `005`)
+## Fase 3 — Circulação (Core), Avisos e Configuração/Auditoria (`specs/003`, `004`, `005`, `007`)
 
 **Objetivo**: entregar todo o coração da biblioteca e as integrações de borda.
 
-- `circulacao`: `Exemplar` (código de barras + estados), `Aluno` (invariantes RN-01/RN-02 + `versao`), `Emprestimo`, `Multa`, `Reserva`, serviços puros `calcularDataPrevista` (Conformista `Calendário`, 14 dias letivos) e `calcularMultaPorAtraso`, ACL `Secretaria` (`tradutor-da-secretaria.ts`), fatias `emprestarExemplar`, `devolverExemplar`, `renovarEmprestimo`, `reservarObra`, `retirarExemplarReservado`, `expirarReserva`, `quitarMulta`, `cadastrarExemplar`, consultas do aluno e do balcão.
+- `circulacao`: `Exemplar` (código de barras + estados), `Aluno` (invariantes RN-01/RN-02 + `versao`), `Emprestimo`, `Multa`, `Reserva`, serviços puros `calcularDataPrevista` (Conformista `Calendário`, 14 dias letivos) e `calcularMultaPorAtraso`, ACL `Secretaria` (`tradutor-da-secretaria.ts`), fatias `emprestarExemplar`, `devolverExemplar`, `renovarEmprestimo`, `reservarObra`, `retirarExemplarReservado`, `expirarReserva`, `quitarMulta`, `cadastrarExemplar`, `cancelarEmprestimo`, consultas do aluno e do balcão.
 - `avisos`: assinatura de `ExemplarDevolvido` v1 + `EnvioDeEmailPort` com garantia de idempotência por `chaveDeIdempotencia`.
 - `configuracao` & `auditoria`: valor diário da multa em tabela (ADR-0007) com auditoria automática + API/UI de consulta da trilha `auditoria.eventos`.
 - Telas React completas para **Aluno** (Catálogo, Meus Empréstimos/Multas/Reservas/Avisos) e **Bibliotecária** (Balcão: Emprestar, Devolver, Retirar Reserva, Quitar Multa, Acervo & Exemplares, Tabela de Multa, Auditoria).

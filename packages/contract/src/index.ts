@@ -69,7 +69,7 @@ export const CodigoDeBarrasSchema = z
 
 export const RoleSchema = z.enum(["bibliotecaria", "aluno"]);
 export const SituacaoDoExemplarSchema = z.enum(["disponivel", "emprestado", "reservado", "baixado"]);
-export const SituacaoDoEmprestimoSchema = z.enum(["ativo", "devolvido"]);
+export const SituacaoDoEmprestimoSchema = z.enum(["ativo", "devolvido", "cancelado"]);
 export const SituacaoDaReservaSchema = z.enum(["aguardando", "pronta", "concluida", "expirada", "cancelada"]);
 export const SituacaoDaMultaSchema = z.enum(["pendente", "quitada"]);
 export const SituacaoDoPedidoSchema = z.enum([
@@ -355,6 +355,28 @@ export interface ExpirarReservaResultadoDto {
   readonly reservaExpirada: ReservaDto;
   readonly exemplar: ExemplarDto;
   readonly reservaPromovida: ReservaDto | null;
+}
+
+/** Cancelar um empréstimo registrado por engano (spec 003 [6.1]): o motivo é obrigatório e fica no histórico. */
+export const CancelarEmprestimoRequestSchema = z
+  .object({
+    motivo: z.string().trim().min(1, "motivo é obrigatório").max(200, "motivo tem no máximo 200 caracteres"),
+    versao: z.number().int("versão deve ser inteira").min(1, "versão mínima é 1"),
+  })
+  .strict();
+export type CancelarEmprestimoRequest = z.infer<typeof CancelarEmprestimoRequestSchema>;
+
+export interface CancelamentoDeEmprestimoDto {
+  readonly motivo: string;
+  readonly canceladoPor: string;
+  readonly canceladoEm: string;
+}
+
+export interface CancelarEmprestimoResultadoDto {
+  readonly emprestimo: EmprestimoDto;
+  readonly exemplar: ExemplarDto;
+  readonly cancelamento: CancelamentoDeEmprestimoDto;
+  readonly reservaAtendida: ReservaDto | null;
 }
 
 export interface ResumoDoAlunoDto {

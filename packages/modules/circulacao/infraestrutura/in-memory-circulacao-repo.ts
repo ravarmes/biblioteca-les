@@ -1,6 +1,6 @@
 import { decodeCursor, type PageResult, ProblemError, toPage } from "@biblioteca/core";
 import { Aluno, type AlunoDaSecretaria, type AlunoProps, type PartesDoAluno } from "../dominio/aluno.ts";
-import type { EmprestimoProps } from "../dominio/emprestimo.ts";
+import type { Cancelamento, EmprestimoProps } from "../dominio/emprestimo.ts";
 import type { ExemplarProps } from "../dominio/exemplar.ts";
 import type { MultaProps } from "../dominio/multa.ts";
 import type { CodigoDeBarras, Matricula } from "../dominio/objetos-de-valor.ts";
@@ -11,6 +11,7 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
   readonly alunos = new Map<string, AlunoProps>();
   readonly exemplares = new Map<string, ExemplarProps>();
   readonly emprestimos = new Map<string, EmprestimoProps>();
+  readonly cancelamentos = new Map<string, Cancelamento>();
   readonly multas = new Map<string, MultaProps>();
   readonly reservas = new Map<string, ReservaProps>();
 
@@ -194,6 +195,10 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
     return Array.from(this.emprestimos.values())
       .filter((emprestimo) => emprestimo.alunoId === alunoId && emprestimo.situacao === "ativo")
       .sort((a, b) => (a.id > b.id ? -1 : 1));
+  }
+
+  async registrarCancelamentoDeEmprestimo(cancelamento: Cancelamento): Promise<void> {
+    this.cancelamentos.set(cancelamento.emprestimoId, cancelamento);
   }
 
   async inserirMulta(multa: MultaProps): Promise<MultaProps> {

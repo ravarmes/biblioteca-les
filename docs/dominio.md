@@ -10,7 +10,7 @@ Consolidação completa do modelo estratégico definido no **Capítulo 1** do cu
 
 | ID | Descrição | Fatias / Casos de uso associados |
 |---|---|---|
-| **RF-01** | A bibliotecária registra no balcão o empréstimo, a devolução, a renovação, o cadastro de exemplar, a baixa de exemplar (ele sai do acervo), a retirada do exemplar reservado pelo aluno e a expiração da reserva. | `emprestarExemplar`, `devolverExemplar`, `renovarEmprestimo`, `cadastrarExemplar`, `darBaixaEmExemplar`, `retirarExemplarReservado`, `expirarReserva` |
+| **RF-01** | A bibliotecária registra no balcão o empréstimo, a devolução, a renovação, o cancelamento do empréstimo registrado por engano, o cadastro de exemplar, a baixa de exemplar (ele sai do acervo), a retirada do exemplar reservado pelo aluno e a expiração da reserva. | `emprestarExemplar`, `devolverExemplar`, `renovarEmprestimo`, `cancelarEmprestimo`, `cadastrarExemplar`, `darBaixaEmExemplar`, `retirarExemplarReservado`, `expirarReserva` |
 | **RF-02** | O aluno vê os exemplares que tem emprestados, prazos de devolução, reservas na fila e multas pendentes (podendo quitá-las no balcão). | `consultarMeuResumo`, `consultarResumoDoAluno`, `quitarMulta` |
 | **RF-03** | O aluno reserva uma obra cujo exemplar está emprestado e recebe a prioridade FIFO quando o exemplar retornar. | `reservarObra`, `listarMinhasReservas`, `retirarExemplarReservado` |
 | **RF-04** | O sistema avisa o aluno por e-mail quando o exemplar reservado volta ao balcão ou quando um exemplar novo é reservado para ele (uma reserva gera no máximo um e-mail, com entrega garantidamente idempotente). | Eventos `ExemplarDevolvido` e `ExemplarNovoReservado`, `enviarAviso`, `enviarAvisoDeExemplarNovo`, `listarMeusAvisos` |
@@ -51,7 +51,7 @@ Consolidação completa do modelo estratégico definido no **Capítulo 1** do cu
 
 | Subdomínio | Responsabilidade | Classificação | Justificativa estratégica |
 |---|---|---|---|
-| **Circulação (`circulacao`)** | Emprestar, devolver, renovar, reservar, retirar reserva, calcular e quitar multas, validar regras do balcão e cadastrar o exemplar novo atendendo a fila | **Principal (Core)** | Reúne o diferencial e as regras próprias da biblioteca (RN-01 a RN-08 e RN-13) |
+| **Circulação (`circulacao`)** | Emprestar, devolver, renovar, cancelar o empréstimo registrado por engano, reservar, retirar reserva, calcular e quitar multas, validar regras do balcão e cadastrar o exemplar novo atendendo a fila | **Principal (Core)** | Reúne o diferencial e as regras próprias da biblioteca (RN-01 a RN-08 e RN-13) |
 | **Acervo (`acervo`)** | Catalogar obras (`Obra`), indexar e buscar no catálogo | **De Suporte** | Necessário para a Circulação, porém é cadastro/consulta sem regras concorrentes complexas |
 | **Avisos (`avisos`)** | Receber notificações de retorno de reserva e de exemplar novo reservado e enviar e-mail sem duplicidade | **De Suporte** | Apoia RF-04 e encapsula idempotência sobre serviço externo de envio |
 | **Aquisições (`aquisicao`)** | Pedido de compra a fornecedor (`Pedido`, `ItemDoPedido`), recebimento pelo código de barras (`Recebimento`) e entrega dos exemplares novos à Circulação | **De Suporte (implementada, spec 006)** | Mapeada no modelo estratégico (`ItemDoPedido` separado de `Obra` e `Exemplar`) e implementada como o sexto módulo (RN-09 a RN-14, RF-06); suporta a Circulação sem ter as regras do balcão |
@@ -91,7 +91,7 @@ Relacionamentos entre contextos:
 1. **Acervo → Circulação**: **Fornecedor / Cliente via Fachada (`AcervoFacade`)**. A Circulação conhece apenas a interface pública e os DTOs de `packages/modules/acervo/publico/`.
 2. **Secretaria → Circulação**: **Camada Anticorrupção (ACL)**. Mudanças no payload da Secretaria (`sit_matricula: "MATRICULADO" | "TRANCADO"`) não invadem o agregado `Aluno`.
 3. **Calendário → Circulação**: **Conformista**. O domínio consome diretamente o vetor de datas letivas no formato do Calendário em `calcularDataPrevista`.
-4. **Circulação → Avisos**: **Linguagem Publicada v1**, com dois eventos. `ExemplarDevolvido` v1 (devolução ou expiração de reserva) e `ExemplarNovoReservado` v1 (exemplar novo que atendeu uma reserva, ADR-0031) carregam só identificadores e dados contratuais estáveis (`exemplarId`, `codigoDeBarras`, `obraId`, `tituloObra` e, em `reservaAtendida`, `reservaId`, `alunoId`, `matriculaAluno`, `emailDestinatario`, `expiraEm`), e `Avisos` deduplica os dois pela mesma chave `res-<reservaId>`: uma reserva gera no máximo um e-mail.
+4. **Circulação → Avisos**: **Linguagem Publicada v1**, com dois eventos. `ExemplarDevolvido` v1 (devolução, cancelamento de empréstimo ou expiração de reserva) e `ExemplarNovoReservado` v1 (exemplar novo que atendeu uma reserva, ADR-0031) carregam só identificadores e dados contratuais estáveis (`exemplarId`, `codigoDeBarras`, `obraId`, `tituloObra` e, em `reservaAtendida`, `reservaId`, `alunoId`, `matriculaAluno`, `emailDestinatario`, `expiraEm`), e `Avisos` deduplica os dois pela mesma chave `res-<reservaId>`: uma reserva gera no máximo um e-mail.
 5. **Acervo → Aquisição**: **Cliente da Fachada (`AcervoFacade`)**. A Aquisição confere no `prepare` que cada obra do pedido existe (`buscarObrasPorIds`) e lê os títulos para a tela; guarda só o `obraId`, sem FK para o schema `acervo`.
 6. **Aquisição → Circulação**: **Linguagem Publicada v1** (ADR-0031). Depois do `COMMIT` do recebimento, a Aquisição entrega `ExemplaresRecebidos` v1 (`pedidoId`, `recebimentoId` e `exemplares: [{ obraId, codigoDeBarras }]`) à `CirculacaoFacade.tratarExemplaresRecebidos`, que cadastra os exemplares numa transação própria, idempotente pelo código de barras. Antes de gravar, a Aquisição consulta `CirculacaoFacade.buscarCodigosDeBarrasCadastrados` (só leitura). A Circulação não conhece a Aquisição.
 
@@ -106,8 +106,8 @@ stateDiagram-v2
   [*] --> disponivel : cadastrar exemplar [bibliotecária ou recebimento; obra sem fila de reserva]
   [*] --> reservado : cadastrar exemplar novo [obra com fila de reserva → emite ExemplarNovoReservado]
   disponivel --> emprestado : emprestar [matrícula ativa, sem multa, < 3 empréstimos]
-  emprestado --> disponivel : devolver [sem fila de reserva]
-  emprestado --> reservado : devolver [há fila de reserva → emite ExemplarDevolvido]
+  emprestado --> disponivel : devolver ou cancelar o empréstimo [sem fila de reserva]
+  emprestado --> reservado : devolver ou cancelar o empréstimo [há fila de reserva → emite ExemplarDevolvido]
   reservado --> emprestado : retirar [aluno vencedor da reserva em até 3 dias]
   reservado --> disponivel : expirar reserva [passaram 3 dias e não há próximo]
   reservado --> reservado : expirar reserva [passa para o próximo da fila]

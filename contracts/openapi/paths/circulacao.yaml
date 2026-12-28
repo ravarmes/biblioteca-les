@@ -216,6 +216,46 @@ emprestimoRenovar:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
+emprestimoCancelar:
+  parameters:
+    - $ref: ../components/common.yaml#/parameters/EmprestimoId
+  post:
+    operationId: cancelarEmprestimo
+    tags: [circulacao]
+    summary: Cancela um empréstimo registrado por engano, sem multa, e guarda quem, quando e por quê (RN-07, ADR-0034)
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/CancelarEmprestimoRequest
+    responses:
+      '200':
+        description: Empréstimo cancelado; o exemplar volta a disponível ou atende a reserva mais antiga da obra.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/CancelarEmprestimoResultado
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/common.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/common.yaml#/responses/Conflict
+
 devolucoes:
   post:
     operationId: devolverExemplar

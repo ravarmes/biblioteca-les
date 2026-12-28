@@ -17,6 +17,7 @@ import { InMemoryCirculacaoRepository } from "../infraestrutura/in-memory-circul
 import { InMemorySecretaria } from "../infraestrutura/tradutor-da-secretaria.ts";
 import { criarCadastrarExemplarHandler } from "./cadastrar-exemplar/handler.ts";
 import { criarCadastrarExemplaresRecebidosHandler } from "./cadastrar-exemplares-recebidos/handler.ts";
+import { criarCancelarEmprestimoHandler } from "./cancelar-emprestimo/handler.ts";
 import type { CirculacaoDeps } from "./compartilhado.ts";
 import { criarConsultarDisponibilidadeDaObraHandler } from "./consultar-disponibilidade-da-obra/handler.ts";
 import { criarConsultarResumoDoAlunoHandler } from "./consultar-resumo-do-aluno/handler.ts";
@@ -1235,5 +1236,185 @@ describe("Cadastro manual de exemplar também atende a fila de reserva (spec 006
     await expect(
       mediator.send(cadastrarExemplar, { obraId: newUuidV7(), codigoDeBarras: "DOA-0003" }, { principal: bibliotecaria }),
     ).rejects.toMatchObject({ code: "not-found" });
+  });
+});
+
+describe("Cancelar empréstimo registrado por engano (spec 003 História 6, ADR-0034)", () => {
+  const MOTIVO = "Emprestado para a matrícula errada.";
+
+  /** Balcão com um exemplar emprestado à Ana às 10h do dia 10/11/2026; o cancelamento vem 5 minutos depois. */
+  async function umEmprestimoDaAna() {
+    const harness = buildTestHarness("2026-11-10T10:00:00.000Z");
+    const { deps, mediator, clock, obra1 } = harness;
+    const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
+    const emprestar = (matriculaAluno: string, codigoDeBarras: string) =>
+      mediator.send(criarEmprestarExemplarHandler(deps), { matriculaAluno, codigoDeBarras }, { principal: bibliotecaria });
+    const cadastrar = (codigoDeBarras: string) =>
+      mediator.send(criarCadastrarExemplarHandler(deps), { obraId: obra1.id, codigoDeBarras }, { principal: bibliotecaria });
+    const resumoDe = (matricula: string) =>
+      mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula }, { principal: bibliotecaria });
+    const cancelar = (emprestimoId: string, versao = 1, motivo = MOTIVO, principal = bibliotecaria) =>
+      mediator.send(criarCancelarEmprestimoHandler(deps), { emprestimoId, motivo, versao }, { principal });
+
+    await cadastrar("EX-01");
+    const emprestimo = await emprestar("2026-0001", "EX-01");
+    clock.setNow("2026-11-10T10:05:00.000Z");
+    return { ...harness, bibliotecaria, emprestimo, emprestar, cadastrar, resumoDe, cancelar };
+  }
+
+  test("[6.1] [6.2] cancela: o exemplar volta a disponível, sem multa, e o registro fica no histórico com o motivo, quem e quando", async () => {
+    const { deps, repo, audit, bibliotecaria, emprestimo, cancelar, resumoDe, emprestar, eventosEntregues } = await umEmprestimoDaAna();
+    const handler = criarCancelarEmprestimoHandler(deps);
+    expect(handler.name).toBe("circulacao.cancelar-emprestimo");
+    expect(handler.scope).toEqual({ role: "mod_circulacao", searchPath: "circulacao" });
+
+    const resultado = await cancelar(emprestimo.id);
+    expect(resultado.emprestimo).toEqual({ ...emprestimo, situacao: "cancelado", dataDevolucao: null, versao: 2 });
+    expect(resultado.exemplar).toMatchObject({ codigoDeBarras: "EX-01", situacao: "disponivel", tituloObra: "Domain-Driven Design" });
+    expect(resultado.reservaAtendida).toBeNull();
+    const cancelamento = { motivo: MOTIVO, canceladoPor: bibliotecaria.userId, canceladoEm: "2026-11-10T10:05:00.000Z" };
+    expect(resultado.cancelamento).toEqual(cancelamento);
+
+    // O empréstimo não some: continua gravado, com o cancelamento ao lado.
+    expect(repo.emprestimos.get(emprestimo.id)?.situacao).toBe("cancelado");
+    expect(repo.cancelamentos.get(emprestimo.id)).toEqual({ emprestimoId: emprestimo.id, ...cancelamento });
+    expect(audit.events.at(-1)).toEqual(
+      expect.objectContaining({
+        action: "emprestimo.cancelado",
+        resourceType: "emprestimo",
+        resourceId: emprestimo.id,
+        changes: {
+          codigoDeBarras: "EX-01",
+          matriculaAluno: "2026-0001",
+          motivo: MOTIVO,
+          situacaoExemplar: "disponivel",
+          reservaAtendidaId: null,
+        },
+      }),
+    );
+    expect(eventosEntregues).toHaveLength(0);
+
+    // A Ana não deve nada nem tem empréstimo; o exemplar sai certo para o Bruno.
+    const resumo = await resumoDe("2026-0001");
+    expect(resumo.emprestimosAtivos).toHaveLength(0);
+    expect(resumo.multas).toHaveLength(0);
+    expect((await emprestar("2026-0002", "EX-01")).situacao).toBe("ativo");
+  });
+
+  test("[6.3] com fila, o exemplar vai para a reserva mais antiga por 3 dias e o aluno é avisado depois do COMMIT", async () => {
+    const { deps, mediator, repo, audit, bibliotecaria, emprestimo, cancelar, eventosEntregues, obra1 } = await umEmprestimoDaAna();
+    const reserva = await mediator.send(
+      criarReservarObraHandler(deps),
+      { obraId: obra1.id, matriculaAluno: "2026-0002" },
+      { principal: bibliotecaria },
+    );
+
+    const resultado = await cancelar(emprestimo.id);
+    expect(resultado.exemplar.situacao).toBe("reservado");
+    expect(resultado.reservaAtendida).toMatchObject({
+      id: reserva.id,
+      situacao: "pronta",
+      matriculaAluno: "2026-0002",
+      tituloObra: "Domain-Driven Design",
+      codigoDeBarrasAtribuido: "EX-01",
+      expiraEm: "2026-11-13T10:05:00.000Z",
+    });
+    expect(repo.reservas.get(reserva.id)?.situacao).toBe("pronta");
+    expect(audit.events.at(-1)?.changes).toMatchObject({ situacaoExemplar: "reservado", reservaAtendidaId: reserva.id });
+
+    expect(eventosEntregues).toHaveLength(1);
+    expect(eventosEntregues[0]).toMatchObject({
+      versaoEsquema: 1,
+      ocorridoEm: "2026-11-10T10:05:00.000Z",
+      codigoDeBarras: "EX-01",
+      tituloObra: "Domain-Driven Design",
+      reservaAtendida: { reservaId: reserva.id, matriculaAluno: "2026-0002", expiraEm: "2026-11-13T10:05:00.000Z" },
+    });
+  });
+
+  test("[6.4] empréstimo já devolvido ou já cancelado é recusado, e nada muda", async () => {
+    const { deps, mediator, repo, bibliotecaria, emprestimo, emprestar, cancelar } = await umEmprestimoDaAna();
+    await cancelar(emprestimo.id);
+    await expect(cancelar(emprestimo.id, 2)).rejects.toMatchObject({ code: "sem-emprestimo-ativo" });
+
+    const devolvido = await emprestar("2026-0002", "EX-01");
+    await mediator.send(criarDevolverExemplarHandler(deps), { codigoDeBarras: "EX-01" }, { principal: bibliotecaria });
+    await expect(cancelar(devolvido.id, 2)).rejects.toMatchObject({
+      code: "sem-emprestimo-ativo",
+      detail: "Só um empréstimo ativo pode ser cancelado.",
+    });
+    expect(repo.emprestimos.get(devolvido.id)?.situacao).toBe("devolvido");
+    expect(repo.cancelamentos.size).toBe(1);
+  });
+
+  test("[6.5] [6.9] sem motivo ou com versão defasada não cancela", async () => {
+    const { repo, emprestimo, cancelar } = await umEmprestimoDaAna();
+    await expect(cancelar(emprestimo.id, 1, "  ")).rejects.toMatchObject({
+      code: "validation-error",
+      errors: [{ field: "motivo", message: "informe por que o empréstimo está sendo cancelado" }],
+    });
+    await expect(cancelar(emprestimo.id, 7)).rejects.toMatchObject({ code: "version-conflict", currentVersion: 1 });
+    expect(repo.emprestimos.get(emprestimo.id)?.situacao).toBe("ativo");
+    expect(repo.cancelamentos.size).toBe(0);
+  });
+
+  test("[6.6] [6.7] empréstimo vencido é cancelado sem gerar multa e libera uma das 3 vagas do aluno", async () => {
+    const { clock, repo, emprestimo, cadastrar, emprestar, cancelar, resumoDe } = await umEmprestimoDaAna();
+    for (const codigo of ["EX-02", "EX-03", "EX-04"]) await cadastrar(codigo);
+    await emprestar("2026-0001", "EX-02");
+    await emprestar("2026-0001", "EX-03");
+    await expect(emprestar("2026-0001", "EX-04")).rejects.toMatchObject({ code: "limite-de-emprestimos-atingido" });
+
+    clock.setNow("2026-12-10T09:00:00.000Z"); // dez dias depois do vencimento, 30/11
+    await cancelar(emprestimo.id);
+    expect(repo.multas.size).toBe(0);
+    expect((await resumoDe("2026-0001")).quantidadeEmprestimosAtivos).toBe(2);
+    expect((await emprestar("2026-0001", "EX-04")).situacao).toBe("ativo");
+  });
+
+  test("[6.8] só a bibliotecária cancela: nem o próprio aluno do empréstimo pode", async () => {
+    const { repo, emprestimo, cancelar } = await umEmprestimoDaAna();
+    const ana = aPrincipal({ role: "aluno", matriculaAluno: "2026-0001" });
+    await expect(cancelar(emprestimo.id, 1, MOTIVO, ana)).rejects.toMatchObject({ code: "forbidden" });
+    expect(repo.emprestimos.get(emprestimo.id)?.situacao).toBe("ativo");
+  });
+
+  test("empréstimo que some entre o preparo e a transação é not-found", async () => {
+    const { deps, mediator, repo, bibliotecaria, emprestimo } = await umEmprestimoDaAna();
+    const acervo: CirculacaoDeps["acervo"] = {
+      ...deps.acervo,
+      buscarObra: async () => {
+        repo.emprestimos.delete(emprestimo.id);
+        return null;
+      },
+    };
+    await expect(
+      mediator.send(
+        criarCancelarEmprestimoHandler({ ...deps, acervo }),
+        { emprestimoId: emprestimo.id, motivo: MOTIVO, versao: 1 },
+        { principal: bibliotecaria },
+      ),
+    ).rejects.toMatchObject({ code: "not-found", detail: "Empréstimo não encontrado." });
+  });
+
+  test("empréstimo inexistente é not-found, obra fora do Acervo não impede o cancelamento e vínculo perdido é internal-error", async () => {
+    const { repo, obras, obra1, emprestimo, cancelar } = await umEmprestimoDaAna();
+    await expect(cancelar(newUuidV7())).rejects.toMatchObject({ code: "not-found", detail: "Empréstimo não encontrado." });
+
+    const exemplar = repo.exemplares.get(emprestimo.exemplarId)!;
+    const aluno = repo.alunos.get(emprestimo.alunoId)!;
+    repo.exemplares.delete(exemplar.id);
+    await expect(cancelar(emprestimo.id)).rejects.toMatchObject({
+      code: "internal-error",
+      detail: "Registro vinculado ao empréstimo não encontrado.",
+    });
+    repo.exemplares.set(exemplar.id, exemplar);
+    repo.alunos.delete(aluno.id);
+    await expect(cancelar(emprestimo.id)).rejects.toMatchObject({ code: "internal-error" });
+    repo.alunos.set(aluno.id, aluno);
+
+    obras.delete(obra1.id);
+    const resultado = await cancelar(emprestimo.id);
+    expect(resultado.emprestimo.tituloObra).toBe("Obra não identificada");
   });
 });

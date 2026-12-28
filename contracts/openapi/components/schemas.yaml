@@ -40,7 +40,7 @@ SituacaoDoExemplar:
 
 SituacaoDoEmprestimo:
   type: string
-  enum: [ativo, devolvido]
+  enum: [ativo, devolvido, cancelado]
 
 SituacaoDaReserva:
   type: string
@@ -465,6 +465,43 @@ DevolverExemplarResultado:
       oneOf:
         - $ref: '#/Multa'
         - type: 'null'
+    reservaAtendida:
+      oneOf:
+        - $ref: '#/Reserva'
+        - type: 'null'
+
+CancelarEmprestimoRequest:
+  type: object
+  additionalProperties: false
+  required: [motivo, versao]
+  properties:
+    motivo:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Por que o empréstimo está sendo cancelado; fica no histórico.
+    versao:
+      type: integer
+      minimum: 1
+
+CancelarEmprestimoResultado:
+  type: object
+  required: [emprestimo, exemplar, cancelamento, reservaAtendida]
+  properties:
+    emprestimo:
+      $ref: '#/Emprestimo'
+    exemplar:
+      $ref: '#/Exemplar'
+    cancelamento:
+      type: object
+      required: [motivo, canceladoPor, canceladoEm]
+      properties:
+        motivo:
+          type: string
+        canceladoPor:
+          $ref: '#/Id'
+        canceladoEm:
+          $ref: '#/Timestamp'
     reservaAtendida:
       oneOf:
         - $ref: '#/Reserva'

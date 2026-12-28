@@ -61,3 +61,9 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | Número | Decisão | Status | Módulo(s) / Área |
 |---|---|---|---|
 | [0033](0033-nomes-do-negocio-em-portugues.md) | Nomes do negócio em português no código, no banco e na API; padrão e infraestrutura técnica em inglês | Aceita (substitui [ADR-0030](0030-idioma-dos-identificadores-e-documentacao.md)) | Todo o repositório |
+
+### Bloco 5 — Correção de enganos do balcão
+
+| Número | Decisão | Status | Módulo(s) / Área |
+|---|---|---|---|
+| [0034](0034-cancelar-emprestimo-registrado-por-engano.md) | Empréstimo registrado por engano é cancelado, com motivo e sem multa, e o registro continua no histórico | Aceita | `circulacao` |

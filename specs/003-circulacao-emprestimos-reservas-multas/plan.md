@@ -5,8 +5,8 @@
 
 ## 1. Resumo técnico e aderência à Constituição
 
-- **Contratos**: `contracts/openapi/paths/circulacao.yaml`, `contracts/db/migrations/0003_circulacao.sql`.
-- **ADRs aplicadas**: ADR-0006 (`CodigoDeBarras`), ADR-0013 (auditoria atômica e `afterCommit`), ADR-0015 (fatias verticais híbridas), ADR-0016 (`mod_circulacao`, sem FK cruzada), ADR-0017 (cópia local `circulacao.alunos`), ADR-0021 (`versao` + `409`), ADR-0023 (ACL Secretaria + Conformista Calendário), ADR-0024 (`ExemplarDevolvido` v1), ADR-0025 (VOs e máquina de estados).
+- **Contratos**: `contracts/openapi/paths/circulacao.yaml`, `contracts/db/migrations/0003_circulacao.sql` e, para a História 6, `0008_cancelar_emprestimo.sql`.
+- **ADRs aplicadas**: ADR-0006 (`CodigoDeBarras`), ADR-0013 (auditoria atômica e `afterCommit`), ADR-0015 (fatias verticais híbridas), ADR-0016 (`mod_circulacao`, sem FK cruzada), ADR-0017 (cópia local `circulacao.alunos`), ADR-0021 (`versao` + `409`), ADR-0023 (ACL Secretaria + Conformista Calendário), ADR-0024 (`ExemplarDevolvido` v1), ADR-0025 (VOs e máquina de estados), ADR-0034 (cancelar empréstimo registrado por engano).
 
 ## 2. Estrutura no monorepo e fronteiras
 
@@ -19,7 +19,7 @@ packages/modules/circulacao/
 │  ├─ objetos-de-valor.ts         CodigoDeBarras, Matricula, Dinheiro, Email, ClockPort
 │  ├─ calendario.ts               CalendarioAcademico, calcularDataPrevista, contarDiasDeAtraso (Conformista)
 │  ├─ exemplar.ts                 Exemplar + estados (disponivel | emprestado | reservado | baixado)
-│  ├─ emprestimo.ts               Emprestimo + renovar + encerrar
+│  ├─ emprestimo.ts               Emprestimo + renovar + encerrar + cancelar
 │  ├─ multa.ts                    Multa + Dinheiro + quitar
 │  ├─ reserva.ts                  Reserva + atribuirExemplar + concluir + expirar
 │  ├─ aluno.ts                    Agregado Aluno (RN-01, RN-02, RN-03)
@@ -40,6 +40,7 @@ packages/modules/circulacao/
 │  ├─ emprestar-exemplar/
 │  ├─ renovar-emprestimo/
 │  ├─ devolver-exemplar/
+│  ├─ cancelar-emprestimo/
 │  ├─ reservar-obra/
 │  ├─ retirar-exemplar-reservado/
 │  ├─ expirar-reserva/
@@ -56,4 +57,5 @@ packages/modules/circulacao/
   - `calendario`: `calcularDataPrevista` pulando finais de semana e feriados + `contarDiasDeAtraso` com limites (`0`, `1`, `3` dias).
 - **Fatias em memória**: cobrir `[1.1]`..`[5.4]` incluindo falha injetada na gravação da multa provando rollback/ausência de `afterCommit`.
 - **Integração PostgreSQL (PGlite)**: `UNIQUE emprestimos_um_ativo_por_exemplar_idx`, `UNIQUE reservas_uma_ativa_por_aluno_e_obra_idx`, `UNIQUE codigo_de_barras`, concorrência de empréstimo paralelo (`[1.6]`), `version-conflict` (`[4.4]`).
-- **API E2E + React**: cenários completos ponta a ponta (`[5.5]`).
+- **API E2E + React**: cenários completos ponta a ponta (`[5.5]`, `[6.10]`).
+- **Cancelar empréstimo** (`[6.1]`–`[6.10]`): domínio (`Emprestimo.cancelar`), fatia em memória, PGlite (o cancelamento só se acrescenta e só um entre dois simultâneos vale), rota em `cancelar-emprestimo.e2e.test.ts` e tela do balcão.

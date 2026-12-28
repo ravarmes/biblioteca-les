@@ -14,6 +14,7 @@ import {
 } from "../api/queries.ts";
 import { Card, formatarCentavosEmReais, formatDateTimePtBr, ProblemAlert, SituacaoBadge } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
+import { EmprestimosAtivosDoAluno } from "./EmprestimosAtivosDoAluno.tsx";
 
 export function BalcaoPage() {
   const { t } = useTranslation();
@@ -167,7 +168,7 @@ export function BalcaoPage() {
 
       <Card
         title="Situação do Aluno no Balcão"
-        subtitle="Consulte empréstimos ativos, retire/expire reservas e quite multas."
+        subtitle="Consulte ou cancele empréstimos ativos, retire/expire reservas e quite multas."
       >
         <form
           onSubmit={(e) => {
@@ -228,6 +229,13 @@ export function BalcaoPage() {
               <span className="font-semibold text-slate-900">{resumo.data.nome}</span> ({resumo.data.matricula}) •{" "}
               {resumo.data.email} • Empréstimos ativos: {resumo.data.quantidadeEmprestimosAtivos}/{resumo.data.limiteEmprestimos}
             </div>
+
+            <EmprestimosAtivosDoAluno
+              key={resumo.data.matricula}
+              emprestimos={resumo.data.emprestimosAtivos}
+              isReloading={resumo.isFetching}
+              onReload={() => void resumo.refetch()}
+            />
 
             {resumo.data.reservas.length > 0 ? (
               <div>

@@ -46,7 +46,8 @@ Este repositório implementa a versão do domínio da **biblioteca universitári
 | Exemplar | `circulacao` | `Exemplar`, `CodigoDeBarras`, `SituacaoDoExemplar` | Cópia física na estante; referencia `Obra` apenas por `obraId`; nasce `disponivel` ou, havendo fila de reserva, `reservado` (`Exemplar.cadastrarReservado`); sai do acervo por baixa (`baixado`) |
 | Aluno (balcão) | `circulacao` | `Aluno`, `Matricula` | Raiz de agregado com empréstimos ativos, multas e versão otimista |
 | Discente (origem) | `Secretaria` (ACL) | `RegistroBrutoDaSecretaria` (`discente`) | Formato externo traduzido na borda por `tradutor-da-secretaria.ts` para `AlunoDaSecretaria` |
-| Empréstimo | `circulacao` | `Emprestimo`, `emprestarExemplar`, `tomarEmprestado` | Entidade filha de `Aluno`; vincula `exemplarId`, prazo e devolução; situações `ativo` e `devolvido` |
+| Empréstimo | `circulacao` | `Emprestimo`, `emprestarExemplar`, `tomarEmprestado` | Entidade filha de `Aluno`; vincula `exemplarId`, prazo e devolução; situações `ativo`, `devolvido` e `cancelado` |
+| Cancelar empréstimo | `circulacao` | `cancelarEmprestimo`, `Cancelamento` | Desfaz um empréstimo registrado por engano (ADR-0034): motivo obrigatório, sem multa, e o registro fica no histórico. Não é devolver |
 | Multa | `circulacao` | `Multa`, `Dinheiro`, `quitarMulta` | Valor em centavos (`valorCentavos`), calculado na mesma transação da devolução; situações `pendente` e `quitada` |
 | Reserva / Fila | `circulacao` | `Reserva`, `SituacaoDaReserva`, `reservarObra`, `retirarExemplarReservado` | Reserva vinculada a um `obraId`; situações `aguardando`, `pronta`, `concluida`, `expirada` e `cancelada`; janela de retirada de 3 dias após retorno |
 | Tabela de multa | `configuracao` | `TabelaDeMulta`, `valorDiarioCentavos` | Padrão 100 centavos (R$ 1,00/dia); alterações auditadas |

@@ -27,6 +27,8 @@ import type {
   ResumoDoAlunoDto,
   AtualizarTabelaDeMultaRequest,
   AtualizarObraRequest,
+  CancelarEmprestimoRequest,
+  CancelarEmprestimoResultadoDto,
   RetirarExemplarReservadoResultadoDto,
   DisponibilidadeDaObraDto,
   ObraDto,
@@ -250,6 +252,28 @@ export function useRenovarEmprestimoMutation() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["circulacao"] });
+    },
+  });
+}
+
+export function useCancelarEmprestimoMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ emprestimoId, ...body }: CancelarEmprestimoRequest & { emprestimoId: string }) =>
+      apiRequest<CancelarEmprestimoResultadoDto>(`/api/v1/circulacao/emprestimos/${emprestimoId}/cancelar`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
+      void qc.invalidateQueries({ queryKey: ["avisos"] });
+      void qc.invalidateQueries({ queryKey: ["auditoria"] });
+    },
+    // Outro balcão já encerrou o empréstimo: a lista na tela está velha. No conflito de versão, quem recarrega é a bibliotecária.
+    onError: (error) => {
+      if (error instanceof ApiProblemError && error.code === "sem-emprestimo-ativo") {
+        void qc.invalidateQueries({ queryKey: ["circulacao"] });
+      }
     },
   });
 }

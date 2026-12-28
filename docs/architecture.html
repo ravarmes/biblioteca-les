@@ -195,7 +195,8 @@ const ADR = {
   "0030":"0030-idioma-dos-identificadores-e-documentacao",
   "0031":"0031-integracao-da-aquisicao-por-eventos",
   "0032":"0032-exemplar-novo-atende-a-fila-de-reserva",
-  "0033":"0033-nomes-do-negocio-em-portugues"
+  "0033":"0033-nomes-do-negocio-em-portugues",
+  "0034":"0034-cancelar-emprestimo-registrado-por-engano"
 };
 const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 // As ADRs abrem no GitHub, que mostra o Markdown formatado (no GitHub Pages, o .md sairia cru).
@@ -237,12 +238,12 @@ const CELL = {
   circ:{
     authn:["lib_sid obrigatório + X-CSRF-Token","Aluno consulta seus dados; bibliotecária opera o balcão."],
     authz:["bibliotecaria no balcão · aluno em resumo/reserva","reservar-obra checa o aluno; consultar-resumo-do-aluno exige o mesmo aluno ou a bibliotecária."],
-    contract:["Schemas de empréstimo, devolução, renovação, reserva e multa + 409","Erros tipados: multa-pendente, limite-de-emprestimos-atingido, situacao-do-exemplar-invalida, version-conflict."],
-    slices:["13 fatias (cadastrar, cadastrar-exemplares-recebidos, dar-baixa, listar, emprestar, devolver, renovar, reservar, retirar, expirar, quitar-multa, disponibilidade, resumo)","Fluxo canônico ilustrado nos diagramas 03 e 04; cadastrar-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
+    contract:["Schemas de empréstimo, devolução, renovação, cancelamento, reserva e multa + 409","Erros tipados: multa-pendente, limite-de-emprestimos-atingido, situacao-do-exemplar-invalida, version-conflict."],
+    slices:["14 fatias (cadastrar, cadastrar-exemplares-recebidos, dar-baixa, listar, emprestar, devolver, renovar, cancelar-emprestimo, reservar, retirar, expirar, quitar-multa, disponibilidade, resumo)","Fluxo canônico ilustrado nos diagramas 03 e 04; cadastrar-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
     domain:["Aluno · Exemplar · Emprestimo · Multa · Reserva · calcularDataPrevista","Até 3 empréstimos (RN-02), multa bloqueia (RN-01), 14 dias letivos (RN-05), FIFO + 3 dias (RN-07); exemplar novo de obra com fila nasce reservado (RN-13)."],
     public:["CirculacaoFacade · CirculacaoDeps · InMemorySecretaria · CalendarioConformistaClient","Expõe a fachada usada pela Aquisição (tratarExemplaresRecebidos, buscarCodigosDeBarrasCadastrados) e os adaptadores ACL/Conformista da composição."],
-    db:["schema circulacao · role mod_circulacao","5 tabelas sem FK cruzada para acervo.obras (somente obra_id UUID)."],
-    audit:["emprestimo.criado · exemplar.devolvido · multa.quitada · reserva.*","Toda transição física ou financeira gravada junto no COMMIT (inclui exemplar.cadastrado com reservaAtendidaId, exemplar.baixado, emprestimo.renovado)."],
+    db:["schema circulacao · role mod_circulacao","6 tabelas sem FK cruzada para acervo.obras (somente obra_id UUID); cancelamentos_de_emprestimo só recebe acréscimos."],
+    audit:["emprestimo.criado · exemplar.devolvido · multa.quitada · reserva.*","Toda transição física ou financeira gravada junto no COMMIT (inclui exemplar.cadastrado com reservaAtendidaId, exemplar.baixado, emprestimo.renovado, emprestimo.cancelado com o motivo)."],
     edges:["ACL Secretaria + Conformista Calendário","traduzirAlunoDaSecretaria converte discente/sit_matricula; CalendarioConformistaClient lê dias_letivos."]
   },
   acq:{
@@ -362,7 +363,7 @@ const SECTIONS = [
   adr:["0002","0008","0009","0011","0023","0024","0026","0027"]},
  {id:"monorepo",file:"02-monorepo",title:"Monorepo modular",short:"apps · packages · contracts · specs",
   lead:"Um repositório, várias unidades com dependência em um só sentido: apps montam, módulos implementam, o núcleo é transversal e o contrato OpenAPI + SQL são a fonte de verdade.",
-  tree:`<span class="k">contracts/</span>   openapi/openapi.yaml · db/migrations/0001..0007.sql
+  tree:`<span class="k">contracts/</span>   openapi/openapi.yaml · db/migrations/0001..0008.sql
 <span class="k">apps/</span>        api-node/ (Hono + composição) · web-react/ (React 19 + Vite)
 <span class="k">packages/</span>    core/ (mediador · UoW · auth · RFC 9457 · cursor)
              contract/ (@biblioteca/contract · Zod espelho da OpenAPI)
@@ -382,7 +383,7 @@ AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
 ├─ <span class="k">fatias/</span>
 │  ├─ devolver-exemplar/   <span class="c">endpoint.ts · handler.ts</span>
 │  ├─ listar-exemplares/   <span class="c">endpoint.ts · handler.ts (readOnly + cursor)</span>
-│  ├─ emprestar-exemplar/ …  <span class="c">+ mais 10 fatias verticais</span>
+│  ├─ emprestar-exemplar/ …  <span class="c">+ mais 11 fatias verticais</span>
 │  └─ circulacao-fatias.test.ts
 └─ <span class="k">module.ts</span>           <span class="c">registrarCirculacaoModule(app, mediator, deps)</span>`,
   files:true,
@@ -422,12 +423,12 @@ const DBTABLE = `<table style="width:100%;border-collapse:collapse;font-size:12.
 ${[
   ["auth","mod_auth","accounts, sessions (sessões lib_sid + CSRF)"],
   ["acervo","mod_acervo","obras (busca textual ≤ 1 s e ISBN)"],
-  ["circulacao","mod_circulacao","alunos, exemplares, emprestimos, multas, reservas (sem FK cruzada)"],
+  ["circulacao","mod_circulacao","alunos, exemplares, emprestimos, cancelamentos_de_emprestimo, multas, reservas (sem FK cruzada)"],
   ["aquisicao","mod_aquisicao","pedidos, itens_do_pedido, recebimentos, exemplares_recebidos (UNIQUE codigo_de_barras, CHECK do saldo)"],
   ["avisos","mod_avisos","envios (UNIQUE chave_de_idempotencia)"],
   ["configuracao","mod_configuracao","tabelas_de_multa (ADR-0007, versao otimista)"],
   ["auditoria.eventos","INSERT todos · SELECT auditoria_reader","trilha append-only sem UPDATE/DELETE"],
-  ["meta.schema_migrations","app / migrator","0001..0007 UTF-8 + pg_advisory_lock + SHA-256"]
+  ["meta.schema_migrations","app / migrator","0001..0008 UTF-8 + pg_advisory_lock + SHA-256"]
 ].map(r=>`<tr style="border-top:1px solid var(--line)">${r.map(c=>`<td style="padding:6px 4px"><code>${c}</code></td>`).join("")}</tr>`).join("")}</table>`;
 
 function sectionHTML(s,i){

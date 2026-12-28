@@ -13,7 +13,8 @@ contracts/db/
 │  ├─ 0004_avisos.sql
 │  ├─ 0005_configuracao.sql
 │  ├─ 0006_auditoria.sql
-│  └─ 0007_aquisicao.sql
+│  ├─ 0007_aquisicao.sql
+│  └─ 0008_cancelar_emprestimo.sql
 └─ README.md
 ```
 
@@ -29,7 +30,7 @@ contracts/db/
 |---|---|---|---|
 | Autenticação local (`packages/core` / auth) | `mod_auth` | `auth` | `SELECT, INSERT, UPDATE, DELETE` em `auth.*` |
 | Acervo (`packages/modules/acervo`) | `mod_acervo` | `acervo` | `SELECT, INSERT, UPDATE` em `acervo.obras` + `INSERT` em `auditoria.eventos` |
-| Circulação (`packages/modules/circulacao`) | `mod_circulacao` | `circulacao` | `SELECT, INSERT, UPDATE` nas 5 tabelas de `circulacao.*` + `INSERT` em `auditoria.eventos` |
+| Circulação (`packages/modules/circulacao`) | `mod_circulacao` | `circulacao` | `SELECT, INSERT, UPDATE` em `alunos`, `exemplares`, `emprestimos`, `multas` e `reservas`; só `SELECT, INSERT` em `cancelamentos_de_emprestimo` + `INSERT` em `auditoria.eventos` |
 | Aquisição (`packages/modules/aquisicao`) | `mod_aquisicao` | `aquisicao` | `SELECT, INSERT, UPDATE` em `pedidos` e `itens_do_pedido`; só `SELECT, INSERT` em `recebimentos` e `exemplares_recebidos` + `INSERT` em `auditoria.eventos` |
 | Avisos (`packages/modules/avisos`) | `mod_avisos` | `avisos` | `SELECT, INSERT` em `avisos.envios` + `INSERT` em `auditoria.eventos` |
 | Configuração (`packages/modules/configuracao`) | `mod_configuracao` | `configuracao` | `SELECT, INSERT, UPDATE` em `configuracao.tabelas_de_multa` + `INSERT` em `auditoria.eventos` |

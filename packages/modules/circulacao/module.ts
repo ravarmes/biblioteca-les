@@ -1,6 +1,7 @@
 // Registro das rotas HTTP do módulo Circulação (spec 003).
 import type { ApiRouter, Mediator } from "@biblioteca/core";
 import { registrarCadastrarExemplarEndpoint } from "./fatias/cadastrar-exemplar/endpoint.ts";
+import { registrarCancelarEmprestimoEndpoint } from "./fatias/cancelar-emprestimo/endpoint.ts";
 import type { CirculacaoDeps } from "./fatias/compartilhado.ts";
 import { registrarConsultarDisponibilidadeDaObraEndpoint } from "./fatias/consultar-disponibilidade-da-obra/endpoint.ts";
 import { registrarConsultarResumoDoAlunoEndpoint } from "./fatias/consultar-resumo-do-aluno/endpoint.ts";
@@ -24,6 +25,7 @@ export function registrarCirculacaoModule(app: ApiRouter, mediator: Mediator, de
   registrarEmprestarExemplarEndpoint(app, mediator, deps);
   registrarRenovarEmprestimoEndpoint(app, mediator, deps);
   registrarDevolverExemplarEndpoint(app, mediator, deps);
+  registrarCancelarEmprestimoEndpoint(app, mediator, deps);
   registrarReservarObraEndpoint(app, mediator, deps);
   registrarRetirarExemplarReservadoEndpoint(app, mediator, deps);
   registrarExpirarReservaEndpoint(app, mediator, deps);

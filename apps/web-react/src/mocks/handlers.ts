@@ -324,6 +324,29 @@ export const handlers = [
     return HttpResponse.json({ emprestimo, exemplar, multa, reservaAtendida: null });
   }),
 
+  http.post("/api/v1/circulacao/emprestimos/:emprestimoId/cancelar", async ({ params, request }) => {
+    const body = (await request.json()) as { motivo: string; versao: number };
+    const emprestimo = mockState.emprestimos.find((emprestimo) => emprestimo.id === String(params.emprestimoId));
+    if (!emprestimo) return problem(404, "not-found", "Não encontrado", "Empréstimo não encontrado.");
+    if (emprestimo.situacao !== "ativo") return problem(409, "sem-emprestimo-ativo", "Sem empréstimo", "Só um empréstimo ativo pode ser cancelado.");
+    if (body.versao !== emprestimo.versao) {
+      return problem(409, "version-conflict", "Conflito de versão", "Este empréstimo foi modificado em paralelo; recarregue os dados.", {
+        currentVersion: emprestimo.versao,
+      });
+    }
+    emprestimo.situacao = "cancelado";
+    emprestimo.versao++;
+    const exemplar = mockState.exemplares.find((exemplar) => exemplar.id === emprestimo.exemplarId)!;
+    exemplar.situacao = "disponivel";
+    exemplar.versao++;
+    return HttpResponse.json({
+      emprestimo,
+      exemplar,
+      cancelamento: { motivo: body.motivo, canceladoPor: mockState.currentUser?.userId, canceladoEm: "2026-11-10T10:05:00.000Z" },
+      reservaAtendida: null,
+    });
+  }),
+
   http.post("/api/v1/circulacao/multas/:multaId/quitar", ({ params }) => {
     const multa = mockState.multas.find((multa) => multa.id === String(params.multaId));
     if (!multa) return problem(404, "not-found", "Não encontrada", "Multa não encontrada.");

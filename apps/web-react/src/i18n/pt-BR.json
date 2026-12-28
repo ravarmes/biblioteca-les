@@ -21,7 +21,8 @@
   },
   "situacaoDoEmprestimo": {
     "ativo": "Ativo",
-    "devolvido": "Devolvido"
+    "devolvido": "Devolvido",
+    "cancelado": "Cancelado"
   },
   "situacaoDaReserva": {
     "aguardando": "Na fila de espera",

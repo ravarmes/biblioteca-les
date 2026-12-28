@@ -25,3 +25,11 @@
 
 - [x] T011 Implementar telas React `/balcao` e `/meus-emprestimos` e fluxo de reservar no `/catalogo` (`[5.5]`).
 - [x] T012 Rodar Stryker mutation testing em `packages/modules/circulacao/dominio/` exigindo score ≥ 80%.
+
+## Fase 5: Cancelar empréstimo registrado por engano (História 6)
+
+- [x] T013 Contrato: situação `cancelado`, rota `cancelar` em `circulacao.yaml` e migration `0008_cancelar_emprestimo.sql`.
+- [x] T014 Domínio: `Emprestimo.cancelar` com motivo obrigatório e `Cancelamento` (`[6.1]`, `[6.2]`, `[6.4]`, `[6.5]`, `[6.9]`).
+- [x] T015 Fatia `cancelar-emprestimo` com atendimento da fila e auditoria, mais a prova no PostgreSQL (`[6.1]`–`[6.9]`).
+- [x] T016 Tela do balcão: lista de empréstimos ativos com o cancelamento (`[6.10]`).
+- [x] T017 Rodar todos os portões.
