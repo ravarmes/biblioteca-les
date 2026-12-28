@@ -1,4 +1,4 @@
-// Caso de uso auditoria.listar-eventos-de-auditoria (spec 005 [2.1]-[2.3], ADR-0012, ADR-0016).
+// Caso de uso auditoria.listar-eventos-de-auditoria (spec 007 [1.1]-[1.3], ADR-0012, ADR-0016).
 import type { EventoDeAuditoriaDto } from "@biblioteca/contract";
 import type { PageResult, UseCase } from "@biblioteca/core";
 import { AUDITORIA_READER_SCOPE, type FiltroDeAuditoria, normalizarFiltroDeAuditoria } from "../../dominio/consulta-de-auditoria.ts";

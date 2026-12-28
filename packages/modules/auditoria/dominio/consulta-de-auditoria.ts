@@ -1,4 +1,4 @@
-// Domínio e porta de consulta à trilha de auditoria (spec 005, ADR-0012, ADR-0016).
+// Domínio e porta de consulta à trilha de auditoria (spec 007, ADR-0012, ADR-0016).
 import type { EventoDeAuditoriaDto, ResultadoDaAuditoria } from "@biblioteca/contract";
 import { type ModuleScope, type PageResult, ProblemError } from "@biblioteca/core";
 

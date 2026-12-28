@@ -11,7 +11,7 @@ function extractCookieValue(setCookies: string[], name: string): string | null {
   return null;
 }
 
-describe("API HTTP ponta a ponta (Specs 001 a 005)", () => {
+describe("API HTTP ponta a ponta (Specs 001 a 005 e 007)", () => {
   let instance: BibliotecaAppInstance;
   const clock = new FixedClock("2026-11-10T10:00:00.000Z");
 
@@ -108,7 +108,7 @@ describe("API HTTP ponta a ponta (Specs 001 a 005)", () => {
     expect(meAfterLogout.status).toBe(401);
   });
 
-  test("[specs 002-005] jornada completa: cadastro -> empréstimo -> reserva -> devolução atrasada + aviso -> quitação -> auditoria", async () => {
+  test("[specs 002-005 e 007] jornada completa: cadastro -> empréstimo -> reserva -> devolução atrasada + aviso -> quitação -> auditoria", async () => {
     const loginAs = async (email: string): Promise<string> => {
       const res = await instance.app.request("/api/v1/auth/login", {
         method: "POST",

@@ -1,4 +1,4 @@
-# Consulta da trilha de auditoria (spec 005, role auditoria_reader, schema auditoria).
+# Consulta da trilha de auditoria (spec 007, role auditoria_reader, schema auditoria).
 eventosDeAuditoria:
   get:
     operationId: listarEventosDeAuditoria

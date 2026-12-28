@@ -7,7 +7,7 @@ describe("Regras de consulta à auditoria (domínio)", () => {
     expect(AUDITORIA_READER_SCOPE).toEqual({ role: "auditoria_reader", searchPath: "auditoria" });
   });
 
-  test("[2.2] valida a janela de/ate só quando as duas são informadas, aceita fronteira única e limita página entre 1 e 100", () => {
+  test("[1.2] valida a janela de/ate só quando as duas são informadas, aceita fronteira única e limita página entre 1 e 100", () => {
     for (const bad of [
       { de: "2026-11-10T12:00:00.000Z", ate: "2026-11-10T12:00:00.000Z", limit: 20 },
       { de: "2026-11-10T14:00:00.000Z", ate: "2026-11-10T12:00:00.000Z", limit: 20 },

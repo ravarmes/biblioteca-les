@@ -1,4 +1,4 @@
-// Componente obrigatório da ADR-0021 (Spec 005 [2.4]): alerta 409 version-conflict com recarga segura.
+// Componente obrigatório da ADR-0021 (spec 005 [1.6]): alerta 409 version-conflict com recarga segura.
 import { ApiProblemError } from "../api/http.ts";
 
 export interface VersionConflictBannerProps {

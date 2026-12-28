@@ -4,8 +4,8 @@ import { describe, expect, test } from "vitest";
 import { InMemoryAuditoriaReader } from "../infraestrutura/kysely-auditoria-reader.ts";
 import { criarListarEventosDeAuditoriaHandler } from "./listar-eventos-de-auditoria/handler.ts";
 
-describe("Fatias do módulo Auditoria (spec 005)", () => {
-  test("[2.1] [2.2] [2.3] bibliotecária consulta trilha filtrada em id DESC e aluno recebe forbidden", async () => {
+describe("Fatias do módulo Auditoria (spec 007)", () => {
+  test("[1.1] [1.2] [1.3] bibliotecária consulta trilha filtrada em id DESC e aluno recebe forbidden", async () => {
     const reader = new InMemoryAuditoriaReader();
     const id1 = newUuidV7();
     const id2 = newUuidV7();

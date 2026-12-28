@@ -27,7 +27,7 @@ describe("Integração SQL do módulo Auditoria (role auditoria_reader somente l
     await managed.close();
   });
 
-  test("[2.1] [2.2] [2.3] auditoria_reader lê eventos paginados e é barrada ao tentar INSERT em auditoria.eventos", async () => {
+  test("[1.1] [1.2] [1.3] auditoria_reader lê eventos paginados e é barrada ao tentar INSERT em auditoria.eventos", async () => {
     const mediator = new Mediator({ db: managed.db });
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const aluno = aPrincipal({ role: "aluno" });
