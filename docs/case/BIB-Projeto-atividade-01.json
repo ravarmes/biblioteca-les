@@ -231,6 +231,23 @@
           },
           {
             "id": "RF14",
+            "name": "Cancelar empréstimo",
+            "actor": "Bibliotecária",
+            "purpose": "Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF15",
+            "name": "Consultar empréstimo",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF16",
             "name": "Renovar empréstimo",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Estender o prazo de um empréstimo ativo.",
@@ -239,15 +256,7 @@
             "nonFunctionalNotes": "RN-01, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
           },
           {
-            "id": "RF15",
-            "name": "Visualizar Empréstimo",
-            "actor": "Bibliotecária, Aluno",
-            "purpose": "Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.",
-            "subConcept": "Empréstimo",
-            "linkedUseCaseIds": []
-          },
-          {
-            "id": "RF16",
+            "id": "RF17",
             "name": "Reservar obra",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
@@ -256,7 +265,7 @@
             "nonFunctionalNotes": "RN-06 (enunciado em Emprestar exemplar)"
           },
           {
-            "id": "RF17",
+            "id": "RF18",
             "name": "Retirar exemplar reservado",
             "actor": "Bibliotecária",
             "purpose": "Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo.",
@@ -265,7 +274,7 @@
             "nonFunctionalNotes": "RN-01, RN-02, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
           },
           {
-            "id": "RF18",
+            "id": "RF19",
             "name": "Expirar reserva",
             "actor": "Bibliotecária",
             "purpose": "Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.",
@@ -274,7 +283,7 @@
             "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
           },
           {
-            "id": "RF19",
+            "id": "RF20",
             "name": "Devolver exemplar",
             "actor": "Bibliotecária",
             "purpose": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
@@ -283,7 +292,7 @@
             "nonFunctionalNotes": "RN-04 — a multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo.\nRN-08 — a devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva.\nRN-07 (enunciado em Emprestar exemplar)"
           },
           {
-            "id": "RF20",
+            "id": "RF21",
             "name": "Quitar multa",
             "actor": "Bibliotecária",
             "purpose": "Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.",
@@ -292,7 +301,7 @@
             "nonFunctionalNotes": "RN-01 (enunciado em Emprestar exemplar)"
           },
           {
-            "id": "RF21",
+            "id": "RF22",
             "name": "Consultar valor diário da multa",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Mostrar o valor cobrado por dia de atraso.",
@@ -300,7 +309,7 @@
             "linkedUseCaseIds": []
           },
           {
-            "id": "RF22",
+            "id": "RF23",
             "name": "Ajustar valor diário da multa",
             "actor": "Bibliotecária",
             "purpose": "Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.",
@@ -309,7 +318,7 @@
             "nonFunctionalNotes": "RN-04 (enunciado em Devolver exemplar)"
           },
           {
-            "id": "RF23",
+            "id": "RF24",
             "name": "Abrir pedido de compra",
             "actor": "Bibliotecária",
             "purpose": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
@@ -318,7 +327,7 @@
             "nonFunctionalNotes": "RN-09 — só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero."
           },
           {
-            "id": "RF24",
+            "id": "RF25",
             "name": "Enviar pedido ao fornecedor",
             "actor": "Bibliotecária",
             "purpose": "Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares.",
@@ -327,7 +336,7 @@
             "nonFunctionalNotes": "RN-10 — o pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento."
           },
           {
-            "id": "RF25",
+            "id": "RF26",
             "name": "Receber exemplares",
             "actor": "Bibliotecária",
             "purpose": "Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele.",
@@ -336,7 +345,7 @@
             "nonFunctionalNotes": "RN-11 — no recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro.\nRN-12 — os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares.\nRN-10 (enunciado em Enviar pedido ao fornecedor)\nRN-13 (enunciado em Cadastrar exemplar)"
           },
           {
-            "id": "RF26",
+            "id": "RF27",
             "name": "Cancelar pedido de compra",
             "actor": "Bibliotecária",
             "purpose": "Desistir de um pedido do qual nada chegou.",
@@ -345,7 +354,7 @@
             "nonFunctionalNotes": "RN-10 (enunciado em Enviar pedido ao fornecedor)"
           },
           {
-            "id": "RF27",
+            "id": "RF28",
             "name": "Encerrar pedido recebido em parte",
             "actor": "Bibliotecária",
             "purpose": "Fechar o pedido que o fornecedor não vai completar.",
@@ -354,7 +363,7 @@
             "nonFunctionalNotes": "RN-14 — pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue."
           },
           {
-            "id": "RF28",
+            "id": "RF29",
             "name": "Consultar pedido de compra",
             "actor": "Bibliotecária",
             "purpose": "Mostrar os itens de um pedido, o que já chegou e quanto falta de cada um.",
@@ -362,7 +371,7 @@
             "linkedUseCaseIds": []
           },
           {
-            "id": "RF29",
+            "id": "RF30",
             "name": "Avisar o aluno",
             "actor": "Aluno",
             "purpose": "Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo.",
@@ -371,7 +380,7 @@
             "nonFunctionalNotes": "RN-08 (enunciado em Devolver exemplar)\nRN-13 (enunciado em Cadastrar exemplar)"
           },
           {
-            "id": "RF30",
+            "id": "RF31",
             "name": "Listar avisos enviados",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Mostrar os avisos enviados. O aluno vê só os dele.",
@@ -379,7 +388,7 @@
             "linkedUseCaseIds": []
           },
           {
-            "id": "RF31",
+            "id": "RF32",
             "name": "Catalogar obra",
             "actor": "Bibliotecária",
             "purpose": "Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN.",
@@ -595,7 +604,7 @@
         "description": "O que a bibliotecária consulta para acompanhar a biblioteca.",
         "requirements": [
           {
-            "id": "RF32",
+            "id": "RF33",
             "name": "Pedidos de compra por situação",
             "actor": "Bibliotecária",
             "purpose": "Listar os pedidos de compra, do mais recente ao mais antigo.",
@@ -604,7 +613,7 @@
             "reportKey": "relatorio-1"
           },
           {
-            "id": "RF33",
+            "id": "RF34",
             "name": "Histórico de alterações",
             "actor": "Bibliotecária",
             "purpose": "Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta.",
@@ -773,7 +782,8 @@
         "Nome",
         "E-mail",
         "Situação da matrícula"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-02",
@@ -785,7 +795,8 @@
         "Autores",
         "Assunto",
         "ISBN"
-      ]
+      ],
+      "context": "Acervo"
     },
     {
       "id": "conceito-03",
@@ -796,7 +807,8 @@
         "Código de barras",
         "Obra",
         "Situação"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-04",
@@ -808,7 +820,8 @@
         "Exemplar",
         "Data do empréstimo",
         "Data prevista"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-05",
@@ -820,7 +833,8 @@
         "Obra",
         "Situação",
         "Prazo para retirar"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-06",
@@ -831,7 +845,8 @@
         "Exemplar",
         "Data da devolução",
         "Dias de atraso"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-07",
@@ -843,7 +858,8 @@
         "Valor diário",
         "Valor",
         "Situação"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-08",
@@ -854,7 +870,8 @@
         "Fornecedor",
         "Itens",
         "Situação"
-      ]
+      ],
+      "context": "Aquisição"
     },
     {
       "id": "conceito-09",
@@ -865,7 +882,8 @@
         "Destinatário",
         "Assunto",
         "Mensagem"
-      ]
+      ],
+      "context": "Avisos"
     },
     {
       "id": "conceito-10",
@@ -877,7 +895,8 @@
         "Autores",
         "Assunto",
         "ISBN"
-      ]
+      ],
+      "context": "Acervo"
     }
   ]
 }

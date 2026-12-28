@@ -21,8 +21,14 @@ você abrir na ferramenta e comparar com o seu, e o que a ferramenta exporta del
 ## O que muda em relação aos vídeos
 
 Os vídeos das atividades param numa versão reduzida: um caso de uso escrito por inteiro, um dicionário de campos, um
-requisito não funcional. Aqui o projeto está completo. O que aparece nos vídeos continua com o mesmo nome e o mesmo número:
-o `RF13` é Emprestar exemplar, e o `UC01` tem os mesmos cinco passos.
+requisito não funcional. Aqui o projeto está completo: 34 requisitos funcionais, 22 casos de uso com 104 critérios de aceite e
+31 tarefas no cronograma. O que aparece nos vídeos continua com o mesmo nome e o mesmo número: o `RF13` é Emprestar exemplar, e o
+`UC01` tem os quatro passos com que ele fica depois da atividade 08.
+
+Um caso de uso é uma fatia e uma tarefa no cronograma, e pode atender vários requisitos. O cadastro mostra bem: cadastrar,
+listar, visualizar e dar baixa em exemplar são quatro requisitos, de `RF09` a `RF12`, e um caso de uso só, o `UC17`, Manter
+exemplar. Já cada ação do balcão é um caso de uso próprio. Devolver (`UC03`) e cancelar (`UC16`) são dois: devolver encerra um
+empréstimo que aconteceu, e cancelar desfaz um que foi registrado por engano.
 
 O cronograma é um exemplo: as pessoas, as horas e os valores são inventados, e a ferramenta conta os dias de segunda a sexta,
 sem descontar os feriados.
@@ -34,17 +40,44 @@ vir antes. Com eles prontos, a Carla cuida dos contextos de suporte enquanto o B
 ## De um número a outro
 
 O [`docs/dominio.md`](../dominio.md) resume os requisitos em seis, de `RF-01` a `RF-06`. O Documento de Requisitos detalha os
-mesmos em 33, de `RF01` a `RF33`. As regras, de `RN-01` a `RN-14`, têm o mesmo número nos dois.
+mesmos em 34, de `RF01` a `RF34`. As regras, de `RN-01` a `RN-14`, têm o mesmo número nos dois.
 
 | Em `dominio.md` | No Documento de Requisitos |
 |---|---|
-| `RF-01`, o balcão | `RF01`, `RF02`, `RF09` a `RF15`, `RF17` a `RF19` |
-| `RF-02`, a situação do aluno | `RF03`, `RF04`, `RF20` |
-| `RF-03`, a reserva | `RF08`, `RF16`, `RF17` |
-| `RF-04`, o aviso | `RF29`, `RF30` |
-| `RF-05`, o catálogo, a multa e o histórico | `RF05` a `RF07`, `RF21`, `RF22`, `RF31`, `RF33` |
-| `RF-06`, a compra | `RF23` a `RF28`, `RF32` |
+| `RF-01`, o balcão | `RF01`, `RF02`, `RF09` a `RF16`, `RF18` a `RF20` |
+| `RF-02`, a situação do aluno | `RF03`, `RF04`, `RF15`, `RF21` |
+| `RF-03`, a reserva | `RF08`, `RF17`, `RF18` |
+| `RF-04`, o aviso | `RF30`, `RF31` |
+| `RF-05`, o catálogo, a multa e o histórico | `RF05` a `RF07`, `RF22`, `RF23`, `RF32`, `RF34` |
+| `RF-06`, a compra | `RF24` a `RF29`, `RF33` |
 
-Os critérios de aceite também mudam de número no caminho. No documento de casos de uso, o primeiro número é o do caso de uso:
-`[3.2]` é o segundo critério do `UC03`. Em cada `specs/*/spec.md`, a contagem recomeça, e o primeiro número é o da história
-dentro daquela spec.
+Os critérios de aceite também têm dois números. No documento de casos de uso, o primeiro número é o do caso de uso: `[3.2]` é o
+segundo critério do `UC03`. As specs deste repositório foram escritas antes desse documento, e nelas a contagem recomeça em cada
+pasta: o primeiro número é o da história dentro daquela spec. Os testes citam o número da spec. **No seu projeto não há dois
+números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec é o mesmo `[3.2]` do `UC03`.
+
+| Spec deste repositório | Caso de uso no CASE |
+|---|---|
+| 002, história 1 | `UC07` Catalogar obra |
+| 002, história 2 | `UC19` Buscar obras |
+| 003, `[1.1]` a `[1.6]` | `UC01` Emprestar exemplar |
+| 003, `[2.1]` a `[2.4]` | `UC03` Devolver exemplar |
+| 003, `[3.1]` e `[3.2]` | `UC02` Reservar obra |
+| 003, `[3.3]` | `UC10` Retirar exemplar reservado |
+| 003, `[3.4]` | `UC11` Expirar reserva |
+| 003, `[4.1]` a `[4.4]` | `UC09` Renovar empréstimo |
+| 003, `[5.1]` e `[5.2]` | `UC17` Manter exemplar |
+| 003, `[5.3]` | `UC04` Quitar multa |
+| 003, `[5.4]` | `UC18` Consultar situação do aluno |
+| 003, `[6.1]` a `[6.10]` | `UC16` Cancelar empréstimo, na mesma ordem |
+| 004, história 1 | `UC06` Avisar o aluno |
+| 004, história 2 | `UC21` Consultar avisos enviados |
+| 005, história 1 | `UC15` Ajustar valor diário da multa |
+| 006, histórias 1 e 2 | `UC05` Abrir pedido de compra e `UC12` Enviar pedido ao fornecedor |
+| 006, histórias 3 e 4 | `UC08` Receber exemplares |
+| 006, história 5 | `UC06` Avisar o aluno |
+| 006, histórias 6, 7 e 8 | `UC13` Cancelar pedido, `UC20` Consultar pedidos e `UC14` Encerrar pedido recebido em parte |
+| 006, história 9 | `UC17` Manter exemplar |
+| 007, história 1 | `UC22` Consultar histórico de alterações |
+
+A spec 001, do login e da saúde do serviço, é da base do sistema e não tem caso de uso no CASE.

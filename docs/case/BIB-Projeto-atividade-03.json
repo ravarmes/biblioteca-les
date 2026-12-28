@@ -250,6 +250,23 @@
           },
           {
             "id": "RF14",
+            "name": "Cancelar empréstimo",
+            "actor": "Bibliotecária",
+            "purpose": "Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF15",
+            "name": "Consultar empréstimo",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF16",
             "name": "Renovar empréstimo",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Estender o prazo de um empréstimo ativo.",
@@ -258,15 +275,7 @@
             "nonFunctionalNotes": "RN-01, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
           },
           {
-            "id": "RF15",
-            "name": "Visualizar Empréstimo",
-            "actor": "Bibliotecária, Aluno",
-            "purpose": "Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.",
-            "subConcept": "Empréstimo",
-            "linkedUseCaseIds": []
-          },
-          {
-            "id": "RF16",
+            "id": "RF17",
             "name": "Reservar obra",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
@@ -275,7 +284,7 @@
             "nonFunctionalNotes": "RN-06 (enunciado em Emprestar exemplar)"
           },
           {
-            "id": "RF17",
+            "id": "RF18",
             "name": "Retirar exemplar reservado",
             "actor": "Bibliotecária",
             "purpose": "Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo.",
@@ -284,7 +293,7 @@
             "nonFunctionalNotes": "RN-01, RN-02, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
           },
           {
-            "id": "RF18",
+            "id": "RF19",
             "name": "Expirar reserva",
             "actor": "Bibliotecária",
             "purpose": "Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.",
@@ -293,7 +302,7 @@
             "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
           },
           {
-            "id": "RF19",
+            "id": "RF20",
             "name": "Devolver exemplar",
             "actor": "Bibliotecária",
             "purpose": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
@@ -302,7 +311,7 @@
             "nonFunctionalNotes": "RN-04 — a multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo.\nRN-08 — a devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva.\nRN-07 (enunciado em Emprestar exemplar)"
           },
           {
-            "id": "RF20",
+            "id": "RF21",
             "name": "Quitar multa",
             "actor": "Bibliotecária",
             "purpose": "Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.",
@@ -311,7 +320,7 @@
             "nonFunctionalNotes": "RN-01 (enunciado em Emprestar exemplar)"
           },
           {
-            "id": "RF21",
+            "id": "RF22",
             "name": "Consultar valor diário da multa",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Mostrar o valor cobrado por dia de atraso.",
@@ -319,7 +328,7 @@
             "linkedUseCaseIds": []
           },
           {
-            "id": "RF22",
+            "id": "RF23",
             "name": "Ajustar valor diário da multa",
             "actor": "Bibliotecária",
             "purpose": "Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.",
@@ -328,7 +337,7 @@
             "nonFunctionalNotes": "RN-04 (enunciado em Devolver exemplar)"
           },
           {
-            "id": "RF23",
+            "id": "RF24",
             "name": "Abrir pedido de compra",
             "actor": "Bibliotecária",
             "purpose": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
@@ -337,7 +346,7 @@
             "nonFunctionalNotes": "RN-09 — só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero."
           },
           {
-            "id": "RF24",
+            "id": "RF25",
             "name": "Enviar pedido ao fornecedor",
             "actor": "Bibliotecária",
             "purpose": "Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares.",
@@ -346,7 +355,7 @@
             "nonFunctionalNotes": "RN-10 — o pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento."
           },
           {
-            "id": "RF25",
+            "id": "RF26",
             "name": "Receber exemplares",
             "actor": "Bibliotecária",
             "purpose": "Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele.",
@@ -355,7 +364,7 @@
             "nonFunctionalNotes": "RN-11 — no recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro.\nRN-12 — os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares.\nRN-10 (enunciado em Enviar pedido ao fornecedor)\nRN-13 (enunciado em Cadastrar exemplar)"
           },
           {
-            "id": "RF26",
+            "id": "RF27",
             "name": "Cancelar pedido de compra",
             "actor": "Bibliotecária",
             "purpose": "Desistir de um pedido do qual nada chegou.",
@@ -364,7 +373,7 @@
             "nonFunctionalNotes": "RN-10 (enunciado em Enviar pedido ao fornecedor)"
           },
           {
-            "id": "RF27",
+            "id": "RF28",
             "name": "Encerrar pedido recebido em parte",
             "actor": "Bibliotecária",
             "purpose": "Fechar o pedido que o fornecedor não vai completar.",
@@ -373,7 +382,7 @@
             "nonFunctionalNotes": "RN-14 — pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue."
           },
           {
-            "id": "RF28",
+            "id": "RF29",
             "name": "Consultar pedido de compra",
             "actor": "Bibliotecária",
             "purpose": "Mostrar os itens de um pedido, o que já chegou e quanto falta de cada um.",
@@ -381,7 +390,7 @@
             "linkedUseCaseIds": []
           },
           {
-            "id": "RF29",
+            "id": "RF30",
             "name": "Avisar o aluno",
             "actor": "Aluno",
             "purpose": "Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo.",
@@ -390,7 +399,7 @@
             "nonFunctionalNotes": "RN-08 (enunciado em Devolver exemplar)\nRN-13 (enunciado em Cadastrar exemplar)"
           },
           {
-            "id": "RF30",
+            "id": "RF31",
             "name": "Listar avisos enviados",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Mostrar os avisos enviados. O aluno vê só os dele.",
@@ -398,7 +407,7 @@
             "linkedUseCaseIds": []
           },
           {
-            "id": "RF31",
+            "id": "RF32",
             "name": "Catalogar obra",
             "actor": "Bibliotecária",
             "purpose": "Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN.",
@@ -614,7 +623,7 @@
         "description": "O que a bibliotecária consulta para acompanhar a biblioteca.",
         "requirements": [
           {
-            "id": "RF32",
+            "id": "RF33",
             "name": "Pedidos de compra por situação",
             "actor": "Bibliotecária",
             "purpose": "Listar os pedidos de compra, do mais recente ao mais antigo.",
@@ -623,7 +632,7 @@
             "reportKey": "relatorio-1"
           },
           {
-            "id": "RF33",
+            "id": "RF34",
             "name": "Histórico de alterações",
             "actor": "Bibliotecária",
             "purpose": "Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta.",
@@ -1130,7 +1139,7 @@
     },
     {
       "id": "09",
-      "name": "Circulação · emprestar exemplar",
+      "name": "Circulação · Emprestar exemplar",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1151,11 +1160,15 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF13"
+      "linkedRequirementIds": [
+        "RF01",
+        "RF02",
+        "RF13"
+      ]
     },
     {
       "id": "10",
-      "name": "Circulação · devolver exemplar",
+      "name": "Circulação · Devolver exemplar",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1176,11 +1189,13 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF19"
+      "linkedRequirementIds": [
+        "RF20"
+      ]
     },
     {
       "id": "11",
-      "name": "Circulação · reservar obra",
+      "name": "Circulação · Reservar obra",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1201,11 +1216,13 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF16"
+      "linkedRequirementIds": [
+        "RF17"
+      ]
     },
     {
       "id": "12",
-      "name": "Aquisição · abrir pedido",
+      "name": "Aquisição · Abrir pedido de compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1226,11 +1243,13 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF23"
+      "linkedRequirementIds": [
+        "RF24"
+      ]
     },
     {
       "id": "13",
-      "name": "Aquisição · receber exemplares",
+      "name": "Aquisição · Receber exemplares",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1251,11 +1270,13 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF25"
+      "linkedRequirementIds": [
+        "RF26"
+      ]
     },
     {
       "id": "14",
-      "name": "Aquisição · enviar pedido",
+      "name": "Aquisição · Enviar pedido ao fornecedor",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1276,11 +1297,13 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF24"
+      "linkedRequirementIds": [
+        "RF25"
+      ]
     },
     {
       "id": "15",
-      "name": "Acervo · catalogar obra",
+      "name": "Acervo · Catalogar obra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1301,11 +1324,14 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF31"
+      "linkedRequirementIds": [
+        "RF06",
+        "RF32"
+      ]
     },
     {
       "id": "16",
-      "name": "Avisos · enviar aviso",
+      "name": "Avisos · Avisar o aluno",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1332,18 +1358,20 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF29"
+      "linkedRequirementIds": [
+        "RF30"
+      ]
     },
     {
       "id": "17",
-      "name": "Circulação · quitar multa",
+      "name": "Circulação · Consultar situação do aluno",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
       "startDate": "2027-03-01",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Média",
+      "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
         "11"
@@ -1357,11 +1385,15 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF20"
+      "linkedRequirementIds": [
+        "RF03",
+        "RF04",
+        "RF15"
+      ]
     },
     {
       "id": "18",
-      "name": "Circulação · renovar empréstimo",
+      "name": "Circulação · Cancelar empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1382,11 +1414,13 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF14"
+      "linkedRequirementIds": [
+        "RF14"
+      ]
     },
     {
       "id": "19",
-      "name": "Circulação · retirar exemplar reservado",
+      "name": "Circulação · Quitar multa",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1407,18 +1441,20 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF17"
+      "linkedRequirementIds": [
+        "RF21"
+      ]
     },
     {
       "id": "20",
-      "name": "Circulação · expirar reserva",
+      "name": "Circulação · Renovar empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
       "startDate": "2027-03-01",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
         "19"
@@ -1432,11 +1468,97 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF18"
+      "linkedRequirementIds": [
+        "RF16"
+      ]
     },
     {
       "id": "21",
-      "name": "Aquisição · cancelar pedido",
+      "name": "Circulação · Retirar exemplar reservado",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "20"
+      ],
+      "predecessors": [
+        {
+          "taskId": "20",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF18"
+      ]
+    },
+    {
+      "id": "22",
+      "name": "Circulação · Expirar reserva",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "21"
+      ],
+      "predecessors": [
+        {
+          "taskId": "21",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF19"
+      ]
+    },
+    {
+      "id": "23",
+      "name": "Circulação · Manter exemplar",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 16,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "22"
+      ],
+      "predecessors": [
+        {
+          "taskId": "22",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF09",
+        "RF10",
+        "RF11",
+        "RF12"
+      ]
+    },
+    {
+      "id": "24",
+      "name": "Aquisição · Cancelar pedido de compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1457,11 +1579,13 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF26"
+      "linkedRequirementIds": [
+        "RF27"
+      ]
     },
     {
-      "id": "22",
-      "name": "Aquisição · encerrar pedido",
+      "id": "25",
+      "name": "Aquisição · Encerrar pedido recebido em parte",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1471,22 +1595,24 @@
       "priority": "Baixa",
       "status": "Pendente",
       "dependencies": [
-        "21"
+        "24"
       ],
       "predecessors": [
         {
-          "taskId": "21",
+          "taskId": "24",
           "type": "FS",
           "lagDays": 0
         }
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF27"
+      "linkedRequirementIds": [
+        "RF28"
+      ]
     },
     {
-      "id": "23",
-      "name": "Configuração · ajustar valor da multa",
+      "id": "26",
+      "name": "Configuração · Ajustar valor diário da multa",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1496,21 +1622,135 @@
       "priority": "Baixa",
       "status": "Pendente",
       "dependencies": [
-        "22"
+        "25"
       ],
       "predecessors": [
         {
-          "taskId": "22",
+          "taskId": "25",
           "type": "FS",
           "lagDays": 0
         }
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementId": "RF22"
+      "linkedRequirementIds": [
+        "RF22",
+        "RF23"
+      ]
     },
     {
-      "id": "24",
+      "id": "27",
+      "name": "Acervo · Buscar obras",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "26"
+      ],
+      "predecessors": [
+        {
+          "taskId": "26",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF05",
+        "RF07",
+        "RF08"
+      ]
+    },
+    {
+      "id": "28",
+      "name": "Aquisição · Consultar pedidos de compra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "27"
+      ],
+      "predecessors": [
+        {
+          "taskId": "27",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF29",
+        "RF33"
+      ]
+    },
+    {
+      "id": "29",
+      "name": "Auditoria · Consultar histórico de alterações",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "28"
+      ],
+      "predecessors": [
+        {
+          "taskId": "28",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF34"
+      ]
+    },
+    {
+      "id": "30",
+      "name": "Avisos · Consultar avisos enviados",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 4,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "29"
+      ],
+      "predecessors": [
+        {
+          "taskId": "29",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF31"
+      ]
+    },
+    {
+      "id": "31",
       "name": "Implantação",
       "assignedResourceIds": [
         "res-1798413040730"
@@ -1521,17 +1761,17 @@
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
-        "20",
-        "23"
+        "23",
+        "30"
       ],
       "predecessors": [
         {
-          "taskId": "20",
+          "taskId": "23",
           "type": "FS",
           "lagDays": 0
         },
         {
-          "taskId": "23",
+          "taskId": "30",
           "type": "FS",
           "lagDays": 0
         }
@@ -1551,7 +1791,8 @@
         "Nome",
         "E-mail",
         "Situação da matrícula"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-02",
@@ -1563,7 +1804,8 @@
         "Autores",
         "Assunto",
         "ISBN"
-      ]
+      ],
+      "context": "Acervo"
     },
     {
       "id": "conceito-03",
@@ -1574,7 +1816,8 @@
         "Código de barras",
         "Obra",
         "Situação"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-04",
@@ -1586,7 +1829,8 @@
         "Exemplar",
         "Data do empréstimo",
         "Data prevista"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-05",
@@ -1598,7 +1842,8 @@
         "Obra",
         "Situação",
         "Prazo para retirar"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-06",
@@ -1609,7 +1854,8 @@
         "Exemplar",
         "Data da devolução",
         "Dias de atraso"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-07",
@@ -1621,7 +1867,8 @@
         "Valor diário",
         "Valor",
         "Situação"
-      ]
+      ],
+      "context": "Circulação"
     },
     {
       "id": "conceito-08",
@@ -1632,7 +1879,8 @@
         "Fornecedor",
         "Itens",
         "Situação"
-      ]
+      ],
+      "context": "Aquisição"
     },
     {
       "id": "conceito-09",
@@ -1643,7 +1891,8 @@
         "Destinatário",
         "Assunto",
         "Mensagem"
-      ]
+      ],
+      "context": "Avisos"
     },
     {
       "id": "conceito-10",
@@ -1655,7 +1904,8 @@
         "Autores",
         "Assunto",
         "ISBN"
-      ]
+      ],
+      "context": "Acervo"
     }
   ]
 }

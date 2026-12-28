@@ -51,7 +51,7 @@
         <div class="meta">
           <strong>Projeto:</strong> Sistema da Biblioteca Universitária<br>
           <strong>Cliente:</strong> Biblioteca Universitária | <strong>Responsável:</strong> Rafael Vargas<br>
-          <strong>Data:</strong> 27/12/2026
+          <strong>Data:</strong> 28/12/2026
         </div>
       </div>
       <div class="logos">
@@ -286,14 +286,19 @@
           <td>Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-01 — aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais.<br>RN-02 — cada aluno pode manter no máximo 3 empréstimos ativos ao mesmo tempo.<br>RN-03 — todo empréstimo aponta um aluno e um exemplar físico, cada um pelo seu identificador.<br>RN-05 — o prazo do empréstimo e da renovação é de 14 dias letivos, contados pelo calendário acadêmico.<br>RN-06 — só aluno com matrícula ativa na Secretaria pode tomar empréstimo ou registrar reserva.<br>RN-07 — o exemplar está disponível, emprestado, reservado ou baixado. Devolvido com fila de reserva na obra, ele passa a reservado, nunca a disponível, e o primeiro da fila tem 3 dias para retirá-lo.</div></td>
         </tr><tr>
           <td><strong>RF14</strong></td>
+          <td>Cancelar empréstimo</td>
+          <td>Bibliotecária</td>
+          <td>Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-07 (enunciado em Emprestar exemplar)</div></td>
+        </tr><tr>
+          <td><strong>RF15</strong></td>
+          <td>Consultar empréstimo</td>
+          <td>Bibliotecária, Aluno</td>
+          <td>Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.</td>
+        </tr><tr>
+          <td><strong>RF16</strong></td>
           <td>Renovar empréstimo</td>
           <td>Bibliotecária, Aluno</td>
           <td>Estender o prazo de um empréstimo ativo.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-01, RN-05 e RN-07 (enunciados em Emprestar exemplar)</div></td>
-        </tr><tr>
-          <td><strong>RF15</strong></td>
-          <td>Visualizar Empréstimo</td>
-          <td>Bibliotecária, Aluno</td>
-          <td>Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.</td>
         </tr></tbody></table></div><div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div style="border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
               <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Formulário: Cadastro de Empréstimo</h4>
@@ -343,17 +348,17 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF16</strong></td>
+          <td><strong>RF17</strong></td>
           <td>Reservar obra</td>
           <td>Aluno, Bibliotecária</td>
           <td>Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-06 (enunciado em Emprestar exemplar)</div></td>
         </tr><tr>
-          <td><strong>RF17</strong></td>
+          <td><strong>RF18</strong></td>
           <td>Retirar exemplar reservado</td>
           <td>Bibliotecária</td>
           <td>Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-01, RN-02, RN-05 e RN-07 (enunciados em Emprestar exemplar)</div></td>
         </tr><tr>
-          <td><strong>RF18</strong></td>
+          <td><strong>RF19</strong></td>
           <td>Expirar reserva</td>
           <td>Bibliotecária</td>
           <td>Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-07 (enunciado em Emprestar exemplar)</div></td>
@@ -412,7 +417,7 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF19</strong></td>
+          <td><strong>RF20</strong></td>
           <td>Devolver exemplar</td>
           <td>Bibliotecária</td>
           <td>Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-04 — a multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo.<br>RN-08 — a devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva.<br>RN-07 (enunciado em Emprestar exemplar)</div></td>
@@ -460,17 +465,17 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF20</strong></td>
+          <td><strong>RF21</strong></td>
           <td>Quitar multa</td>
           <td>Bibliotecária</td>
           <td>Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-01 (enunciado em Emprestar exemplar)</div></td>
         </tr><tr>
-          <td><strong>RF21</strong></td>
+          <td><strong>RF22</strong></td>
           <td>Consultar valor diário da multa</td>
           <td>Bibliotecária, Aluno</td>
           <td>Mostrar o valor cobrado por dia de atraso.</td>
         </tr><tr>
-          <td><strong>RF22</strong></td>
+          <td><strong>RF23</strong></td>
           <td>Ajustar valor diário da multa</td>
           <td>Bibliotecária</td>
           <td>Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-04 (enunciado em Devolver exemplar)</div></td>
@@ -526,32 +531,32 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF23</strong></td>
+          <td><strong>RF24</strong></td>
           <td>Abrir pedido de compra</td>
           <td>Bibliotecária</td>
           <td>Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-09 — só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero.</div></td>
         </tr><tr>
-          <td><strong>RF24</strong></td>
+          <td><strong>RF25</strong></td>
           <td>Enviar pedido ao fornecedor</td>
           <td>Bibliotecária</td>
           <td>Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-10 — o pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento.</div></td>
         </tr><tr>
-          <td><strong>RF25</strong></td>
+          <td><strong>RF26</strong></td>
           <td>Receber exemplares</td>
           <td>Bibliotecária</td>
           <td>Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-11 — no recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro.<br>RN-12 — os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares.<br>RN-10 (enunciado em Enviar pedido ao fornecedor)<br>RN-13 (enunciado em Cadastrar exemplar)</div></td>
         </tr><tr>
-          <td><strong>RF26</strong></td>
+          <td><strong>RF27</strong></td>
           <td>Cancelar pedido de compra</td>
           <td>Bibliotecária</td>
           <td>Desistir de um pedido do qual nada chegou.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-10 (enunciado em Enviar pedido ao fornecedor)</div></td>
         </tr><tr>
-          <td><strong>RF27</strong></td>
+          <td><strong>RF28</strong></td>
           <td>Encerrar pedido recebido em parte</td>
           <td>Bibliotecária</td>
           <td>Fechar o pedido que o fornecedor não vai completar.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-14 — pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue.</div></td>
         </tr><tr>
-          <td><strong>RF28</strong></td>
+          <td><strong>RF29</strong></td>
           <td>Consultar pedido de compra</td>
           <td>Bibliotecária</td>
           <td>Mostrar os itens de um pedido, o que já chegou e quanto falta de cada um.</td>
@@ -611,12 +616,12 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF29</strong></td>
+          <td><strong>RF30</strong></td>
           <td>Avisar o aluno</td>
           <td>Aluno</td>
           <td>Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo.<br><div style="margin-top: 6px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid #f97316; border-radius: 4px; font-size: 11.5px; color: #c2410c;"><strong>⚠️ RNF / Regras de Negócio:</strong><br>RN-08 (enunciado em Devolver exemplar)<br>RN-13 (enunciado em Cadastrar exemplar)</div></td>
         </tr><tr>
-          <td><strong>RF30</strong></td>
+          <td><strong>RF31</strong></td>
           <td>Listar avisos enviados</td>
           <td>Bibliotecária, Aluno</td>
           <td>Mostrar os avisos enviados. O aluno vê só os dele.</td>
@@ -664,7 +669,7 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF31</strong></td>
+          <td><strong>RF32</strong></td>
           <td>Catalogar obra</td>
           <td>Bibliotecária</td>
           <td>Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN.</td>
@@ -678,7 +683,7 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF32</strong></td>
+          <td><strong>RF33</strong></td>
           <td>Pedidos de compra por situação</td>
           <td>Bibliotecária</td>
           <td>Listar os pedidos de compra, do mais recente ao mais antigo.</td>
@@ -733,7 +738,7 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF33</strong></td>
+          <td><strong>RF34</strong></td>
           <td>Histórico de alterações</td>
           <td>Bibliotecária</td>
           <td>Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta.</td>
