@@ -1,0 +1,883 @@
+{
+  "id": "proj-1798412945532",
+  "acronym": "BIB",
+  "name": "Sistema da Biblioteca Universitária",
+  "description": "Empréstimo, reserva, devolução e compra de livros de uma biblioteca universitária.",
+  "client": "Biblioteca Universitária",
+  "responsible": "Rafael Vargas",
+  "team": [
+    "Bibliotecária",
+    "Aluno"
+  ],
+  "resources": [],
+  "startDate": "2027-03-01",
+  "endDate": "2027-06-30",
+  "status": "Planning",
+  "createdAt": "2027-03-01T12:00:00.000Z",
+  "updatedAt": "2027-03-01T12:00:00.000Z",
+  "requirementsDoc": {
+    "generalVision": "Apoiar o balcão da biblioteca universitária: emprestar, devolver e reservar exemplares, avisar os alunos e comprar livros novos.",
+    "clientDescription": "",
+    "userDescription": "",
+    "functionalCategories": [
+      {
+        "id": "bib-cadastros",
+        "name": "Manutenção de Cadastros",
+        "description": "O que se guarda sobre alunos, obras e exemplares.",
+        "requirements": [
+          {
+            "id": "RF01",
+            "name": "Identificar aluno pela matrícula",
+            "actor": "Bibliotecária",
+            "purpose": "Ler a matrícula no balcão e trazer da Secretaria o nome, o e-mail e a situação da matrícula.",
+            "subConcept": "Aluno",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-06 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF02",
+            "name": "Atualizar aluno com a Secretaria",
+            "actor": "Bibliotecária",
+            "purpose": "Trocar o nome, o e-mail e a situação guardados pelos que a Secretaria informa a cada atendimento. Ninguém os digita.",
+            "subConcept": "Aluno",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF03",
+            "name": "Consultar situação do aluno",
+            "actor": "Bibliotecária",
+            "purpose": "Mostrar os empréstimos ativos, as reservas e as multas de um aluno.",
+            "subConcept": "Aluno",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF04",
+            "name": "Consultar minha situação",
+            "actor": "Aluno",
+            "purpose": "Mostrar ao aluno os próprios empréstimos, prazos, reservas e multas. Ele não vê os de outro aluno.",
+            "subConcept": "Aluno",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF05",
+            "name": "Buscar obras",
+            "actor": "Aluno, Bibliotecária",
+            "purpose": "Encontrar obras por título, autor, assunto ou ISBN.",
+            "subConcept": "Obra",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF06",
+            "name": "Alterar Obra",
+            "actor": "Bibliotecária",
+            "purpose": "Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada.",
+            "subConcept": "Obra",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF07",
+            "name": "Consultar obra",
+            "actor": "Aluno, Bibliotecária",
+            "purpose": "Mostrar os dados de uma obra do catálogo.",
+            "subConcept": "Obra",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF08",
+            "name": "Consultar disponibilidade da obra",
+            "actor": "Aluno, Bibliotecária",
+            "purpose": "Mostrar quantos exemplares da obra existem e quantos estão disponíveis, para o aluno saber se vai ao balcão ou reserva.",
+            "subConcept": "Obra",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF09",
+            "name": "Cadastrar exemplar",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
+            "subConcept": "Exemplar",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-13 — exemplar novo de obra com fila, comprado ou cadastrado à mão, vai para a reserva mais antiga: nasce reservado, com 3 dias para a retirada, e o aluno é avisado."
+          },
+          {
+            "id": "RF10",
+            "name": "Listar exemplares",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar os exemplares, com filtro por obra e por situação.",
+            "subConcept": "Exemplar",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF11",
+            "name": "Dar baixa em exemplar",
+            "actor": "Bibliotecária",
+            "purpose": "Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado.",
+            "subConcept": "Exemplar",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF12",
+            "name": "Visualizar Exemplar",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar a obra e a situação do exemplar que tem o código de barras lido.",
+            "subConcept": "Exemplar",
+            "linkedUseCaseIds": []
+          }
+        ],
+        "conceptFields": {
+          "Aluno": [
+            {
+              "id": "campo-1-1",
+              "name": "Matrícula",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-1-2",
+              "name": "Nome",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-1-3",
+              "name": "E-mail",
+              "type": "email",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-1-4",
+              "name": "Situação da matrícula",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Ativa, Inativa"
+            }
+          ],
+          "Obra": [
+            {
+              "id": "campo-2-1",
+              "name": "Título",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-2-2",
+              "name": "Autores",
+              "type": "multi-select",
+              "required": true,
+              "readOnly": false,
+              "options": "Robert C. Martin"
+            },
+            {
+              "id": "campo-2-3",
+              "name": "Assunto",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-2-4",
+              "name": "ISBN",
+              "type": "text",
+              "required": false,
+              "readOnly": false
+            }
+          ],
+          "Exemplar": [
+            {
+              "id": "campo-3-1",
+              "name": "Código de barras",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-3-2",
+              "name": "Obra",
+              "type": "select-filter",
+              "required": true,
+              "readOnly": false,
+              "options": "Engenharia de Software Moderna; Arquitetura Limpa; Refatoração"
+            },
+            {
+              "id": "campo-3-3",
+              "name": "Situação",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Disponível, Emprestado, Reservado, Baixado"
+            }
+          ]
+        }
+      },
+      {
+        "id": "bib-processos",
+        "name": "Processos de Negócio",
+        "description": "O que acontece no balcão, na compra e nos avisos.",
+        "requirements": [
+          {
+            "id": "RF13",
+            "name": "Emprestar exemplar",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-01 — aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais.\nRN-02 — cada aluno pode manter no máximo 3 empréstimos ativos ao mesmo tempo.\nRN-03 — todo empréstimo aponta um aluno e um exemplar físico, cada um pelo seu identificador.\nRN-05 — o prazo do empréstimo e da renovação é de 14 dias letivos, contados pelo calendário acadêmico.\nRN-06 — só aluno com matrícula ativa na Secretaria pode tomar empréstimo ou registrar reserva.\nRN-07 — o exemplar está disponível, emprestado, reservado ou baixado. Devolvido com fila de reserva na obra, ele passa a reservado, nunca a disponível, e o primeiro da fila tem 3 dias para retirá-lo."
+          },
+          {
+            "id": "RF14",
+            "name": "Renovar empréstimo",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Estender o prazo de um empréstimo ativo.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-01, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
+          },
+          {
+            "id": "RF15",
+            "name": "Visualizar Empréstimo",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF16",
+            "name": "Reservar obra",
+            "actor": "Aluno, Bibliotecária",
+            "purpose": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
+            "subConcept": "Reserva",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-06 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF17",
+            "name": "Retirar exemplar reservado",
+            "actor": "Bibliotecária",
+            "purpose": "Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo.",
+            "subConcept": "Reserva",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-01, RN-02, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
+          },
+          {
+            "id": "RF18",
+            "name": "Expirar reserva",
+            "actor": "Bibliotecária",
+            "purpose": "Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.",
+            "subConcept": "Reserva",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF19",
+            "name": "Devolver exemplar",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
+            "subConcept": "Devolução",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-04 — a multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo.\nRN-08 — a devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva.\nRN-07 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF20",
+            "name": "Quitar multa",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.",
+            "subConcept": "Multa",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-01 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF21",
+            "name": "Consultar valor diário da multa",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar o valor cobrado por dia de atraso.",
+            "subConcept": "Multa",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF22",
+            "name": "Ajustar valor diário da multa",
+            "actor": "Bibliotecária",
+            "purpose": "Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.",
+            "subConcept": "Multa",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-04 (enunciado em Devolver exemplar)"
+          },
+          {
+            "id": "RF23",
+            "name": "Abrir pedido de compra",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-09 — só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero."
+          },
+          {
+            "id": "RF24",
+            "name": "Enviar pedido ao fornecedor",
+            "actor": "Bibliotecária",
+            "purpose": "Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-10 — o pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento."
+          },
+          {
+            "id": "RF25",
+            "name": "Receber exemplares",
+            "actor": "Bibliotecária",
+            "purpose": "Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-11 — no recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro.\nRN-12 — os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares.\nRN-10 (enunciado em Enviar pedido ao fornecedor)\nRN-13 (enunciado em Cadastrar exemplar)"
+          },
+          {
+            "id": "RF26",
+            "name": "Cancelar pedido de compra",
+            "actor": "Bibliotecária",
+            "purpose": "Desistir de um pedido do qual nada chegou.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-10 (enunciado em Enviar pedido ao fornecedor)"
+          },
+          {
+            "id": "RF27",
+            "name": "Encerrar pedido recebido em parte",
+            "actor": "Bibliotecária",
+            "purpose": "Fechar o pedido que o fornecedor não vai completar.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-14 — pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue."
+          },
+          {
+            "id": "RF28",
+            "name": "Consultar pedido de compra",
+            "actor": "Bibliotecária",
+            "purpose": "Mostrar os itens de um pedido, o que já chegou e quanto falta de cada um.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF29",
+            "name": "Avisar o aluno",
+            "actor": "Aluno",
+            "purpose": "Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo.",
+            "subConcept": "Aviso",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-08 (enunciado em Devolver exemplar)\nRN-13 (enunciado em Cadastrar exemplar)"
+          },
+          {
+            "id": "RF30",
+            "name": "Listar avisos enviados",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar os avisos enviados. O aluno vê só os dele.",
+            "subConcept": "Aviso",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF31",
+            "name": "Catalogar obra",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN.",
+            "subConcept": "Catalogação de obras",
+            "linkedUseCaseIds": []
+          }
+        ],
+        "conceptFields": {
+          "Empréstimo": [
+            {
+              "id": "campo-4-1",
+              "name": "Matrícula do aluno",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-4-2",
+              "name": "Código de barras",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-4-3",
+              "name": "Data do empréstimo",
+              "type": "date",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-4-4",
+              "name": "Data prevista",
+              "type": "date",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-4-5",
+              "name": "Renovações",
+              "type": "number",
+              "required": true,
+              "readOnly": true
+            }
+          ],
+          "Reserva": [
+            {
+              "id": "campo-5-1",
+              "name": "Obra",
+              "type": "select-filter",
+              "required": true,
+              "readOnly": false,
+              "options": "Engenharia de Software Moderna; Arquitetura Limpa; Refatoração"
+            },
+            {
+              "id": "campo-5-2",
+              "name": "Matrícula do aluno",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-5-3",
+              "name": "Situação",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Aguardando, Pronta, Concluída, Expirada"
+            },
+            {
+              "id": "campo-5-4",
+              "name": "Exemplar separado",
+              "type": "text",
+              "required": false,
+              "readOnly": true
+            },
+            {
+              "id": "campo-5-5",
+              "name": "Prazo para retirar",
+              "type": "date",
+              "required": false,
+              "readOnly": true
+            }
+          ],
+          "Devolução": [
+            {
+              "id": "campo-6-1",
+              "name": "Código de barras",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-6-2",
+              "name": "Data da devolução",
+              "type": "date",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-6-3",
+              "name": "Dias de atraso",
+              "type": "number",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-6-4",
+              "name": "Multa gerada",
+              "type": "text",
+              "required": false,
+              "readOnly": true
+            }
+          ],
+          "Multa": [
+            {
+              "id": "campo-7-1",
+              "name": "Matrícula do aluno",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-7-2",
+              "name": "Dias de atraso",
+              "type": "number",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-7-3",
+              "name": "Valor diário",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-7-4",
+              "name": "Valor",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-7-5",
+              "name": "Situação",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Pendente, Quitada"
+            }
+          ],
+          "Aquisição de exemplares": [
+            {
+              "id": "campo-8-1",
+              "name": "Fornecedor",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-8-2",
+              "name": "Situação",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Aberto, Enviado, Recebido em parte, Recebido, Cancelado, Encerrado"
+            },
+            {
+              "id": "campo-8-3",
+              "name": "Itens",
+              "type": "multi-select-detail",
+              "required": true,
+              "readOnly": false,
+              "options": "Arquitetura Limpa, 1 x R$ 90; Refatoração, 3 x R$ 45"
+            }
+          ],
+          "Aviso": [
+            {
+              "id": "campo-9-1",
+              "name": "Destinatário",
+              "type": "email",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-9-2",
+              "name": "Assunto",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-9-3",
+              "name": "Data de envio",
+              "type": "date",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-9-4",
+              "name": "Mensagem",
+              "type": "textarea",
+              "required": true,
+              "readOnly": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "bib-relatorios",
+        "name": "Relatórios",
+        "description": "O que a bibliotecária consulta para acompanhar a biblioteca.",
+        "requirements": [
+          {
+            "id": "RF32",
+            "name": "Pedidos de compra por situação",
+            "actor": "Bibliotecária",
+            "purpose": "Listar os pedidos de compra, do mais recente ao mais antigo.",
+            "subConcept": "Pedidos de compra por situação",
+            "linkedUseCaseIds": [],
+            "reportKey": "relatorio-1"
+          },
+          {
+            "id": "RF33",
+            "name": "Histórico de alterações",
+            "actor": "Bibliotecária",
+            "purpose": "Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta.",
+            "subConcept": "Histórico de alterações",
+            "linkedUseCaseIds": [],
+            "reportKey": "relatorio-2"
+          }
+        ],
+        "conceptFields": {
+          "relatorio-1": [
+            {
+              "id": "relatorio-1-1",
+              "name": "Situação",
+              "type": "select",
+              "required": false,
+              "readOnly": false,
+              "reportUsage": "filter"
+            },
+            {
+              "id": "relatorio-1-2",
+              "name": "Fornecedor",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "Livraria Central, Livraria Central, Editora do Porto"
+            },
+            {
+              "id": "relatorio-1-3",
+              "name": "Aberto em",
+              "type": "date",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "02/03/2027, 09/03/2027, 15/03/2027"
+            },
+            {
+              "id": "relatorio-1-4",
+              "name": "Situação do pedido",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "Recebido, Recebido em parte, Enviado"
+            },
+            {
+              "id": "relatorio-1-5",
+              "name": "Total",
+              "type": "number",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "R$ 225, R$ 180, R$ 90"
+            }
+          ],
+          "relatorio-2": [
+            {
+              "id": "relatorio-2-1",
+              "name": "Data de início",
+              "type": "date",
+              "required": false,
+              "readOnly": false,
+              "reportUsage": "filter"
+            },
+            {
+              "id": "relatorio-2-2",
+              "name": "Data de término",
+              "type": "date",
+              "required": false,
+              "readOnly": false,
+              "reportUsage": "filter"
+            },
+            {
+              "id": "relatorio-2-3",
+              "name": "Ação",
+              "type": "text",
+              "required": false,
+              "readOnly": false,
+              "reportUsage": "filter"
+            },
+            {
+              "id": "relatorio-2-4",
+              "name": "Quando",
+              "type": "date",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "10/03/2027 09:12, 10/03/2027 10:40, 11/03/2027 08:05"
+            },
+            {
+              "id": "relatorio-2-5",
+              "name": "Quem",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "Bibliotecária, Bibliotecária, Bibliotecária"
+            },
+            {
+              "id": "relatorio-2-6",
+              "name": "O que fez",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "Empréstimo criado, Exemplar devolvido, Valor da multa alterado"
+            },
+            {
+              "id": "relatorio-2-7",
+              "name": "Antes e depois",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "sem valor anterior, emprestado → disponível, R$ 1 → R$ 2"
+            }
+          ]
+        }
+      }
+    ],
+    "supplementaryRequirements": [
+      {
+        "id": "RNF01",
+        "category": "Desempenho",
+        "name": "Tempo de resposta da busca",
+        "description": "A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo."
+      },
+      {
+        "id": "RNF02",
+        "category": "Implementação",
+        "name": "Fronteira entre as áreas",
+        "description": "Cada área do sistema só acessa os dados de outra pela interface que ela oferece, e uma verificação automática acusa a quebra."
+      },
+      {
+        "id": "RNF03",
+        "category": "Confiabilidade",
+        "name": "Testes das regras",
+        "description": "Todo critério de aceite tem um teste automatizado, e os testes das regras de negócio alcançam nota de mutação de pelo menos 80%."
+      },
+      {
+        "id": "RNF04",
+        "category": "Segurança",
+        "name": "Histórico de alterações",
+        "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado."
+      }
+    ]
+  },
+  "useCases": [],
+  "useCaseDiagram": {
+    "nodes": [],
+    "edges": []
+  },
+  "classDiagram": {
+    "nodes": [],
+    "edges": []
+  },
+  "scheduleTasks": [],
+  "domainConcepts": [
+    {
+      "id": "conceito-01",
+      "name": "Aluno",
+      "category": "Cadastro",
+      "description": "Quem pega livro emprestado e reserva. O cadastro é da Secretaria acadêmica; a biblioteca só o consulta.",
+      "relatedEntities": [
+        "Matrícula",
+        "Nome",
+        "E-mail",
+        "Situação da matrícula"
+      ]
+    },
+    {
+      "id": "conceito-02",
+      "name": "Obra",
+      "category": "Cadastro",
+      "description": "O livro como título: o que se busca no catálogo. Não é a cópia que está na estante.",
+      "relatedEntities": [
+        "Título",
+        "Autores",
+        "Assunto",
+        "ISBN"
+      ]
+    },
+    {
+      "id": "conceito-03",
+      "name": "Exemplar",
+      "category": "Cadastro",
+      "description": "A cópia física de uma obra, com um código de barras só dela. É o que sai da biblioteca.",
+      "relatedEntities": [
+        "Código de barras",
+        "Obra",
+        "Situação"
+      ]
+    },
+    {
+      "id": "conceito-04",
+      "name": "Empréstimo",
+      "category": "Processo",
+      "description": "O período em que um exemplar está com um aluno, da saída até a devolução.",
+      "relatedEntities": [
+        "Aluno",
+        "Exemplar",
+        "Data do empréstimo",
+        "Data prevista"
+      ]
+    },
+    {
+      "id": "conceito-05",
+      "name": "Reserva",
+      "category": "Processo",
+      "description": "O lugar de um aluno na fila de uma obra sem exemplar disponível.",
+      "relatedEntities": [
+        "Aluno",
+        "Obra",
+        "Situação",
+        "Prazo para retirar"
+      ]
+    },
+    {
+      "id": "conceito-06",
+      "name": "Devolução",
+      "category": "Processo",
+      "description": "A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa.",
+      "relatedEntities": [
+        "Exemplar",
+        "Data da devolução",
+        "Dias de atraso"
+      ]
+    },
+    {
+      "id": "conceito-07",
+      "name": "Multa",
+      "category": "Processo",
+      "description": "O valor que o aluno deve por devolver com atraso.",
+      "relatedEntities": [
+        "Dias de atraso",
+        "Valor diário",
+        "Valor",
+        "Situação"
+      ]
+    },
+    {
+      "id": "conceito-08",
+      "name": "Aquisição de exemplares",
+      "category": "Processo",
+      "description": "A compra de exemplares novos, do pedido ao fornecedor até a chegada da caixa.",
+      "relatedEntities": [
+        "Fornecedor",
+        "Itens",
+        "Situação"
+      ]
+    },
+    {
+      "id": "conceito-09",
+      "name": "Aviso",
+      "category": "Processo",
+      "description": "O e-mail que diz ao aluno que o exemplar reservado o espera no balcão.",
+      "relatedEntities": [
+        "Destinatário",
+        "Assunto",
+        "Mensagem"
+      ]
+    },
+    {
+      "id": "conceito-10",
+      "name": "Catalogação de obras",
+      "category": "Processo",
+      "description": "O registro de um título novo no catálogo, antes de existir exemplar dele.",
+      "relatedEntities": [
+        "Título",
+        "Autores",
+        "Assunto",
+        "ISBN"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3054 @@
+{
+  "id": "proj-1798412945532",
+  "acronym": "BIB",
+  "name": "Sistema da Biblioteca Universitária",
+  "description": "Empréstimo, reserva, devolução e compra de livros de uma biblioteca universitária.",
+  "client": "Biblioteca Universitária",
+  "responsible": "Rafael Vargas",
+  "team": [
+    "Bibliotecária",
+    "Aluno"
+  ],
+  "resources": [
+    {
+      "id": "res-1798413040730",
+      "name": "Ana Souza",
+      "hourlyRate": 60,
+      "role": "Analista"
+    },
+    {
+      "id": "res-1798413041627",
+      "name": "Bruno Lima",
+      "hourlyRate": 50,
+      "role": "Desenvolvedor"
+    },
+    {
+      "id": "res-1798413042393",
+      "name": "Carla Dias",
+      "hourlyRate": 50,
+      "role": "Desenvolvedora"
+    }
+  ],
+  "startDate": "2027-03-01",
+  "endDate": "2027-06-30",
+  "status": "Planning",
+  "createdAt": "2027-03-01T12:00:00.000Z",
+  "updatedAt": "2027-03-01T12:00:00.000Z",
+  "requirementsDoc": {
+    "generalVision": "Apoiar o balcão da biblioteca universitária: emprestar, devolver e reservar exemplares, avisar os alunos e comprar livros novos.",
+    "clientDescription": "",
+    "userDescription": "",
+    "functionalCategories": [
+      {
+        "id": "bib-cadastros",
+        "name": "Manutenção de Cadastros",
+        "description": "O que se guarda sobre alunos, obras e exemplares.",
+        "requirements": [
+          {
+            "id": "RF01",
+            "name": "Identificar aluno pela matrícula",
+            "actor": "Bibliotecária",
+            "purpose": "Ler a matrícula no balcão e trazer da Secretaria o nome, o e-mail e a situação da matrícula.",
+            "subConcept": "Aluno",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-06 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF02",
+            "name": "Atualizar aluno com a Secretaria",
+            "actor": "Bibliotecária",
+            "purpose": "Trocar o nome, o e-mail e a situação guardados pelos que a Secretaria informa a cada atendimento. Ninguém os digita.",
+            "subConcept": "Aluno",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF03",
+            "name": "Consultar situação do aluno",
+            "actor": "Bibliotecária",
+            "purpose": "Mostrar os empréstimos ativos, as reservas e as multas de um aluno.",
+            "subConcept": "Aluno",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF04",
+            "name": "Consultar minha situação",
+            "actor": "Aluno",
+            "purpose": "Mostrar ao aluno os próprios empréstimos, prazos, reservas e multas. Ele não vê os de outro aluno.",
+            "subConcept": "Aluno",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF05",
+            "name": "Buscar obras",
+            "actor": "Aluno, Bibliotecária",
+            "purpose": "Encontrar obras por título, autor, assunto ou ISBN.",
+            "subConcept": "Obra",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF06",
+            "name": "Alterar Obra",
+            "actor": "Bibliotecária",
+            "purpose": "Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada.",
+            "subConcept": "Obra",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF07",
+            "name": "Consultar obra",
+            "actor": "Aluno, Bibliotecária",
+            "purpose": "Mostrar os dados de uma obra do catálogo.",
+            "subConcept": "Obra",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF08",
+            "name": "Consultar disponibilidade da obra",
+            "actor": "Aluno, Bibliotecária",
+            "purpose": "Mostrar quantos exemplares da obra existem e quantos estão disponíveis, para o aluno saber se vai ao balcão ou reserva.",
+            "subConcept": "Obra",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF09",
+            "name": "Cadastrar exemplar",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
+            "subConcept": "Exemplar",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-13 — exemplar novo de obra com fila, comprado ou cadastrado à mão, vai para a reserva mais antiga: nasce reservado, com 3 dias para a retirada, e o aluno é avisado."
+          },
+          {
+            "id": "RF10",
+            "name": "Listar exemplares",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar os exemplares, com filtro por obra e por situação.",
+            "subConcept": "Exemplar",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF11",
+            "name": "Dar baixa em exemplar",
+            "actor": "Bibliotecária",
+            "purpose": "Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado.",
+            "subConcept": "Exemplar",
+            "linkedUseCaseIds": [],
+            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF12",
+            "name": "Visualizar Exemplar",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar a obra e a situação do exemplar que tem o código de barras lido.",
+            "subConcept": "Exemplar",
+            "linkedUseCaseIds": []
+          }
+        ],
+        "conceptFields": {
+          "Aluno": [
+            {
+              "id": "campo-1-1",
+              "name": "Matrícula",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-1-2",
+              "name": "Nome",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-1-3",
+              "name": "E-mail",
+              "type": "email",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-1-4",
+              "name": "Situação da matrícula",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Ativa, Inativa"
+            }
+          ],
+          "Obra": [
+            {
+              "id": "campo-2-1",
+              "name": "Título",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-2-2",
+              "name": "Autores",
+              "type": "multi-select",
+              "required": true,
+              "readOnly": false,
+              "options": "Robert C. Martin"
+            },
+            {
+              "id": "campo-2-3",
+              "name": "Assunto",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-2-4",
+              "name": "ISBN",
+              "type": "text",
+              "required": false,
+              "readOnly": false
+            }
+          ],
+          "Exemplar": [
+            {
+              "id": "campo-3-1",
+              "name": "Código de barras",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-3-2",
+              "name": "Obra",
+              "type": "select-filter",
+              "required": true,
+              "readOnly": false,
+              "options": "Engenharia de Software Moderna; Arquitetura Limpa; Refatoração"
+            },
+            {
+              "id": "campo-3-3",
+              "name": "Situação",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Disponível, Emprestado, Reservado, Baixado"
+            }
+          ]
+        }
+      },
+      {
+        "id": "bib-processos",
+        "name": "Processos de Negócio",
+        "description": "O que acontece no balcão, na compra e nos avisos.",
+        "requirements": [
+          {
+            "id": "RF13",
+            "name": "Emprestar exemplar",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": [
+              "DCU01"
+            ],
+            "nonFunctionalNotes": "RN-01 — aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais.\nRN-02 — cada aluno pode manter no máximo 3 empréstimos ativos ao mesmo tempo.\nRN-03 — todo empréstimo aponta um aluno e um exemplar físico, cada um pelo seu identificador.\nRN-05 — o prazo do empréstimo e da renovação é de 14 dias letivos, contados pelo calendário acadêmico.\nRN-06 — só aluno com matrícula ativa na Secretaria pode tomar empréstimo ou registrar reserva.\nRN-07 — o exemplar está disponível, emprestado, reservado ou baixado. Devolvido com fila de reserva na obra, ele passa a reservado, nunca a disponível, e o primeiro da fila tem 3 dias para retirá-lo."
+          },
+          {
+            "id": "RF14",
+            "name": "Renovar empréstimo",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Estender o prazo de um empréstimo ativo.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": [
+              "DCU09"
+            ],
+            "nonFunctionalNotes": "RN-01, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
+          },
+          {
+            "id": "RF15",
+            "name": "Visualizar Empréstimo",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.",
+            "subConcept": "Empréstimo",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF16",
+            "name": "Reservar obra",
+            "actor": "Aluno, Bibliotecária",
+            "purpose": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
+            "subConcept": "Reserva",
+            "linkedUseCaseIds": [
+              "DCU02"
+            ],
+            "nonFunctionalNotes": "RN-06 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF17",
+            "name": "Retirar exemplar reservado",
+            "actor": "Bibliotecária",
+            "purpose": "Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo.",
+            "subConcept": "Reserva",
+            "linkedUseCaseIds": [
+              "DCU10"
+            ],
+            "nonFunctionalNotes": "RN-01, RN-02, RN-05 e RN-07 (enunciados em Emprestar exemplar)"
+          },
+          {
+            "id": "RF18",
+            "name": "Expirar reserva",
+            "actor": "Bibliotecária",
+            "purpose": "Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.",
+            "subConcept": "Reserva",
+            "linkedUseCaseIds": [
+              "DCU11"
+            ],
+            "nonFunctionalNotes": "RN-07 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF19",
+            "name": "Devolver exemplar",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
+            "subConcept": "Devolução",
+            "linkedUseCaseIds": [
+              "DCU03"
+            ],
+            "nonFunctionalNotes": "RN-04 — a multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo.\nRN-08 — a devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva.\nRN-07 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF20",
+            "name": "Quitar multa",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.",
+            "subConcept": "Multa",
+            "linkedUseCaseIds": [
+              "DCU04"
+            ],
+            "nonFunctionalNotes": "RN-01 (enunciado em Emprestar exemplar)"
+          },
+          {
+            "id": "RF21",
+            "name": "Consultar valor diário da multa",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar o valor cobrado por dia de atraso.",
+            "subConcept": "Multa",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF22",
+            "name": "Ajustar valor diário da multa",
+            "actor": "Bibliotecária",
+            "purpose": "Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.",
+            "subConcept": "Multa",
+            "linkedUseCaseIds": [
+              "DCU15"
+            ],
+            "nonFunctionalNotes": "RN-04 (enunciado em Devolver exemplar)"
+          },
+          {
+            "id": "RF23",
+            "name": "Abrir pedido de compra",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [
+              "DCU05"
+            ],
+            "nonFunctionalNotes": "RN-09 — só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero."
+          },
+          {
+            "id": "RF24",
+            "name": "Enviar pedido ao fornecedor",
+            "actor": "Bibliotecária",
+            "purpose": "Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [
+              "DCU12"
+            ],
+            "nonFunctionalNotes": "RN-10 — o pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento."
+          },
+          {
+            "id": "RF25",
+            "name": "Receber exemplares",
+            "actor": "Bibliotecária",
+            "purpose": "Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [
+              "DCU08"
+            ],
+            "nonFunctionalNotes": "RN-11 — no recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro.\nRN-12 — os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares.\nRN-10 (enunciado em Enviar pedido ao fornecedor)\nRN-13 (enunciado em Cadastrar exemplar)"
+          },
+          {
+            "id": "RF26",
+            "name": "Cancelar pedido de compra",
+            "actor": "Bibliotecária",
+            "purpose": "Desistir de um pedido do qual nada chegou.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [
+              "DCU13"
+            ],
+            "nonFunctionalNotes": "RN-10 (enunciado em Enviar pedido ao fornecedor)"
+          },
+          {
+            "id": "RF27",
+            "name": "Encerrar pedido recebido em parte",
+            "actor": "Bibliotecária",
+            "purpose": "Fechar o pedido que o fornecedor não vai completar.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": [
+              "DCU14"
+            ],
+            "nonFunctionalNotes": "RN-14 — pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue."
+          },
+          {
+            "id": "RF28",
+            "name": "Consultar pedido de compra",
+            "actor": "Bibliotecária",
+            "purpose": "Mostrar os itens de um pedido, o que já chegou e quanto falta de cada um.",
+            "subConcept": "Aquisição de exemplares",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF29",
+            "name": "Avisar o aluno",
+            "actor": "Aluno",
+            "purpose": "Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo.",
+            "subConcept": "Aviso",
+            "linkedUseCaseIds": [
+              "DCU06"
+            ],
+            "nonFunctionalNotes": "RN-08 (enunciado em Devolver exemplar)\nRN-13 (enunciado em Cadastrar exemplar)"
+          },
+          {
+            "id": "RF30",
+            "name": "Listar avisos enviados",
+            "actor": "Bibliotecária, Aluno",
+            "purpose": "Mostrar os avisos enviados. O aluno vê só os dele.",
+            "subConcept": "Aviso",
+            "linkedUseCaseIds": []
+          },
+          {
+            "id": "RF31",
+            "name": "Catalogar obra",
+            "actor": "Bibliotecária",
+            "purpose": "Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN.",
+            "subConcept": "Catalogação de obras",
+            "linkedUseCaseIds": [
+              "DCU07"
+            ]
+          }
+        ],
+        "conceptFields": {
+          "Empréstimo": [
+            {
+              "id": "campo-4-1",
+              "name": "Matrícula do aluno",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-4-2",
+              "name": "Código de barras",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-4-3",
+              "name": "Data do empréstimo",
+              "type": "date",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-4-4",
+              "name": "Data prevista",
+              "type": "date",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-4-5",
+              "name": "Renovações",
+              "type": "number",
+              "required": true,
+              "readOnly": true
+            }
+          ],
+          "Reserva": [
+            {
+              "id": "campo-5-1",
+              "name": "Obra",
+              "type": "select-filter",
+              "required": true,
+              "readOnly": false,
+              "options": "Engenharia de Software Moderna; Arquitetura Limpa; Refatoração"
+            },
+            {
+              "id": "campo-5-2",
+              "name": "Matrícula do aluno",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-5-3",
+              "name": "Situação",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Aguardando, Pronta, Concluída, Expirada"
+            },
+            {
+              "id": "campo-5-4",
+              "name": "Exemplar separado",
+              "type": "text",
+              "required": false,
+              "readOnly": true
+            },
+            {
+              "id": "campo-5-5",
+              "name": "Prazo para retirar",
+              "type": "date",
+              "required": false,
+              "readOnly": true
+            }
+          ],
+          "Devolução": [
+            {
+              "id": "campo-6-1",
+              "name": "Código de barras",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-6-2",
+              "name": "Data da devolução",
+              "type": "date",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-6-3",
+              "name": "Dias de atraso",
+              "type": "number",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-6-4",
+              "name": "Multa gerada",
+              "type": "text",
+              "required": false,
+              "readOnly": true
+            }
+          ],
+          "Multa": [
+            {
+              "id": "campo-7-1",
+              "name": "Matrícula do aluno",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-7-2",
+              "name": "Dias de atraso",
+              "type": "number",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-7-3",
+              "name": "Valor diário",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-7-4",
+              "name": "Valor",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-7-5",
+              "name": "Situação",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Pendente, Quitada"
+            }
+          ],
+          "Aquisição de exemplares": [
+            {
+              "id": "campo-8-1",
+              "name": "Fornecedor",
+              "type": "text",
+              "required": true,
+              "readOnly": false
+            },
+            {
+              "id": "campo-8-2",
+              "name": "Situação",
+              "type": "select",
+              "required": true,
+              "readOnly": true,
+              "options": "Aberto, Enviado, Recebido em parte, Recebido, Cancelado, Encerrado"
+            },
+            {
+              "id": "campo-8-3",
+              "name": "Itens",
+              "type": "multi-select-detail",
+              "required": true,
+              "readOnly": false,
+              "options": "Arquitetura Limpa, 1 x R$ 90; Refatoração, 3 x R$ 45"
+            }
+          ],
+          "Aviso": [
+            {
+              "id": "campo-9-1",
+              "name": "Destinatário",
+              "type": "email",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-9-2",
+              "name": "Assunto",
+              "type": "text",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-9-3",
+              "name": "Data de envio",
+              "type": "date",
+              "required": true,
+              "readOnly": true
+            },
+            {
+              "id": "campo-9-4",
+              "name": "Mensagem",
+              "type": "textarea",
+              "required": true,
+              "readOnly": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "bib-relatorios",
+        "name": "Relatórios",
+        "description": "O que a bibliotecária consulta para acompanhar a biblioteca.",
+        "requirements": [
+          {
+            "id": "RF32",
+            "name": "Pedidos de compra por situação",
+            "actor": "Bibliotecária",
+            "purpose": "Listar os pedidos de compra, do mais recente ao mais antigo.",
+            "subConcept": "Pedidos de compra por situação",
+            "linkedUseCaseIds": [],
+            "reportKey": "relatorio-1"
+          },
+          {
+            "id": "RF33",
+            "name": "Histórico de alterações",
+            "actor": "Bibliotecária",
+            "purpose": "Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta.",
+            "subConcept": "Histórico de alterações",
+            "linkedUseCaseIds": [],
+            "reportKey": "relatorio-2"
+          }
+        ],
+        "conceptFields": {
+          "relatorio-1": [
+            {
+              "id": "relatorio-1-1",
+              "name": "Situação",
+              "type": "select",
+              "required": false,
+              "readOnly": false,
+              "reportUsage": "filter"
+            },
+            {
+              "id": "relatorio-1-2",
+              "name": "Fornecedor",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "Livraria Central, Livraria Central, Editora do Porto"
+            },
+            {
+              "id": "relatorio-1-3",
+              "name": "Aberto em",
+              "type": "date",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "02/03/2027, 09/03/2027, 15/03/2027"
+            },
+            {
+              "id": "relatorio-1-4",
+              "name": "Situação do pedido",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "Recebido, Recebido em parte, Enviado"
+            },
+            {
+              "id": "relatorio-1-5",
+              "name": "Total",
+              "type": "number",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "R$ 225, R$ 180, R$ 90"
+            }
+          ],
+          "relatorio-2": [
+            {
+              "id": "relatorio-2-1",
+              "name": "Data de início",
+              "type": "date",
+              "required": false,
+              "readOnly": false,
+              "reportUsage": "filter"
+            },
+            {
+              "id": "relatorio-2-2",
+              "name": "Data de término",
+              "type": "date",
+              "required": false,
+              "readOnly": false,
+              "reportUsage": "filter"
+            },
+            {
+              "id": "relatorio-2-3",
+              "name": "Ação",
+              "type": "text",
+              "required": false,
+              "readOnly": false,
+              "reportUsage": "filter"
+            },
+            {
+              "id": "relatorio-2-4",
+              "name": "Quando",
+              "type": "date",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "10/03/2027 09:12, 10/03/2027 10:40, 11/03/2027 08:05"
+            },
+            {
+              "id": "relatorio-2-5",
+              "name": "Quem",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "Bibliotecária, Bibliotecária, Bibliotecária"
+            },
+            {
+              "id": "relatorio-2-6",
+              "name": "O que fez",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "Empréstimo criado, Exemplar devolvido, Valor da multa alterado"
+            },
+            {
+              "id": "relatorio-2-7",
+              "name": "Antes e depois",
+              "type": "text",
+              "required": false,
+              "readOnly": true,
+              "reportUsage": "column",
+              "options": "sem valor anterior, emprestado → disponível, R$ 1 → R$ 2"
+            }
+          ]
+        }
+      }
+    ],
+    "supplementaryRequirements": [
+      {
+        "id": "RNF01",
+        "category": "Desempenho",
+        "name": "Tempo de resposta da busca",
+        "description": "A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo."
+      },
+      {
+        "id": "RNF02",
+        "category": "Implementação",
+        "name": "Fronteira entre as áreas",
+        "description": "Cada área do sistema só acessa os dados de outra pela interface que ela oferece, e uma verificação automática acusa a quebra."
+      },
+      {
+        "id": "RNF03",
+        "category": "Confiabilidade",
+        "name": "Testes das regras",
+        "description": "Todo critério de aceite tem um teste automatizado, e os testes das regras de negócio alcançam nota de mutação de pelo menos 80%."
+      },
+      {
+        "id": "RNF04",
+        "category": "Segurança",
+        "name": "Histórico de alterações",
+        "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado."
+      }
+    ]
+  },
+  "useCases": [
+    {
+      "id": "DCU01",
+      "code": "UC01",
+      "name": "Emprestar exemplar",
+      "summary": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
+      "primaryActor": "Bibliotecária",
+      "secondaryActor": "Aluno",
+      "actors": [
+        "Bibliotecária",
+        "Aluno"
+      ],
+      "preConditions": [
+        "O aluno tem matrícula ativa (RN-06)."
+      ],
+      "postConditions": [
+        "[1.1] Dado um aluno com matrícula ativa e sem multa, quando a bibliotecária empresta um exemplar disponível, então o empréstimo é registrado com prazo de 14 dias letivos (RN-05).",
+        "[1.2] Dado um aluno com 3 empréstimos ativos, quando a bibliotecária tenta emprestar outro exemplar a ele, então o empréstimo é recusado (RN-02).",
+        "[1.3] Dado um exemplar emprestado, reservado ou baixado, quando a bibliotecária tenta emprestá-lo, então o empréstimo é recusado (RN-07).",
+        "[1.4] Dado um aluno com multa pendente, quando a bibliotecária tenta emprestar, então o empréstimo é recusado e o valor devido aparece (RN-01).",
+        "[1.5] Dado um aluno sem matrícula ativa, quando a bibliotecária tenta emprestar, então o empréstimo é recusado (RN-06).",
+        "[1.6] Dado um empréstimo registrado, quando a bibliotecária o consulta, então ele aponta um só aluno e um só exemplar (RN-03)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária informa o aluno e o código de barras do exemplar."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema mostra a obra e a situação do exemplar."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema verifica se o aluno não possui multa pendente (RN-01)."
+        },
+        {
+          "stepNumber": 4,
+          "action": "A bibliotecária confirma o empréstimo."
+        },
+        {
+          "stepNumber": 5,
+          "action": "O sistema registra o empréstimo e informa a data de devolução."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU01-1a",
+          "code": "1a",
+          "refStepNumber": 1,
+          "title": "Aluno sem matrícula ativa",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o empréstimo e informa a situação da matrícula na Secretaria (RN-06)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "A bibliotecária orienta o aluno a procurar a Secretaria e encerra o atendimento."
+            }
+          ]
+        },
+        {
+          "id": "DCU01-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Exemplar que não está disponível",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o empréstimo e mostra a situação do exemplar (RN-07)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "A bibliotecária lê o código de outro exemplar da obra, e o fluxo volta ao passo 1."
+            }
+          ]
+        },
+        {
+          "id": "DCU01-3a",
+          "code": "3a",
+          "refStepNumber": 3,
+          "title": "Aluno com multa pendente",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o empréstimo e informa o valor devido, em reais."
+            },
+            {
+              "stepNumber": 2,
+              "action": "A bibliotecária encerra o atendimento."
+            }
+          ]
+        },
+        {
+          "id": "DCU01-3b",
+          "code": "3b",
+          "refStepNumber": 3,
+          "title": "Aluno com três empréstimos ativos",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o empréstimo e mostra os exemplares que estão com o aluno (RN-02)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "A bibliotecária encerra o atendimento."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF13"
+      ]
+    },
+    {
+      "id": "DCU02",
+      "code": "UC02",
+      "name": "Reservar obra",
+      "summary": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
+      "primaryActor": "Aluno",
+      "secondaryActor": "Bibliotecária",
+      "actors": [
+        "Aluno",
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "O aluno tem matrícula ativa (RN-06).",
+        "A obra tem exemplares em circulação, e nenhum deles está disponível."
+      ],
+      "postConditions": [
+        "[2.1] Dada uma obra sem exemplar disponível, quando um aluno com matrícula ativa pede a reserva, então ele entra no fim da fila da obra (RN-06).",
+        "[2.2] Dada uma obra com exemplar disponível, quando o aluno pede a reserva, então ela é recusada e o aluno é orientado a ir ao balcão.",
+        "[2.3] Dado um aluno que já tem reserva ativa da obra, quando ele pede outra, então o pedido é recusado.",
+        "[2.4] Dado um aluno sem matrícula ativa, quando ele pede a reserva, então o pedido é recusado (RN-06).",
+        "[2.5] Dada uma obra sem nenhum exemplar em circulação, quando o aluno pede a reserva, então o pedido é recusado."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "O aluno busca a obra no catálogo."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema mostra a obra e a quantidade de exemplares disponíveis."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O aluno pede a reserva."
+        },
+        {
+          "stepNumber": 4,
+          "action": "O sistema põe o aluno no fim da fila da obra e mostra a reserva em espera."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU02-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Obra com exemplar disponível",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema não oferece a reserva e orienta o aluno a retirar o exemplar no balcão."
+            }
+          ]
+        },
+        {
+          "id": "DCU02-2b",
+          "code": "2b",
+          "refStepNumber": 2,
+          "title": "Obra sem exemplar em circulação",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a reserva, porque não há exemplar que possa voltar."
+            }
+          ]
+        },
+        {
+          "id": "DCU02-3a",
+          "code": "3a",
+          "refStepNumber": 3,
+          "title": "Aluno que já tem reserva ativa da obra",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a segunda reserva e mostra a que já existe."
+            }
+          ]
+        },
+        {
+          "id": "DCU02-3b",
+          "code": "3b",
+          "refStepNumber": 3,
+          "title": "Aluno sem matrícula ativa",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a reserva e informa a situação da matrícula (RN-06)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF16"
+      ]
+    },
+    {
+      "id": "DCU03",
+      "code": "UC03",
+      "name": "Devolver exemplar",
+      "summary": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
+      "primaryActor": "Bibliotecária",
+      "secondaryActor": "Aluno",
+      "actors": [
+        "Bibliotecária",
+        "Aluno"
+      ],
+      "preConditions": [
+        "O exemplar tem um empréstimo ativo."
+      ],
+      "postConditions": [
+        "[3.1] Dado um exemplar emprestado, quando ele volta no prazo e a obra não tem fila, então o empréstimo é encerrado, não há multa e o exemplar fica disponível (RN-07).",
+        "[3.2] Dado um exemplar com 3 dias de atraso e a tabela em R$ 1,00 por dia, quando ele é devolvido, então nasce uma multa de R$ 3,00 (RN-04).",
+        "[3.3] Dada uma obra com fila, quando o exemplar volta, então ele fica reservado para o primeiro da fila por 3 dias, nunca disponível (RN-07).",
+        "[3.4] Dado um erro ao gravar a multa, quando a devolução é registrada, então nada é gravado e nenhum aviso sai (RN-08).",
+        "[3.5] Dado um exemplar sem empréstimo ativo, quando a bibliotecária tenta devolvê-lo, então a devolução é recusada."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária lê o código de barras do exemplar."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema encerra o empréstimo e calcula os dias de atraso."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema verifica se há fila de reserva para a obra."
+        },
+        {
+          "stepNumber": 4,
+          "action": "O sistema deixa o exemplar disponível e mostra o resultado da devolução."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU03-1a",
+          "code": "1a",
+          "refStepNumber": 1,
+          "title": "Exemplar sem empréstimo ativo",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a devolução e mostra a situação do exemplar."
+            }
+          ]
+        },
+        {
+          "id": "DCU03-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Devolução com atraso",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema gera a multa com os dias de atraso e o valor diário da tabela (RN-04)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "O sistema mostra o valor à bibliotecária, e o fluxo segue no passo 3."
+            }
+          ]
+        },
+        {
+          "id": "DCU03-3a",
+          "code": "3a",
+          "refStepNumber": 3,
+          "title": "Obra com fila de reserva",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema separa o exemplar para o primeiro da fila, com 3 dias para a retirada (RN-07)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "O sistema chama o caso de uso Avisar o aluno (RN-08)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF19"
+      ]
+    },
+    {
+      "id": "DCU04",
+      "code": "UC04",
+      "name": "Quitar multa",
+      "summary": "Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.",
+      "primaryActor": "Bibliotecária",
+      "secondaryActor": "Aluno",
+      "actors": [
+        "Bibliotecária",
+        "Aluno"
+      ],
+      "preConditions": [
+        "O aluno tem multa pendente."
+      ],
+      "postConditions": [
+        "[4.1] Dado um aluno com uma multa pendente, quando a bibliotecária a quita, então ele volta a pegar emprestado e a renovar (RN-01).",
+        "[4.2] Dado um aluno com duas multas pendentes, quando só uma é quitada, então o empréstimo continua recusado, com o valor da outra (RN-01).",
+        "[4.3] Dada uma multa já quitada, quando a bibliotecária tenta quitá-la de novo, então o pedido é recusado."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária informa a matrícula do aluno."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema mostra as multas pendentes, com os dias de atraso e o valor em reais."
+        },
+        {
+          "stepNumber": 3,
+          "action": "A bibliotecária recebe o pagamento e confirma a quitação de uma multa."
+        },
+        {
+          "stepNumber": 4,
+          "action": "O sistema registra a multa como quitada."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU04-3a",
+          "code": "3a",
+          "refStepNumber": 3,
+          "title": "Multa já quitada em outro balcão",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a segunda quitação e mostra a situação atual da multa."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF20"
+      ]
+    },
+    {
+      "id": "DCU05",
+      "code": "UC05",
+      "name": "Abrir pedido de compra",
+      "summary": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "As obras a comprar estão catalogadas (RN-09)."
+      ],
+      "postConditions": [
+        "[5.1] Dado um pedido com 1 exemplar a R$ 90,00 e 3 a R$ 45,00, quando a bibliotecária o confirma, então ele nasce aberto, com total de R$ 225,00 (RN-09).",
+        "[5.2] Dado um item com quantidade zero ou preço zero, quando a bibliotecária confirma, então o pedido é recusado e nada é gravado (RN-09).",
+        "[5.3] Dado um pedido sem fornecedor ou sem item, quando a bibliotecária confirma, então ele é recusado (RN-09).",
+        "[5.4] Dada uma obra que não está no catálogo, quando ela entra em um pedido, então o pedido inteiro é recusado (RN-09).",
+        "[5.5] Dado um aluno, quando ele tenta abrir ou consultar pedidos de compra, então o acesso é negado (RN-09)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária informa o nome do fornecedor."
+        },
+        {
+          "stepNumber": 2,
+          "action": "A bibliotecária escolhe uma obra do catálogo e informa a quantidade e o preço."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema acrescenta o item e mostra o total do pedido."
+        },
+        {
+          "stepNumber": 4,
+          "action": "A bibliotecária repete os passos 2 e 3 para cada obra e confirma."
+        },
+        {
+          "stepNumber": 5,
+          "action": "O sistema registra o pedido como aberto."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU05-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Obra que não está no catálogo",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "A bibliotecária cataloga a obra no caso de uso Catalogar obra, e o fluxo volta ao passo 2 (RN-09)."
+            }
+          ]
+        },
+        {
+          "id": "DCU05-2b",
+          "code": "2b",
+          "refStepNumber": 2,
+          "title": "Quantidade ou preço inválido",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o item e aponta o campo com erro (RN-09)."
+            }
+          ]
+        },
+        {
+          "id": "DCU05-4a",
+          "code": "4a",
+          "refStepNumber": 4,
+          "title": "Pedido sem fornecedor ou sem item",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o pedido e aponta o que falta (RN-09)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF23"
+      ]
+    },
+    {
+      "id": "DCU06",
+      "code": "UC06",
+      "name": "Avisar o aluno",
+      "summary": "Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo.",
+      "primaryActor": "Aluno",
+      "actors": [
+        "Aluno"
+      ],
+      "preConditions": [
+        "Um exemplar acabou de ser separado para a reserva do aluno, e isso já está gravado (RN-08)."
+      ],
+      "postConditions": [
+        "[6.1] Dado um exemplar separado para uma reserva, quando a devolução é gravada, então o aluno recebe um e-mail com o título, o código do exemplar e o prazo (RN-08).",
+        "[6.2] Dada uma reserva já avisada, quando o mesmo aviso é pedido outra vez, então nenhum e-mail novo sai (RN-08).",
+        "[6.3] Dada uma devolução que falhou, quando nada foi gravado, então nenhum aviso é enviado (RN-08)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "O sistema monta o e-mail com o título da obra, o código do exemplar e o prazo de retirada."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema envia o e-mail ao aluno e registra o envio."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O aluno lê o aviso e vai ao balcão."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU06-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Reserva que já foi avisada",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema não envia outro e-mail e mantém o registro do primeiro (RN-08)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF29"
+      ]
+    },
+    {
+      "id": "DCU07",
+      "code": "UC07",
+      "name": "Catalogar obra",
+      "summary": "Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "O título ainda não está no catálogo."
+      ],
+      "postConditions": [
+        "[7.1] Dado um título novo com ISBN válido, quando a bibliotecária o cataloga, então a obra aparece na busca, sem exemplares.",
+        "[7.2] Dado um ISBN com dígito errado, quando a bibliotecária tenta catalogar, então o cadastro é recusado.",
+        "[7.3] Dado um ISBN que já está no catálogo, quando a bibliotecária tenta usá-lo em outra obra, então o cadastro é recusado."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária informa o título, os autores, o assunto e o ISBN, quando a obra tem um."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema confere o ISBN e procura outra obra com o mesmo número."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema registra a obra, que já aparece na busca, ainda sem exemplares."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU07-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "ISBN inválido",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o cadastro e aponta o campo ISBN."
+            }
+          ]
+        },
+        {
+          "id": "DCU07-2b",
+          "code": "2b",
+          "refStepNumber": 2,
+          "title": "ISBN de outra obra",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o cadastro e mostra a obra que já usa o número."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF31"
+      ]
+    },
+    {
+      "id": "DCU08",
+      "code": "UC08",
+      "name": "Receber exemplares",
+      "summary": "Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "O pedido foi enviado ao fornecedor e ainda falta exemplar (RN-10)."
+      ],
+      "postConditions": [
+        "[8.1] Dado um pedido enviado de 3 exemplares, quando chegam 2, então falta 1 e o pedido fica recebido em parte (RN-10).",
+        "[8.2] Dado um item em que falta 1 exemplar, quando a caixa traz 2, então o recebimento inteiro é recusado (RN-11).",
+        "[8.3] Dado um código de barras que já existe na biblioteca, quando a bibliotecária o lê, então o recebimento é recusado (RN-11).",
+        "[8.4] Dado um pedido aberto, cancelado ou encerrado, quando a bibliotecária tenta receber exemplares, então o recebimento é recusado (RN-11).",
+        "[8.5] Dado um recebimento já processado, quando ele é processado de novo, então nenhum exemplar é duplicado (RN-12).",
+        "[8.6] Dada uma obra com fila, quando chega um exemplar novo dela, então ele nasce reservado para o primeiro da fila, que é avisado (RN-13)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária abre o pedido e vê quanto falta de cada item."
+        },
+        {
+          "stepNumber": 2,
+          "action": "A bibliotecária lê o código de barras de cada exemplar da caixa, no item dele."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema mostra os exemplares lidos e quanto ainda falta."
+        },
+        {
+          "stepNumber": 4,
+          "action": "A bibliotecária confirma o recebimento."
+        },
+        {
+          "stepNumber": 5,
+          "action": "O sistema grava o recebimento, atualiza a situação do pedido e cadastra os exemplares (RN-12)."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU08-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Código de barras já usado",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o recebimento e mostra o código repetido (RN-11)."
+            }
+          ]
+        },
+        {
+          "id": "DCU08-4a",
+          "code": "4a",
+          "refStepNumber": 4,
+          "title": "Exemplares além do encomendado",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o recebimento inteiro e mostra quanto falta do item (RN-11)."
+            }
+          ]
+        },
+        {
+          "id": "DCU08-5a",
+          "code": "5a",
+          "refStepNumber": 5,
+          "title": "Obra com fila de reserva",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema cadastra o exemplar como reservado para o primeiro da fila, com 3 dias para a retirada (RN-13)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "O sistema chama o caso de uso Avisar o aluno."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF25"
+      ]
+    },
+    {
+      "id": "DCU09",
+      "code": "UC09",
+      "name": "Renovar empréstimo",
+      "summary": "Estender o prazo de um empréstimo ativo.",
+      "primaryActor": "Bibliotecária",
+      "secondaryActor": "Aluno",
+      "actors": [
+        "Bibliotecária",
+        "Aluno"
+      ],
+      "preConditions": [
+        "O empréstimo está ativo."
+      ],
+      "postConditions": [
+        "[9.1] Dado um empréstimo ativo, sem multa e sem fila, quando ele é renovado, então a nova data fica a 14 dias letivos de hoje (RN-05).",
+        "[9.2] Dada uma obra com fila, quando alguém tenta renovar o empréstimo dela, então a renovação é recusada (RN-07).",
+        "[9.3] Dado um aluno com multa pendente, quando ele tenta renovar, então a renovação é recusada (RN-01).",
+        "[9.4] Dado o empréstimo de outro aluno, quando um aluno tenta renová-lo, então o acesso é negado."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária localiza o empréstimo do aluno e pede a renovação."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema verifica se há multa pendente e se há fila de reserva para a obra."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema estende o prazo e mostra a nova data de devolução (RN-05)."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU09-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Aluno com multa pendente",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a renovação e informa o valor devido, em reais (RN-01)."
+            }
+          ]
+        },
+        {
+          "id": "DCU09-2b",
+          "code": "2b",
+          "refStepNumber": 2,
+          "title": "Obra com fila de reserva",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a renovação, porque outro aluno espera pela obra (RN-07)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF14"
+      ]
+    },
+    {
+      "id": "DCU10",
+      "code": "UC10",
+      "name": "Retirar exemplar reservado",
+      "summary": "Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo.",
+      "primaryActor": "Bibliotecária",
+      "secondaryActor": "Aluno",
+      "actors": [
+        "Bibliotecária",
+        "Aluno"
+      ],
+      "preConditions": [
+        "A reserva está pronta e o prazo de retirada não venceu (RN-07)."
+      ],
+      "postConditions": [
+        "[10.1] Dada uma reserva pronta dentro do prazo, quando o aluno retira o exemplar, então a reserva é concluída e o empréstimo começa, com 14 dias letivos (RN-05).",
+        "[10.2] Dada uma reserva pronta há mais de 3 dias, quando o aluno tenta retirar o exemplar, então a retirada é recusada (RN-07).",
+        "[10.3] Dado um exemplar reservado para um aluno, quando outro tenta levá-lo, então o empréstimo é recusado (RN-07).",
+        "[10.4] Dado um aluno com multa pendente, quando ele tenta retirar o exemplar, então a retirada é recusada (RN-01).",
+        "[10.5] Dado um aluno com 3 empréstimos ativos, quando ele tenta retirar o exemplar, então a retirada é recusada (RN-02)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "O aluno se identifica no balcão."
+        },
+        {
+          "stepNumber": 2,
+          "action": "A bibliotecária localiza a reserva pronta do aluno."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema verifica a multa e o limite de empréstimos."
+        },
+        {
+          "stepNumber": 4,
+          "action": "A bibliotecária entrega o exemplar e confirma a retirada."
+        },
+        {
+          "stepNumber": 5,
+          "action": "O sistema conclui a reserva e registra o empréstimo."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU10-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Prazo de retirada vencido",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a retirada (RN-07)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "A bibliotecária segue para o caso de uso Expirar reserva."
+            }
+          ]
+        },
+        {
+          "id": "DCU10-3a",
+          "code": "3a",
+          "refStepNumber": 3,
+          "title": "Aluno com multa pendente",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a retirada e informa o valor devido, em reais (RN-01)."
+            }
+          ]
+        },
+        {
+          "id": "DCU10-3b",
+          "code": "3b",
+          "refStepNumber": 3,
+          "title": "Aluno com três empréstimos ativos",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a retirada e mostra os exemplares que estão com o aluno (RN-02)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF17"
+      ]
+    },
+    {
+      "id": "DCU11",
+      "code": "UC11",
+      "name": "Expirar reserva",
+      "summary": "Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "A reserva está pronta e o prazo de 3 dias venceu (RN-07)."
+      ],
+      "postConditions": [
+        "[11.1] Dada uma reserva vencida e a fila vazia, quando ela expira, então o exemplar fica disponível (RN-07).",
+        "[11.2] Dada uma reserva vencida e outro aluno na fila, quando ela expira, então o exemplar passa a ele, que é avisado (RN-07).",
+        "[11.3] Dada uma reserva ainda no prazo, quando a bibliotecária tenta expirá-la, então o pedido é recusado (RN-07)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária localiza a reserva pronta do aluno que não veio."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema encerra a reserva como expirada."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema verifica se há outro aluno na fila."
+        },
+        {
+          "stepNumber": 4,
+          "action": "O sistema deixa o exemplar disponível."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU11-1a",
+          "code": "1a",
+          "refStepNumber": 1,
+          "title": "Prazo ainda não vencido",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a expiração e mostra a data limite (RN-07)."
+            }
+          ]
+        },
+        {
+          "id": "DCU11-3a",
+          "code": "3a",
+          "refStepNumber": 3,
+          "title": "Obra com mais alunos na fila",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema separa o exemplar para o próximo da fila, com mais 3 dias (RN-07)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "O sistema chama o caso de uso Avisar o aluno."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF18"
+      ]
+    },
+    {
+      "id": "DCU12",
+      "code": "UC12",
+      "name": "Enviar pedido ao fornecedor",
+      "summary": "Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "O pedido está aberto (RN-10)."
+      ],
+      "postConditions": [
+        "[12.1] Dado um pedido aberto, quando a bibliotecária o envia, então ele passa a enviado e pode receber exemplares (RN-10).",
+        "[12.2] Dado um pedido já enviado ou cancelado, quando a bibliotecária tenta enviá-lo, então o envio é recusado (RN-10)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária abre o pedido e confere os itens e o total."
+        },
+        {
+          "stepNumber": 2,
+          "action": "A bibliotecária confirma o envio."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema registra a data e passa o pedido a enviado."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU12-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Pedido que não está aberto",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o envio e mostra a situação do pedido (RN-10)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF24"
+      ]
+    },
+    {
+      "id": "DCU13",
+      "code": "UC13",
+      "name": "Cancelar pedido de compra",
+      "summary": "Desistir de um pedido do qual nada chegou.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "O pedido está aberto ou enviado e nada chegou dele (RN-10)."
+      ],
+      "postConditions": [
+        "[13.1] Dado um pedido enviado do qual nada chegou, quando a bibliotecária o cancela, então ele passa a cancelado (RN-10).",
+        "[13.2] Dado um pedido recebido em parte, quando a bibliotecária tenta cancelá-lo, então o cancelamento é recusado (RN-10)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária abre o pedido."
+        },
+        {
+          "stepNumber": 2,
+          "action": "A bibliotecária pede o cancelamento e confirma."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema registra a data e passa o pedido a cancelado."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU13-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Pedido que já recebeu exemplar",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o cancelamento (RN-10)."
+            },
+            {
+              "stepNumber": 2,
+              "action": "A bibliotecária segue para o caso de uso Encerrar pedido recebido em parte."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF26"
+      ]
+    },
+    {
+      "id": "DCU14",
+      "code": "UC14",
+      "name": "Encerrar pedido recebido em parte",
+      "summary": "Fechar o pedido que o fornecedor não vai completar.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "O pedido está recebido em parte (RN-14)."
+      ],
+      "postConditions": [
+        "[14.1] Dado um pedido com 2 de 3 exemplares recebidos, quando a bibliotecária o encerra, então os 2 ficam e o terceiro aparece como não entregue (RN-14).",
+        "[14.2] Dado um pedido encerrado, quando chega mais uma caixa dele, então o recebimento é recusado (RN-11, RN-14).",
+        "[14.3] Dado um pedido do qual nada chegou, quando a bibliotecária tenta encerrá-lo, então o encerramento é recusado (RN-14)."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária abre o pedido e vê o que não chegou."
+        },
+        {
+          "stepNumber": 2,
+          "action": "A bibliotecária pede o encerramento e confirma."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema encerra o pedido e marca o que falta como não entregue."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU14-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Pedido em outra situação",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa o encerramento e mostra a situação do pedido (RN-14)."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF27"
+      ]
+    },
+    {
+      "id": "DCU15",
+      "code": "UC15",
+      "name": "Ajustar valor diário da multa",
+      "summary": "Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "preConditions": [
+        "Existe um valor em vigor na tabela (RN-04)."
+      ],
+      "postConditions": [
+        "[15.1] Dado o valor de R$ 1,00, quando a bibliotecária o muda para R$ 2,50, então o histórico registra quem mudou, quando, o valor antigo e o novo (RN-04).",
+        "[15.2] Dada uma multa gerada a R$ 1,00 por dia, quando o valor muda, então ela não muda, e só as próximas usam o valor novo (RN-04).",
+        "[15.3] Dado um aluno, quando ele tenta mudar o valor da multa, então o acesso é negado."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "O sistema mostra o valor cobrado por dia de atraso."
+        },
+        {
+          "stepNumber": 2,
+          "action": "A bibliotecária informa o valor novo e confirma."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema grava o valor e registra quem mudou, quando, o valor antigo e o novo (RN-04)."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU15-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Tabela alterada por outra pessoa no meio tempo",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a alteração e mostra o valor atual, e o fluxo volta ao passo 1."
+            }
+          ]
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF22"
+      ]
+    }
+  ],
+  "useCaseDiagram": {
+    "nodes": [
+      {
+        "id": "fronteira",
+        "type": "system_boundary",
+        "x": 180,
+        "y": 14,
+        "width": 820,
+        "height": 900,
+        "label": "Fronteira do Sistema",
+        "systemTitle": "Processos da Biblioteca"
+      },
+      {
+        "id": "ator-bibliotecaria",
+        "type": "actor",
+        "x": -20,
+        "y": 428,
+        "width": 70,
+        "height": 90,
+        "label": "Bibliotecária"
+      },
+      {
+        "id": "ator-aluno",
+        "type": "actor",
+        "x": 1090,
+        "y": 98,
+        "width": 70,
+        "height": 90,
+        "label": "Aluno"
+      },
+      {
+        "id": "elipse-UC02",
+        "type": "usecase",
+        "x": 200,
+        "y": 60,
+        "width": 220,
+        "height": 46,
+        "label": "Reservar obra",
+        "linkedEntityId": "DCU02"
+      },
+      {
+        "id": "elipse-UC09",
+        "type": "usecase",
+        "x": 280,
+        "y": 120,
+        "width": 220,
+        "height": 46,
+        "label": "Renovar empréstimo",
+        "linkedEntityId": "DCU09"
+      },
+      {
+        "id": "elipse-UC01",
+        "type": "usecase",
+        "x": 338,
+        "y": 180,
+        "width": 220,
+        "height": 46,
+        "label": "Emprestar exemplar",
+        "linkedEntityId": "DCU01"
+      },
+      {
+        "id": "elipse-UC03",
+        "type": "usecase",
+        "x": 370,
+        "y": 240,
+        "width": 220,
+        "height": 46,
+        "label": "Devolver exemplar",
+        "linkedEntityId": "DCU03"
+      },
+      {
+        "id": "elipse-UC08",
+        "type": "usecase",
+        "x": 376,
+        "y": 300,
+        "width": 220,
+        "height": 46,
+        "label": "Receber exemplares",
+        "linkedEntityId": "DCU08"
+      },
+      {
+        "id": "elipse-UC11",
+        "type": "usecase",
+        "x": 376,
+        "y": 360,
+        "width": 220,
+        "height": 46,
+        "label": "Expirar reserva",
+        "linkedEntityId": "DCU11"
+      },
+      {
+        "id": "elipse-UC10",
+        "type": "usecase",
+        "x": 376,
+        "y": 420,
+        "width": 220,
+        "height": 46,
+        "label": "Retirar exemplar reservado",
+        "linkedEntityId": "DCU10"
+      },
+      {
+        "id": "elipse-UC04",
+        "type": "usecase",
+        "x": 376,
+        "y": 480,
+        "width": 220,
+        "height": 46,
+        "label": "Quitar multa",
+        "linkedEntityId": "DCU04"
+      },
+      {
+        "id": "elipse-UC15",
+        "type": "usecase",
+        "x": 376,
+        "y": 540,
+        "width": 220,
+        "height": 46,
+        "label": "Ajustar valor diário da multa",
+        "linkedEntityId": "DCU15"
+      },
+      {
+        "id": "elipse-UC07",
+        "type": "usecase",
+        "x": 376,
+        "y": 600,
+        "width": 220,
+        "height": 46,
+        "label": "Catalogar obra",
+        "linkedEntityId": "DCU07"
+      },
+      {
+        "id": "elipse-UC05",
+        "type": "usecase",
+        "x": 370,
+        "y": 660,
+        "width": 220,
+        "height": 46,
+        "label": "Abrir pedido de compra",
+        "linkedEntityId": "DCU05"
+      },
+      {
+        "id": "elipse-UC12",
+        "type": "usecase",
+        "x": 338,
+        "y": 720,
+        "width": 220,
+        "height": 46,
+        "label": "Enviar pedido ao fornecedor",
+        "linkedEntityId": "DCU12"
+      },
+      {
+        "id": "elipse-UC13",
+        "type": "usecase",
+        "x": 280,
+        "y": 780,
+        "width": 220,
+        "height": 46,
+        "label": "Cancelar pedido de compra",
+        "linkedEntityId": "DCU13"
+      },
+      {
+        "id": "elipse-UC14",
+        "type": "usecase",
+        "x": 200,
+        "y": 840,
+        "width": 220,
+        "height": 46,
+        "label": "Encerrar pedido recebido em parte",
+        "linkedEntityId": "DCU14"
+      },
+      {
+        "id": "elipse-UC06",
+        "type": "usecase",
+        "x": 760,
+        "y": 300,
+        "width": 220,
+        "height": 46,
+        "label": "Avisar o aluno",
+        "linkedEntityId": "DCU06"
+      }
+    ],
+    "edges": [
+      {
+        "id": "ligacao-01",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC02",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-02",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC09",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-03",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC01",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-04",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC03",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-05",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC08",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-06",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC11",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-07",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC10",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-08",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC04",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-09",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC15",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-10",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC07",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-11",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC05",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-12",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC12",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-13",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC13",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-14",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC14",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-15",
+        "sourceNodeId": "ator-aluno",
+        "targetNodeId": "elipse-UC02",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-16",
+        "sourceNodeId": "ator-aluno",
+        "targetNodeId": "elipse-UC09",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-17",
+        "sourceNodeId": "ator-aluno",
+        "targetNodeId": "elipse-UC06",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-18",
+        "sourceNodeId": "elipse-UC06",
+        "targetNodeId": "elipse-UC03",
+        "type": "extend",
+        "label": "<<extend>>"
+      },
+      {
+        "id": "ligacao-19",
+        "sourceNodeId": "elipse-UC06",
+        "targetNodeId": "elipse-UC08",
+        "type": "extend",
+        "label": "<<extend>>"
+      },
+      {
+        "id": "ligacao-20",
+        "sourceNodeId": "elipse-UC06",
+        "targetNodeId": "elipse-UC11",
+        "type": "extend",
+        "label": "<<extend>>"
+      }
+    ]
+  },
+  "classDiagram": {
+    "nodes": [
+      {
+        "id": "cls-1798412984162",
+        "type": "uml_class",
+        "x": 256,
+        "y": 304,
+        "width": 160,
+        "height": 120,
+        "label": "Aluno",
+        "attributes": [],
+        "methods": [],
+        "fillColor": "#fed7aa"
+      },
+      {
+        "id": "cls-1798412985416",
+        "type": "uml_class",
+        "x": 256,
+        "y": 64,
+        "width": 160,
+        "height": 120,
+        "label": "Obra",
+        "attributes": [],
+        "methods": [],
+        "fillColor": "#bbf7d0"
+      },
+      {
+        "id": "cls-1798412986459",
+        "type": "uml_class",
+        "x": 488,
+        "y": 64,
+        "width": 160,
+        "height": 120,
+        "label": "Exemplar",
+        "attributes": [],
+        "methods": [],
+        "fillColor": "#fed7aa"
+      },
+      {
+        "id": "cls-1798412987493",
+        "type": "uml_class",
+        "x": 488,
+        "y": 304,
+        "width": 160,
+        "height": 120,
+        "label": "Emprestimo",
+        "attributes": [],
+        "methods": [],
+        "fillColor": "#fed7aa"
+      },
+      {
+        "id": "cls-1798412988509",
+        "type": "uml_class",
+        "x": 256,
+        "y": 184,
+        "width": 160,
+        "height": 120,
+        "label": "Reserva",
+        "attributes": [],
+        "methods": [],
+        "fillColor": "#fed7aa"
+      },
+      {
+        "id": "cls-1798412991186",
+        "type": "uml_class",
+        "x": 24,
+        "y": 304,
+        "width": 160,
+        "height": 120,
+        "label": "Multa",
+        "attributes": [],
+        "methods": [],
+        "fillColor": "#fed7aa"
+      },
+      {
+        "id": "cls-1798412994060",
+        "type": "uml_class",
+        "x": 24,
+        "y": 64,
+        "width": 160,
+        "height": 120,
+        "label": "Pedido",
+        "attributes": [],
+        "methods": [],
+        "fillColor": "#bfdbfe"
+      },
+      {
+        "id": "cls-1798412996979",
+        "type": "uml_class",
+        "x": 24,
+        "y": 184,
+        "width": 160,
+        "height": 120,
+        "label": "Aviso",
+        "attributes": [],
+        "methods": [],
+        "fillColor": "#fbcfe8"
+      }
+    ],
+    "edges": [
+      {
+        "id": "ce-1798413000550",
+        "sourceNodeId": "cls-1798412985416",
+        "targetNodeId": "cls-1798412986459",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413001956",
+        "sourceNodeId": "cls-1798412984162",
+        "targetNodeId": "cls-1798412987493",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413003359",
+        "sourceNodeId": "cls-1798412986459",
+        "targetNodeId": "cls-1798412987493",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413004763",
+        "sourceNodeId": "cls-1798412984162",
+        "targetNodeId": "cls-1798412991186",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413006160",
+        "sourceNodeId": "cls-1798412984162",
+        "targetNodeId": "cls-1798412988509",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413007542",
+        "sourceNodeId": "cls-1798412985416",
+        "targetNodeId": "cls-1798412988509",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413008928",
+        "sourceNodeId": "cls-1798412994060",
+        "targetNodeId": "cls-1798412985416",
+        "type": "association",
+        "sourceMultiplicity": "*",
+        "targetMultiplicity": "1..*"
+      },
+      {
+        "id": "ce-1798413012184",
+        "sourceNodeId": "cls-1798412988509",
+        "targetNodeId": "cls-1798412996979",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      }
+    ],
+    "isConceptual": true
+  },
+  "scheduleTasks": [
+    {
+      "id": "01",
+      "name": "Documento de Requisitos",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 16,
+      "iteration": 1,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [],
+      "predecessors": [],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    },
+    {
+      "id": "02",
+      "name": "Modelo de Domínio",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 4,
+      "iteration": 1,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "01"
+      ],
+      "predecessors": [
+        {
+          "taskId": "01",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    },
+    {
+      "id": "03",
+      "name": "Cronograma de Projeto",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 1,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "02"
+      ],
+      "predecessors": [
+        {
+          "taskId": "02",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    },
+    {
+      "id": "04",
+      "name": "Descrição dos Casos de Uso",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 32,
+      "iteration": 1,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "03"
+      ],
+      "predecessors": [
+        {
+          "taskId": "03",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    },
+    {
+      "id": "05",
+      "name": "Diagrama de Casos de Uso",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 4,
+      "iteration": 1,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "04"
+      ],
+      "predecessors": [
+        {
+          "taskId": "04",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    },
+    {
+      "id": "06",
+      "name": "Diagrama de Classes",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 1,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "05"
+      ],
+      "predecessors": [
+        {
+          "taskId": "05",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    },
+    {
+      "id": "07",
+      "name": "Decisões de Arquitetura",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 1,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "06"
+      ],
+      "predecessors": [
+        {
+          "taskId": "06",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    },
+    {
+      "id": "08",
+      "name": "Contratos",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 1,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "07"
+      ],
+      "predecessors": [
+        {
+          "taskId": "07",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    },
+    {
+      "id": "09",
+      "name": "Acervo · catalogar obra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 16,
+      "iteration": 2,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "08"
+      ],
+      "predecessors": [
+        {
+          "taskId": "08",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF31"
+    },
+    {
+      "id": "10",
+      "name": "Circulação · emprestar exemplar",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 40,
+      "iteration": 2,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "09"
+      ],
+      "predecessors": [
+        {
+          "taskId": "09",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF13"
+    },
+    {
+      "id": "11",
+      "name": "Circulação · devolver exemplar",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 16,
+      "iteration": 2,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF19"
+    },
+    {
+      "id": "12",
+      "name": "Circulação · reservar obra",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 16,
+      "iteration": 2,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "11"
+      ],
+      "predecessors": [
+        {
+          "taskId": "11",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF16"
+    },
+    {
+      "id": "13",
+      "name": "Circulação · quitar multa",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "12"
+      ],
+      "predecessors": [
+        {
+          "taskId": "12",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF20"
+    },
+    {
+      "id": "14",
+      "name": "Circulação · renovar empréstimo",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "13"
+      ],
+      "predecessors": [
+        {
+          "taskId": "13",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF14"
+    },
+    {
+      "id": "15",
+      "name": "Circulação · retirar exemplar reservado",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "14"
+      ],
+      "predecessors": [
+        {
+          "taskId": "14",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF17"
+    },
+    {
+      "id": "16",
+      "name": "Circulação · expirar reserva",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "15"
+      ],
+      "predecessors": [
+        {
+          "taskId": "15",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF18"
+    },
+    {
+      "id": "17",
+      "name": "Aquisição · abrir pedido",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 16,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "09"
+      ],
+      "predecessors": [
+        {
+          "taskId": "09",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF23"
+    },
+    {
+      "id": "18",
+      "name": "Aquisição · enviar pedido",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "17"
+      ],
+      "predecessors": [
+        {
+          "taskId": "17",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF24"
+    },
+    {
+      "id": "19",
+      "name": "Aquisição · receber exemplares",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 16,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10",
+        "18"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        },
+        {
+          "taskId": "18",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF25"
+    },
+    {
+      "id": "20",
+      "name": "Avisos · enviar aviso",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 2,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "11",
+        "19"
+      ],
+      "predecessors": [
+        {
+          "taskId": "11",
+          "type": "FS",
+          "lagDays": 0
+        },
+        {
+          "taskId": "19",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF29"
+    },
+    {
+      "id": "21",
+      "name": "Aquisição · cancelar pedido",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "20"
+      ],
+      "predecessors": [
+        {
+          "taskId": "20",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF26"
+    },
+    {
+      "id": "22",
+      "name": "Aquisição · encerrar pedido",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "21"
+      ],
+      "predecessors": [
+        {
+          "taskId": "21",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF27"
+    },
+    {
+      "id": "23",
+      "name": "Configuração · ajustar valor da multa",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "22"
+      ],
+      "predecessors": [
+        {
+          "taskId": "22",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementId": "RF22"
+    },
+    {
+      "id": "24",
+      "name": "Implantação",
+      "assignedResourceIds": [
+        "res-1798413040730"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Alta",
+      "status": "Pendente",
+      "dependencies": [
+        "16",
+        "23"
+      ],
+      "predecessors": [
+        {
+          "taskId": "16",
+          "type": "FS",
+          "lagDays": 0
+        },
+        {
+          "taskId": "23",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto"
+    }
+  ],
+  "domainConcepts": [
+    {
+      "id": "conceito-01",
+      "name": "Aluno",
+      "category": "Cadastro",
+      "description": "Quem pega livro emprestado e reserva. O cadastro é da Secretaria acadêmica; a biblioteca só o consulta.",
+      "relatedEntities": [
+        "Matrícula",
+        "Nome",
+        "E-mail",
+        "Situação da matrícula"
+      ]
+    },
+    {
+      "id": "conceito-02",
+      "name": "Obra",
+      "category": "Cadastro",
+      "description": "O livro como título: o que se busca no catálogo. Não é a cópia que está na estante.",
+      "relatedEntities": [
+        "Título",
+        "Autores",
+        "Assunto",
+        "ISBN"
+      ]
+    },
+    {
+      "id": "conceito-03",
+      "name": "Exemplar",
+      "category": "Cadastro",
+      "description": "A cópia física de uma obra, com um código de barras só dela. É o que sai da biblioteca.",
+      "relatedEntities": [
+        "Código de barras",
+        "Obra",
+        "Situação"
+      ]
+    },
+    {
+      "id": "conceito-04",
+      "name": "Empréstimo",
+      "category": "Processo",
+      "description": "O período em que um exemplar está com um aluno, da saída até a devolução.",
+      "relatedEntities": [
+        "Aluno",
+        "Exemplar",
+        "Data do empréstimo",
+        "Data prevista"
+      ]
+    },
+    {
+      "id": "conceito-05",
+      "name": "Reserva",
+      "category": "Processo",
+      "description": "O lugar de um aluno na fila de uma obra sem exemplar disponível.",
+      "relatedEntities": [
+        "Aluno",
+        "Obra",
+        "Situação",
+        "Prazo para retirar"
+      ]
+    },
+    {
+      "id": "conceito-06",
+      "name": "Devolução",
+      "category": "Processo",
+      "description": "A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa.",
+      "relatedEntities": [
+        "Exemplar",
+        "Data da devolução",
+        "Dias de atraso"
+      ]
+    },
+    {
+      "id": "conceito-07",
+      "name": "Multa",
+      "category": "Processo",
+      "description": "O valor que o aluno deve por devolver com atraso.",
+      "relatedEntities": [
+        "Dias de atraso",
+        "Valor diário",
+        "Valor",
+        "Situação"
+      ]
+    },
+    {
+      "id": "conceito-08",
+      "name": "Aquisição de exemplares",
+      "category": "Processo",
+      "description": "A compra de exemplares novos, do pedido ao fornecedor até a chegada da caixa.",
+      "relatedEntities": [
+        "Fornecedor",
+        "Itens",
+        "Situação"
+      ]
+    },
+    {
+      "id": "conceito-09",
+      "name": "Aviso",
+      "category": "Processo",
+      "description": "O e-mail que diz ao aluno que o exemplar reservado o espera no balcão.",
+      "relatedEntities": [
+        "Destinatário",
+        "Assunto",
+        "Mensagem"
+      ]
+    },
+    {
+      "id": "conceito-10",
+      "name": "Catalogação de obras",
+      "category": "Processo",
+      "description": "O registro de um título novo no catálogo, antes de existir exemplar dele.",
+      "relatedEntities": [
+        "Título",
+        "Autores",
+        "Assunto",
+        "ISBN"
+      ]
+    }
+  ]
+}

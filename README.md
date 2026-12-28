@@ -22,6 +22,10 @@ frontend (Vite, Tailwind e TanStack).
 As regras de negócio (RN-01 a RN-14), o mapa de contexto e a máquina de estados do exemplar estão em
 [`docs/dominio.md`](docs/dominio.md).
 
+O que veio antes do código, dos requisitos ao diagrama de classes, foi feito no
+[VargasCode CASE](https://case.vargascode.com.br/). [`docs/case/`](docs/case/README.md) tem o projeto para abrir na ferramenta, um
+arquivo por atividade do processo, e os documentos e diagramas exportados dele.
+
 ## Veja a arquitetura
 
 As duas páginas estão publicadas no GitHub Pages: os links abaixo abrem a página. Os arquivos delas ficam em `docs/`.
@@ -127,8 +131,8 @@ dentro do processo da API, atrás da porta que o domínio declara, como pede o p
 
 | Capítulo | Leia | Veja no código |
 |---|---|---|
-| 1 · DDD estratégico e requisitos | [`docs/dominio.md`](docs/dominio.md) | os módulos em [`packages/modules/`](packages/modules/) e a camada anticorrupção em [`tradutor-da-secretaria.ts`](packages/modules/circulacao/infraestrutura/tradutor-da-secretaria.ts) |
-| 2 · DDD tático e arquitetura limpa | [o código por contexto](https://ravarmes.github.io/biblioteca-les/architecture/07-codigo-por-contexto.html) | [`circulacao/dominio/`](packages/modules/circulacao/dominio/): `Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva` e as portas em `ports.ts` |
+| 1 · DDD estratégico e requisitos | [`docs/dominio.md`](docs/dominio.md) e o [Documento de Requisitos](docs/requisitos/BIB-DocumentoDeRequisitos.pdf) | os módulos em [`packages/modules/`](packages/modules/) e a camada anticorrupção em [`tradutor-da-secretaria.ts`](packages/modules/circulacao/infraestrutura/tradutor-da-secretaria.ts) |
+| 2 · DDD tático e arquitetura limpa | [o código por contexto](https://ravarmes.github.io/biblioteca-les/architecture/07-codigo-por-contexto.html) e o [Diagrama de Classes](docs/analise/BIB-DiagramaDeClasses.png) | [`circulacao/dominio/`](packages/modules/circulacao/dominio/): `Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva` e as portas em `ports.ts` |
 | 3 · Monólito modular e fatias verticais | [o portal da arquitetura](https://ravarmes.github.io/biblioteca-les/architecture.html) e [`specs/`](specs/README.md) | as fatias em [`circulacao/fatias/`](packages/modules/circulacao/fatias/), as fachadas em `publico/` e as regras de fronteira em [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs) |
 | 4 · TDD | os critérios `[n.n]` de cada `specs/*/spec.md` | os `*.test.ts` ao lado do código e o [`stryker.config.mjs`](stryker.config.mjs) |
 
@@ -165,6 +169,9 @@ biblioteca-les-main/
 │  ├─ architecture.md          A arquitetura em texto, com diagramas Mermaid
 │  ├─ architecture.html        Portal visual: matriz módulos × camadas e 7 quadros
 │  ├─ architecture/            Os quadros 01 a 07 (o 07 é o código por contexto) e as specs JSON dos diagramas 01 a 06
+│  ├─ case/                    O projeto no VargasCode CASE: um JSON por atividade do processo, da 01 à 05
+│  ├─ requisitos/              Documento de Requisitos (PDF e HTML) e Modelo Conceitual, exportados do CASE
+│  ├─ analise/                 Cronograma, casos de uso e diagrama de classes, exportados do CASE
 │  ├─ img/                     As imagens deste README
 │  └─ adr/                     33 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português)
 ├─ contracts/
