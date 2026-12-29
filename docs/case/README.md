@@ -70,7 +70,9 @@ sem descontar os feriados.
 
 A ordem das fatias é a do risco. O contexto principal começa pela fatia mais complexa, emprestar exemplar, e nenhuma fatia dele
 espera um cadastro: até a tela de catalogar obra ficar pronta, bastam alguns registros de teste no banco. Só os contratos precisam
-vir antes. Com eles prontos, a Carla cuida dos contextos de suporte enquanto o Bruno faz a Circulação.
+vir antes. Com eles prontos, a Carla cuida dos contextos de suporte enquanto o Bruno faz a Circulação. A divisão por contexto é desta
+equipe inventada. O roteiro do processo divide de outro jeito, por classe do modelo conceitual
+([atividade 03](https://cursos.vargascode.com.br/cursos/curso-les/processo/atividades/03-elaborar-cronograma-do-projeto.html)).
 
 ## De um número a outro
 
