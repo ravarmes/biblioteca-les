@@ -168,6 +168,8 @@ classDiagram
 | `Pedido` | aggregate root | `Pedido` |
 | `ItemDoPedido` | entity | `Pedido` |
 | `Recebimento` | entity | `Pedido` |
+| `Dinheiro` | value object | `Pedido` |
+| `CodigoDeBarras` | value object | `Pedido` |
 
 ```mermaid
 classDiagram
@@ -201,6 +203,16 @@ classDiagram
     -id: String
     -recebidoEm: Date
     -codigosDeBarras: CodigoDeBarras[]
+  }
+  class Dinheiro {
+    <<value object>>
+    -centavos: int
+    +somar(outro: Dinheiro) Dinheiro
+    +multiplicarPor(fator: int) Dinheiro
+  }
+  class CodigoDeBarras {
+    <<value object>>
+    -valor: String
   }
   Pedido "1" -- "1..*" ItemDoPedido
   Pedido "1" -- "*" Recebimento

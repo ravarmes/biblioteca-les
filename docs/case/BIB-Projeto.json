@@ -107,7 +107,7 @@
             "purpose": "Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada.",
             "subConcept": "Obra",
             "linkedUseCaseIds": [
-              "DCU07"
+              "DCU25"
             ],
             "supplementaryIds": [
               "RNF04"
@@ -156,7 +156,7 @@
             "purpose": "Mostrar os exemplares, com filtro por obra e por situação.",
             "subConcept": "Exemplar",
             "linkedUseCaseIds": [
-              "DCU17"
+              "DCU24"
             ]
           },
           {
@@ -166,7 +166,7 @@
             "purpose": "Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado.",
             "subConcept": "Exemplar",
             "linkedUseCaseIds": [
-              "DCU17"
+              "DCU23"
             ],
             "businessRuleIds": [
               "RN-07"
@@ -182,7 +182,7 @@
             "purpose": "Mostrar a obra e a situação do exemplar que tem o código de barras lido.",
             "subConcept": "Exemplar",
             "linkedUseCaseIds": [
-              "DCU17"
+              "DCU24"
             ]
           }
         ],
@@ -1798,7 +1798,7 @@
       "id": "DCU07",
       "code": "UC07",
       "name": "Catalogar obra",
-      "summary": "Registrar um título novo no catálogo, ou corrigir os dados de um que já está lá. Dois títulos não repetem o mesmo ISBN.",
+      "summary": "Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN.",
       "primaryActor": "Bibliotecária",
       "actors": [
         "Bibliotecária"
@@ -1825,22 +1825,6 @@
         }
       ],
       "alternativeFlows": [
-        {
-          "id": "DCU07-1a",
-          "code": "1a",
-          "refStepNumber": 1,
-          "title": "Obra que já está no catálogo, com dado errado",
-          "steps": [
-            {
-              "stepNumber": 1,
-              "action": "A bibliotecária abre a obra e corrige os campos."
-            },
-            {
-              "stepNumber": 2,
-              "action": "O sistema confere o ISBN, grava a correção e guarda no histórico o valor antigo e o novo."
-            }
-          ]
-        },
         {
           "id": "DCU07-2a",
           "code": "2a",
@@ -1893,31 +1877,14 @@
         },
         {
           "number": 4,
-          "origin": "DCU07-1a",
-          "given": "uma obra com o título errado",
-          "when": "a bibliotecária corrige só o título",
-          "then": "a busca acha a obra pelo título certo, e o histórico guarda o antigo e o novo",
-          "rules": ""
-        },
-        {
-          "number": 5,
-          "origin": "rule",
-          "given": "duas bibliotecárias com a mesma obra aberta",
-          "when": "a segunda grava a correção dela depois da primeira",
-          "then": "a segunda correção é recusada, e a tela pede para recarregar os dados",
-          "rules": ""
-        },
-        {
-          "number": 6,
           "origin": "rule",
           "given": "um aluno",
-          "when": "ele tenta catalogar ou corrigir uma obra",
+          "when": "ele tenta catalogar uma obra",
           "then": "o acesso é negado",
           "rules": ""
         }
       ],
       "linkedRequirementIds": [
-        "RF06",
         "RF32"
       ]
     },
@@ -2856,13 +2823,11 @@
     {
       "id": "DCU17",
       "code": "UC17",
-      "name": "Manter exemplar",
-      "summary": "Cadastrar um exemplar pelo código de barras, consultar os que existem e dar baixa no que se perdeu ou estragou.",
+      "name": "Cadastrar exemplar",
+      "summary": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
       "primaryActor": "Bibliotecária",
-      "secondaryActor": "Aluno",
       "actors": [
-        "Bibliotecária",
-        "Aluno"
+        "Bibliotecária"
       ],
       "context": "Circulação",
       "preConditions": [
@@ -2886,38 +2851,6 @@
         }
       ],
       "alternativeFlows": [
-        {
-          "id": "DCU17-1a",
-          "code": "1a",
-          "refStepNumber": 1,
-          "title": "Consulta dos exemplares",
-          "steps": [
-            {
-              "stepNumber": 1,
-              "action": "A bibliotecária ou o aluno filtra a lista por obra e por situação, ou lê um código de barras."
-            },
-            {
-              "stepNumber": 2,
-              "action": "O sistema mostra a obra e a situação de cada exemplar."
-            }
-          ]
-        },
-        {
-          "id": "DCU17-1b",
-          "code": "1b",
-          "refStepNumber": 1,
-          "title": "Exemplar perdido ou estragado",
-          "steps": [
-            {
-              "stepNumber": 1,
-              "action": "A bibliotecária escolhe um exemplar disponível e pede a baixa."
-            },
-            {
-              "stepNumber": 2,
-              "action": "O sistema passa o exemplar a baixado (RN-07)."
-            }
-          ]
-        },
         {
           "id": "DCU17-2a",
           "code": "2a",
@@ -2971,37 +2904,10 @@
           "when": "a bibliotecária cadastra um exemplar dela",
           "then": "ele nasce reservado para o primeiro da fila, que é avisado",
           "rules": "RN-13"
-        },
-        {
-          "number": 4,
-          "origin": "DCU17-1b",
-          "given": "um exemplar disponível",
-          "when": "a bibliotecária dá baixa nele",
-          "then": "ele fica baixado e não pode mais ser emprestado",
-          "rules": "RN-07"
-        },
-        {
-          "number": 5,
-          "origin": "rule",
-          "given": "um exemplar emprestado ou reservado",
-          "when": "a bibliotecária tenta dar baixa nele",
-          "then": "a baixa é recusada",
-          "rules": "RN-07"
-        },
-        {
-          "number": 6,
-          "origin": "DCU17-1a",
-          "given": "vários exemplares em situações diferentes",
-          "when": "a bibliotecária filtra por disponível",
-          "then": "só os disponíveis aparecem, cada um com o título da obra",
-          "rules": ""
         }
       ],
       "linkedRequirementIds": [
-        "RF09",
-        "RF10",
-        "RF11",
-        "RF12"
+        "RF09"
       ]
     },
     {
@@ -3448,6 +3354,303 @@
       "linkedRequirementIds": [
         "RF34"
       ]
+    },
+    {
+      "id": "DCU23",
+      "code": "UC23",
+      "name": "Dar baixa em exemplar",
+      "summary": "Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "context": "Circulação",
+      "preConditions": [
+        "O exemplar está cadastrado."
+      ],
+      "postConditions": [
+        "O exemplar está baixado e não sai mais da biblioteca."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária lê o código de barras do exemplar e pede a baixa."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema confere se o exemplar está disponível."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema passa o exemplar a baixado (RN-07)."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU23-1a",
+          "code": "1a",
+          "refStepNumber": 1,
+          "title": "Código de barras que não existe",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema avisa que não encontrou o exemplar."
+            }
+          ]
+        },
+        {
+          "id": "DCU23-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Exemplar emprestado, reservado ou já baixado",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a baixa e informa a situação do exemplar (RN-07)."
+            }
+          ]
+        }
+      ],
+      "acceptanceCriteria": [
+        {
+          "number": 1,
+          "origin": "main",
+          "given": "um exemplar disponível",
+          "when": "a bibliotecária dá baixa nele",
+          "then": "ele fica baixado e não pode mais ser emprestado",
+          "rules": "RN-07"
+        },
+        {
+          "number": 2,
+          "origin": "DCU23-2a",
+          "given": "um exemplar emprestado ou reservado",
+          "when": "a bibliotecária tenta dar baixa nele",
+          "then": "a baixa é recusada",
+          "rules": "RN-07"
+        },
+        {
+          "number": 3,
+          "origin": "DCU23-1a",
+          "given": "um código de barras que não existe",
+          "when": "a bibliotecária pede a baixa",
+          "then": "o sistema avisa que não encontrou o exemplar",
+          "rules": ""
+        },
+        {
+          "number": 4,
+          "origin": "rule",
+          "given": "um aluno",
+          "when": "ele tenta dar baixa em um exemplar",
+          "then": "o acesso é negado",
+          "rules": ""
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF11"
+      ]
+    },
+    {
+      "id": "DCU24",
+      "code": "UC24",
+      "name": "Consultar exemplares",
+      "summary": "Ver a obra e a situação dos exemplares: a lista de uma obra ou o que tem o código de barras lido.",
+      "primaryActor": "Bibliotecária",
+      "secondaryActor": "Aluno",
+      "actors": [
+        "Bibliotecária",
+        "Aluno"
+      ],
+      "context": "Circulação",
+      "preConditions": [
+        "A pessoa entrou no sistema."
+      ],
+      "postConditions": [
+        "Nada muda no sistema."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária escolhe a obra e, se quiser, a situação."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema lista os exemplares, cada um com a obra, o código de barras e a situação."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU24-1a",
+          "code": "1a",
+          "refStepNumber": 1,
+          "title": "Consulta pelo código de barras",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "A bibliotecária lê o código de barras."
+            },
+            {
+              "stepNumber": 2,
+              "action": "O sistema mostra a obra e a situação daquele exemplar."
+            }
+          ]
+        },
+        {
+          "id": "DCU24-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "Nenhum exemplar encontrado",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema avisa que nada foi encontrado, e o fluxo volta ao passo 1."
+            }
+          ]
+        }
+      ],
+      "acceptanceCriteria": [
+        {
+          "number": 1,
+          "origin": "main",
+          "given": "vários exemplares em situações diferentes",
+          "when": "a bibliotecária filtra por disponível",
+          "then": "só os disponíveis aparecem, cada um com o título da obra",
+          "rules": ""
+        },
+        {
+          "number": 2,
+          "origin": "DCU24-1a",
+          "given": "o código de barras de um exemplar emprestado",
+          "when": "a bibliotecária o lê",
+          "then": "ela vê a obra e que ele está emprestado",
+          "rules": ""
+        },
+        {
+          "number": 3,
+          "origin": "DCU24-2a",
+          "given": "uma obra sem exemplar baixado",
+          "when": "a bibliotecária filtra por baixado",
+          "then": "o sistema avisa que nada foi encontrado",
+          "rules": ""
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF10",
+        "RF12"
+      ]
+    },
+    {
+      "id": "DCU25",
+      "code": "UC25",
+      "name": "Alterar obra",
+      "summary": "Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada.",
+      "primaryActor": "Bibliotecária",
+      "actors": [
+        "Bibliotecária"
+      ],
+      "context": "Acervo",
+      "preConditions": [
+        "A obra está no catálogo."
+      ],
+      "postConditions": [
+        "A obra tem os dados corrigidos, e o histórico guarda os antigos."
+      ],
+      "mainFlow": [
+        {
+          "stepNumber": 1,
+          "action": "A bibliotecária abre a obra e corrige os campos errados."
+        },
+        {
+          "stepNumber": 2,
+          "action": "O sistema confere o ISBN e procura outra obra com o mesmo número."
+        },
+        {
+          "stepNumber": 3,
+          "action": "O sistema grava a correção e guarda no histórico o valor antigo e o novo."
+        }
+      ],
+      "alternativeFlows": [
+        {
+          "id": "DCU25-2a",
+          "code": "2a",
+          "refStepNumber": 2,
+          "title": "ISBN inválido",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a correção e aponta o campo ISBN."
+            }
+          ]
+        },
+        {
+          "id": "DCU25-2b",
+          "code": "2b",
+          "refStepNumber": 2,
+          "title": "ISBN de outra obra",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a correção e mostra a obra que já usa o número."
+            }
+          ]
+        },
+        {
+          "id": "DCU25-3a",
+          "code": "3a",
+          "refStepNumber": 3,
+          "title": "Obra que mudou depois de aberta",
+          "steps": [
+            {
+              "stepNumber": 1,
+              "action": "O sistema recusa a correção e pede para recarregar os dados."
+            }
+          ]
+        }
+      ],
+      "acceptanceCriteria": [
+        {
+          "number": 1,
+          "origin": "main",
+          "given": "uma obra com o título errado",
+          "when": "a bibliotecária corrige só o título",
+          "then": "a busca acha a obra pelo título certo, e o histórico guarda o antigo e o novo",
+          "rules": ""
+        },
+        {
+          "number": 2,
+          "origin": "DCU25-2a",
+          "given": "um ISBN com dígito errado",
+          "when": "a bibliotecária tenta gravar a correção",
+          "then": "a correção é recusada",
+          "rules": ""
+        },
+        {
+          "number": 3,
+          "origin": "DCU25-2b",
+          "given": "o ISBN de outra obra do catálogo",
+          "when": "a bibliotecária tenta usá-lo na correção",
+          "then": "a correção é recusada",
+          "rules": ""
+        },
+        {
+          "number": 4,
+          "origin": "DCU25-3a",
+          "given": "duas bibliotecárias com a mesma obra aberta",
+          "when": "a segunda grava a correção dela depois da primeira",
+          "then": "a segunda correção é recusada, e a tela pede para recarregar os dados",
+          "rules": ""
+        },
+        {
+          "number": 5,
+          "origin": "rule",
+          "given": "um aluno",
+          "when": "ele tenta corrigir uma obra",
+          "then": "o acesso é negado",
+          "rules": ""
+        }
+      ],
+      "linkedRequirementIds": [
+        "RF06"
+      ]
     }
   ],
   "useCaseDiagram": {
@@ -3458,7 +3661,7 @@
         "x": 180,
         "y": 14,
         "width": 820,
-        "height": 1320,
+        "height": 1500,
         "label": "Fronteira do Sistema",
         "systemTitle": "Processos da Biblioteca"
       },
@@ -3466,7 +3669,7 @@
         "id": "ator-bibliotecaria",
         "type": "actor",
         "x": -475,
-        "y": 638,
+        "y": 728,
         "width": 70,
         "height": 90,
         "label": "Bibliotecária"
@@ -3483,7 +3686,7 @@
       {
         "id": "elipse-UC19",
         "type": "usecase",
-        "x": 257,
+        "x": 192,
         "y": 60,
         "width": 220,
         "height": 46,
@@ -3493,7 +3696,7 @@
       {
         "id": "elipse-UC21",
         "type": "usecase",
-        "x": 309,
+        "x": 257,
         "y": 120,
         "width": 220,
         "height": 46,
@@ -3503,7 +3706,7 @@
       {
         "id": "elipse-UC02",
         "type": "usecase",
-        "x": 347,
+        "x": 309,
         "y": 180,
         "width": 220,
         "height": 46,
@@ -3513,7 +3716,7 @@
       {
         "id": "elipse-UC09",
         "type": "usecase",
-        "x": 370,
+        "x": 347,
         "y": 240,
         "width": 220,
         "height": 46,
@@ -3523,7 +3726,7 @@
       {
         "id": "elipse-UC18",
         "type": "usecase",
-        "x": 376,
+        "x": 370,
         "y": 300,
         "width": 220,
         "height": 46,
@@ -3531,20 +3734,30 @@
         "linkedEntityId": "DCU18"
       },
       {
-        "id": "elipse-UC17",
+        "id": "elipse-UC24",
         "type": "usecase",
         "x": 376,
         "y": 360,
         "width": 220,
         "height": 46,
-        "label": "Manter exemplar",
+        "label": "Consultar exemplares",
+        "linkedEntityId": "DCU24"
+      },
+      {
+        "id": "elipse-UC17",
+        "type": "usecase",
+        "x": 376,
+        "y": 420,
+        "width": 220,
+        "height": 46,
+        "label": "Cadastrar exemplar",
         "linkedEntityId": "DCU17"
       },
       {
         "id": "elipse-UC16",
         "type": "usecase",
         "x": 376,
-        "y": 420,
+        "y": 480,
         "width": 220,
         "height": 46,
         "label": "Cancelar empréstimo",
@@ -3554,7 +3767,7 @@
         "id": "elipse-UC03",
         "type": "usecase",
         "x": 376,
-        "y": 480,
+        "y": 540,
         "width": 220,
         "height": 46,
         "label": "Devolver exemplar",
@@ -3564,7 +3777,7 @@
         "id": "elipse-UC11",
         "type": "usecase",
         "x": 376,
-        "y": 540,
+        "y": 600,
         "width": 220,
         "height": 46,
         "label": "Expirar reserva",
@@ -3574,7 +3787,7 @@
         "id": "elipse-UC08",
         "type": "usecase",
         "x": 376,
-        "y": 600,
+        "y": 660,
         "width": 220,
         "height": 46,
         "label": "Receber exemplares",
@@ -3584,7 +3797,7 @@
         "id": "elipse-UC01",
         "type": "usecase",
         "x": 376,
-        "y": 660,
+        "y": 720,
         "width": 220,
         "height": 46,
         "label": "Emprestar exemplar",
@@ -3594,7 +3807,7 @@
         "id": "elipse-UC10",
         "type": "usecase",
         "x": 376,
-        "y": 720,
+        "y": 780,
         "width": 220,
         "height": 46,
         "label": "Retirar exemplar reservado",
@@ -3604,7 +3817,7 @@
         "id": "elipse-UC04",
         "type": "usecase",
         "x": 376,
-        "y": 780,
+        "y": 840,
         "width": 220,
         "height": 46,
         "label": "Quitar multa",
@@ -3614,17 +3827,27 @@
         "id": "elipse-UC15",
         "type": "usecase",
         "x": 376,
-        "y": 840,
+        "y": 900,
         "width": 220,
         "height": 46,
         "label": "Ajustar valor diário da multa",
         "linkedEntityId": "DCU15"
       },
       {
+        "id": "elipse-UC23",
+        "type": "usecase",
+        "x": 376,
+        "y": 960,
+        "width": 220,
+        "height": 46,
+        "label": "Dar baixa em exemplar",
+        "linkedEntityId": "DCU23"
+      },
+      {
         "id": "elipse-UC22",
         "type": "usecase",
         "x": 376,
-        "y": 900,
+        "y": 1020,
         "width": 220,
         "height": 46,
         "label": "Consultar histórico de alterações",
@@ -3634,17 +3857,27 @@
         "id": "elipse-UC07",
         "type": "usecase",
         "x": 376,
-        "y": 960,
+        "y": 1080,
         "width": 220,
         "height": 46,
         "label": "Catalogar obra",
         "linkedEntityId": "DCU07"
       },
       {
-        "id": "elipse-UC05",
+        "id": "elipse-UC25",
         "type": "usecase",
         "x": 376,
-        "y": 1020,
+        "y": 1140,
+        "width": 220,
+        "height": 46,
+        "label": "Alterar obra",
+        "linkedEntityId": "DCU25"
+      },
+      {
+        "id": "elipse-UC05",
+        "type": "usecase",
+        "x": 370,
+        "y": 1200,
         "width": 220,
         "height": 46,
         "label": "Abrir pedido de compra",
@@ -3653,8 +3886,8 @@
       {
         "id": "elipse-UC12",
         "type": "usecase",
-        "x": 370,
-        "y": 1080,
+        "x": 347,
+        "y": 1260,
         "width": 220,
         "height": 46,
         "label": "Enviar pedido ao fornecedor",
@@ -3663,8 +3896,8 @@
       {
         "id": "elipse-UC13",
         "type": "usecase",
-        "x": 347,
-        "y": 1140,
+        "x": 309,
+        "y": 1320,
         "width": 220,
         "height": 46,
         "label": "Cancelar pedido de compra",
@@ -3673,8 +3906,8 @@
       {
         "id": "elipse-UC14",
         "type": "usecase",
-        "x": 309,
-        "y": 1200,
+        "x": 257,
+        "y": 1380,
         "width": 220,
         "height": 46,
         "label": "Encerrar pedido recebido em parte",
@@ -3683,8 +3916,8 @@
       {
         "id": "elipse-UC20",
         "type": "usecase",
-        "x": 257,
-        "y": 1260,
+        "x": 192,
+        "y": 1440,
         "width": 220,
         "height": 46,
         "label": "Consultar pedidos de compra",
@@ -3694,7 +3927,7 @@
         "id": "elipse-UC06",
         "type": "usecase",
         "x": 760,
-        "y": 480,
+        "y": 540,
         "width": 220,
         "height": 46,
         "label": "Avisar o aluno",
@@ -3735,171 +3968,189 @@
       {
         "id": "ligacao-06",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC17",
+        "targetNodeId": "elipse-UC24",
         "type": "association"
       },
       {
         "id": "ligacao-07",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC16",
+        "targetNodeId": "elipse-UC17",
         "type": "association"
       },
       {
         "id": "ligacao-08",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC03",
+        "targetNodeId": "elipse-UC16",
         "type": "association"
       },
       {
         "id": "ligacao-09",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC11",
+        "targetNodeId": "elipse-UC03",
         "type": "association"
       },
       {
         "id": "ligacao-10",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC08",
+        "targetNodeId": "elipse-UC11",
         "type": "association"
       },
       {
         "id": "ligacao-11",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC01",
+        "targetNodeId": "elipse-UC08",
         "type": "association"
       },
       {
         "id": "ligacao-12",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC10",
+        "targetNodeId": "elipse-UC01",
         "type": "association"
       },
       {
         "id": "ligacao-13",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC04",
+        "targetNodeId": "elipse-UC10",
         "type": "association"
       },
       {
         "id": "ligacao-14",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC15",
+        "targetNodeId": "elipse-UC04",
         "type": "association"
       },
       {
         "id": "ligacao-15",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC22",
+        "targetNodeId": "elipse-UC15",
         "type": "association"
       },
       {
         "id": "ligacao-16",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC07",
+        "targetNodeId": "elipse-UC23",
         "type": "association"
       },
       {
         "id": "ligacao-17",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC05",
+        "targetNodeId": "elipse-UC22",
         "type": "association"
       },
       {
         "id": "ligacao-18",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC12",
+        "targetNodeId": "elipse-UC07",
         "type": "association"
       },
       {
         "id": "ligacao-19",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC13",
+        "targetNodeId": "elipse-UC25",
         "type": "association"
       },
       {
         "id": "ligacao-20",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC14",
+        "targetNodeId": "elipse-UC05",
         "type": "association"
       },
       {
         "id": "ligacao-21",
         "sourceNodeId": "ator-bibliotecaria",
-        "targetNodeId": "elipse-UC20",
+        "targetNodeId": "elipse-UC12",
         "type": "association"
       },
       {
         "id": "ligacao-22",
-        "sourceNodeId": "ator-aluno",
-        "targetNodeId": "elipse-UC19",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC13",
         "type": "association"
       },
       {
         "id": "ligacao-23",
-        "sourceNodeId": "ator-aluno",
-        "targetNodeId": "elipse-UC21",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC14",
         "type": "association"
       },
       {
         "id": "ligacao-24",
-        "sourceNodeId": "ator-aluno",
-        "targetNodeId": "elipse-UC02",
+        "sourceNodeId": "ator-bibliotecaria",
+        "targetNodeId": "elipse-UC20",
         "type": "association"
       },
       {
         "id": "ligacao-25",
         "sourceNodeId": "ator-aluno",
-        "targetNodeId": "elipse-UC09",
+        "targetNodeId": "elipse-UC19",
         "type": "association"
       },
       {
         "id": "ligacao-26",
         "sourceNodeId": "ator-aluno",
-        "targetNodeId": "elipse-UC18",
+        "targetNodeId": "elipse-UC21",
         "type": "association"
       },
       {
         "id": "ligacao-27",
         "sourceNodeId": "ator-aluno",
-        "targetNodeId": "elipse-UC17",
+        "targetNodeId": "elipse-UC02",
         "type": "association"
       },
       {
         "id": "ligacao-28",
         "sourceNodeId": "ator-aluno",
-        "targetNodeId": "elipse-UC06",
+        "targetNodeId": "elipse-UC09",
         "type": "association"
       },
       {
         "id": "ligacao-29",
+        "sourceNodeId": "ator-aluno",
+        "targetNodeId": "elipse-UC18",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-30",
+        "sourceNodeId": "ator-aluno",
+        "targetNodeId": "elipse-UC24",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-31",
+        "sourceNodeId": "ator-aluno",
+        "targetNodeId": "elipse-UC06",
+        "type": "association"
+      },
+      {
+        "id": "ligacao-32",
         "sourceNodeId": "elipse-UC06",
         "targetNodeId": "elipse-UC17",
         "type": "extend",
         "label": "<<extend>>"
       },
       {
-        "id": "ligacao-30",
+        "id": "ligacao-33",
         "sourceNodeId": "elipse-UC06",
         "targetNodeId": "elipse-UC16",
         "type": "extend",
         "label": "<<extend>>"
       },
       {
-        "id": "ligacao-31",
+        "id": "ligacao-34",
         "sourceNodeId": "elipse-UC06",
         "targetNodeId": "elipse-UC03",
         "type": "extend",
         "label": "<<extend>>"
       },
       {
-        "id": "ligacao-32",
+        "id": "ligacao-35",
         "sourceNodeId": "elipse-UC06",
         "targetNodeId": "elipse-UC11",
         "type": "extend",
         "label": "<<extend>>"
       },
       {
-        "id": "ligacao-33",
+        "id": "ligacao-36",
         "sourceNodeId": "elipse-UC06",
         "targetNodeId": "elipse-UC08",
         "type": "extend",
@@ -4696,6 +4947,63 @@
         "methods": []
       },
       {
+        "id": "classe-Aquisicao/Dinheiro",
+        "type": "uml_class",
+        "x": 1540,
+        "y": 590,
+        "width": 200,
+        "height": 90,
+        "label": "Dinheiro",
+        "context": "Aquisição",
+        "category": "value object",
+        "aggregateId": "classe-Pedido",
+        "attributes": [
+          {
+            "id": "Aquisicao/Dinheiro-a1",
+            "visibility": "-",
+            "name": "centavos",
+            "type": "int"
+          }
+        ],
+        "methods": [
+          {
+            "id": "Aquisicao/Dinheiro-m1",
+            "visibility": "+",
+            "name": "somar",
+            "parameters": "outro: Dinheiro",
+            "returnType": "Dinheiro"
+          },
+          {
+            "id": "Aquisicao/Dinheiro-m2",
+            "visibility": "+",
+            "name": "multiplicarPor",
+            "parameters": "fator: int",
+            "returnType": "Dinheiro"
+          }
+        ]
+      },
+      {
+        "id": "classe-Aquisicao/CodigoDeBarras",
+        "type": "uml_class",
+        "x": 1930,
+        "y": 210,
+        "width": 200,
+        "height": 90,
+        "label": "CodigoDeBarras",
+        "context": "Aquisição",
+        "category": "value object",
+        "aggregateId": "classe-Pedido",
+        "attributes": [
+          {
+            "id": "Aquisicao/CodigoDeBarras-a1",
+            "visibility": "-",
+            "name": "valor",
+            "type": "String"
+          }
+        ],
+        "methods": []
+      },
+      {
         "id": "classe-Aviso",
         "type": "uml_class",
         "x": 1930,
@@ -5209,7 +5517,7 @@
         "res-1798413042393"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 16,
+      "durationHours": 8,
       "iteration": 2,
       "priority": "Alta",
       "status": "Pendente",
@@ -5226,13 +5534,40 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF06",
         "RF32"
       ],
       "linkedUseCaseId": "DCU07"
     },
     {
       "id": "16",
+      "name": "Acervo · Alterar obra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "15"
+      ],
+      "predecessors": [
+        {
+          "taskId": "15",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF06"
+      ],
+      "linkedUseCaseId": "DCU25"
+    },
+    {
+      "id": "17",
       "name": "Avisos · Avisar o aluno",
       "assignedResourceIds": [
         "res-1798413042393"
@@ -5244,7 +5579,7 @@
       "status": "Pendente",
       "dependencies": [
         "10",
-        "15"
+        "16"
       ],
       "predecessors": [
         {
@@ -5253,7 +5588,7 @@
           "lagDays": 0
         },
         {
-          "taskId": "15",
+          "taskId": "16",
           "type": "FS",
           "lagDays": 0
         }
@@ -5266,7 +5601,7 @@
       "linkedUseCaseId": "DCU06"
     },
     {
-      "id": "17",
+      "id": "18",
       "name": "Circulação · Consultar situação do aluno",
       "assignedResourceIds": [
         "res-1798413041627"
@@ -5296,36 +5631,8 @@
       "linkedUseCaseId": "DCU18"
     },
     {
-      "id": "18",
-      "name": "Circulação · Cancelar empréstimo",
-      "assignedResourceIds": [
-        "res-1798413041627"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Média",
-      "status": "Pendente",
-      "dependencies": [
-        "17"
-      ],
-      "predecessors": [
-        {
-          "taskId": "17",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF14"
-      ],
-      "linkedUseCaseId": "DCU16"
-    },
-    {
       "id": "19",
-      "name": "Circulação · Quitar multa",
+      "name": "Circulação · Cancelar empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -5347,13 +5654,13 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF21"
+        "RF14"
       ],
-      "linkedUseCaseId": "DCU04"
+      "linkedUseCaseId": "DCU16"
     },
     {
       "id": "20",
-      "name": "Circulação · Renovar empréstimo",
+      "name": "Circulação · Quitar multa",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -5375,13 +5682,13 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF16"
+        "RF21"
       ],
-      "linkedUseCaseId": "DCU09"
+      "linkedUseCaseId": "DCU04"
     },
     {
       "id": "21",
-      "name": "Circulação · Retirar exemplar reservado",
+      "name": "Circulação · Renovar empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -5403,20 +5710,20 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF18"
+        "RF16"
       ],
-      "linkedUseCaseId": "DCU10"
+      "linkedUseCaseId": "DCU09"
     },
     {
       "id": "22",
-      "name": "Circulação · Expirar reserva",
+      "name": "Circulação · Retirar exemplar reservado",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
       "startDate": "2027-03-01",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
         "21"
@@ -5431,13 +5738,13 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF19"
+        "RF18"
       ],
-      "linkedUseCaseId": "DCU11"
+      "linkedUseCaseId": "DCU10"
     },
     {
       "id": "23",
-      "name": "Circulação · Ajustar valor diário da multa",
+      "name": "Circulação · Expirar reserva",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -5459,21 +5766,20 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF22",
-        "RF23"
+        "RF19"
       ],
-      "linkedUseCaseId": "DCU15"
+      "linkedUseCaseId": "DCU11"
     },
     {
       "id": "24",
-      "name": "Circulação · Manter exemplar",
+      "name": "Circulação · Ajustar valor diário da multa",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 16,
+      "durationHours": 8,
       "iteration": 3,
-      "priority": "Média",
+      "priority": "Baixa",
       "status": "Pendente",
       "dependencies": [
         "23"
@@ -5488,30 +5794,28 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF09",
-        "RF10",
-        "RF11",
-        "RF12"
+        "RF22",
+        "RF23"
       ],
-      "linkedUseCaseId": "DCU17"
+      "linkedUseCaseId": "DCU15"
     },
     {
       "id": "25",
-      "name": "Aquisição · Cancelar pedido de compra",
+      "name": "Circulação · Cadastrar exemplar",
       "assignedResourceIds": [
-        "res-1798413042393"
+        "res-1798413041627"
       ],
       "startDate": "2027-03-01",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "16"
+        "24"
       ],
       "predecessors": [
         {
-          "taskId": "16",
+          "taskId": "24",
           "type": "FS",
           "lagDays": 0
         }
@@ -5519,18 +5823,18 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF27"
+        "RF09"
       ],
-      "linkedUseCaseId": "DCU13"
+      "linkedUseCaseId": "DCU17"
     },
     {
       "id": "26",
-      "name": "Aquisição · Encerrar pedido recebido em parte",
+      "name": "Circulação · Dar baixa em exemplar",
       "assignedResourceIds": [
-        "res-1798413042393"
+        "res-1798413041627"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 8,
+      "durationHours": 4,
       "iteration": 3,
       "priority": "Baixa",
       "status": "Pendente",
@@ -5547,18 +5851,18 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF28"
+        "RF11"
       ],
-      "linkedUseCaseId": "DCU14"
+      "linkedUseCaseId": "DCU23"
     },
     {
       "id": "27",
-      "name": "Acervo · Buscar obras",
+      "name": "Circulação · Consultar exemplares",
       "assignedResourceIds": [
-        "res-1798413042393"
+        "res-1798413041627"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 8,
+      "durationHours": 4,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
@@ -5575,29 +5879,28 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF05",
-        "RF07",
-        "RF08"
+        "RF10",
+        "RF12"
       ],
-      "linkedUseCaseId": "DCU19"
+      "linkedUseCaseId": "DCU24"
     },
     {
       "id": "28",
-      "name": "Aquisição · Consultar pedidos de compra",
+      "name": "Aquisição · Cancelar pedido de compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
       "startDate": "2027-03-01",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Média",
+      "priority": "Baixa",
       "status": "Pendente",
       "dependencies": [
-        "27"
+        "17"
       ],
       "predecessors": [
         {
-          "taskId": "27",
+          "taskId": "17",
           "type": "FS",
           "lagDays": 0
         }
@@ -5605,14 +5908,13 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF29",
-        "RF33"
+        "RF27"
       ],
-      "linkedUseCaseId": "DCU20"
+      "linkedUseCaseId": "DCU13"
     },
     {
       "id": "29",
-      "name": "Auditoria · Consultar histórico de alterações",
+      "name": "Aquisição · Encerrar pedido recebido em parte",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -5634,20 +5936,20 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF34"
+        "RF28"
       ],
-      "linkedUseCaseId": "DCU22"
+      "linkedUseCaseId": "DCU14"
     },
     {
       "id": "30",
-      "name": "Avisos · Consultar avisos enviados",
+      "name": "Acervo · Buscar obras",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 4,
+      "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
         "29"
@@ -5662,12 +5964,99 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
+        "RF05",
+        "RF07",
+        "RF08"
+      ],
+      "linkedUseCaseId": "DCU19"
+    },
+    {
+      "id": "31",
+      "name": "Aquisição · Consultar pedidos de compra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "30"
+      ],
+      "predecessors": [
+        {
+          "taskId": "30",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF29",
+        "RF33"
+      ],
+      "linkedUseCaseId": "DCU20"
+    },
+    {
+      "id": "32",
+      "name": "Auditoria · Consultar histórico de alterações",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "31"
+      ],
+      "predecessors": [
+        {
+          "taskId": "31",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF34"
+      ],
+      "linkedUseCaseId": "DCU22"
+    },
+    {
+      "id": "33",
+      "name": "Avisos · Consultar avisos enviados",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 4,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "32"
+      ],
+      "predecessors": [
+        {
+          "taskId": "32",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
         "RF31"
       ],
       "linkedUseCaseId": "DCU21"
     },
     {
-      "id": "31",
+      "id": "34",
       "name": "Implantação",
       "assignedResourceIds": [
         "res-1798413040730"
@@ -5678,17 +6067,17 @@
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
-        "24",
-        "30"
+        "27",
+        "33"
       ],
       "predecessors": [
         {
-          "taskId": "24",
+          "taskId": "27",
           "type": "FS",
           "lagDays": 0
         },
         {
-          "taskId": "30",
+          "taskId": "33",
           "type": "FS",
           "lagDays": 0
         }

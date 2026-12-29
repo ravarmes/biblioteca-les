@@ -31,18 +31,24 @@ describe("Integração SQL do módulo Acervo (PostgreSQL / PGlite)", () => {
       }
     });
 
-    const t0 = performance.now();
-    const match = await runInUnitOfWork(
-      managed.db,
-      ACERVO_SCOPE,
-      (trx) => kyselyObraRepository(trx).buscar({ q: "Martin Fowler", limit: 20 }),
-      { readOnly: true },
-    );
-    const elapsedMs = performance.now() - t0;
+    const buscar = (q: string) =>
+      runInUnitOfWork(managed.db, ACERVO_SCOPE, (trx) => kyselyObraRepository(trx).buscar({ q, limit: 20 }), {
+        readOnly: true,
+      });
 
+    const match = await buscar("Martin Fowler");
     expect(match.items).toHaveLength(1);
     expect(match.items[0]?.titulo.valor).toContain("Arquitetura Limpa");
-    expect(elapsedMs).toBeLessThan(1000);
+
+    // O requisito fala em 95% das buscas: de 20 buscas diferentes, pelo menos 19 respondem em até 1 segundo.
+    const tempos: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      const inicio = performance.now();
+      const { items } = await buscar(i % 2 === 0 ? `Volume ${i * 37}` : `Autor ${i}`);
+      tempos.push(performance.now() - inicio);
+      expect(items.length).toBeGreaterThan(0);
+    }
+    expect(tempos.filter((ms) => ms <= 1000).length).toBeGreaterThanOrEqual(19);
 
     // Verifica paginação com cursor no SQL real (últimos 50 registros, 2 páginas de 25)
     const p1 = await runInUnitOfWork(

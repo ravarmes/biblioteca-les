@@ -33,14 +33,15 @@ cada regra mora no código.
 ## O que muda em relação aos vídeos
 
 Os vídeos das atividades param numa versão reduzida: um caso de uso escrito por inteiro, um dicionário de campos, duas
-regras de negócio, um requisito não funcional. Aqui o projeto está completo: 34 requisitos funcionais, 14 regras de negócio, 22
-casos de uso com 104 critérios de aceite e 31 tarefas no cronograma. O que aparece nos vídeos continua com o mesmo nome e o mesmo número: o `RF13` é Emprestar exemplar, e o
-`UC01` tem os quatro passos com que ele fica depois da atividade 08.
+regras de negócio, um requisito não funcional. Aqui o projeto está completo: 34 requisitos funcionais, 14 regras de negócio, 25
+casos de uso com 111 critérios de aceite e 34 tarefas no cronograma. O que aparece nos vídeos continua com o mesmo nome e o mesmo
+número: o `RF13` é Emprestar exemplar, e o `UC01` tem os quatro passos com que ele fica depois da atividade 08.
 
-Um caso de uso é uma fatia e uma tarefa no cronograma, e pode atender vários requisitos. O cadastro mostra bem: cadastrar,
-listar, visualizar e dar baixa em exemplar são quatro requisitos, de `RF09` a `RF12`, e um caso de uso só, o `UC17`, Manter
-exemplar. Já cada ação do balcão é um caso de uso próprio. Devolver (`UC03`) e cancelar (`UC16`) são dois: devolver encerra um
-empréstimo que aconteceu, e cancelar desfaz um que foi registrado por engano.
+Um caso de uso é um objetivo de quem usa o sistema, uma fatia e uma tarefa no cronograma. Por isso cada operação de um cadastro é um
+caso de uso: cadastrar um exemplar é o `UC17`, dar baixa nele é o `UC23`, e catalogar uma obra (`UC07`) e corrigi-la (`UC25`) também são
+dois. No balcão é igual: devolver (`UC03`) encerra um empréstimo que aconteceu, e cancelar (`UC16`) desfaz um que foi registrado por
+engano. Quando dois requisitos servem ao mesmo objetivo, ficam juntos: listar os exemplares e ver um deles, `RF10` e `RF12`, são o
+`UC24`, Consultar exemplares.
 
 Regra de negócio e requisito não funcional ficam em listas separadas. A regra valeria até com fichas de papel: "cada aluno pode
 manter no máximo 3 empréstimos ativos" é a `RN-02`. Ela é escrita uma vez, na seção 4 do Documento de Requisitos, e os requisitos e os
@@ -57,8 +58,8 @@ conceito, termo, caso de uso e classe diz de qual ele é. São cinco: Circulaç�
 
 No diagrama de classes, a cor vem do contexto e o agregado é escolhido em cada classe. `Emprestimo` e `Multa` são do agregado `Aluno`, e
 `Cancelamento` acompanha o empréstimo que foi cancelado; `ItemDoPedido` e `Recebimento` são do agregado `Pedido`. `Dinheiro` não tem
-agregado, porque serve à `Multa` e à `TabelaDeMulta`. A Aquisição também usa `Dinheiro` e `CodigoDeBarras`, mas com classes próprias: um
-contexto não importa o domínio do outro. O diagrama mostra só as da Circulação.
+agregado na Circulação, porque serve à `Multa` e à `TabelaDeMulta`. `Dinheiro` e `CodigoDeBarras` aparecem duas vezes no diagrama, na
+Circulação e na Aquisição: um contexto não importa o domínio do outro, então cada um tem a sua classe.
 
 Toda raiz de agregado e toda entidade tem `id`; objeto de valor não tem. Quem aponta para outra classe guarda uma cópia do `id` dela: o
 `obraId` do `Exemplar` é o `id` da `Obra`. Como a `Obra` é de outro contexto, o Acervo, não há linha no diagrama nem chave estrangeira no
@@ -92,7 +93,7 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 
 | Spec deste repositório | Caso de uso no CASE |
 |---|---|
-| 002, história 1 | `UC07` Catalogar obra |
+| 002, história 1 | `UC07` Catalogar obra; o `[1.5]` é do `UC25` Alterar obra |
 | 002, história 2 | `UC19` Buscar obras |
 | 003, `[1.1]` a `[1.6]` | `UC01` Emprestar exemplar |
 | 003, `[2.1]` a `[2.4]` | `UC03` Devolver exemplar |
@@ -100,7 +101,8 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 | 003, `[3.3]` | `UC10` Retirar exemplar reservado |
 | 003, `[3.4]` | `UC11` Expirar reserva |
 | 003, `[4.1]` a `[4.4]` | `UC09` Renovar empréstimo |
-| 003, `[5.1]` e `[5.2]` | `UC17` Manter exemplar |
+| 003, `[5.1]` | `UC17` Cadastrar exemplar |
+| 003, `[5.2]` | `UC23` Dar baixa em exemplar |
 | 003, `[5.3]` | `UC04` Quitar multa |
 | 003, `[5.4]` | `UC18` Consultar situação do aluno |
 | 003, `[6.1]` a `[6.10]` | `UC16` Cancelar empréstimo, na mesma ordem |
@@ -111,7 +113,7 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 | 006, histórias 3 e 4 | `UC08` Receber exemplares |
 | 006, história 5 | `UC06` Avisar o aluno |
 | 006, histórias 6, 7 e 8 | `UC13` Cancelar pedido, `UC20` Consultar pedidos e `UC14` Encerrar pedido recebido em parte |
-| 006, história 9 | `UC17` Manter exemplar |
+| 006, história 9 | `UC17` Cadastrar exemplar |
 | 007, história 1 | `UC22` Consultar histórico de alterações |
 
 A spec 001, do login e da saúde do serviço, é da base do sistema e não tem caso de uso no CASE.

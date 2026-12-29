@@ -1501,7 +1501,7 @@
         "res-1798413042393"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 16,
+      "durationHours": 8,
       "iteration": 2,
       "priority": "Alta",
       "status": "Pendente",
@@ -1518,12 +1518,38 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF06",
         "RF32"
       ]
     },
     {
       "id": "16",
+      "name": "Acervo · Alterar obra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "15"
+      ],
+      "predecessors": [
+        {
+          "taskId": "15",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF06"
+      ]
+    },
+    {
+      "id": "17",
       "name": "Avisos · Avisar o aluno",
       "assignedResourceIds": [
         "res-1798413042393"
@@ -1535,7 +1561,7 @@
       "status": "Pendente",
       "dependencies": [
         "10",
-        "15"
+        "16"
       ],
       "predecessors": [
         {
@@ -1544,7 +1570,7 @@
           "lagDays": 0
         },
         {
-          "taskId": "15",
+          "taskId": "16",
           "type": "FS",
           "lagDays": 0
         }
@@ -1556,7 +1582,7 @@
       ]
     },
     {
-      "id": "17",
+      "id": "18",
       "name": "Circulação · Consultar situação do aluno",
       "assignedResourceIds": [
         "res-1798413041627"
@@ -1585,35 +1611,8 @@
       ]
     },
     {
-      "id": "18",
-      "name": "Circulação · Cancelar empréstimo",
-      "assignedResourceIds": [
-        "res-1798413041627"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Média",
-      "status": "Pendente",
-      "dependencies": [
-        "17"
-      ],
-      "predecessors": [
-        {
-          "taskId": "17",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF14"
-      ]
-    },
-    {
       "id": "19",
-      "name": "Circulação · Quitar multa",
+      "name": "Circulação · Cancelar empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1635,12 +1634,12 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF21"
+        "RF14"
       ]
     },
     {
       "id": "20",
-      "name": "Circulação · Renovar empréstimo",
+      "name": "Circulação · Quitar multa",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1662,12 +1661,12 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF16"
+        "RF21"
       ]
     },
     {
       "id": "21",
-      "name": "Circulação · Retirar exemplar reservado",
+      "name": "Circulação · Renovar empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1689,19 +1688,19 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF18"
+        "RF16"
       ]
     },
     {
       "id": "22",
-      "name": "Circulação · Expirar reserva",
+      "name": "Circulação · Retirar exemplar reservado",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
       "startDate": "2027-03-01",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
         "21"
@@ -1716,12 +1715,12 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF19"
+        "RF18"
       ]
     },
     {
       "id": "23",
-      "name": "Circulação · Ajustar valor diário da multa",
+      "name": "Circulação · Expirar reserva",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -1743,20 +1742,19 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF22",
-        "RF23"
+        "RF19"
       ]
     },
     {
       "id": "24",
-      "name": "Circulação · Manter exemplar",
+      "name": "Circulação · Ajustar valor diário da multa",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 16,
+      "durationHours": 8,
       "iteration": 3,
-      "priority": "Média",
+      "priority": "Baixa",
       "status": "Pendente",
       "dependencies": [
         "23"
@@ -1771,29 +1769,27 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF09",
-        "RF10",
-        "RF11",
-        "RF12"
+        "RF22",
+        "RF23"
       ]
     },
     {
       "id": "25",
-      "name": "Aquisição · Cancelar pedido de compra",
+      "name": "Circulação · Cadastrar exemplar",
       "assignedResourceIds": [
-        "res-1798413042393"
+        "res-1798413041627"
       ],
       "startDate": "2027-03-01",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "16"
+        "24"
       ],
       "predecessors": [
         {
-          "taskId": "16",
+          "taskId": "24",
           "type": "FS",
           "lagDays": 0
         }
@@ -1801,17 +1797,17 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF27"
+        "RF09"
       ]
     },
     {
       "id": "26",
-      "name": "Aquisição · Encerrar pedido recebido em parte",
+      "name": "Circulação · Dar baixa em exemplar",
       "assignedResourceIds": [
-        "res-1798413042393"
+        "res-1798413041627"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 8,
+      "durationHours": 4,
       "iteration": 3,
       "priority": "Baixa",
       "status": "Pendente",
@@ -1828,17 +1824,17 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF28"
+        "RF11"
       ]
     },
     {
       "id": "27",
-      "name": "Acervo · Buscar obras",
+      "name": "Circulação · Consultar exemplares",
       "assignedResourceIds": [
-        "res-1798413042393"
+        "res-1798413041627"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 8,
+      "durationHours": 4,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
@@ -1855,28 +1851,27 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF05",
-        "RF07",
-        "RF08"
+        "RF10",
+        "RF12"
       ]
     },
     {
       "id": "28",
-      "name": "Aquisição · Consultar pedidos de compra",
+      "name": "Aquisição · Cancelar pedido de compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
       "startDate": "2027-03-01",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Média",
+      "priority": "Baixa",
       "status": "Pendente",
       "dependencies": [
-        "27"
+        "17"
       ],
       "predecessors": [
         {
-          "taskId": "27",
+          "taskId": "17",
           "type": "FS",
           "lagDays": 0
         }
@@ -1884,13 +1879,12 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF29",
-        "RF33"
+        "RF27"
       ]
     },
     {
       "id": "29",
-      "name": "Auditoria · Consultar histórico de alterações",
+      "name": "Aquisição · Encerrar pedido recebido em parte",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -1912,19 +1906,19 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF34"
+        "RF28"
       ]
     },
     {
       "id": "30",
-      "name": "Avisos · Consultar avisos enviados",
+      "name": "Acervo · Buscar obras",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 4,
+      "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
         "29"
@@ -1939,11 +1933,95 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF31"
+        "RF05",
+        "RF07",
+        "RF08"
       ]
     },
     {
       "id": "31",
+      "name": "Aquisição · Consultar pedidos de compra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "30"
+      ],
+      "predecessors": [
+        {
+          "taskId": "30",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF29",
+        "RF33"
+      ]
+    },
+    {
+      "id": "32",
+      "name": "Auditoria · Consultar histórico de alterações",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "31"
+      ],
+      "predecessors": [
+        {
+          "taskId": "31",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF34"
+      ]
+    },
+    {
+      "id": "33",
+      "name": "Avisos · Consultar avisos enviados",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-01",
+      "durationHours": 4,
+      "iteration": 3,
+      "priority": "Baixa",
+      "status": "Pendente",
+      "dependencies": [
+        "32"
+      ],
+      "predecessors": [
+        {
+          "taskId": "32",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF31"
+      ]
+    },
+    {
+      "id": "34",
       "name": "Implantação",
       "assignedResourceIds": [
         "res-1798413040730"
@@ -1954,17 +2032,17 @@
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
-        "24",
-        "30"
+        "27",
+        "33"
       ],
       "predecessors": [
         {
-          "taskId": "24",
+          "taskId": "27",
           "type": "FS",
           "lagDays": 0
         },
         {
-          "taskId": "30",
+          "taskId": "33",
           "type": "FS",
           "lagDays": 0
         }
