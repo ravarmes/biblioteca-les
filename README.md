@@ -12,9 +12,9 @@ frontend (Vite, Tailwind e TanStack).
 
 | Contexto | Subdomínio | O que faz |
 |---|---|---|
-| **Circulação** (`circulacao`) | principal | Exemplares, empréstimo (até 3 ativos por aluno, nenhum com multa pendente, prazo de 14 dias letivos), devolução com multa por atraso, renovação, reserva com fila (quem reservou primeiro leva e tem 3 dias para retirar) e o valor diário da multa, que a bibliotecária ajusta |
+| **Circulação** (`circulacao`) | principal | Exemplares, empréstimo (até 3 ativos por aluno, nenhum com multa pendente, prazo de 14 dias letivos), devolução com multa por atraso, renovação, reserva com fila (quem reservou primeiro leva e tem 3 dias para retirar; quem desistiu cancela), o valor diário da multa, que a bibliotecária ajusta, e dois relatórios: reservas por aluno e obras mais emprestadas |
 | **Acervo** (`acervo`) | suporte | Cadastro e busca de obras |
-| **Aquisição** (`aquisicao`) | suporte | Pedido de compra a um fornecedor, recebimento exemplar a exemplar pelo código de barras (nunca mais do que o encomendado) e encerramento do pedido recebido em parte; os exemplares recebidos seguem para a Circulação e, havendo fila, vão para quem reservou primeiro |
+| **Aquisição** (`aquisicao`) | suporte | Pedido de compra a um fornecedor, recebimento exemplar a exemplar pelo código de barras (nunca mais do que o encomendado) e encerramento do pedido recebido em parte; os exemplares recebidos seguem para a Circulação e, havendo fila, vão para quem reservou primeiro; e o relatório de compras por fornecedor |
 | **Avisos** (`avisos`) | suporte | E-mail para quem reservou, quando o exemplar volta ou quando chega um exemplar novo, uma vez só por reserva |
 | **Auditoria** (`auditoria`) | genérico feito em casa | A trilha de quem fez o quê, só para consulta |
 
@@ -139,7 +139,7 @@ dentro do processo da API, atrás da porta que o domínio declara, como pede o p
 | 4 · TDD | os critérios `[n.n]` de cada `specs/*/spec.md` | os `*.test.ts` ao lado do código e o [`stryker.config.mjs`](stryker.config.mjs) |
 
 As decisões estão nas ADRs ([`docs/adr/README.md`](docs/adr/README.md)): 0001 a 0008 são as da biblioteca, 0009 a 0030,
-as da arquitetura deste projeto, 0031 e 0032, as da Aquisição, 0033, a do idioma dos nomes no código, 0034, a do cancelamento de empréstimo, e 0035, a do lugar do valor da multa.
+as da arquitetura deste projeto, 0031 e 0032, as da Aquisição, 0033, a do idioma dos nomes no código, 0034, a do cancelamento de empréstimo, 0035, a do lugar do valor da multa, e 0036, a dos relatórios.
 
 ## Como as specs se dividem
 
@@ -153,9 +153,9 @@ agregado e a mesma máquina de estados; uma spec só para o sistema todo atrasar
 |---|---|---|
 | [`001-esqueleto-e-autenticacao`](specs/001-esqueleto-e-autenticacao/spec.md) | Núcleo HTTP, saúde e login | `/health/live`, `/health/ready`, login por e-mail (`bibliotecaria`, `aluno`), `/api/v1/auth/me` |
 | [`002-acervo-e-catalogo`](specs/002-acervo-e-catalogo/spec.md) | Acervo | Cadastrar obra, buscar no catálogo em até 1 s com cursor, consultar detalhes, `AcervoFacade` |
-| [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Emprestar, devolver e apurar multa e reserva, reservar, retirar e expirar reserva, renovar, cancelar empréstimo registrado por engano, cadastrar exemplar, pagar multa, ajustar o valor diário da multa, ver a conta do aluno |
+| [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Emprestar, devolver e apurar multa e reserva, reservar, retirar, cancelar e expirar reserva, renovar, cancelar empréstimo registrado por engano, cadastrar exemplar, pagar multa, ajustar o valor diário da multa, ver a conta do aluno, relatar reservas por aluno e obras mais emprestadas |
 | [`004-avisos-e-eventos`](specs/004-avisos-e-eventos/spec.md) | Avisos | Consumir `ExemplarDevolvido` v1, enviar e-mail sem repetir (`chaveDeIdempotencia`), consultar avisos |
-| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Abrir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, cadastrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1) |
+| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Abrir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, cadastrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1), relatar compras por fornecedor |
 | [`007-auditoria`](specs/007-auditoria/spec.md) | Auditoria | Consultar a trilha `auditoria.eventos` |
 
 ## Mapa do repositório
@@ -175,12 +175,12 @@ biblioteca-les-main/
 │  ├─ requisitos/              Documento de Requisitos, Modelo Conceitual, Mapa de Contexto e estados, exportados do CASE
 │  ├─ analise/                 Cronograma, casos de uso e diagrama de classes, exportados do CASE
 │  ├─ img/                     As imagens deste README
-│  └─ adr/                     35 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português; 0034 de cancelar empréstimo; 0035 do lugar da multa)
+│  └─ adr/                     36 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português; 0034 de cancelar empréstimo; 0035 do lugar da multa; 0036 dos relatórios)
 ├─ contracts/
 │  ├─ openapi/                 Contrato OpenAPI 3.1.1, a fonte da verdade da API
 │  ├─ internal/                Contrato interno entre módulos, quando extraídos para HTTP
 │  └─ db/                      Migrations PostgreSQL 18 (schemas e roles por módulo) e a spec do runner
-├─ specs/                      Specs 001 a 006, cada uma com spec.md, plan.md e tasks.md
+├─ specs/                      Specs 001 a 007, cada uma com spec.md, plan.md e tasks.md
 ├─ packages/
 │  ├─ contract/                Esquemas Zod e tipos do contrato
 │  ├─ core/                    Camada transversal: mediador, RFC 9457, banco e unidade de trabalho, migrator, cursor, auditoria

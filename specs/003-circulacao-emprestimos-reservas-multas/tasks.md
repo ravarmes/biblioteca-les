@@ -41,3 +41,12 @@
 - [x] T020 `devolver-exemplar` lê o valor vigente na própria transação, sem fachada (`[2.2]`, `[7.5]`).
 - [x] T021 Tela `/multa-e-auditoria`: editor da multa com `VersionConflictBanner` (`[7.6]`).
 - [x] T022 Retirar o módulo `configuracao` e rodar todos os portões.
+
+## Fase 7: Cancelar reserva e relatórios (Histórias 8 a 10)
+
+- [x] T023 Contrato: rota `cancelar` da reserva, as duas rotas de `/relatorios` e os esquemas do período em `packages/contract`. Sem migration: a situação `cancelada` já existia na `0003`.
+- [x] T024 Domínio e fatia `cancelar-reserva`, com `repassarExemplarDaReserva` servindo também a `expirar-reserva` (`[8.1]`–`[8.7]`).
+- [x] T025 `contarReservasPorAluno` e `contarEmprestimosPorObra` na porta e nos dois repositórios, com a prova de que dão o mesmo resultado, e as fatias `relatar-reservas-por-aluno` e `relatar-obras-mais-emprestadas` (`[9.1]`–`[9.6]`, `[10.1]`–`[10.3]`).
+- [x] T026 Telas: cancelar em "Meus Empréstimos" e no balcão, e a página `/relatorios` (`[8.8]`, `[9.7]`, `[10.4]`).
+- [x] T027 Movimento do último mês nos dados de demonstração (`seed-historico.ts`), para os relatórios não abrirem vazios.
+- [x] T028 Rodar todos os portões.

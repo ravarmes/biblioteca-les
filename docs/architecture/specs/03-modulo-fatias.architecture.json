@@ -232,7 +232,7 @@
       "title": "Fatia = caso de uso",
       "items": [
         "Endpoint + handler numa pasta coesa por caso de uso",
-        "16 fatias em circulacao combinadas com testes InMemory e PGlite (ADR-0015)"
+        "19 fatias em circulacao combinadas com testes InMemory e PGlite (ADR-0015)"
       ]
     },
     {

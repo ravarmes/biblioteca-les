@@ -116,7 +116,7 @@ function paraReservaAtendidaV1(reservaPromovida: ReservaProps, alunoDestinatario
   };
 }
 
-/** Devolução, cancelamento de empréstimo ou expiração de reserva que passou o exemplar ao próximo da fila (spec 003, ADR-0024). */
+/** Devolução, cancelamento de empréstimo ou fim de uma reserva sem retirada que passou o exemplar ao próximo da fila (spec 003, ADR-0024). */
 export function montarExemplarDevolvidoEventV1(params: ReservaProntaEventParams): ExemplarDevolvidoEventV1 {
   return {
     eventoId: newUuidV7(),
@@ -162,6 +162,7 @@ export async function promoverReservaMaisAntiga(
   exemplarId: string,
   nowIso: string,
 ): Promise<ReservaPromovida | null> {
+  await repo.bloquearFilaDaObra(obraId);
   const reservaAguardando = await repo.buscarProximaReservaDaFila(obraId);
   if (!reservaAguardando) return null;
   return promoverReserva(repo, reservaAguardando, exemplarId, nowIso);
@@ -186,10 +187,49 @@ export async function promoverReserva(
   return { reserva, aluno };
 }
 
-export interface ExemplarNovoContext {
+export interface AtendimentoDaFilaContext {
   readonly repo: CirculacaoRepository;
   readonly avisos: AvisosFacade;
   readonly afterCommit: (action: AfterCommitAction) => void;
+}
+
+export interface ExemplarRepassado {
+  readonly exemplar: ExemplarProps;
+  /** A reserva que ficou com o exemplar (agora `pronta`), ou `null` se a obra não tinha fila. */
+  readonly reservaPromovida: ReservaDto | null;
+}
+
+/**
+ * O exemplar separado para uma reserva que acabou sem retirada, expirada ou cancelada, passa à mais antiga da fila
+ * (RN-07); sem fila, volta a `disponivel`. O aviso ao aluno promovido sai depois do `COMMIT`.
+ */
+export async function repassarExemplarDaReserva(
+  ctx: AtendimentoDaFilaContext,
+  separado: ExemplarProps,
+  tituloObra: string,
+  nowIso: string,
+): Promise<ExemplarRepassado> {
+  const promovida = await promoverReservaMaisAntiga(ctx.repo, separado.obraId, separado.id, nowIso);
+  const liberado = Exemplar.reconstituir(separado).liberarReserva(promovida !== null, nowIso);
+  const exemplar = await ctx.repo.atualizarExemplarComVersao(liberado.props, separado.versao);
+  if (!promovida) return { exemplar, reservaPromovida: null };
+
+  const evento = montarExemplarDevolvidoEventV1({
+    ocorridoEm: nowIso,
+    exemplar,
+    tituloObra,
+    reservaPromovida: promovida.reserva,
+    alunoDestinatario: promovida.aluno,
+  });
+  ctx.afterCommit(() => ctx.avisos.tratarExemplarDevolvido(evento));
+  return {
+    exemplar,
+    reservaPromovida: paraReservaDto(promovida.reserva, {
+      tituloObra,
+      matriculaAluno: promovida.aluno.matricula,
+      codigoDeBarrasAtribuido: exemplar.codigoDeBarras,
+    }),
+  };
 }
 
 export interface ExemplarNovoInput {
@@ -215,18 +255,18 @@ export interface ExemplarNovoCadastrado {
  * DO NOTHING`, então vale também contra um cadastro manual concorrente do mesmo código (ADR-0031).
  */
 export async function cadastrarExemplarNovo(
-  ctx: ExemplarNovoContext,
+  ctx: AtendimentoDaFilaContext,
   input: ExemplarNovoInput,
   nowIso: string,
 ): Promise<ExemplarNovoCadastrado>;
 export async function cadastrarExemplarNovo(
-  ctx: ExemplarNovoContext,
+  ctx: AtendimentoDaFilaContext,
   input: ExemplarNovoInput,
   nowIso: string,
   options: { readonly seAusente: true },
 ): Promise<ExemplarNovoCadastrado | null>;
 export async function cadastrarExemplarNovo(
-  ctx: ExemplarNovoContext,
+  ctx: AtendimentoDaFilaContext,
   input: ExemplarNovoInput,
   nowIso: string,
   options?: { readonly seAusente: true },
@@ -237,6 +277,7 @@ export async function cadastrarExemplarNovo(
 
   // Uma só leitura da fila decide o estado inicial e é a mesma reserva promovida depois: se ela mudou entre as
   // duas coisas, a gravação com a versão lida dá `version-conflict` (409), nunca um exemplar `reservado` sem reserva.
+  await ctx.repo.bloquearFilaDaObra(input.obraId);
   const reservaAguardando = await ctx.repo.buscarProximaReservaDaFila(input.obraId);
   if (!reservaAguardando) {
     const exemplar = await inserir(Exemplar.cadastrar(exemplarNovo, nowIso).props);

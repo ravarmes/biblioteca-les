@@ -531,6 +531,22 @@ ExpirarReservaResultado:
         - $ref: '#/Reserva'
         - type: 'null'
 
+CancelarReservaResultado:
+  type: object
+  required: [reservaCancelada, exemplar, reservaPromovida]
+  properties:
+    reservaCancelada:
+      $ref: '#/Reserva'
+    exemplar:
+      description: O exemplar que estava separado para a reserva, ou nulo se ela ainda esperava na fila.
+      oneOf:
+        - $ref: '#/Exemplar'
+        - type: 'null'
+    reservaPromovida:
+      oneOf:
+        - $ref: '#/Reserva'
+        - type: 'null'
+
 ResumoDoAluno:
   type: object
   required: [id, matricula, nome, email, quantidadeEmprestimosAtivos, limiteEmprestimos, emprestimosAtivos, reservas, multas]
@@ -875,3 +891,198 @@ ReceberExemplaresResultado:
       $ref: '#/Recebimento'
     pedido:
       $ref: '#/Pedido'
+
+SituacaoNoRelatorioDeEmprestimos:
+  type: string
+  enum: [ativo, devolvido]
+
+SituacaoNoRelatorioDeCompras:
+  type: string
+  enum: [aberto, enviado, recebido-em-parte, recebido, encerrado]
+
+TotaisDeReservas:
+  type: object
+  required: [reservas, aguardando, prontas, concluidas, expiradas, canceladas]
+  properties:
+    reservas:
+      type: integer
+      minimum: 0
+    aguardando:
+      type: integer
+      minimum: 0
+    prontas:
+      type: integer
+      minimum: 0
+    concluidas:
+      type: integer
+      minimum: 0
+    expiradas:
+      type: integer
+      minimum: 0
+    canceladas:
+      type: integer
+      minimum: 0
+
+LinhaDeReservasPorAluno:
+  type: object
+  required: [matriculaAluno, nomeAluno, reservas, aguardando, prontas, concluidas, expiradas, canceladas]
+  properties:
+    matriculaAluno:
+      $ref: '#/Matricula'
+    nomeAluno:
+      type: string
+    reservas:
+      type: integer
+      minimum: 0
+    aguardando:
+      type: integer
+      minimum: 0
+    prontas:
+      type: integer
+      minimum: 0
+    concluidas:
+      type: integer
+      minimum: 0
+    expiradas:
+      type: integer
+      minimum: 0
+    canceladas:
+      type: integer
+      minimum: 0
+
+RelatorioDeReservasPorAluno:
+  type: object
+  required: [dataInicio, dataTermino, situacao, linhas, totais]
+  properties:
+    dataInicio:
+      $ref: '#/DateOnly'
+    dataTermino:
+      $ref: '#/DateOnly'
+    situacao:
+      oneOf:
+        - $ref: '#/SituacaoDaReserva'
+        - type: 'null'
+    linhas:
+      type: array
+      items:
+        $ref: '#/LinhaDeReservasPorAluno'
+    totais:
+      $ref: '#/TotaisDeReservas'
+
+TotaisDeEmprestimos:
+  type: object
+  required: [emprestimos, renovacoes, devolvidosComAtraso, multasCentavos]
+  properties:
+    emprestimos:
+      type: integer
+      minimum: 0
+    renovacoes:
+      type: integer
+      minimum: 0
+    devolvidosComAtraso:
+      type: integer
+      minimum: 0
+    multasCentavos:
+      type: integer
+      minimum: 0
+
+LinhaDeObraMaisEmprestada:
+  type: object
+  required: [obraId, tituloObra, emprestimos, renovacoes, devolvidosComAtraso, multasCentavos]
+  properties:
+    obraId:
+      $ref: '#/Id'
+    tituloObra:
+      type: string
+    emprestimos:
+      type: integer
+      minimum: 0
+    renovacoes:
+      type: integer
+      minimum: 0
+    devolvidosComAtraso:
+      type: integer
+      minimum: 0
+    multasCentavos:
+      type: integer
+      minimum: 0
+
+RelatorioDeObrasMaisEmprestadas:
+  type: object
+  required: [dataInicio, dataTermino, situacao, linhas, totais]
+  properties:
+    dataInicio:
+      $ref: '#/DateOnly'
+    dataTermino:
+      $ref: '#/DateOnly'
+    situacao:
+      oneOf:
+        - $ref: '#/SituacaoNoRelatorioDeEmprestimos'
+        - type: 'null'
+    linhas:
+      type: array
+      items:
+        $ref: '#/LinhaDeObraMaisEmprestada'
+    totais:
+      $ref: '#/TotaisDeEmprestimos'
+
+TotaisDeCompras:
+  type: object
+  required: [pedidos, exemplaresEncomendados, exemplaresRecebidos, valorEncomendadoCentavos, valorRecebidoCentavos]
+  properties:
+    pedidos:
+      type: integer
+      minimum: 0
+    exemplaresEncomendados:
+      type: integer
+      minimum: 0
+    exemplaresRecebidos:
+      type: integer
+      minimum: 0
+    valorEncomendadoCentavos:
+      type: integer
+      minimum: 0
+    valorRecebidoCentavos:
+      type: integer
+      minimum: 0
+
+LinhaDeComprasPorFornecedor:
+  type: object
+  required: [nomeFornecedor, pedidos, exemplaresEncomendados, exemplaresRecebidos, valorEncomendadoCentavos, valorRecebidoCentavos]
+  properties:
+    nomeFornecedor:
+      type: string
+    pedidos:
+      type: integer
+      minimum: 0
+    exemplaresEncomendados:
+      type: integer
+      minimum: 0
+    exemplaresRecebidos:
+      type: integer
+      minimum: 0
+    valorEncomendadoCentavos:
+      type: integer
+      minimum: 0
+    valorRecebidoCentavos:
+      type: integer
+      minimum: 0
+
+RelatorioDeComprasPorFornecedor:
+  type: object
+  required: [dataInicio, dataTermino, situacao, linhas, totais]
+  properties:
+    dataInicio:
+      $ref: '#/DateOnly'
+    dataTermino:
+      $ref: '#/DateOnly'
+    situacao:
+      oneOf:
+        - $ref: '#/SituacaoNoRelatorioDeCompras'
+        - type: 'null'
+    linhas:
+      type: array
+      items:
+        $ref: '#/LinhaDeComprasPorFornecedor'
+    totais:
+      $ref: '#/TotaisDeCompras'

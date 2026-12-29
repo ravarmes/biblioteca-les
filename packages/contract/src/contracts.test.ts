@@ -12,6 +12,9 @@ import {
   ListarPedidosQuerySchema,
   PROBLEM_CODES,
   ReceberExemplaresRequestSchema,
+  RelatorioDeComprasPorFornecedorQuerySchema,
+  RelatorioDeObrasMaisEmprestadasQuerySchema,
+  RelatorioDeReservasPorAlunoQuerySchema,
   SituacaoDoEmprestimoSchema,
   SituacaoDoPedidoSchema,
 } from "./index.ts";
@@ -75,6 +78,37 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
       expect(() => CancelarEmprestimoRequestSchema.parse(invalido)).toThrow();
     }
     expect(SituacaoDoEmprestimoSchema.options).toEqual(["ativo", "devolvido", "cancelado"]);
+  });
+
+  describe("Relatórios (ADR-0036)", () => {
+    const RELATORIOS = [
+      { nome: "reservas por aluno", schema: RelatorioDeReservasPorAlunoQuerySchema, aceita: "cancelada", recusa: "ativo" },
+      { nome: "obras mais emprestadas", schema: RelatorioDeObrasMaisEmprestadasQuerySchema, aceita: "devolvido", recusa: "cancelado" },
+      { nome: "compras por fornecedor", schema: RelatorioDeComprasPorFornecedorQuerySchema, aceita: "recebido-em-parte", recusa: "cancelado" },
+    ];
+
+    test.each(RELATORIOS)("[9.4] $nome: exige o período inteiro, com datas que existem, em ordem e de até 366 dias", ({ schema, aceita, recusa }) => {
+      const camposRecusados = (filtro: Record<string, unknown>) =>
+        schema.safeParse(filtro).error?.issues.map((issue) => issue.path.join(".")) ?? [];
+      const novembro = { dataInicio: "2026-11-01", dataTermino: "2026-11-30" };
+
+      expect(schema.parse(novembro)).toEqual(novembro);
+      expect(schema.parse({ ...novembro, situacao: aceita })).toEqual({ ...novembro, situacao: aceita });
+      expect(camposRecusados({ ...novembro, situacao: recusa })).toEqual(["situacao"]);
+      expect(camposRecusados({})).toEqual(["dataInicio", "dataTermino"]);
+      expect(() => schema.parse({ ...novembro, extra: "1" })).toThrow();
+
+      expect(camposRecusados({ ...novembro, dataTermino: "30/11/2026" })).toEqual(["dataTermino", "dataTermino"]);
+      expect(camposRecusados({ dataInicio: "2026-11-01", dataTermino: "2026-11-31" })).toEqual(["dataTermino"]);
+      expect(camposRecusados({ dataInicio: "2027-02-29", dataTermino: "2027-03-01" })).toEqual(["dataInicio"]);
+      expect(camposRecusados({ dataInicio: "0000-01-01", dataTermino: "0000-01-31" })).toEqual(["dataInicio", "dataTermino"]);
+      expect(camposRecusados({ dataInicio: "0001-01-01", dataTermino: "0001-01-31" })).toEqual([]);
+
+      expect(camposRecusados({ dataInicio: "2026-11-01", dataTermino: "2026-11-01" })).toEqual([]);
+      expect(camposRecusados({ dataInicio: "2026-11-02", dataTermino: "2026-11-01" })).toEqual(["dataTermino"]);
+      expect(camposRecusados({ dataInicio: "2028-01-01", dataTermino: "2028-12-31" })).toEqual([]);
+      expect(camposRecusados({ dataInicio: "2028-01-01", dataTermino: "2029-01-01" })).toEqual(["dataTermino"]);
+    });
   });
 
   describe("Aquisição (spec 006)", () => {

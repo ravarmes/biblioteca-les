@@ -1,4 +1,4 @@
-// Registro das rotas HTTP do módulo Aquisição (spec 006): sete rotas sob /api/v1/aquisicao/pedidos.
+// Registro das rotas HTTP do módulo Aquisição (spec 006): sete rotas sob /api/v1/aquisicao/pedidos e um relatório.
 import type { ApiRouter, Mediator } from "@biblioteca/core";
 import { registrarAbrirPedidoEndpoint } from "./fatias/abrir-pedido/endpoint.ts";
 import { registrarCancelarPedidoEndpoint } from "./fatias/cancelar-pedido/endpoint.ts";
@@ -8,6 +8,7 @@ import { registrarEncerrarPedidoEndpoint } from "./fatias/encerrar-pedido/endpoi
 import { registrarEnviarPedidoEndpoint } from "./fatias/enviar-pedido/endpoint.ts";
 import { registrarListarPedidosEndpoint } from "./fatias/listar-pedidos/endpoint.ts";
 import { registrarReceberExemplaresEndpoint } from "./fatias/receber-exemplares/endpoint.ts";
+import { registrarRelatarComprasPorFornecedorEndpoint } from "./fatias/relatar-compras-por-fornecedor/endpoint.ts";
 
 export type { AquisicaoDeps } from "./fatias/compartilhado.ts";
 
@@ -19,4 +20,5 @@ export function registrarAquisicaoModule(app: ApiRouter, mediator: Mediator, dep
   registrarReceberExemplaresEndpoint(app, mediator, deps);
   registrarCancelarPedidoEndpoint(app, mediator, deps);
   registrarEncerrarPedidoEndpoint(app, mediator, deps);
+  registrarRelatarComprasPorFornecedorEndpoint(app, mediator, deps);
 }

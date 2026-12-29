@@ -6,12 +6,14 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { ItemDoPedido, Pedido } from "../dominio/pedido.ts";
 import { CodigoDeBarras } from "../dominio/objetos-de-valor.ts";
+import type { PedidoRepository } from "../dominio/ports.ts";
 import { criarAbrirPedidoHandler } from "../fatias/abrir-pedido/handler.ts";
 import { criarReceberExemplaresHandler } from "../fatias/receber-exemplares/handler.ts";
 import { criarEnviarPedidoHandler } from "../fatias/enviar-pedido/handler.ts";
 import type { AquisicaoDeps } from "../fatias/compartilhado.ts";
 import { FakeCirculacaoFacade } from "../testing/fakes.ts";
 import { AQUISICAO_SCOPE } from "./aquisicao-scope.ts";
+import { InMemoryPedidoRepository } from "./in-memory-pedido-repository.ts";
 import { kyselyPedidoRepository } from "./kysely-pedido-repository.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../../contracts/db/migrations");
@@ -441,6 +443,67 @@ describe("KyselyPedidoRepository: gravação do agregado, versão, códigos e ro
     ).resolves.toEqual([]);
   });
 
+  test("[10.1]-[10.3] somarComprasPorFornecedor soma igual no repositório em memória e no PostgreSQL", async () => {
+    // Um período só deste teste: os outros gravam em dezembro.
+    const janeiro = { dataInicio: "2025-01-01", dataTermino: "2025-01-31" };
+    const exercise = async (repo: PedidoRepository) => {
+      const comprar = async (nomeFornecedor: string, quando: string): Promise<Pedido> => {
+        const pedido = Pedido.abrir(
+          {
+            nomeFornecedor,
+            itens: [
+              { obraId: OBRA_A, quantidade: 3, precoUnitarioCentavos: 8990 },
+              { obraId: OBRA_B, quantidade: 1, precoUnitarioCentavos: 2_147_483_647 },
+            ],
+          },
+          quando,
+        );
+        await repo.inserir(pedido);
+        return pedido;
+      };
+      await comprar("Alfa", "2024-12-31T23:59:59.999Z");
+      const enviado = (await comprar("Alfa", "2025-01-01T00:00:00.000Z")).enviar(1, LATER);
+      await repo.salvar(enviado, 1);
+      const { pedido, recebimento } = enviado.receber(2, [linhaDe(enviado, 0, `REL-${newUuidV7().slice(-8)}`)], LATER);
+      await repo.salvar(pedido, 2, recebimento);
+      await comprar("Alfa", "2025-01-31T23:59:59.999Z");
+      await repo.salvar((await comprar("Alfa", "2025-01-15T10:00:00.000Z")).cancelar(1, LATER), 1);
+      await comprar("Beta", "2025-02-01T00:00:00.000Z");
+      return {
+        todos: await repo.somarComprasPorFornecedor(janeiro),
+        abertos: await repo.somarComprasPorFornecedor({ ...janeiro, situacao: "aberto" }),
+        vazio: await repo.somarComprasPorFornecedor({ dataInicio: "2020-01-01", dataTermino: "2020-01-31" }),
+      };
+    };
+
+    const valorDoPedido = 3 * 8990 + 2_147_483_647;
+    const expected = {
+      todos: [
+        {
+          nomeFornecedor: "Alfa",
+          pedidos: 2,
+          exemplaresEncomendados: 8,
+          exemplaresRecebidos: 1,
+          valorEncomendadoCentavos: 2 * valorDoPedido,
+          valorRecebidoCentavos: 8990,
+        },
+      ],
+      abertos: [
+        {
+          nomeFornecedor: "Alfa",
+          pedidos: 1,
+          exemplaresEncomendados: 4,
+          exemplaresRecebidos: 0,
+          valorEncomendadoCentavos: valorDoPedido,
+          valorRecebidoCentavos: 0,
+        },
+      ],
+      vazio: [],
+    };
+    expect(await exercise(new InMemoryPedidoRepository())).toEqual(expected);
+    expect(await inUnitOfWork(exercise)).toEqual(expected);
+  });
+
   test("[7.1] listar filtra por situação, ordena por id DESC e o cursor percorre cada pedido uma única vez", async () => {
     const isolado = createManagedDatabase({ databaseUrl: "pglite://memory" });
     try {
@@ -580,6 +643,7 @@ describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo d
           buscarPorId: (id) => real.buscarPorId(id),
           buscarCodigosDeBarrasRecebidos: (codigosDeBarras) => real.buscarCodigosDeBarrasRecebidos(codigosDeBarras),
           listar: (filter) => real.listar(filter),
+          somarComprasPorFornecedor: (filtro) => real.somarComprasPorFornecedor(filtro),
           salvar: async (pedido, versaoEsperada, recebimento) => {
             await real.salvar(pedido, versaoEsperada, recebimento);
             throw new Error("falha simulada depois de gravar os códigos");

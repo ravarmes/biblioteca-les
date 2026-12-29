@@ -140,6 +140,22 @@
 - **[9.1]** **Dado** uma obra com 1 exemplar emprestado ao aluno `C` e as reservas `"aguardando"` de `A` (mais antiga) e `B`, **quando** a bibliotecária cadastra um exemplar novo dessa obra em `POST /api/v1/circulacao/exemplares`, **então** recebe `201` com o `Exemplar` em `"reservado"`; a `Reserva` de `A` passa a `"pronta"` com `exemplarAtribuidoId` do exemplar e `expiraEm` 3 dias depois, a de `B` continua `"aguardando"`, `exemplar.cadastrado` é auditado com `reservaAtendidaId`, e após o `COMMIT` `ExemplarNovoReservado` v1 é entregue à `AvisosFacade` para `A` (`RN-13`, ADR-0032).
 - **[9.2]** **Dado** uma obra sem reserva `"aguardando"`, **quando** a bibliotecária cadastra um exemplar, **então** ele nasce `"disponivel"` e nenhum aviso é emitido, como na spec 003 `[5.1]`; código repetido continua `409 /problems/codigo-de-barras-ja-cadastrado` e `obraId` inexistente, `404 /problems/not-found` (`RN-13`).
 
+### História 10 — Relatório de compras por fornecedor (`relatarComprasPorFornecedor`) (Prioridade: P3)
+
+**Ator**: Bibliotecária (`bibliotecaria`)
+**Alteração**: história acrescentada em 29/12/2026 ([ADR-0036](../../docs/adr/0036-relatorios-como-fatias-de-leitura.md)). No CASE é o `UC29`.
+**A pergunta que ele responde**: quanto foi pedido a cada fornecedor no período, e quanto já chegou?
+**Fluxo principal (Cockpit)**:
+1. A bibliotecária escolhe o relatório, o período e, se quiser, a situação do pedido (`GET /api/v1/aquisicao/relatorios/compras-por-fornecedor?dataInicio&dataTermino&situacao`).
+2. O sistema soma os pedidos abertos no período e mostra uma linha por fornecedor, com pedidos, exemplares encomendados e recebidos e os dois valores, e no fim os totais.
+
+**Critérios de aceite** (as validações do período são as do `[9.4]` da spec 003):
+
+- **[10.1]** **Dado** pedidos a vários fornecedores no período, **quando** a bibliotecária pede o relatório, **então** vê uma linha por fornecedor com pedidos, exemplares encomendados, exemplares recebidos, valor encomendado e valor recebido, do maior ao menor valor encomendado (empate, pelo nome), e os totais são a soma das linhas.
+- **[10.2]** **Dado** o filtro de situação, **quando** ela pede o relatório, **então** só os pedidos nessa situação são contados; e um pedido `"cancelado"` não é contado nunca, com ou sem filtro.
+- **[10.3]** **Dado** um período, **quando** ela pede o relatório, **então** conta a data em que o pedido foi aberto, incluindo os dois dias das pontas; um aluno recebe `403 /problems/forbidden`.
+- **[10.4]** **Dado** a tela "Relatórios", **quando** a bibliotecária escolhe este relatório, **então** os valores aparecem em reais e o filtro não oferece `"cancelado"`.
+
 ### Casos de borda
 
 - Quantidade e preço `0` recusados e `1` aceitos -> `[1.2]`; obra fora do Acervo -> `[1.4]`; papel diferente de `bibliotecaria` -> `[1.5]`.
@@ -153,7 +169,7 @@
 
 ### Requisitos funcionais & Contrato da API
 
-- Contrato HTTP em `contracts/openapi/paths/aquisicao.yaml` (sete rotas sob `/api/v1/aquisicao/pedidos`, todas só para `bibliotecaria`); dinheiro em centavos inteiros (`precoUnitarioCentavos`, `totalCentavos`); problemas novos `409 /problems/situacao-do-pedido-invalida` e `409 /problems/recebimento-excede-pedido`.
+- Contrato HTTP em `contracts/openapi/paths/aquisicao.yaml` (sete rotas sob `/api/v1/aquisicao/pedidos` e a do relatório, todas só para `bibliotecaria`); dinheiro em centavos inteiros (`precoUnitarioCentavos`, `totalCentavos`); problemas novos `409 /problems/situacao-do-pedido-invalida` e `409 /problems/recebimento-excede-pedido`.
 - Na Circulação, `POST /api/v1/circulacao/exemplares` passa a responder `201` com `situacao: "reservado"` quando há fila (descrição do `201` em `contracts/openapi/paths/circulacao.yaml`); o esquema `Exemplar` não muda.
 - Tabelas `aquisicao.*` e role `mod_aquisicao` em `contracts/db/migrations/0007_aquisicao.sql`, sem FK para `acervo` nem `circulacao`.
 - Contratos de evento versionados em `packages/contract`, entregues depois do `COMMIT` do publicador ([ADR-0031](../../docs/adr/0031-integracao-da-aquisicao-por-eventos.md)):
@@ -193,7 +209,7 @@ stateDiagram-v2
 
 ## Critérios de sucesso *(obrigatório)*
 
-- **CS-001**: Todos os critérios `[1.1]` a `[9.2]` verificados por testes automatizados, um teste por critério com o número no nome, e mutação ≥ 80% no domínio e nas fatias de `aquisicao` e nas partes alteradas de `circulacao` e `avisos`.
+- **CS-001**: Todos os critérios `[1.1]` a `[10.4]` verificados por testes automatizados, um teste por critério com o número no nome, e mutação ≥ 80% no domínio e nas fatias de `aquisicao` e nas partes alteradas de `circulacao` e `avisos`.
 - **CS-002**: "Nunca recebe mais do que encomendou" provado no agregado, no `CHECK` do banco e sob concorrência real no PGlite (`[3.3]`, `[3.6]`).
 - **CS-003**: Um exemplar novo (recebido ou cadastrado) de obra com fila gera exatamente 1 e-mail para o primeiro da fila, também com o evento reentregue (`[4.4]`, `[5.2]`, `[5.3]`, `[9.1]`).
 - **CS-004**: `deps:check` aceita a Aquisição importando só `acervo/publico` e `circulacao/publico`, e a role `mod_aquisicao` recebe `permission denied` em `circulacao.exemplares` e `acervo.obras`.
@@ -202,4 +218,5 @@ stateDiagram-v2
 
 - Catalogar obra nova a partir do pedido: a obra entra antes, pelo Acervo (spec 002).
 - Cadastro de fornecedores, orçamento, nota fiscal, pagamento ao fornecedor, exemplar avariado, devolução ao fornecedor e estorno do saldo de pedido encerrado.
+- Agrupar grafias diferentes do mesmo fornecedor no relatório: sem cadastro de fornecedores, cada nome escrito é uma linha.
 - Tela da Aquisição para o aluno (ele só é avisado quando o exemplar novo atende a reserva dele). Modo separado (`/internal/v1/*`) para a Aquisição e a `CirculacaoFacade`, e outbox persistente entre os contextos (plano, seção 4).

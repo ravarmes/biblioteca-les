@@ -85,6 +85,7 @@ Um teste por critério, com o número no nome; nos testes de ponta a ponta e da 
 - **Integração PGlite**: `CHECK`s e `UNIQUE` da `0007`, concorrência `[3.6]`, rollback e reentrega `[4.6]`, entrega concorrente do aviso, `permission denied` da role (CS-004).
 - **API E2E e React**: `[1.5]` nas sete rotas, `[5.3]` e `[9.1]` de ponta a ponta, `[7.3]` e `[8.4]` com MSW.
 - **Mutação** (Stryker ≥ 80%; o `stryker.config.mjs` cobre `modules/*/dominio`, `fatias/**/handler.ts` e `fatias/compartilhado.ts`, onde moram `cadastrarExemplarNovo` e `promoverReservaMaisAntiga`): os limites `<=` da invariante e `>= 1` de quantidade e preço morrem em `[1.2]`, `[3.2]` e `[3.3]`; a ordem FIFO e a idempotência, em `[4.3]` e `[4.4]`.
+- **Relatório de compras por fornecedor** (`[10.1]`–`[10.4]`, ADR-0036): fatia em memória, o mesmo resultado no PGlite e a tela com MSW.
 
 ## 4. Decisões e riscos
 

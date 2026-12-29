@@ -1,15 +1,13 @@
 // Caso de uso circulacao.expirar-reserva (spec 003 História 3 [3.4], RN-07, RN-08).
-import type { ExpirarReservaResultadoDto, ReservaDto } from "@biblioteca/contract";
+import type { ExpirarReservaResultadoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
-import { Exemplar } from "../../dominio/exemplar.ts";
 import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
 import { Reserva } from "../../dominio/reserva.ts";
 import {
   type CirculacaoDeps,
-  montarExemplarDevolvidoEventV1,
   paraExemplarDto,
   paraReservaDto,
-  promoverReservaMaisAntiga,
+  repassarExemplarDaReserva,
   resolveClock,
   resolveRepoFactory,
 } from "../compartilhado.ts";
@@ -64,28 +62,12 @@ export function criarExpirarReservaHandler(
       }
 
       const expiradaSalva = await repo.atualizarReservaComVersao(reservaExpirada.props, input.versao);
-      // O exemplar da reserva expirada passa à próxima da fila (RN-08); sem fila, volta a `disponivel`.
-      const promovida = await promoverReservaMaisAntiga(repo, reservaProps.obraId, exemplarProps.id, nowIso);
-      const proximoExemplar = Exemplar.reconstituir(exemplarProps).liberarReserva(promovida !== null, nowIso);
-      const exemplarSalvo = await repo.atualizarExemplarComVersao(proximoExemplar.props, exemplarProps.versao);
-
-      let promovidaDto: ReservaDto | null = null;
-      if (promovida) {
-        promovidaDto = paraReservaDto(promovida.reserva, {
-          tituloObra: prepared.tituloObra,
-          matriculaAluno: promovida.aluno.matricula,
-          codigoDeBarrasAtribuido: exemplarSalvo.codigoDeBarras,
-        });
-
-        const evento = montarExemplarDevolvidoEventV1({
-          ocorridoEm: nowIso,
-          exemplar: exemplarSalvo,
-          tituloObra: prepared.tituloObra,
-          reservaPromovida: promovida.reserva,
-          alunoDestinatario: promovida.aluno,
-        });
-        afterCommit(() => deps.avisos.tratarExemplarDevolvido(evento));
-      }
+      const { exemplar: exemplarSalvo, reservaPromovida } = await repassarExemplarDaReserva(
+        { repo, avisos: deps.avisos, afterCommit },
+        exemplarProps,
+        prepared.tituloObra,
+        nowIso,
+      );
 
       emit({
         action: "reserva.expirada",
@@ -94,7 +76,7 @@ export function criarExpirarReservaHandler(
         changes: {
           codigoDeBarras: exemplarSalvo.codigoDeBarras.valor,
           situacaoExemplar: exemplarSalvo.situacao,
-          reservaPromovidaId: promovidaDto?.id ?? null,
+          reservaPromovidaId: reservaPromovida?.id ?? null,
         },
       });
 
@@ -105,7 +87,7 @@ export function criarExpirarReservaHandler(
           codigoDeBarrasAtribuido: exemplarSalvo.codigoDeBarras,
         }),
         exemplar: paraExemplarDto(exemplarSalvo, prepared.tituloObra),
-        reservaPromovida: promovidaDto,
+        reservaPromovida,
       };
     },
   };

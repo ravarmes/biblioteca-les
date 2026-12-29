@@ -76,3 +76,8 @@ Critérios: `[7.3]`, `[8.4]`.
 - [x] T031 Atualizar `docs/architecture.md`, `docs/architecture.html`, as páginas de `docs/architecture/` e os JSON de `docs/architecture/specs/` (sexto módulo, schema e role `mod_aquisicao`, as duas fachadas novas), a página `07-codigo-por-contexto.html` (Aquisição deixa de ser "só no desenho"), o `README.md` e o `AGENTS.md` (lista de módulos, regra 4 com `mod_aquisicao`, glossário). As ADRs aceitas, como a 0017, não se editam (ADR-0001): a tabela de schemas atualizada mora no `contracts/db/README.md` e na arquitetura.
 - [x] T032 Marcar a spec, o plano e estas tarefas como implementados, a spec 006 como "Implementada" em `specs/README.md`, e as ADR-0031 e ADR-0032 como "Aceita" no `docs/adr/README.md`.
 - [x] T033 Rodar e registrar a evidência dos portões da regra 8 do `AGENTS.md`: `npm run docs:check`, `npm run contract:lint`, `npm run typecheck`, `npm run deps:check`, `npm test`, `npm run mutation` (≥ 80% em domínio e fatias) e `npm run build`; depois a revisão independente pelo `revisor-codigo` (ADR-0029). Push só com o ok do autor.
+
+## Fase 9: Relatório de compras por fornecedor (História 10)
+
+- [x] T034 Contrato, `somarComprasPorFornecedor` na porta e nos dois repositórios e a fatia `relatar-compras-por-fornecedor` (`[10.1]`–`[10.3]`).
+- [x] T035 O relatório na página `/relatorios` (`[10.4]`), com todos os portões.

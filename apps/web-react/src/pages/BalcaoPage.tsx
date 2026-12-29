@@ -12,6 +12,7 @@ import {
   useResumoDoAluno,
   useRetirarExemplarReservadoMutation,
 } from "../api/queries.ts";
+import { CancelarReserva } from "../components/cancelar-reserva.tsx";
 import { Card, formatarCentavosEmReais, formatDateTimePtBr, ProblemAlert, SituacaoBadge } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
 import { EmprestimosAtivosDoAluno } from "./EmprestimosAtivosDoAluno.tsx";
@@ -248,8 +249,10 @@ export function BalcaoPage() {
                     >
                       <div>
                         <span className="font-semibold">{reserva.tituloObra}</span>{" "}
-                        {reserva.codigoDeBarrasAtribuido ? <span className="font-mono text-xs">({reserva.codigoDeBarrasAtribuido})</span> : null}
-                        {reserva.expiraEm ? (
+                        {reserva.situacao === "pronta" && reserva.codigoDeBarrasAtribuido ? (
+                          <span className="font-mono text-xs">({reserva.codigoDeBarrasAtribuido})</span>
+                        ) : null}
+                        {reserva.situacao === "pronta" && reserva.expiraEm ? (
                           <span className="ml-2 text-xs text-slate-600">
                             Limite: {formatDateTimePtBr(reserva.expiraEm)}
                           </span>
@@ -277,6 +280,9 @@ export function BalcaoPage() {
                             </button>
                           </>
                         ) : null}
+                      </div>
+                      <div className="basis-full">
+                        <CancelarReserva reserva={reserva} isReloading={resumo.isFetching} onReload={() => void resumo.refetch()} />
                       </div>
                     </div>
                   ))}

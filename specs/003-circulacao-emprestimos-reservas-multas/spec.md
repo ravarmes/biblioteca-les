@@ -168,11 +168,73 @@
 - **[7.5]** **Dado** uma multa já registrada a `100` centavos/dia antes da alteração, **quando** a tarifa muda para `250` e ocorre nova devolução com atraso, **então** a multa antiga continua com `valorDiarioCentavos: 100` e a nova usa `250`.
 - **[7.6]** **Dado** a tela React da tabela de multa, **quando** duas abas tentam salvar com a mesma versão, **então** a segunda vê o alerta de conflito de versão com o botão "Recarregar dados atuais" (`[7.3]`).
 
+### História 8 — Cancelar reserva (`cancelarReserva`) (Prioridade: P2)
+
+**Ator**: Aluno (`aluno`, nas próprias reservas) ou Bibliotecária (`bibliotecaria`)
+**Alteração**: história acrescentada em 29/12/2026. No CASE é o `UC26`.
+**Fluxo principal (Cockpit)**:
+1. O aluno escolhe em "Meus Empréstimos" a reserva de que desistiu, ou pede o cancelamento no balcão.
+2. O sistema avisa que ele perde o lugar na fila e pede a confirmação (`POST /api/v1/circulacao/reservas/{reservaId}/cancelar` com `{ versao }`).
+3. Numa só transação, a `Reserva` passa a `"cancelada"`; se havia um exemplar separado para ela, ele vai para a reserva `"aguardando"` mais antiga da obra ou, sem fila, volta a `"disponivel"`; e `reserva.cancelada` é auditado.
+
+**Fluxos alternativos / exceções**:
+- **1a.** Reserva de outro aluno, ou conta sem matrícula -> `403 /problems/forbidden`; reserva inexistente -> `404 /problems/not-found`.
+- **3a.** Reserva `"concluida"`, `"expirada"` ou já `"cancelada"` -> `409 /problems/situacao-do-exemplar-invalida`.
+- **3b.** `versao` defasada -> `409 /problems/version-conflict`.
+
+**Critérios de aceite**:
+
+- **[8.1]** **Dado** uma reserva `"aguardando"`, **quando** o próprio aluno a cancela, **então** ela passa a `"cancelada"` e sai da fila, `reserva.cancelada` é auditado, e nem os exemplares nem as outras reservas mudam.
+- **[8.2]** **Dado** uma reserva `"pronta"` e outra `"aguardando"` na mesma obra, **quando** a primeira é cancelada, **então** o exemplar continua `"reservado"`, agora para a reserva mais antiga da fila, que passa a `"pronta"` por 3 dias, e o aluno dela é avisado depois do `COMMIT` (`RN-07`).
+- **[8.3]** **Dado** uma reserva `"pronta"` sem ninguém na fila, **quando** é cancelada, **então** o exemplar volta a `"disponivel"` e ninguém é avisado.
+- **[8.4]** **Dado** uma reserva `"concluida"`, `"expirada"` ou `"cancelada"`, **quando** alguém tenta cancelá-la, **então** recebe `409 /problems/situacao-do-exemplar-invalida` e nada muda.
+- **[8.5]** **Dado** um aluno autenticado, **quando** tenta cancelar a reserva de outro, **então** recebe `403 /problems/forbidden`; a conta de aluno sem matrícula não cancela nenhuma; e uma reserva inexistente responde `404 /problems/not-found`.
+- **[8.6]** **Dado** uma `versao` defasada, **quando** o cancelamento é enviado, **então** recebe `409 /problems/version-conflict` com `currentVersion`.
+- **[8.7]** **Dado** um aluno que cancelou a reserva, **quando** reserva a mesma obra de novo, **então** a reserva nova entra no fim da fila.
+- **[8.8]** **Dado** as telas "Meus Empréstimos" e "Balcão da Bibliotecária", **quando** a pessoa cancela uma reserva, **então** a tela pede a confirmação antes de enviar e depois mostra a reserva como "Cancelada".
+
+### História 9 — Relatório de reservas por aluno (`relatarReservasPorAluno`) (Prioridade: P3)
+
+**Ator**: Bibliotecária (`bibliotecaria`)
+**Alteração**: história acrescentada em 29/12/2026 ([ADR-0036](../../docs/adr/0036-relatorios-como-fatias-de-leitura.md)). No CASE é o `UC27`.
+**A pergunta que ele responde**: quem mais reservou no período, e o que aconteceu com essas reservas?
+**Fluxo principal (Cockpit)**:
+1. A bibliotecária escolhe o relatório, a data de início, a data de término e, se quiser, a situação da reserva (`GET /api/v1/circulacao/relatorios/reservas-por-aluno?dataInicio&dataTermino&situacao`).
+2. O sistema conta as reservas feitas no período e mostra uma linha por aluno, com o total de reservas e quantas estão em cada situação, e no fim os totais.
+
+**Critérios de aceite**:
+
+- **[9.1]** **Dado** reservas de vários alunos no período, **quando** a bibliotecária pede o relatório, **então** vê uma linha por aluno com o total e a contagem por situação, de quem mais reservou a quem menos reservou (empate, pelo nome), e os totais são a soma das linhas.
+- **[9.2]** **Dado** o filtro de situação `"cancelada"`, **quando** ela pede o relatório, **então** só as reservas canceladas são contadas, e o aluno que não tem nenhuma não aparece.
+- **[9.3]** **Dado** uma reserva feita na data de início e outra na data de término, **quando** ela pede o relatório, **então** as duas entram, e as da véspera e do dia seguinte ficam de fora.
+- **[9.4]** **Dado** uma data ausente ou inexistente, o término antes do início ou um período de mais de 366 dias, **quando** qualquer um dos três relatórios (Histórias 9 e 10, e História 10 da spec 006) é pedido, **então** recebe `400 /problems/validation-error` no campo da data.
+- **[9.5]** **Dado** um período sem reservas, **quando** ela pede o relatório, **então** recebe `200` sem linhas e com os totais em zero, e a tela diz que não houve nada no período.
+- **[9.6]** **Dado** um aluno autenticado, **quando** pede o relatório, **então** recebe `403 /problems/forbidden`, e o menu "Relatórios" não aparece para ele.
+- **[9.7]** **Dado** a tela "Relatórios", **quando** a bibliotecária escolhe o relatório, o período e a situação e confirma, **então** vê a tabela com as linhas e, na última, os totais.
+
+### História 10 — Relatório de obras mais emprestadas (`relatarObrasMaisEmprestadas`) (Prioridade: P3)
+
+**Ator**: Bibliotecária (`bibliotecaria`)
+**Alteração**: história acrescentada em 29/12/2026 ([ADR-0036](../../docs/adr/0036-relatorios-como-fatias-de-leitura.md)). No CASE é o `UC28`.
+**A pergunta que ele responde**: que obras saem mais, e quais voltam atrasadas?
+**Fluxo principal (Cockpit)**:
+1. A bibliotecária escolhe o relatório, o período e, se quiser, a situação do empréstimo (`GET /api/v1/circulacao/relatorios/obras-mais-emprestadas?dataInicio&dataTermino&situacao`).
+2. O sistema conta os empréstimos feitos no período, lê os títulos na `AcervoFacade` e mostra uma linha por obra, com empréstimos, renovações, devoluções com atraso e multas geradas, e no fim os totais.
+
+**Critérios de aceite**:
+
+- **[10.1]** **Dado** empréstimos de várias obras no período, **quando** a bibliotecária pede o relatório, **então** vê uma linha por obra com empréstimos, renovações, devoluções com atraso e o valor das multas geradas, da mais emprestada à menos emprestada (empate, pelo título), e os totais são a soma das linhas.
+- **[10.2]** **Dado** o filtro de situação `"devolvido"`, **quando** ela pede o relatório, **então** só os empréstimos devolvidos são contados; e um empréstimo `"cancelado"` não é contado nunca, com ou sem filtro (ADR-0034).
+- **[10.3]** **Dado** um período, **quando** ela pede o relatório, **então** conta a data em que o empréstimo foi feito, e não a da devolução, incluindo os dois dias das pontas; um aluno recebe `403 /problems/forbidden`.
+- **[10.4]** **Dado** a tela "Relatórios", **quando** a bibliotecária escolhe este relatório, **então** as multas aparecem em reais e o filtro só oferece as situações que o relatório conta.
+
 ### Casos de borda
 
 - `PATCH /api/v1/circulacao/tabela-de-multa` com mesmo valor e versão atual -> `200` sem incremento nem evento (`[7.2]`).
 - Transição de estados proibida em `Exemplar` (ex.: `baixado -> disponivel` ou `disponivel -> reservado` sem devolução) lançando erro de invariante no domínio (`dominio/`) -> testada sem banco em `circulacao-dominio.test.ts` e morta pelo Stryker.
 - Relógio determinístico injetado (`ClockPort`) para testar cálculo de atraso, vencimento em 14 dias letivos e expiração após 3 dias (`[2.2]`, `[3.3]`, `[3.4]`).
+- Reservar uma obra e liberar um exemplar dela ao mesmo tempo (devolver, cancelar ou expirar) acontecem um depois do outro, para não sobrar reserva na fila com exemplar disponível.
+- Dia de um relatório é o dia em UTC, como as outras datas do sistema; período de 1 dia e de 366 dias são aceitos (`[9.3]`, `[9.4]`).
 
 ## Requisitos *(obrigatório)*
 
@@ -185,14 +247,15 @@
 ### Regras de negócio, Auditoria e Telemetria
 
 - Implementa integralmente `RN-01` a `RN-08`.
-- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `emprestimo.cancelado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `multa.quitada`, `tabela_de_multa.atualizada` (com `valorDiarioCentavos { antes, depois }`).
+- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `emprestimo.cancelado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `reserva.cancelada`, `multa.quitada`, `tabela_de_multa.atualizada` (com `valorDiarioCentavos { antes, depois }`).
 
 ## Critérios de sucesso *(obrigatório)*
 
-- **CS-001**: Todos os critérios `[1.1]` a `[7.6]` verificados por testes automatizados, com taxa de mutação ≥ 80% no domínio de Circulação (`Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva`, `TabelaDeMulta`, `calcularDataPrevista`, `calcularMultaPorAtraso`).
+- **CS-001**: Todos os critérios `[1.1]` a `[10.4]` verificados por testes automatizados, com taxa de mutação ≥ 80% no domínio de Circulação (`Aluno`, `Exemplar`, `Emprestimo`, `Multa`, `Reserva`, `TabelaDeMulta`, `calcularDataPrevista`, `calcularMultaPorAtraso`).
 
 ## Fora do escopo
 
 - Processamento agendado em background (cron) para expirar reservas automaticamente — neste projeto a expiração é acionada explicitamente pela bibliotecária (`expirarReserva`) após o prazo de 3 dias.
 - Reabrir a reserva que o aluno já tinha retirado: cancelado o empréstimo, a reserva continua `"concluida"`, e o aluno que ainda quer a obra reserva de novo.
+- Relatório em PDF ou planilha, gráfico e relatório agendado: os relatórios são só de tela.
 - Tabelas de multa por categoria de obra ou curso: há uma única tarifa diária (`id = 'padrao'`) na versão reduzida da biblioteca (ADR-0007).

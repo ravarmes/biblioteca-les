@@ -193,7 +193,8 @@ const ADR = {
   "0032":"0032-exemplar-novo-atende-a-fila-de-reserva",
   "0033":"0033-nomes-do-negocio-em-portugues",
   "0034":"0034-cancelar-emprestimo-registrado-por-engano",
-  "0035":"0035-valor-da-multa-na-circulacao"
+  "0035":"0035-valor-da-multa-na-circulacao",
+  "0036":"0036-relatorios-como-fatias-de-leitura"
 };
 const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 // As ADRs abrem no GitHub, que mostra o Markdown formatado (no GitHub Pages, o .md sairia cru).
@@ -235,7 +236,7 @@ const CELL = {
     authn:["lib_sid obrigatório + X-CSRF-Token","Aluno consulta seus dados; bibliotecária opera o balcão."],
     authz:["bibliotecaria no balcão · aluno em resumo/reserva","reservar-obra checa o aluno; consultar-resumo-do-aluno exige o mesmo aluno ou a bibliotecária."],
     contract:["Schemas de empréstimo, devolução, renovação, cancelamento, reserva e multa + 409","Erros tipados: multa-pendente, limite-de-emprestimos-atingido, situacao-do-exemplar-invalida, version-conflict."],
-    slices:["16 fatias (cadastrar, cadastrar-exemplares-recebidos, dar-baixa, listar, emprestar, devolver, renovar, cancelar-emprestimo, reservar, retirar, expirar, quitar-multa, consultar e atualizar tabela-de-multa, disponibilidade, resumo)","Fluxo canônico ilustrado nos diagramas 03 e 04; cadastrar-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
+    slices:["19 fatias (cadastrar, cadastrar-exemplares-recebidos, dar-baixa, listar, emprestar, devolver, renovar, cancelar-emprestimo, reservar, retirar, expirar, cancelar-reserva, quitar-multa, consultar e atualizar tabela-de-multa, disponibilidade, resumo e dois relatórios)","Fluxo canônico ilustrado nos diagramas 03 e 04; cadastrar-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
     domain:["Aluno · Exemplar · Emprestimo · Multa · Reserva · TabelaDeMulta · calcularDataPrevista","Até 3 empréstimos (RN-02), multa bloqueia (RN-01), 14 dias letivos (RN-05), valor diário numa tabela editável (RN-04: padrão de 100 centavos, de 1 a 100000), FIFO + 3 dias (RN-07); exemplar novo de obra com fila nasce reservado (RN-13)."],
     public:["CirculacaoFacade · CirculacaoDeps · InMemorySecretaria · CalendarioConformistaClient","Expõe a fachada usada pela Aquisição (tratarExemplaresRecebidos, buscarCodigosDeBarrasCadastrados) e os adaptadores ACL/Conformista da composição."],
     db:["schema circulacao · role mod_circulacao","7 tabelas sem FK cruzada para acervo.obras (somente obra_id UUID); cancelamentos_de_emprestimo só recebe acréscimos; tabelas_de_multa tem versao otimista (ADR-0035)."],
@@ -243,10 +244,10 @@ const CELL = {
     edges:["ACL Secretaria + Conformista Calendário","traduzirAlunoDaSecretaria converte discente/sit_matricula; CalendarioConformistaClient lê dias_letivos."]
   },
   acq:{
-    authn:["lib_sid + X-CSRF-Token","As sete rotas de /api/v1/aquisicao/pedidos exigem sessão autenticada."],
+    authn:["lib_sid + X-CSRF-Token","As oito rotas de /api/v1/aquisicao exigem sessão autenticada."],
     authz:["Só bibliotecaria · aluno recebe 403","allowedRoles: ['bibliotecaria'] em todas as rotas; a negativa grava authz.denied (spec 006 [1.5])."],
     contract:["PedidoDto · ReceberExemplaresRequest · ExemplaresRecebidosEventV1","Esquemas estritos, problemas 409 situacao-do-pedido-invalida e recebimento-excede-pedido, versao no corpo (ADR-0021)."],
-    slices:["7 fatias (abrir, enviar, cancelar, encerrar, receber-exemplares, listar, consultar)","receber-exemplares confere os códigos no prepare e agenda ExemplaresRecebidos v1 no afterCommit; listar e consultar são readOnly."],
+    slices:["8 fatias (abrir, enviar, cancelar, encerrar, receber-exemplares, listar, consultar, relatar-compras-por-fornecedor)","receber-exemplares confere os códigos no prepare e agenda ExemplaresRecebidos v1 no afterCommit; listar, consultar e o relatório são readOnly."],
     domain:["Pedido · ItemDoPedido · Recebimento · Dinheiro · NomeDoFornecedor","Nunca recebe mais do que encomendou (RN-11); aberto -> enviado -> recebido-em-parte -> recebido, mais cancelado e encerrado (RN-10, RN-14)."],
     public:["AquisicaoDeps · ClockPort · SystemClock","Ninguém importa a Aquisição; ela consome acervo/publico (AcervoFacade) e circulacao/publico (CirculacaoFacade)."],
     db:["schema aquisicao · role mod_aquisicao","4 tabelas; UNIQUE(codigo_de_barras) e CHECK do saldo; sem FK para acervo nem circulacao, e permission denied nesses schemas."],
@@ -355,7 +356,7 @@ const SECTIONS = [
              modules/{acervo,circulacao,aquisicao,avisos,auditoria}/
 <span class="k">specs/</span>       001..007-* (capacidades -> histórias por caso de uso -> [n.n])
 <span class="k">tools/</span>       docs-check/ (links Markdown + regras Mermaid)
-<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0035
+<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0036
 AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
   facts:[["Regras de dependência",["<code>apps -> modules -> core</code>; <code>packages/core</code> nunca importa módulos.","Módulo ↔ módulo apenas via <code>publico/</code>, bloqueado por <code>dependency-cruiser</code> e <code>exports</code>.","Spec primeiro (SDD): critérios <code>[n.n]</code> dirigem fatias e testes (Stryker ≥ 80%)."]]],
   adr:["0009","0014","0015","0019","0028","0029"]},
@@ -368,8 +369,8 @@ AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
 ├─ <span class="k">fatias/</span>
 │  ├─ devolver-exemplar/   <span class="c">endpoint.ts · handler.ts</span>
 │  ├─ listar-exemplares/   <span class="c">endpoint.ts · handler.ts (readOnly + cursor)</span>
-│  ├─ emprestar-exemplar/ …  <span class="c">+ mais 13 fatias verticais</span>
-│  └─ circulacao-fatias.test.ts
+│  ├─ emprestar-exemplar/ …  <span class="c">+ mais 16 fatias verticais</span>
+│  └─ circulacao-fatias.test.ts · relatorios.test.ts
 └─ <span class="k">module.ts</span>           <span class="c">registrarCirculacaoModule(app, mediator, deps)</span>`,
   files:true,
   adr:["0015","0022","0023","0025","0028"]},

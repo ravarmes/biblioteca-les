@@ -53,6 +53,7 @@ export function criarReservarObraHandler(
       const repo = repositoryFor(trx);
       const nowIso = clock.nowIso();
 
+      await repo.bloquearFilaDaObra(input.obraId);
       const contagem = await repo.contarPorObra(input.obraId);
       if (contagem.exemplaresDisponiveis > 0) {
         throw new ProblemError("exemplar-disponivel-para-emprestimo", {

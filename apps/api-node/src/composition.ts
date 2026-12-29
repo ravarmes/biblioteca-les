@@ -33,6 +33,7 @@ import { logAfterCommitError } from "./after-commit-log.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
 import { ensureDemoSeed } from "./seed.ts";
+import { semearHistoricoDeDemonstracao } from "./seed-historico.ts";
 
 export const AVAILABLE_MODULES = ["acervo", "avisos", "auditoria", "circulacao", "aquisicao"] as const;
 export type ModuleName = (typeof AVAILABLE_MODULES)[number];
@@ -46,6 +47,8 @@ export interface CriarBibliotecaAppOptions {
   readonly internalServiceToken?: string;
   readonly enableDevAccounts?: boolean;
   readonly seedDemoData?: boolean;
+  /** Movimento do último mês, para os relatórios da demonstração não abrirem vazios; desligado nos testes. */
+  readonly semearHistorico?: boolean;
   readonly clock?: ClockPort;
   readonly secretaria?: InMemorySecretaria;
   readonly calendario?: CalendarioConformistaClient;
@@ -112,6 +115,7 @@ export async function criarBibliotecaApp(options: CriarBibliotecaAppOptions = {}
 
   const authenticator = new DatabaseAuthenticator(managedDb);
   await ensureDemoSeed(managedDb, authenticator, activeSet, options.seedDemoData ?? true);
+  if (options.semearHistorico) await semearHistoricoDeDemonstracao(managedDb, activeSet);
 
   const mediator = new Mediator({ db: managedDb.db, onAfterCommitError: logAfterCommitError });
   const envioDeEmail = new InMemoryEnvioDeEmail();

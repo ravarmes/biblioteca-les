@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblemError } from "../api/http.ts";
 import { useListarAvisos, useRenovarEmprestimoMutation, useResumoDoAluno } from "../api/queries.ts";
+import { CancelarReserva } from "../components/cancelar-reserva.tsx";
 import { Card, formatarCentavosEmReais, formatDateTimePtBr, ProblemAlert, SituacaoBadge } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
 
@@ -113,12 +114,13 @@ export function MeusEmprestimosPage({ principal }: { principal: Principal }) {
                     <span className="font-semibold text-slate-900">{reserva.tituloObra}</span>
                     <SituacaoBadge situacao={reserva.situacao} label={t(`situacaoDaReserva.${reserva.situacao}`)} />
                   </div>
-                  {reserva.codigoDeBarrasAtribuido ? (
+                  {reserva.situacao === "pronta" && reserva.codigoDeBarrasAtribuido ? (
                     <p className="mt-1 text-xs text-slate-700">
                       Exemplar separado: <span className="font-mono font-semibold">{reserva.codigoDeBarrasAtribuido}</span>
                       {reserva.expiraEm ? ` • Retirar até ${formatDateTimePtBr(reserva.expiraEm)}` : ""}
                     </p>
                   ) : null}
+                  <CancelarReserva reserva={reserva} isReloading={resumo.isFetching} onReload={() => void resumo.refetch()} />
                 </li>
               ))}
             </ul>

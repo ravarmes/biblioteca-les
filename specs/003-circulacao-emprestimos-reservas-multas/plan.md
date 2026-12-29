@@ -6,7 +6,7 @@
 ## 1. Resumo técnico e aderência à Constituição
 
 - **Contratos**: `contracts/openapi/paths/circulacao.yaml`, `contracts/db/migrations/0003_circulacao.sql`, para a História 6, `0008_cancelar_emprestimo.sql` e, para a História 7, `0009_multa_na_circulacao.sql`.
-- **ADRs aplicadas**: ADR-0006 (`CodigoDeBarras`), ADR-0007 (multa em tabela auditada), ADR-0013 (auditoria atômica e `afterCommit`), ADR-0015 (fatias verticais híbridas), ADR-0016 (`mod_circulacao`, sem FK cruzada), ADR-0017 (cópia local `circulacao.alunos`), ADR-0021 (`versao` + `409`), ADR-0023 (ACL Secretaria + Conformista Calendário), ADR-0024 (`ExemplarDevolvido` v1), ADR-0025 (VOs e máquina de estados), ADR-0034 (cancelar empréstimo registrado por engano), ADR-0035 (o valor da multa é da Circulação).
+- **ADRs aplicadas**: ADR-0006 (`CodigoDeBarras`), ADR-0007 (multa em tabela auditada), ADR-0013 (auditoria atômica e `afterCommit`), ADR-0015 (fatias verticais híbridas), ADR-0016 (`mod_circulacao`, sem FK cruzada), ADR-0017 (cópia local `circulacao.alunos`), ADR-0021 (`versao` + `409`), ADR-0023 (ACL Secretaria + Conformista Calendário), ADR-0024 (`ExemplarDevolvido` v1), ADR-0025 (VOs e máquina de estados), ADR-0034 (cancelar empréstimo registrado por engano), ADR-0035 (o valor da multa é da Circulação), ADR-0036 (relatórios como fatias de leitura).
 
 ## 2. Estrutura no monorepo e fronteiras
 
@@ -23,7 +23,7 @@ packages/modules/circulacao/
 │  ├─ multa.ts                    Multa + Dinheiro + quitar
 │  ├─ tabela-de-multa.ts          TabelaDeMulta (1..100000 centavos, `versao`, sem mudança quando o valor é igual)
 │  ├─ tabela-de-multa.test.ts     Limites e `antes`/`depois`
-│  ├─ reserva.ts                  Reserva + atribuirExemplar + concluir + expirar
+│  ├─ reserva.ts                  Reserva + atribuirExemplar + concluir + expirar + cancelar
 │  ├─ aluno.ts                    Agregado Aluno (RN-01, RN-02, RN-03)
 │  ├─ ports.ts                    Repositórios, SecretariaPort, CalendarioAcademicoPort
 │  └─ circulacao-dominio.test.ts Testes puros do domínio de circulação
@@ -47,10 +47,13 @@ packages/modules/circulacao/
 │  ├─ reservar-obra/
 │  ├─ retirar-exemplar-reservado/
 │  ├─ expirar-reserva/
+│  ├─ cancelar-reserva/
 │  ├─ quitar-multa/
 │  ├─ consultar-tabela-de-multa/
 │  ├─ atualizar-tabela-de-multa/
-│  └─ consultar-resumo-do-aluno/
+│  ├─ consultar-resumo-do-aluno/
+│  ├─ relatar-reservas-por-aluno/
+│  └─ relatar-obras-mais-emprestadas/
 └─ module.ts
 ```
 
@@ -65,3 +68,5 @@ packages/modules/circulacao/
 - **API E2E + React**: cenários completos ponta a ponta (`[5.5]`, `[6.10]`).
 - **Cancelar empréstimo** (`[6.1]`–`[6.10]`): domínio (`Emprestimo.cancelar`), fatia em memória, PGlite (o cancelamento só se acrescenta e só um entre dois simultâneos vale), rota em `cancelar-emprestimo.e2e.test.ts` e tela do balcão.
 - **Valor diário da multa** (`[7.1]`–`[7.6]`): domínio (`TabelaDeMulta`), fatia em memória, PGlite (multa antiga preservada depois do reajuste), a migration `0009` levando o valor e a versão que já existiam, HTTP em `api.e2e.test.ts` e tela com `VersionConflictBanner`.
+- **Cancelar reserva** (`[8.1]`–`[8.8]`): domínio (`Reserva.cancelar`), fatia em memória, PGlite (a próxima da fila é avisada depois do `COMMIT`; a fila da obra fica presa até o fim da transação), rota em `relatorios.e2e.test.ts` e as duas telas em `relatorios.test.tsx`. Expirar e cancelar passam o exemplar adiante pela mesma função, `repassarExemplarDaReserva`.
+- **Relatórios** (`[9.1]`–`[9.7]`, `[10.1]`–`[10.4]`): fatias em memória com datas fixas, o mesmo resultado no PGlite (os dois repositórios contra os mesmos dados), as validações do período no contrato e a tela com MSW.

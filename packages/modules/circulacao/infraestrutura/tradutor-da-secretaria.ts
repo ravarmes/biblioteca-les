@@ -79,6 +79,13 @@ export const REGISTROS_PADRAO_DA_SECRETARIA: readonly RegistroBrutoDaSecretaria[
     cod_curso: "ES-03",
     email_institucional: "carla@alu.edu.br",
   },
+  {
+    ra: "2025-0107",
+    nome_civil: "Daniela Rocha Lima",
+    sit_matricula: "MATRICULADO",
+    cod_curso: "CC-01",
+    email_institucional: "daniela@alu.edu.br",
+  },
 ];
 
 export class InMemorySecretaria implements SecretariaPort {

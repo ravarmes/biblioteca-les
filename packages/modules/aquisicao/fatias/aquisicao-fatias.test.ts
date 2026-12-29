@@ -12,6 +12,7 @@ import { criarAbrirPedidoHandler } from "./abrir-pedido/handler.ts";
 import { criarConsultarPedidoHandler } from "./consultar-pedido/handler.ts";
 import { criarListarPedidosHandler } from "./listar-pedidos/handler.ts";
 import { criarReceberExemplaresHandler } from "./receber-exemplares/handler.ts";
+import { criarRelatarComprasPorFornecedorHandler } from "./relatar-compras-por-fornecedor/handler.ts";
 import { criarEnviarPedidoHandler } from "./enviar-pedido/handler.ts";
 import { FakeCirculacaoFacade } from "../testing/fakes.ts";
 import type { AquisicaoDeps } from "./compartilhado.ts";
@@ -596,6 +597,7 @@ describe("Fatia da Aquisição: receber exemplares lendo o código de barras (sp
         buscarPorId: (id) => h.repo.buscarPorId(id),
         buscarCodigosDeBarrasRecebidos: (codigosDeBarras) => h.repo.buscarCodigosDeBarrasRecebidos(codigosDeBarras),
         listar: (filter) => h.repo.listar(filter),
+        somarComprasPorFornecedor: (filtro) => h.repo.somarComprasPorFornecedor(filtro),
         salvar: async () => {
           throw new Error("falha simulada ao gravar os códigos");
         },
@@ -751,5 +753,62 @@ describe("Fatias da Aquisição: consultar pedidos de compra (spec 006 História
     expect(h.audit.events).toHaveLength(3);
     expect(h.circulacao.consultas).toEqual([]);
     expect((await h.repo.buscarPorId(pedido.props.id))?.props).toMatchObject({ situacao: "enviado", versao: 2 });
+  });
+});
+
+describe("Relatório: compras por fornecedor (spec 006 História 10, ADR-0036)", () => {
+  const DEZEMBRO = { dataInicio: "2026-12-01", dataTermino: "2026-12-31" };
+
+  async function comCompras() {
+    const h = buildHarness();
+    await semearPedido(h, "recebido-em-parte"); // Livraria Central: 4 exemplares, 2 recebidos, R$ 314,70
+    await semearPedido(h, "aberto"); // Livraria Central de novo, ainda sem receber nada
+    await semearPedido(h, "cancelado");
+    const comprar = async (nomeFornecedor: string, precoUnitarioCentavos: number, quando: string) =>
+      h.repo.inserir(Pedido.abrir({ nomeFornecedor, itens: [{ obraId: h.obraA.id, quantidade: 1, precoUnitarioCentavos }] }, quando));
+    await comprar("Editora Beta", 5000, "2026-12-01T00:00:00.000Z");
+    await comprar("Editora Alfa", 5000, "2026-12-31T23:59:59.999Z");
+    await comprar("Editora Alfa", 7000, "2026-11-30T23:59:59.999Z");
+    await comprar("Editora Alfa", 7000, "2027-01-01T00:00:00.000Z");
+    const handler = criarRelatarComprasPorFornecedorHandler(h.deps);
+    const relatar = (filtro: Parameters<typeof h.repo.somarComprasPorFornecedor>[0], principal = bibliotecaria) =>
+      h.mediator.send(handler, filtro, { principal });
+    return { handler, relatar };
+  }
+
+  test("[10.1] [10.3] uma linha por fornecedor, do maior ao menor valor, com exemplares, valores e totais do período", async () => {
+    const { handler, relatar } = await comCompras();
+    expect(handler).toMatchObject({ name: "aquisicao.relatar-compras-por-fornecedor", readOnly: true });
+    const umPedido = { pedidos: 1, exemplaresEncomendados: 1, exemplaresRecebidos: 0, valorEncomendadoCentavos: 5000, valorRecebidoCentavos: 0 };
+    expect(await relatar(DEZEMBRO)).toEqual({
+      ...DEZEMBRO,
+      situacao: null,
+      linhas: [
+        {
+          nomeFornecedor: "Livraria Central",
+          pedidos: 2,
+          exemplaresEncomendados: 8,
+          exemplaresRecebidos: 2,
+          valorEncomendadoCentavos: 62_940,
+          valorRecebidoCentavos: 17_980,
+        },
+        { nomeFornecedor: "Editora Alfa", ...umPedido },
+        { nomeFornecedor: "Editora Beta", ...umPedido },
+      ],
+      totais: { pedidos: 4, exemplaresEncomendados: 10, exemplaresRecebidos: 2, valorEncomendadoCentavos: 72_940, valorRecebidoCentavos: 17_980 },
+    });
+  });
+
+  test("[10.2] com situação no filtro, só ela conta, e o fornecedor sem nenhum pedido nela não aparece", async () => {
+    const { relatar } = await comCompras();
+    const relatorio = await relatar({ ...DEZEMBRO, situacao: "recebido-em-parte" });
+    expect(relatorio.situacao).toBe("recebido-em-parte");
+    expect(relatorio.linhas.map((linha) => [linha.nomeFornecedor, linha.pedidos])).toEqual([["Livraria Central", 1]]);
+    expect(relatorio.totais).toMatchObject({ pedidos: 1, valorEncomendadoCentavos: 31_470, valorRecebidoCentavos: 17_980 });
+  });
+
+  test("[10.3] aluno não gera o relatório de compras", async () => {
+    const { relatar } = await comCompras();
+    await expect(relatar(DEZEMBRO, aluno)).rejects.toMatchObject({ code: "forbidden" });
   });
 });

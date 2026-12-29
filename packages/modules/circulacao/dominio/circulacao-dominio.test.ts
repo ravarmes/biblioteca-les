@@ -372,6 +372,14 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(expirada.props.situacao).toBe("expirada");
     expect(expirada.props.versao).toBe(3);
 
+    // [8.1] [8.3] [8.4] [8.6] Cancelar vale na fila ou com exemplar separado, na versão atual, mesmo com o prazo vencido
+    expect(reserva.cancelar(1).props).toEqual({ ...reserva.props, situacao: "cancelada", versao: 2 });
+    expect(pronta.cancelar(2).props).toEqual({ ...pronta.props, situacao: "cancelada", versao: 3 });
+    expect(() => pronta.cancelar(1)).toThrowError(/alterada/);
+    for (const situacao of ["concluida", "expirada", "cancelada"] as const) {
+      expect(() => Reserva.reconstituir({ ...pronta.props, situacao }).cancelar(2)).toThrowError(/na fila ou pronta/);
+    }
+
     // Reserva pronta reconstituída sem expiraEm permite concluir/expirar sem erro de prazo
     const prontaSemPrazo = Reserva.reconstituir({ ...pronta.props, expiraEm: null });
     expect(prontaSemPrazo.concluir(2, "2026-11-13T12:00:00.001Z").props.situacao).toBe("concluida");

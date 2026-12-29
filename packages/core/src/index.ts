@@ -44,3 +44,4 @@ export {
   type UnitOfWorkRunner,
   type UseCase,
 } from "./mediator/mediator.ts";
+export { sumColumn } from "./totals.ts";

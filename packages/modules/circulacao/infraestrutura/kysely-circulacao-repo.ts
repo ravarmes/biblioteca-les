@@ -7,7 +7,15 @@ import type { Cancelamento, EmprestimoProps } from "../dominio/emprestimo.ts";
 import type { ExemplarProps } from "../dominio/exemplar.ts";
 import type { MultaProps } from "../dominio/multa.ts";
 import { CodigoDeBarras, Dinheiro, Email, Matricula } from "../dominio/objetos-de-valor.ts";
-import type { CirculacaoRepository, ContagemDeExemplaresPorObra, FiltroDeExemplares } from "../dominio/ports.ts";
+import type {
+  CirculacaoRepository,
+  ContagemDeExemplaresPorObra,
+  EmprestimosDaObra,
+  FiltroDeEmprestimosPorObra,
+  FiltroDeExemplares,
+  FiltroDeReservasPorAluno,
+  ReservasDoAluno,
+} from "../dominio/ports.ts";
 import type { ReservaProps } from "../dominio/reserva.ts";
 
 export type CirculacaoRepositoryFactory = (trx: Kysely<unknown>) => CirculacaoRepository;
@@ -637,6 +645,10 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
     return res.rows.length > 0;
   }
 
+  async bloquearFilaDaObra(obraId: string): Promise<void> {
+    await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`circulacao.fila:${obraId}`}, 0))`.execute(this.#trx);
+  }
+
   async buscarProximaReservaDaFila(obraId: string): Promise<ReservaProps | null> {
     const res = await sql<ReservaRow>`
       SELECT id, obra_id, aluno_id, exemplar_atribuido_id, situacao, criado_em, expira_em, versao
@@ -667,6 +679,48 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
       LIMIT 30
     `.execute(this.#trx);
     return res.rows.map(mapearReserva);
+  }
+
+  async contarReservasPorAluno(filtro: FiltroDeReservasPorAluno): Promise<ReservasDoAluno[]> {
+    const porSituacao = filtro.situacao ? sql`AND r.situacao = ${filtro.situacao}` : sql``;
+    const res = await sql<ReservasDoAluno>`
+      SELECT
+        a.matricula AS "matriculaAluno",
+        a.nome AS "nomeAluno",
+        COUNT(*)::int AS reservas,
+        (COUNT(*) FILTER (WHERE r.situacao = 'aguardando'))::int AS aguardando,
+        (COUNT(*) FILTER (WHERE r.situacao = 'pronta'))::int AS prontas,
+        (COUNT(*) FILTER (WHERE r.situacao = 'concluida'))::int AS concluidas,
+        (COUNT(*) FILTER (WHERE r.situacao = 'expirada'))::int AS expiradas,
+        (COUNT(*) FILTER (WHERE r.situacao = 'cancelada'))::int AS canceladas
+      FROM circulacao.reservas r
+      JOIN circulacao.alunos a ON a.id = r.aluno_id
+      WHERE r.criado_em >= ${filtro.dataInicio}::timestamp AT TIME ZONE 'UTC'
+        AND r.criado_em < (${filtro.dataTermino}::timestamp + INTERVAL '1 day') AT TIME ZONE 'UTC'
+        ${porSituacao}
+      GROUP BY a.id, a.matricula, a.nome
+    `.execute(this.#trx);
+    return res.rows;
+  }
+
+  async contarEmprestimosPorObra(filtro: FiltroDeEmprestimosPorObra): Promise<EmprestimosDaObra[]> {
+    const porSituacao = filtro.situacao ? sql`e.situacao = ${filtro.situacao}` : sql`e.situacao <> 'cancelado'`;
+    // As datas do empréstimo são texto `AAAA-MM-DD`: a comparação de texto é a do calendário.
+    const res = await sql<Omit<EmprestimosDaObra, "multasCentavos"> & { readonly multasCentavos: string | number }>`
+      SELECT
+        e.obra_id AS "obraId",
+        COUNT(*)::int AS emprestimos,
+        SUM(e.quantidade_renovacoes)::int AS renovacoes,
+        (COUNT(*) FILTER (WHERE e.data_devolucao > e.data_prevista))::int AS "devolvidosComAtraso",
+        COALESCE(SUM(m.valor_centavos), 0) AS "multasCentavos"
+      FROM circulacao.emprestimos e
+      LEFT JOIN (
+        SELECT emprestimo_id, SUM(valor_centavos) AS valor_centavos FROM circulacao.multas GROUP BY emprestimo_id
+      ) m ON m.emprestimo_id = e.id
+      WHERE e.data_emprestimo BETWEEN ${filtro.dataInicio} AND ${filtro.dataTermino} AND ${porSituacao}
+      GROUP BY e.obra_id
+    `.execute(this.#trx);
+    return res.rows.map((row) => ({ ...row, multasCentavos: Number(row.multasCentavos) }));
   }
 }
 

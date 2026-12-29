@@ -83,6 +83,26 @@ export class Reserva {
     });
   }
 
+  /** O aluno desistiu da obra: vale enquanto a reserva espera na fila ou tem exemplar separado. */
+  cancelar(versaoEsperada: number): Reserva {
+    if (this.#props.situacao !== "aguardando" && this.#props.situacao !== "pronta") {
+      throw new ProblemError("situacao-do-exemplar-invalida", {
+        detail: "Só uma reserva na fila ou pronta para retirada pode ser cancelada.",
+      });
+    }
+    if (this.#props.versao !== versaoEsperada) {
+      throw new ProblemError("version-conflict", {
+        detail: "A reserva foi alterada em paralelo; recarregue os dados.",
+        currentVersion: this.#props.versao,
+      });
+    }
+    return new Reserva({
+      ...this.#props,
+      situacao: "cancelada",
+      versao: this.#props.versao + 1,
+    });
+  }
+
   expirar(versaoEsperada: number, nowIso: string): Reserva {
     if (this.#props.situacao !== "pronta") {
       throw new ProblemError("situacao-do-exemplar-invalida", {

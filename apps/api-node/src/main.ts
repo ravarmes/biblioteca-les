@@ -5,7 +5,8 @@ import { criarBibliotecaApp } from "./composition.ts";
 const port = Number(process.env.PORT ?? "3001");
 const host = process.env.HOST ?? "127.0.0.1";
 
-const instance = await criarBibliotecaApp();
+// O movimento de demonstração só vai para o banco em memória: num PostgreSQL seu, os relatórios contam só o que aconteceu.
+const instance = await criarBibliotecaApp({ semearHistorico: !process.env.DATABASE_URL });
 
 const server = serve({
   fetch: instance.app.fetch,

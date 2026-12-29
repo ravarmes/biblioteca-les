@@ -11,7 +11,7 @@
 
 **Ator**: Sistema (pós-`COMMIT` da Circulação)
 **Fluxo principal (Cockpit)**:
-1. Após o `COMMIT` bem-sucedido de `devolverExemplar` ou `expirarReserva` que atribuiu um exemplar reservado para a próxima reserva `"pronta"`, o Mediador dispara no hook `afterCommit` o comando interno `AvisosFacade.tratarExemplarDevolvido(evento)` com `ExemplarDevolvido` v1: `{ eventoId, versaoEsquema: 1, ocorridoEm, exemplarId, codigoDeBarras, obraId, tituloObra, reservaAtendida: { reservaId, alunoId, matriculaAluno, emailDestinatario, expiraEm } }`.
+1. Após o `COMMIT` bem-sucedido de `devolverExemplar`, `cancelarEmprestimo`, `expirarReserva` ou `cancelarReserva` que atribuiu um exemplar reservado para a próxima reserva `"pronta"`, o Mediador dispara no hook `afterCommit` o comando interno `AvisosFacade.tratarExemplarDevolvido(evento)` com `ExemplarDevolvido` v1: `{ eventoId, versaoEsquema: 1, ocorridoEm, exemplarId, codigoDeBarras, obraId, tituloObra, reservaAtendida: { reservaId, alunoId, matriculaAluno, emailDestinatario, expiraEm } }`.
 2. Se `reservaAtendida` for `null` (ninguém na fila), o consumidor encerra sem enviar e-mail.
 3. Caso haja `reservaAtendida`, o consumidor constrói `chaveDeIdempotencia = "res-" + reservaAtendida.reservaId` (ADR-0008, ADR-0024).
 4. Dentro de uma transação própria (`mod_avisos`), grava o despacho em `avisos.envios` com `ON CONFLICT (chave_de_idempotencia) DO NOTHING`:

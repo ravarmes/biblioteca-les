@@ -10,7 +10,7 @@ import {
   type Recebimento,
   type SituacaoDoPedido,
 } from "../dominio/pedido.ts";
-import type { FiltroDePedidos, PedidoRepository } from "../dominio/ports.ts";
+import type { ComprasDoFornecedor, FiltroDeComprasPorFornecedor, FiltroDePedidos, PedidoRepository } from "../dominio/ports.ts";
 
 export type PedidoRepositoryFactory = (trx: Kysely<unknown>) => PedidoRepository;
 
@@ -158,6 +158,34 @@ export class KyselyPedidoRepository implements PedidoRepository {
     `.execute(this.#trx);
     const page = toPage(res.rows, filter.limit);
     return { items: await this.#hydrate(page.items), nextCursor: page.nextCursor };
+  }
+
+  async somarComprasPorFornecedor(filtro: FiltroDeComprasPorFornecedor): Promise<ComprasDoFornecedor[]> {
+    const porSituacao = filtro.situacao ? sql`p.situacao = ${filtro.situacao}` : sql`p.situacao <> 'cancelado'`;
+    // As somas saem do banco como `bigint`, que o driver entrega como texto.
+    const res = await sql<{ readonly nomeFornecedor: string } & Record<Exclude<keyof ComprasDoFornecedor, "nomeFornecedor">, string | number>>`
+      SELECT
+        p.nome_fornecedor AS "nomeFornecedor",
+        COUNT(DISTINCT p.id) AS pedidos,
+        SUM(i.quantidade) AS "exemplaresEncomendados",
+        SUM(i.quantidade_recebida) AS "exemplaresRecebidos",
+        SUM(i.quantidade::bigint * i.preco_unitario_centavos) AS "valorEncomendadoCentavos",
+        SUM(i.quantidade_recebida::bigint * i.preco_unitario_centavos) AS "valorRecebidoCentavos"
+      FROM aquisicao.pedidos p
+      JOIN aquisicao.itens_do_pedido i ON i.pedido_id = p.id
+      WHERE p.criado_em >= ${filtro.dataInicio}::timestamp AT TIME ZONE 'UTC'
+        AND p.criado_em < (${filtro.dataTermino}::timestamp + INTERVAL '1 day') AT TIME ZONE 'UTC'
+        AND ${porSituacao}
+      GROUP BY p.nome_fornecedor
+    `.execute(this.#trx);
+    return res.rows.map((row) => ({
+      nomeFornecedor: row.nomeFornecedor,
+      pedidos: Number(row.pedidos),
+      exemplaresEncomendados: Number(row.exemplaresEncomendados),
+      exemplaresRecebidos: Number(row.exemplaresRecebidos),
+      valorEncomendadoCentavos: Number(row.valorEncomendadoCentavos),
+      valorRecebidoCentavos: Number(row.valorRecebidoCentavos),
+    }));
   }
 
   /**

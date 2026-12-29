@@ -357,6 +357,13 @@ export interface ExpirarReservaResultadoDto {
   readonly reservaPromovida: ReservaDto | null;
 }
 
+/** Cancelar uma reserva (spec 003 [8.1]): `exemplar` só vem quando havia um separado para ela. */
+export interface CancelarReservaResultadoDto {
+  readonly reservaCancelada: ReservaDto;
+  readonly exemplar: ExemplarDto | null;
+  readonly reservaPromovida: ReservaDto | null;
+}
+
 /** Cancelar um empréstimo registrado por engano (spec 003 [6.1]): o motivo é obrigatório e fica no histórico. */
 export const CancelarEmprestimoRequestSchema = z
   .object({
@@ -413,6 +420,133 @@ export interface TabelaDeMultaDto {
   readonly valorDiarioCentavos: number;
   readonly versao: number;
   readonly atualizadoEm: string;
+}
+
+// --- Relatórios (ADR-0036): período obrigatório, com os dois dias incluídos, e totais calculados no servidor ---
+export const DIAS_DO_MAIOR_RELATORIO = 366;
+const MS_POR_DIA = 86_400_000;
+
+const DataDoRelatorioSchema = DateOnlySchema.refine(
+  (data) => {
+    const ms = Date.parse(`${data}T00:00:00.000Z`);
+    // O PostgreSQL não tem ano zero, embora o JavaScript aceite.
+    return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(data) && !data.startsWith("0000");
+  },
+  { message: "data não existe no calendário" },
+);
+
+function conferirPeriodo(filtro: { readonly dataInicio: string; readonly dataTermino: string }, ctx: z.RefinementCtx): void {
+  const dias = (Date.parse(filtro.dataTermino) - Date.parse(filtro.dataInicio)) / MS_POR_DIA + 1;
+  if (dias < 1) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dataTermino"], message: "data de término é anterior à de início" });
+  }
+  if (dias > DIAS_DO_MAIOR_RELATORIO) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["dataTermino"],
+      message: `o período tem no máximo ${DIAS_DO_MAIOR_RELATORIO} dias`,
+    });
+  }
+}
+
+/** Filtro de situação do relatório de empréstimos: o cancelado foi um engano e nunca entra na conta. */
+export const SituacaoNoRelatorioDeEmprestimosSchema = SituacaoDoEmprestimoSchema.exclude(["cancelado"]);
+export type SituacaoNoRelatorioDeEmprestimos = z.infer<typeof SituacaoNoRelatorioDeEmprestimosSchema>;
+
+/** Filtro de situação do relatório de compras: pedido cancelado não é compra e nunca entra na conta. */
+export const SituacaoNoRelatorioDeComprasSchema = SituacaoDoPedidoSchema.exclude(["cancelado"]);
+export type SituacaoNoRelatorioDeCompras = z.infer<typeof SituacaoNoRelatorioDeComprasSchema>;
+
+export const RelatorioDeReservasPorAlunoQuerySchema = z
+  .object({
+    dataInicio: DataDoRelatorioSchema,
+    dataTermino: DataDoRelatorioSchema,
+    situacao: SituacaoDaReservaSchema.optional(),
+  })
+  .strict()
+  .superRefine(conferirPeriodo);
+export type RelatorioDeReservasPorAlunoQuery = z.infer<typeof RelatorioDeReservasPorAlunoQuerySchema>;
+
+export const RelatorioDeObrasMaisEmprestadasQuerySchema = z
+  .object({
+    dataInicio: DataDoRelatorioSchema,
+    dataTermino: DataDoRelatorioSchema,
+    situacao: SituacaoNoRelatorioDeEmprestimosSchema.optional(),
+  })
+  .strict()
+  .superRefine(conferirPeriodo);
+export type RelatorioDeObrasMaisEmprestadasQuery = z.infer<typeof RelatorioDeObrasMaisEmprestadasQuerySchema>;
+
+export const RelatorioDeComprasPorFornecedorQuerySchema = z
+  .object({
+    dataInicio: DataDoRelatorioSchema,
+    dataTermino: DataDoRelatorioSchema,
+    situacao: SituacaoNoRelatorioDeComprasSchema.optional(),
+  })
+  .strict()
+  .superRefine(conferirPeriodo);
+export type RelatorioDeComprasPorFornecedorQuery = z.infer<typeof RelatorioDeComprasPorFornecedorQuerySchema>;
+
+export interface TotaisDeReservasDto {
+  readonly reservas: number;
+  readonly aguardando: number;
+  readonly prontas: number;
+  readonly concluidas: number;
+  readonly expiradas: number;
+  readonly canceladas: number;
+}
+
+export interface LinhaDeReservasPorAlunoDto extends TotaisDeReservasDto {
+  readonly matriculaAluno: string;
+  readonly nomeAluno: string;
+}
+
+export interface RelatorioDeReservasPorAlunoDto {
+  readonly dataInicio: string;
+  readonly dataTermino: string;
+  readonly situacao: SituacaoDaReserva | null;
+  readonly linhas: readonly LinhaDeReservasPorAlunoDto[];
+  readonly totais: TotaisDeReservasDto;
+}
+
+export interface TotaisDeEmprestimosDto {
+  readonly emprestimos: number;
+  readonly renovacoes: number;
+  readonly devolvidosComAtraso: number;
+  readonly multasCentavos: number;
+}
+
+export interface LinhaDeObraMaisEmprestadaDto extends TotaisDeEmprestimosDto {
+  readonly obraId: string;
+  readonly tituloObra: string;
+}
+
+export interface RelatorioDeObrasMaisEmprestadasDto {
+  readonly dataInicio: string;
+  readonly dataTermino: string;
+  readonly situacao: SituacaoNoRelatorioDeEmprestimos | null;
+  readonly linhas: readonly LinhaDeObraMaisEmprestadaDto[];
+  readonly totais: TotaisDeEmprestimosDto;
+}
+
+export interface TotaisDeComprasDto {
+  readonly pedidos: number;
+  readonly exemplaresEncomendados: number;
+  readonly exemplaresRecebidos: number;
+  readonly valorEncomendadoCentavos: number;
+  readonly valorRecebidoCentavos: number;
+}
+
+export interface LinhaDeComprasPorFornecedorDto extends TotaisDeComprasDto {
+  readonly nomeFornecedor: string;
+}
+
+export interface RelatorioDeComprasPorFornecedorDto {
+  readonly dataInicio: string;
+  readonly dataTermino: string;
+  readonly situacao: SituacaoNoRelatorioDeCompras | null;
+  readonly linhas: readonly LinhaDeComprasPorFornecedorDto[];
+  readonly totais: TotaisDeComprasDto;
 }
 
 // --- Aquisição (spec 006) ---

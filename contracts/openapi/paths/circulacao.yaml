@@ -408,6 +408,47 @@ reservaExpirar:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
+reservaCancelar:
+  parameters:
+    - $ref: ../components/common.yaml#/parameters/ReservaId
+  post:
+    operationId: cancelarReserva
+    tags: [circulacao]
+    summary: Cancela a reserva de quem desistiu da obra, passando o exemplar separado ao próximo da fila
+    description: |
+      O `aluno` cancela só as próprias reservas; a `bibliotecaria`, qualquer uma. Vale para a reserva
+      `aguardando` ou `pronta`. Se havia exemplar separado, ele vai para a reserva mais antiga da obra (RN-07)
+      ou, sem fila, volta a `disponivel`.
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/CsrfToken
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/VersaoInput
+    responses:
+      '200':
+        description: Reserva cancelada.
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/CancelarReservaResultado
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+      '404':
+        $ref: ../components/common.yaml#/responses/NotFound
+      '409':
+        $ref: ../components/common.yaml#/responses/Conflict
+
 multaQuitar:
   parameters:
     - $ref: ../components/common.yaml#/parameters/MultaId
@@ -532,3 +573,79 @@ alunoResumo:
         $ref: ../components/common.yaml#/responses/Forbidden
       '404':
         $ref: ../components/common.yaml#/responses/NotFound
+
+relatorioDeReservasPorAluno:
+  get:
+    operationId: relatarReservasPorAluno
+    tags: [circulacao]
+    summary: Reservas por aluno num período, com a contagem por situação e os totais
+    description: |
+      Restrito à `bibliotecaria`. Conta as reservas feitas no período, uma linha por aluno, de quem mais
+      reservou a quem menos reservou (ADR-0036).
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/DataInicio
+      - $ref: ../components/common.yaml#/parameters/DataTermino
+      - name: situacao
+        in: query
+        required: false
+        description: Conta só as reservas nesta situação.
+        schema:
+          $ref: ../components/schemas.yaml#/SituacaoDaReserva
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    responses:
+      '200':
+        description: Uma linha por aluno e os totais.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/RelatorioDeReservasPorAluno
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden
+
+relatorioDeObrasMaisEmprestadas:
+  get:
+    operationId: relatarObrasMaisEmprestadas
+    tags: [circulacao]
+    summary: Obras mais emprestadas num período, com renovações, atrasos, multas e totais
+    description: |
+      Restrito à `bibliotecaria`. Conta os empréstimos feitos no período, uma linha por obra, da mais
+      emprestada à menos emprestada. Empréstimo `cancelado` foi um engano e não entra (ADR-0036).
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/DataInicio
+      - $ref: ../components/common.yaml#/parameters/DataTermino
+      - name: situacao
+        in: query
+        required: false
+        description: Conta só os empréstimos nesta situação.
+        schema:
+          $ref: ../components/schemas.yaml#/SituacaoNoRelatorioDeEmprestimos
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    responses:
+      '200':
+        description: Uma linha por obra e os totais.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/RelatorioDeObrasMaisEmprestadas
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden

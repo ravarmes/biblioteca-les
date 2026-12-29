@@ -3,7 +3,7 @@
 import { decodeCursor, type PageResult, ProblemError, toPage } from "@biblioteca/core";
 import type { CodigoDeBarras } from "../dominio/objetos-de-valor.ts";
 import type { Pedido, Recebimento } from "../dominio/pedido.ts";
-import type { FiltroDePedidos, PedidoRepository } from "../dominio/ports.ts";
+import type { ComprasDoFornecedor, FiltroDeComprasPorFornecedor, FiltroDePedidos, PedidoRepository } from "../dominio/ports.ts";
 
 export class InMemoryPedidoRepository implements PedidoRepository {
   readonly pedidos = new Map<string, Pedido>();
@@ -51,6 +51,30 @@ export class InMemoryPedidoRepository implements PedidoRepository {
       .sort((a, b) => (a.id < b.id ? 1 : -1));
     const page = toPage(rows, filter.limit);
     return { items: page.items.map((row) => row.pedido), nextCursor: page.nextCursor };
+  }
+
+  async somarComprasPorFornecedor(filtro: FiltroDeComprasPorFornecedor): Promise<ComprasDoFornecedor[]> {
+    const compras = new Map<string, ComprasDoFornecedor>();
+    for (const { props } of this.pedidos.values()) {
+      const dia = props.criadoEm.slice(0, 10);
+      if (dia < filtro.dataInicio || dia > filtro.dataTermino) continue;
+      if (props.situacao === "cancelado" || (filtro.situacao && props.situacao !== filtro.situacao)) continue;
+      const nomeFornecedor = props.nomeFornecedor.valor;
+      const somar = (campo: Exclude<keyof ComprasDoFornecedor, "nomeFornecedor">, valores: number[]) =>
+        valores.reduce((soma, valor) => soma + valor, compras.get(nomeFornecedor)?.[campo] ?? 0);
+      compras.set(nomeFornecedor, {
+        nomeFornecedor,
+        pedidos: somar("pedidos", [1]),
+        exemplaresEncomendados: somar("exemplaresEncomendados", props.itens.map((item) => item.props.quantidade)),
+        exemplaresRecebidos: somar("exemplaresRecebidos", props.itens.map((item) => item.props.quantidadeRecebida)),
+        valorEncomendadoCentavos: somar("valorEncomendadoCentavos", props.itens.map((item) => item.total.centavos)),
+        valorRecebidoCentavos: somar(
+          "valorRecebidoCentavos",
+          props.itens.map((item) => item.props.quantidadeRecebida * item.props.precoUnitario.centavos),
+        ),
+      });
+    }
+    return [...compras.values()];
   }
 
   #codigosDeBarrasRecebidos(): string[] {

@@ -71,12 +71,18 @@ paths:
     $ref: ./paths/circulacao.yaml#/reservaRetirar
   /api/v1/circulacao/reservas/{reservaId}/expirar:
     $ref: ./paths/circulacao.yaml#/reservaExpirar
+  /api/v1/circulacao/reservas/{reservaId}/cancelar:
+    $ref: ./paths/circulacao.yaml#/reservaCancelar
   /api/v1/circulacao/multas/{multaId}/quitar:
     $ref: ./paths/circulacao.yaml#/multaQuitar
   /api/v1/circulacao/tabela-de-multa:
     $ref: ./paths/circulacao.yaml#/tabelaDeMulta
   /api/v1/circulacao/alunos/{matricula}/resumo:
     $ref: ./paths/circulacao.yaml#/alunoResumo
+  /api/v1/circulacao/relatorios/reservas-por-aluno:
+    $ref: ./paths/circulacao.yaml#/relatorioDeReservasPorAluno
+  /api/v1/circulacao/relatorios/obras-mais-emprestadas:
+    $ref: ./paths/circulacao.yaml#/relatorioDeObrasMaisEmprestadas
   /api/v1/aquisicao/pedidos:
     $ref: ./paths/aquisicao.yaml#/pedidos
   /api/v1/aquisicao/pedidos/{pedidoId}:
@@ -89,6 +95,8 @@ paths:
     $ref: ./paths/aquisicao.yaml#/pedidoCancelar
   /api/v1/aquisicao/pedidos/{pedidoId}/encerrar:
     $ref: ./paths/aquisicao.yaml#/pedidoEncerrar
+  /api/v1/aquisicao/relatorios/compras-por-fornecedor:
+    $ref: ./paths/aquisicao.yaml#/relatorioDeComprasPorFornecedor
   /api/v1/avisos:
     $ref: ./paths/avisos.yaml#/avisos
   /api/v1/eventos-de-auditoria:

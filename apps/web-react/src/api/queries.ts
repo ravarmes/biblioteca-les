@@ -6,6 +6,7 @@ import type {
   SituacaoDoExemplar,
   CatalogarObraRequest,
   DevAccountList,
+  CancelarReservaResultadoDto,
   ExpirarReservaResultadoDto,
   MultaDto,
   TabelaDeMultaDto,
@@ -29,6 +30,9 @@ import type {
   AtualizarObraRequest,
   CancelarEmprestimoRequest,
   CancelarEmprestimoResultadoDto,
+  RelatorioDeComprasPorFornecedorDto,
+  RelatorioDeObrasMaisEmprestadasDto,
+  RelatorioDeReservasPorAlunoDto,
   RetirarExemplarReservadoResultadoDto,
   DisponibilidadeDaObraDto,
   ObraDto,
@@ -36,6 +40,22 @@ import type {
 } from "@biblioteca/contract";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiProblemError, apiRequest, buildQueryString } from "./http.ts";
+
+/** O que cada relatório devolve (ADR-0036); a chave é o fim da rota dele. */
+export interface RelatorioGerado {
+  readonly "reservas-por-aluno": RelatorioDeReservasPorAlunoDto;
+  readonly "obras-mais-emprestadas": RelatorioDeObrasMaisEmprestadasDto;
+  readonly "compras-por-fornecedor": RelatorioDeComprasPorFornecedorDto;
+}
+export type NomeDoRelatorio = keyof RelatorioGerado;
+export const NOMES_DOS_RELATORIOS = ["reservas-por-aluno", "obras-mais-emprestadas", "compras-por-fornecedor"] as const;
+
+export interface FiltroDoRelatorio {
+  readonly dataInicio: string;
+  readonly dataTermino: string;
+  /** Vazio é todas as situações. */
+  readonly situacao: string;
+}
 
 export const queryKeys = {
   me: ["auth", "me"] as const,
@@ -47,6 +67,7 @@ export const queryKeys = {
   avisos: (matriculaAluno?: string, cursor?: string) => ["avisos", { matriculaAluno, cursor }] as const,
   tabelaDeMulta: ["circulacao", "tabela-de-multa"] as const,
   pedidos: (situacao?: SituacaoDoPedido) => ["aquisicao", "pedidos", { situacao }] as const,
+  relatorio: (nome: NomeDoRelatorio, filtro: FiltroDoRelatorio | null) => ["relatorios", nome, filtro] as const,
   eventosDeAuditoria: (filters: Record<string, string | undefined>) => ["auditoria", "eventos", filters] as const,
 };
 
@@ -322,6 +343,27 @@ export function useExpirarReservaMutation() {
   });
 }
 
+export function useCancelarReservaMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reservaId, versao }: { reservaId: string; versao: number }) =>
+      apiRequest<CancelarReservaResultadoDto>(`/api/v1/circulacao/reservas/${reservaId}/cancelar`, {
+        method: "POST",
+        body: JSON.stringify({ versao }),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["circulacao"] });
+      void qc.invalidateQueries({ queryKey: ["avisos"] });
+    },
+    // A reserva já foi encerrada em outra tela: a lista está velha.
+    onError: (error) => {
+      if (error instanceof ApiProblemError && error.code === "situacao-do-exemplar-invalida") {
+        void qc.invalidateQueries({ queryKey: ["circulacao"] });
+      }
+    },
+  });
+}
+
 export function useQuitarMultaMutation() {
   const qc = useQueryClient();
   return useMutation({
@@ -464,5 +506,16 @@ export function useReceberExemplaresMutation() {
       void qc.invalidateQueries({ queryKey: ["circulacao"] });
       void qc.invalidateQueries({ queryKey: ["avisos"] });
     },
+  });
+}
+
+/** Só busca depois do primeiro "Gerar" (`filtro` nulo até lá), e cada "Gerar" lê os dados de agora. */
+export function useRelatorio<Nome extends NomeDoRelatorio>(nome: Nome, filtro: FiltroDoRelatorio | null) {
+  const modulo = nome === "compras-por-fornecedor" ? "aquisicao" : "circulacao";
+  return useQuery<RelatorioGerado[Nome]>({
+    queryKey: queryKeys.relatorio(nome, filtro),
+    enabled: filtro !== null,
+    staleTime: 0,
+    queryFn: () => apiRequest(`/api/v1/${modulo}/relatorios/${nome}${buildQueryString({ ...filtro })}`),
   });
 }

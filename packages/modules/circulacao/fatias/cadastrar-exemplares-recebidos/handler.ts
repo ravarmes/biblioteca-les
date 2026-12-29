@@ -43,6 +43,10 @@ export function criarCadastrarExemplaresRecebidosHandler(
 
       const cadastrados: ExemplarDto[] = [];
       const codigosDeBarrasIgnorados: string[] = [];
+      // Sempre na mesma ordem: dois recebimentos com as mesmas obras não ficam um esperando o outro.
+      for (const obraId of [...new Set(evento.exemplares.map((recebido) => recebido.obraId))].sort()) {
+        await repo.bloquearFilaDaObra(obraId);
+      }
       for (const recebido of evento.exemplares) {
         // Idempotência pelo código de barras (ADR-0006, ADR-0031): quem decide é o `INSERT … ON CONFLICT DO
         // NOTHING`, atômico no banco, então um código que já existe (reentrega, ou cadastro manual que chegou

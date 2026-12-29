@@ -294,3 +294,41 @@ pedidoEncerrar:
         $ref: ../components/common.yaml#/responses/Conflict
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
+
+relatorioDeComprasPorFornecedor:
+  get:
+    operationId: relatarComprasPorFornecedor
+    tags: [aquisicao]
+    summary: Compras por fornecedor num período, com exemplares, valores e totais
+    description: |
+      Restrito à `bibliotecaria`. Conta os pedidos abertos no período, uma linha por fornecedor, do maior
+      ao menor valor encomendado. Pedido `cancelado` não é compra e não entra (ADR-0036).
+    security:
+      - cookieAuth: []
+      - bearerAuth: []
+    parameters:
+      - $ref: ../components/common.yaml#/parameters/DataInicio
+      - $ref: ../components/common.yaml#/parameters/DataTermino
+      - name: situacao
+        in: query
+        required: false
+        description: Conta só os pedidos nesta situação.
+        schema:
+          $ref: ../components/schemas.yaml#/SituacaoNoRelatorioDeCompras
+      - $ref: ../components/common.yaml#/parameters/RequestId
+    responses:
+      '200':
+        description: Uma linha por fornecedor e os totais.
+        headers:
+          X-Request-Id:
+            $ref: ../components/common.yaml#/headers/RequestId
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/RelatorioDeComprasPorFornecedor
+      '400':
+        $ref: ../components/common.yaml#/responses/ValidationError
+      '401':
+        $ref: ../components/common.yaml#/responses/Unauthenticated
+      '403':
+        $ref: ../components/common.yaml#/responses/Forbidden

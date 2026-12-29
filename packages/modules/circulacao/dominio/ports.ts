@@ -1,5 +1,5 @@
 // Portas do módulo Circulação (Clean Architecture: interfaces puras em dominio/, sem dependência de Kysely ou HTTP).
-import type { SituacaoDoExemplar } from "@biblioteca/contract";
+import type { SituacaoDaReserva, SituacaoDoExemplar, SituacaoNoRelatorioDeEmprestimos } from "@biblioteca/contract";
 import type { ModuleScope, PageResult } from "@biblioteca/core";
 import type { Aluno, AlunoDaSecretaria, AlunoProps } from "./aluno.ts";
 import type { CalendarioAcademico } from "./calendario.ts";
@@ -30,6 +30,40 @@ export interface ContagemDeExemplaresPorObra {
   readonly exemplaresReservados: number;
   readonly exemplaresBaixados: number;
   readonly reservasAguardando: number;
+}
+
+/** Período de um relatório (ADR-0036): datas `AAAA-MM-DD`, com o primeiro e o último dia incluídos. */
+export interface PeriodoDoRelatorio {
+  readonly dataInicio: string;
+  readonly dataTermino: string;
+}
+
+export interface FiltroDeReservasPorAluno extends PeriodoDoRelatorio {
+  readonly situacao?: SituacaoDaReserva;
+}
+
+export interface ReservasDoAluno {
+  readonly matriculaAluno: string;
+  readonly nomeAluno: string;
+  readonly reservas: number;
+  readonly aguardando: number;
+  readonly prontas: number;
+  readonly concluidas: number;
+  readonly expiradas: number;
+  readonly canceladas: number;
+}
+
+export interface FiltroDeEmprestimosPorObra extends PeriodoDoRelatorio {
+  readonly situacao?: SituacaoNoRelatorioDeEmprestimos;
+}
+
+/** O título não está aqui: ele é do Acervo, e a fatia o busca pela fachada. */
+export interface EmprestimosDaObra {
+  readonly obraId: string;
+  readonly emprestimos: number;
+  readonly renovacoes: number;
+  readonly devolvidosComAtraso: number;
+  readonly multasCentavos: number;
 }
 
 export interface CirculacaoRepository {
@@ -83,9 +117,19 @@ export interface CirculacaoRepository {
   atualizarReservaComVersao(reserva: ReservaProps, versaoEsperada: number): Promise<ReservaProps>;
   temReservaAtiva(alunoId: string, obraId: string): Promise<boolean>;
   temReservaAguardandoNaObra(obraId: string): Promise<boolean>;
+  /**
+   * Segura a fila da obra até o fim da transação. Reservar e liberar exemplar da mesma obra passam por aqui antes de
+   * ler: sem isso, os dois ao mesmo tempo deixariam uma reserva esperando com um exemplar disponível.
+   */
+  bloquearFilaDaObra(obraId: string): Promise<void>;
   buscarProximaReservaDaFila(obraId: string): Promise<ReservaProps | null>;
   listarReservasAtivasPorAluno(alunoId: string): Promise<ReservaProps[]>;
   listarReservasPorAluno(alunoId: string): Promise<ReservaProps[]>;
+
+  // Relatórios (ADR-0036): uma linha por aluno ou por obra, sem ordem garantida; quem ordena e soma é a fatia
+  contarReservasPorAluno(filtro: FiltroDeReservasPorAluno): Promise<ReservasDoAluno[]>;
+  /** Empréstimo cancelado foi um engano e nunca entra na conta. */
+  contarEmprestimosPorObra(filtro: FiltroDeEmprestimosPorObra): Promise<EmprestimosDaObra[]>;
 }
 
 /** O valor diário da multa (ADR-0035): um registro só, com versão própria e sem relação com os outros agregados. */

@@ -23,10 +23,7 @@ Quem pega livro emprestado e reserva. O cadastro é da Secretaria acadêmica; a 
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF01` Identificar aluno pela matrícula | Bibliotecária | Ler a matrícula no balcão e trazer da Secretaria o nome, o e-mail e a situação da matrícula. | RN-06 | — |
-| `RF02` Atualizar aluno com a Secretaria | Bibliotecária | Trocar o nome, o e-mail e a situação guardados pelos que a Secretaria informa a cada atendimento. Ninguém os digita. | — | — |
-| `RF03` Consultar situação do aluno | Bibliotecária | Mostrar os empréstimos ativos, as reservas e as multas de um aluno. | — | — |
-| `RF04` Consultar minha situação | Aluno | Mostrar ao aluno os próprios empréstimos, prazos, reservas e multas. Ele não vê os de outro aluno. | — | — |
+| `RF01` Consultar situação do aluno | Bibliotecária, Aluno | Mostrar os empréstimos ativos, com prazos e renovações, as reservas e as multas de um aluno. O aluno vê só os dele. | RN-02 | — |
 
 **Campos de Aluno**
 
@@ -43,10 +40,8 @@ O livro como título: o que se busca no catálogo. Não é a cópia que está na
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF05` Buscar obras | Aluno, Bibliotecária | Encontrar obras por título, autor, assunto ou ISBN. | — | RNF01 |
-| `RF06` Alterar Obra | Bibliotecária | Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada. | — | RNF04 |
-| `RF07` Consultar obra | Aluno, Bibliotecária | Mostrar os dados de uma obra do catálogo. | — | — |
-| `RF08` Consultar disponibilidade da obra | Aluno, Bibliotecária | Mostrar quantos exemplares da obra existem e quantos estão disponíveis, para o aluno saber se vai ao balcão ou reserva. | — | — |
+| `RF02` Buscar obras | Aluno, Bibliotecária | Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis. | — | RNF01 |
+| `RF03` Alterar obra | Bibliotecária | Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada. | — | RNF04 |
 
 **Campos de Obra**
 
@@ -63,10 +58,9 @@ A cópia física de uma obra, com um código de barras só dela. É o que sai da
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF09` Cadastrar exemplar | Bibliotecária | Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras. | RN-13 | RNF04 |
-| `RF10` Listar exemplares | Bibliotecária, Aluno | Mostrar os exemplares, com filtro por obra e por situação. | — | — |
-| `RF11` Dar baixa em exemplar | Bibliotecária | Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado. | RN-07 | RNF04 |
-| `RF12` Visualizar Exemplar | Bibliotecária, Aluno | Mostrar a obra e a situação do exemplar que tem o código de barras lido. | — | — |
+| `RF04` Cadastrar exemplar | Bibliotecária | Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras. | RN-13 | RNF04 |
+| `RF05` Consultar exemplares | Bibliotecária, Aluno | Listar os exemplares, com filtro por obra e por situação, e ver os dados de um deles. | — | — |
+| `RF06` Dar baixa em exemplar | Bibliotecária | Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado. | RN-07 | RNF04 |
 
 **Campos de Exemplar**
 
@@ -86,10 +80,9 @@ O período em que um exemplar está com um aluno, da saída até a devolução. 
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF13` Emprestar exemplar | Bibliotecária | Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução. | RN-01, RN-02, RN-03, RN-05, RN-06, RN-07 | RNF04 |
-| `RF14` Cancelar empréstimo | Bibliotecária | Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê. | RN-07 | RNF04 |
-| `RF15` Consultar empréstimo | Bibliotecária, Aluno | Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo. | — | — |
-| `RF16` Renovar empréstimo | Bibliotecária, Aluno | Estender o prazo de um empréstimo ativo. | RN-01, RN-05, RN-07 | RNF04 |
+| `RF07` Emprestar exemplar | Bibliotecária | Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução. | RN-01, RN-02, RN-03, RN-05, RN-06, RN-07 | RNF04 |
+| `RF08` Renovar empréstimo | Bibliotecária, Aluno | Estender o prazo de um empréstimo ativo. | RN-01, RN-05, RN-07 | RNF04 |
+| `RF09` Cancelar empréstimo | Bibliotecária | Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê. | RN-07 | RNF04 |
 
 **Campos de Empréstimo**
 
@@ -107,9 +100,10 @@ O lugar de um aluno na fila de uma obra sem exemplar disponível. Contexto: Circ
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF17` Reservar obra | Aluno, Bibliotecária | Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra. | RN-06 | RNF04 |
-| `RF18` Retirar exemplar reservado | Bibliotecária | Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo. | RN-01, RN-02, RN-05, RN-07 | RNF04 |
-| `RF19` Expirar reserva | Bibliotecária | Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível. | RN-07 | RNF04 |
+| `RF10` Reservar obra | Aluno, Bibliotecária | Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra. | RN-06 | RNF04 |
+| `RF11` Retirar exemplar reservado | Bibliotecária | Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo. | RN-01, RN-02, RN-05, RN-07 | RNF04 |
+| `RF12` Cancelar reserva | Aluno, Bibliotecária | Tirar da fila o aluno que desistiu da obra e passar adiante o exemplar que estava separado para ele. O aluno cancela só as dele. | RN-07 | RNF04 |
+| `RF13` Expirar reserva | Bibliotecária | Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível. | RN-07 | RNF04 |
 
 **Campos de Reserva**
 
@@ -117,7 +111,7 @@ O lugar de um aluno na fila de uma obra sem exemplar disponível. Contexto: Circ
 |---|---|---|---|
 | Obra | lista com busca, uma opção | obrigatório | Opções: Engenharia de Software Moderna; Arquitetura Limpa; Refatoração. |
 | Matrícula do aluno | texto | obrigatório | — |
-| Situação | lista, uma opção | obrigatório, só leitura | Opções: Aguardando, Pronta, Concluída, Expirada. |
+| Situação | lista, uma opção | obrigatório, só leitura | Opções: Aguardando, Pronta, Concluída, Expirada, Cancelada. |
 | Exemplar separado | texto | só leitura | — |
 | Prazo para retirar | data | só leitura | — |
 
@@ -127,7 +121,7 @@ A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa. Contex
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF20` Devolver exemplar | Bibliotecária | Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva. | RN-04, RN-07, RN-08 | RNF04 |
+| `RF14` Devolver exemplar | Bibliotecária | Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva. | RN-04, RN-07, RN-08 | RNF04 |
 
 **Campos de Devolução**
 
@@ -144,9 +138,8 @@ O valor que o aluno deve por devolver com atraso. Contexto: Circulação.
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF21` Quitar multa | Bibliotecária | Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar. | RN-01 | RNF04 |
-| `RF22` Consultar valor diário da multa | Bibliotecária, Aluno | Mostrar o valor cobrado por dia de atraso. | — | — |
-| `RF23` Ajustar valor diário da multa | Bibliotecária | Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam. | RN-04 | RNF04 |
+| `RF15` Quitar multa | Bibliotecária | Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar. | RN-01 | RNF04 |
+| `RF16` Ajustar valor diário da multa | Bibliotecária | Ver e mudar o valor cobrado por dia de atraso. As multas já geradas não mudam. | RN-04 | RNF04 |
 
 **Campos de Multa**
 
@@ -164,12 +157,12 @@ A compra de exemplares novos, do pedido ao fornecedor até a chegada da caixa. C
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF24` Abrir pedido de compra | Bibliotecária | Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado. | RN-09 | RNF04 |
-| `RF25` Enviar pedido ao fornecedor | Bibliotecária | Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares. | RN-10 | RNF04 |
-| `RF26` Receber exemplares | Bibliotecária | Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele. | RN-10, RN-11, RN-12, RN-13 | RNF04 |
-| `RF27` Cancelar pedido de compra | Bibliotecária | Desistir de um pedido do qual nada chegou. | RN-10 | RNF04 |
-| `RF28` Encerrar pedido recebido em parte | Bibliotecária | Fechar o pedido que o fornecedor não vai completar. | RN-14 | RNF04 |
-| `RF29` Consultar pedido de compra | Bibliotecária | Mostrar os itens de um pedido, o que já chegou e quanto falta de cada um. | — | — |
+| `RF17` Abrir pedido de compra | Bibliotecária | Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado. | RN-09 | RNF04 |
+| `RF18` Enviar pedido ao fornecedor | Bibliotecária | Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares. | RN-10 | RNF04 |
+| `RF19` Receber exemplares | Bibliotecária | Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele. | RN-10, RN-11, RN-12, RN-13 | RNF04 |
+| `RF20` Cancelar pedido de compra | Bibliotecária | Desistir de um pedido do qual nada chegou. | RN-10 | RNF04 |
+| `RF21` Encerrar pedido recebido em parte | Bibliotecária | Fechar o pedido que o fornecedor não vai completar. | RN-14 | RNF04 |
+| `RF22` Consultar pedidos de compra | Bibliotecária | Listar os pedidos de compra, com filtro por situação, e ver em um deles o que já chegou e quanto falta de cada item. | — | — |
 
 **Campos de Aquisição de exemplares**
 
@@ -185,8 +178,8 @@ O e-mail que diz ao aluno que o exemplar reservado o espera no balcão. Contexto
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF30` Avisar o aluno | Aluno | Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo. | RN-08, RN-13 | RNF04 |
-| `RF31` Listar avisos enviados | Bibliotecária, Aluno | Mostrar os avisos enviados. O aluno vê só os dele. | — | — |
+| `RF23` Avisar o aluno | Sistema | Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo. | RN-08, RN-13 | RNF04 |
+| `RF24` Consultar avisos enviados | Bibliotecária, Aluno | Mostrar os avisos enviados. O aluno vê só os dele. | — | — |
 
 **Campos de Aviso**
 
@@ -203,33 +196,89 @@ O registro de um título novo no catálogo, antes de existir exemplar dele. Cont
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF32` Catalogar obra | Bibliotecária | Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN. | — | RNF04 |
+| `RF25` Catalogar obra | Bibliotecária | Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN. | — | RNF04 |
 
 ### Relatórios
 
 O que a bibliotecária consulta para acompanhar a biblioteca.
 
-#### Pedidos de compra por situação
+#### Reservas por aluno
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF33` Pedidos de compra por situação | Bibliotecária | Listar os pedidos de compra, do mais recente ao mais antigo. | — | — |
+| `RF26` Reservas por aluno | Bibliotecária | Mostrar, num período, quantas reservas cada aluno fez e como elas terminaram, para saber quem reserva e não vem buscar. | — | — |
 
-**Campos de Pedidos de compra por situação**
+**Campos de Reservas por aluno**
 
 | Campo | Tipo | Uso | Observação |
 |---|---|---|---|
-| Situação | lista, uma opção | filtro | — |
-| Fornecedor | texto | coluna | Exemplos: Livraria Central, Livraria Central, Editora do Porto. |
-| Aberto em | data | coluna | Exemplos: 02/03/2027, 09/03/2027, 15/03/2027. |
-| Situação do pedido | texto | coluna | Exemplos: Recebido, Recebido em parte, Enviado. |
-| Total | número | coluna | Exemplos: R$ 225, R$ 180, R$ 90. |
+| Data de início | data | filtro | — |
+| Data de término | data | filtro | — |
+| Situação da reserva | lista, uma opção | filtro | Opções: Aguardando, Pronta, Concluída, Expirada, Cancelada. |
+| Aluno | texto | coluna | Exemplos: Ana Costa, Bruno Reis, Diego Almeida. |
+| Reservas | número | coluna | Exemplos: 5, 3, 1. |
+| Aguardando | número | coluna | Exemplos: 1, 1, 0. |
+| Prontas | número | coluna | Exemplos: 1, 0, 0. |
+| Concluídas | número | coluna | Exemplos: 2, 1, 1. |
+| Expiradas | número | coluna | Exemplos: 0, 1, 0. |
+| Canceladas | número | coluna | Exemplos: 1, 0, 0. |
+| Total de reservas | número | total | Exemplos: 9. |
+| Total de concluídas | número | total | Exemplos: 4. |
+| Total de expiradas | número | total | Exemplos: 1. |
+| Total de canceladas | número | total | Exemplos: 1. |
+
+#### Obras mais emprestadas
+
+| Requisito | Ator | Para quê | Regras | Não funcionais |
+|---|---|---|---|---|
+| `RF27` Obras mais emprestadas | Bibliotecária | Mostrar, num período, as obras que mais saíram, com renovações, atrasos e multas, para decidir de quais comprar mais exemplares. | — | — |
+
+**Campos de Obras mais emprestadas**
+
+| Campo | Tipo | Uso | Observação |
+|---|---|---|---|
+| Data de início | data | filtro | — |
+| Data de término | data | filtro | — |
+| Situação do empréstimo | lista, uma opção | filtro | Opções: Ativo, Devolvido. |
+| Obra | texto | coluna | Exemplos: Engenharia de Software Moderna, Arquitetura Limpa, Refatoração. |
+| Empréstimos | número | coluna | Exemplos: 12, 8, 3. |
+| Renovações | número | coluna | Exemplos: 4, 1, 0. |
+| Devolvidos com atraso | número | coluna | Exemplos: 2, 0, 1. |
+| Multas geradas | número | coluna | Exemplos: R$ 9, R$ 0, R$ 4. |
+| Total de empréstimos | número | total | Exemplos: 23. |
+| Total de renovações | número | total | Exemplos: 5. |
+| Total com atraso | número | total | Exemplos: 3. |
+| Total de multas | número | total | Exemplos: R$ 13. |
+
+#### Compras por fornecedor
+
+| Requisito | Ator | Para quê | Regras | Não funcionais |
+|---|---|---|---|---|
+| `RF28` Compras por fornecedor | Bibliotecária | Mostrar, num período, quanto foi encomendado a cada fornecedor e quanto já chegou, para cobrar o que falta. | — | — |
+
+**Campos de Compras por fornecedor**
+
+| Campo | Tipo | Uso | Observação |
+|---|---|---|---|
+| Data de início | data | filtro | — |
+| Data de término | data | filtro | — |
+| Situação do pedido | lista, uma opção | filtro | Opções: Aberto, Enviado, Recebido em parte, Recebido, Encerrado. |
+| Fornecedor | texto | coluna | Exemplos: Livraria Central, Editora do Porto, Sebo do Campus. |
+| Pedidos | número | coluna | Exemplos: 2, 1, 1. |
+| Exemplares encomendados | número | coluna | Exemplos: 8, 2, 1. |
+| Exemplares recebidos | número | coluna | Exemplos: 6, 0, 1. |
+| Valor encomendado | número | coluna | Exemplos: R$ 405, R$ 90, R$ 30. |
+| Valor recebido | número | coluna | Exemplos: R$ 315, R$ 0, R$ 30. |
+| Total de pedidos | número | total | Exemplos: 4. |
+| Total de exemplares recebidos | número | total | Exemplos: 7. |
+| Total encomendado | número | total | Exemplos: R$ 525. |
+| Total recebido | número | total | Exemplos: R$ 345. |
 
 #### Histórico de alterações
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF34` Histórico de alterações | Bibliotecária | Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta. | — | RNF04 |
+| `RF29` Histórico de alterações | Bibliotecária | Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta. | — | RNF04 |
 
 **Campos de Histórico de alterações**
 
@@ -247,26 +296,26 @@ O que a bibliotecária consulta para acompanhar a biblioteca.
 
 | Regra | O que diz | Tipo | Requisitos |
 |---|---|---|---|
-| `RN-01` | Aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais. | restrição | RF13, RF16, RF18, RF21 |
-| `RN-02` | Cada aluno pode manter no máximo 3 empréstimos ativos ao mesmo tempo. | restrição | RF13, RF18 |
-| `RN-03` | Todo empréstimo aponta um aluno e um exemplar físico, cada um pelo seu identificador. | fato | RF13 |
-| `RN-04` | A multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo. | cálculo | RF20, RF23 |
-| `RN-05` | O prazo do empréstimo e da renovação é de 14 dias letivos, contados pelo calendário acadêmico. | cálculo | RF13, RF16, RF18 |
-| `RN-06` | Só aluno com matrícula ativa na Secretaria pode tomar empréstimo ou registrar reserva. | restrição | RF01, RF13, RF17 |
-| `RN-07` | O exemplar está disponível, emprestado, reservado ou baixado. Devolvido com fila de reserva na obra, ele passa a reservado, nunca a disponível, e o primeiro da fila tem 3 dias para retirá-lo. | ativador de ação | RF11, RF13, RF14, RF16, RF18, RF19, RF20 |
-| `RN-08` | A devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva. | restrição | RF20, RF30 |
-| `RN-09` | Só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero. | restrição | RF24 |
-| `RN-10` | O pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento. | restrição | RF25, RF26, RF27 |
-| `RN-11` | No recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro. | restrição | RF26 |
-| `RN-12` | Os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares. | ativador de ação | RF26 |
-| `RN-13` | Exemplar novo de obra com fila, comprado ou cadastrado à mão, vai para a reserva mais antiga: nasce reservado, com 3 dias para a retirada, e o aluno é avisado. | ativador de ação | RF09, RF26, RF30 |
-| `RN-14` | Pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue. | restrição | RF28 |
+| `RN-01` | Aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais. | restrição | RF07, RF08, RF11, RF15 |
+| `RN-02` | Cada aluno pode manter no máximo 3 empréstimos ativos ao mesmo tempo. | restrição | RF01, RF07, RF11 |
+| `RN-03` | Todo empréstimo aponta um aluno e um exemplar físico, cada um pelo seu identificador. | fato | RF07 |
+| `RN-04` | A multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo. | cálculo | RF14, RF16 |
+| `RN-05` | O prazo do empréstimo e da renovação é de 14 dias letivos, contados pelo calendário acadêmico. | cálculo | RF07, RF08, RF11 |
+| `RN-06` | Só aluno com matrícula ativa na Secretaria pode tomar empréstimo ou registrar reserva. | restrição | RF07, RF10 |
+| `RN-07` | O exemplar está disponível, emprestado, reservado ou baixado. Devolvido com fila de reserva na obra, ele passa a reservado, nunca a disponível, e o primeiro da fila tem 3 dias para retirá-lo. | ativador de ação | RF06, RF07, RF08, RF09, RF11, RF12, RF13, RF14 |
+| `RN-08` | A devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva. | restrição | RF14, RF23 |
+| `RN-09` | Só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero. | restrição | RF17 |
+| `RN-10` | O pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento. | restrição | RF18, RF19, RF20 |
+| `RN-11` | No recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro. | restrição | RF19 |
+| `RN-12` | Os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares. | ativador de ação | RF19 |
+| `RN-13` | Exemplar novo de obra com fila, comprado ou cadastrado à mão, vai para a reserva mais antiga: nasce reservado, com 3 dias para a retirada, e o aluno é avisado. | ativador de ação | RF04, RF19, RF23 |
+| `RN-14` | Pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue. | restrição | RF21 |
 
 ## 4. Requisitos não funcionais
 
 | Requisito | O que garante | Como se confere | Vale para |
 |---|---|---|---|
-| `RNF01` Tempo de resposta da busca (desempenho) | A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo. | Com 1.000 obras no acervo, 95% das buscas respondem nesse tempo. | RF05 |
+| `RNF01` Tempo de resposta da busca (desempenho) | A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo. | Com 1.000 obras no acervo, 95% das buscas respondem nesse tempo. | RF02 |
 | `RNF02` Fronteira entre as áreas (implementação) | Cada área do sistema só acessa os dados de outra pela interface que ela oferece. | Uma verificação automática, que roda junto com os testes, acusa a quebra. | o sistema todo |
 | `RNF03` Testes das regras (confiabilidade) | Os testes automatizados acusam a regra de negócio que alguém quebrar. | Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%. | o sistema todo |
-| `RNF04` Histórico de alterações (segurança) | Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado. | O teste de cada operação confere o registro, e o banco só deixa incluir. | RF06, RF09, RF11, RF13, RF14, RF16, RF17, RF18, RF19, RF20, RF21, RF23, RF24, RF25, RF26, RF27, RF28, RF30, RF32, RF34 |
+| `RNF04` Histórico de alterações (segurança) | Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado. | O teste de cada operação confere o registro, e o banco só deixa incluir. | RF03, RF04, RF06, RF07, RF08, RF09, RF10, RF11, RF12, RF13, RF14, RF15, RF16, RF17, RF18, RF19, RF20, RF21, RF23, RF25, RF29 |

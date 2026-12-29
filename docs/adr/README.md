@@ -8,6 +8,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 - **ADR `0033`**: idioma dos nomes no código; substitui a `0030`.
 - **ADR `0034`**: cancelar o empréstimo registrado por engano.
 - **ADR `0035`**: o valor diário da multa é da Circulação; altera a `0007` e a `0017`.
+- **ADR `0036`**: relatórios como fatias de leitura.
 
 ## Índice consolidado
 
@@ -75,3 +76,9 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | Número | Decisão | Status | Módulo(s) / Área |
 |---|---|---|---|
 | [0035](0035-valor-da-multa-na-circulacao.md) | O valor diário da multa é da Circulação, e o módulo Configuração deixa de existir | Aceita (altera as [ADR-0007](0007-multa-em-tabela.md) e [ADR-0017](0017-distribuicao-de-dados-entre-schemas.md)) | `circulacao` |
+
+### Bloco 7 — Relatórios
+
+| Número | Decisão | Status | Módulo(s) / Área |
+|---|---|---|---|
+| [0036](0036-relatorios-como-fatias-de-leitura.md) | Relatório é uma fatia de leitura do módulo dono dos dados, com período obrigatório e totais calculados no servidor | Aceita | `circulacao`, `aquisicao` |

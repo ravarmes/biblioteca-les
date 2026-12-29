@@ -271,8 +271,9 @@ Nenhuma fachada de outro módulo é chamada dentro de uma transação: a `Acervo
   - Tela de entrada (exibida automaticamente pelo shell quando não há sessão) — entrada institucional simplificada (login por e-mail ou seleção rápida de perfil em dev: Bibliotecária ou Aluno matriculado/inadimplente/trancado).
   - `/` e `/catalogo` — busca no acervo (título, autor, assunto, ISBN), paginação por cursor ("Carregar mais"), disponibilidade de exemplares e reserva (`reservarObra`).
   - `/meus-emprestimos` — visão do aluno: empréstimos ativos, contagem (ex.: `2 de 3`), prazos, renovação, multas pendentes, reservas na fila e avisos recebidos.
-  - `/balcao` — área da bibliotecária: painéis para **Emprestar**, **Devolver**, **Retirar Reserva / Expirar Reserva**, **Quitar Multa**, **Situação do Aluno** e **Acervo & Exemplares** (cadastrar/editar obra + cadastrar/baixar exemplar com código de barras).
+  - `/balcao` — área da bibliotecária: painéis para **Emprestar**, **Devolver**, **Retirar / Expirar / Cancelar Reserva**, **Quitar Multa**, **Situação do Aluno** e **Acervo & Exemplares** (cadastrar/editar obra + cadastrar/baixar exemplar com código de barras).
   - `/aquisicoes` — área da bibliotecária: abrir pedido de compra (obras do catálogo, quantidade e preço em reais, enviado em centavos), **Enviar**, **Cancelar**, **Receber exemplares** lendo os códigos um a um com a contagem do que falta por item, **Encerrar pedido** (só em pedido recebido em parte; o saldo vira "não entregue") e lista de pedidos paginada por cursor ("Ver mais pedidos" acrescenta a página). O aluno não vê o item no menu.
+  - `/relatorios` — área da bibliotecária: os três relatórios (reservas por aluno, obras mais emprestadas e compras por fornecedor), com período obrigatório, filtro de situação e a linha de totais (ADR-0036).
   - `/multa-e-auditoria` — área da bibliotecária: **Tabela de Multa (ADR-0007, ADR-0035)** (com tratamento de `409 version-conflict`) e **Trilha de Auditoria (`auditoria.eventos`)**.
 
 ---

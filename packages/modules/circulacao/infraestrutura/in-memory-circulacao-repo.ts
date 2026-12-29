@@ -4,7 +4,15 @@ import type { Cancelamento, EmprestimoProps } from "../dominio/emprestimo.ts";
 import type { ExemplarProps } from "../dominio/exemplar.ts";
 import type { MultaProps } from "../dominio/multa.ts";
 import type { CodigoDeBarras, Matricula } from "../dominio/objetos-de-valor.ts";
-import type { CirculacaoRepository, ContagemDeExemplaresPorObra, FiltroDeExemplares } from "../dominio/ports.ts";
+import type {
+  CirculacaoRepository,
+  ContagemDeExemplaresPorObra,
+  EmprestimosDaObra,
+  FiltroDeEmprestimosPorObra,
+  FiltroDeExemplares,
+  FiltroDeReservasPorAluno,
+  ReservasDoAluno,
+} from "../dominio/ports.ts";
 import type { ReservaProps } from "../dominio/reserva.ts";
 
 export class InMemoryCirculacaoRepository implements CirculacaoRepository {
@@ -284,6 +292,10 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
     return false;
   }
 
+  async bloquearFilaDaObra(): Promise<void> {
+    // Em memória, um caso de uso roda por vez: não há fila a segurar.
+  }
+
   async buscarProximaReservaDaFila(obraId: string): Promise<ReservaProps | null> {
     const aguardando = Array.from(this.reservas.values())
       .filter((reserva) => reserva.obraId === obraId && reserva.situacao === "aguardando")
@@ -304,5 +316,49 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
     return Array.from(this.reservas.values())
       .filter((reserva) => reserva.alunoId === alunoId)
       .sort((a, b) => (a.id > b.id ? -1 : 1));
+  }
+
+  async contarReservasPorAluno(filtro: FiltroDeReservasPorAluno): Promise<ReservasDoAluno[]> {
+    const reservas = [...this.reservas.values()].filter((reserva) => {
+      const dia = reserva.criadoEm.slice(0, 10);
+      if (dia < filtro.dataInicio || dia > filtro.dataTermino) return false;
+      return !filtro.situacao || reserva.situacao === filtro.situacao;
+    });
+    return [...new Set(reservas.map((reserva) => reserva.alunoId))].map((alunoId) => {
+      const aluno = this.alunos.get(alunoId)!;
+      const doAluno = reservas.filter((reserva) => reserva.alunoId === alunoId);
+      const na = (situacao: ReservaProps["situacao"]) => doAluno.filter((reserva) => reserva.situacao === situacao).length;
+      return {
+        matriculaAluno: aluno.matricula.valor,
+        nomeAluno: aluno.nome,
+        reservas: doAluno.length,
+        aguardando: na("aguardando"),
+        prontas: na("pronta"),
+        concluidas: na("concluida"),
+        expiradas: na("expirada"),
+        canceladas: na("cancelada"),
+      };
+    });
+  }
+
+  async contarEmprestimosPorObra(filtro: FiltroDeEmprestimosPorObra): Promise<EmprestimosDaObra[]> {
+    const emprestimos = [...this.emprestimos.values()].filter((emprestimo) => {
+      if (emprestimo.dataEmprestimo < filtro.dataInicio || emprestimo.dataEmprestimo > filtro.dataTermino) return false;
+      return filtro.situacao ? emprestimo.situacao === filtro.situacao : emprestimo.situacao !== "cancelado";
+    });
+    return [...new Set(emprestimos.map((emprestimo) => emprestimo.obraId))].map((obraId) => {
+      const daObra = emprestimos.filter((emprestimo) => emprestimo.obraId === obraId);
+      const ids = new Set(daObra.map((emprestimo) => emprestimo.id));
+      return {
+        obraId,
+        emprestimos: daObra.length,
+        renovacoes: daObra.reduce((soma, emprestimo) => soma + emprestimo.quantidadeRenovacoes, 0),
+        devolvidosComAtraso: daObra.filter(({ dataDevolucao, dataPrevista }) => dataDevolucao !== null && dataDevolucao > dataPrevista)
+          .length,
+        multasCentavos: [...this.multas.values()]
+          .filter((multa) => ids.has(multa.emprestimoId))
+          .reduce((soma, multa) => soma + multa.valor.centavos, 0),
+      };
+    });
   }
 }

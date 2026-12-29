@@ -35,6 +35,7 @@ classDiagram
     +atribuirExemplar(exemplarId: String) void
     +concluir() void
     +expirar() void
+    +cancelar() void
   }
   class Aluno {
     <<aggregate root>>

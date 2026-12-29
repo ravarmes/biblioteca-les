@@ -33,23 +33,28 @@ cada regra mora no código.
 ## O que muda em relação aos vídeos
 
 Os vídeos das atividades param numa versão reduzida: um caso de uso escrito por inteiro, um dicionário de campos, duas
-regras de negócio, um requisito não funcional. Aqui o projeto está completo: 34 requisitos funcionais, 14 regras de negócio, 25
-casos de uso com 111 critérios de aceite e 34 tarefas no cronograma. O que aparece nos vídeos continua com o mesmo nome e o mesmo
-número: o `RF13` é Emprestar exemplar, e o `UC01` tem os quatro passos com que ele fica depois da atividade 08.
+regras de negócio, um requisito não funcional. Aqui o projeto está completo: 29 requisitos funcionais, 14 regras de negócio, 29
+casos de uso com 137 critérios de aceite e 38 tarefas no cronograma.
 
-Um caso de uso é um objetivo de quem usa o sistema, uma fatia e uma tarefa no cronograma. Por isso cada operação de um cadastro é um
-caso de uso: cadastrar um exemplar é o `UC17`, dar baixa nele é o `UC23`, e catalogar uma obra (`UC07`) e corrigi-la (`UC25`) também são
-dois. No balcão é igual: devolver (`UC03`) encerra um empréstimo que aconteceu, e cancelar (`UC16`) desfaz um que foi registrado por
-engano. Quando dois requisitos servem ao mesmo objetivo, ficam juntos: listar os exemplares e ver um deles, `RF10` e `RF12`, são o
-`UC24`, Consultar exemplares.
+Um requisito funcional é um caso de uso, uma fatia e uma tarefa no cronograma, com o mesmo nome nos quatro. O número do requisito segue
+a ordem do documento, e o do caso de uso, a ordem em que ele foi escrito: Emprestar exemplar é o `RF07` e o `UC01`. Para chegar à lista,
+pergunte se aquilo existe ou acontece:
+
+- **Existe**, como a obra e o exemplar: cada operação é um requisito. Catalogar uma obra (`RF25`) e corrigi-la (`RF03`) são dois, e
+  cadastrar um exemplar (`RF04`) e dar baixa nele (`RF06`) também.
+- **Acontece**, como o empréstimo: o requisito é cada passo dele. Emprestar (`RF07`), renovar (`RF08`), devolver (`RF14`), que encerra um
+  empréstimo que aconteceu, e cancelar (`RF09`), que desfaz um registrado por engano.
+- **Consulta** é um requisito só: a tela lista, filtra e abre um registro. Consultar exemplares (`RF05`) é assim.
+- **Relatório** é um requisito próprio, porque soma muitos registros para responder a uma pergunta, num período e com filtro. São três:
+  reservas por aluno (`RF26`), obras mais emprestadas (`RF27`) e compras por fornecedor (`RF28`).
 
 Regra de negócio e requisito não funcional ficam em listas separadas. A regra valeria até com fichas de papel: "cada aluno pode
 manter no máximo 3 empréstimos ativos" é a `RN-02`. Ela é escrita uma vez, na seção 4 do Documento de Requisitos, e os requisitos e os
 critérios de aceite apontam para ela pelo número. O requisito não funcional diz como o sistema se comporta, traz a medida que o
 confere e fica na seção 3: o tempo de resposta da busca é o `RNF01`.
 
-Cada requisito não funcional diz para o que vale. O `RNF01`, da busca em 1 segundo, vale para um requisito, o `RF05`, Buscar obras. O
-`RNF04`, do histórico de alterações, vale para os 20 requisitos que mudam alguma coisa ou mostram o histórico. O `RNF02`, da fronteira entre
+Cada requisito não funcional diz para o que vale. O `RNF01`, da busca em 1 segundo, vale para um requisito, o `RF02`, Buscar obras. O
+`RNF04`, do histórico de alterações, vale para os 21 requisitos que mudam alguma coisa ou mostram o histórico. O `RNF02`, da fronteira entre
 as áreas, e o `RNF03`, dos testes, valem para o sistema todo: não há requisito que escape deles. A ligação serve na hora de
 construir: a spec de cada caso de uso traz os requisitos não funcionais que ele precisa atender.
 
@@ -76,17 +81,18 @@ equipe inventada. O roteiro do processo divide de outro jeito, por classe do mod
 
 ## De um número a outro
 
-O [`docs/dominio.md`](../dominio.md) resume os requisitos em seis, de `RF-01` a `RF-06`. O Documento de Requisitos detalha os
-mesmos em 34, de `RF01` a `RF34`. As regras, de `RN-01` a `RN-14`, têm o mesmo número nos dois.
+O [`docs/dominio.md`](../dominio.md) resume os requisitos em sete, de `RF-01` a `RF-07`. O Documento de Requisitos detalha os
+mesmos em 29, de `RF01` a `RF29`. As regras, de `RN-01` a `RN-14`, têm o mesmo número nos dois.
 
 | Em `dominio.md` | No Documento de Requisitos |
 |---|---|
-| `RF-01`, o balcão | `RF01`, `RF02`, `RF09` a `RF16`, `RF18` a `RF20` |
-| `RF-02`, a situação do aluno | `RF03`, `RF04`, `RF15`, `RF21` |
-| `RF-03`, a reserva | `RF08`, `RF17`, `RF18` |
-| `RF-04`, o aviso | `RF30`, `RF31` |
-| `RF-05`, o catálogo, a multa e o histórico | `RF05` a `RF07`, `RF22`, `RF23`, `RF32`, `RF34` |
-| `RF-06`, a compra | `RF24` a `RF29`, `RF33` |
+| `RF-01`, o balcão | `RF04` a `RF09`, `RF11` a `RF14` |
+| `RF-02`, a situação do aluno | `RF01`, `RF15` |
+| `RF-03`, a reserva | `RF10` a `RF12` |
+| `RF-04`, o aviso | `RF23`, `RF24` |
+| `RF-05`, o catálogo, a multa e o histórico | `RF02`, `RF03`, `RF16`, `RF25`, `RF29` |
+| `RF-06`, a compra | `RF17` a `RF22` |
+| `RF-07`, os relatórios | `RF26` a `RF28` |
 
 Os critérios de aceite também têm dois números. No documento de casos de uso, o primeiro número é o do caso de uso: `[3.2]` é o
 segundo critério do `UC03`. As specs deste repositório foram escritas antes desse documento, e nelas a contagem recomeça em cada
@@ -109,6 +115,9 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 | 003, `[5.4]` | `UC18` Consultar situação do aluno |
 | 003, `[6.1]` a `[6.10]` | `UC16` Cancelar empréstimo, na mesma ordem |
 | 003, `[7.1]` a `[7.6]` | `UC15` Ajustar valor diário da multa |
+| 003, `[8.1]` a `[8.8]` | `UC26` Cancelar reserva |
+| 003, `[9.1]` a `[9.7]` | `UC27` Reservas por aluno |
+| 003, `[10.1]` a `[10.4]` | `UC28` Obras mais emprestadas |
 | 004, história 1 | `UC06` Avisar o aluno |
 | 004, história 2 | `UC21` Consultar avisos enviados |
 | 006, histórias 1 e 2 | `UC05` Abrir pedido de compra e `UC12` Enviar pedido ao fornecedor |
@@ -116,6 +125,7 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 | 006, história 5 | `UC06` Avisar o aluno |
 | 006, histórias 6, 7 e 8 | `UC13` Cancelar pedido, `UC20` Consultar pedidos e `UC14` Encerrar pedido recebido em parte |
 | 006, história 9 | `UC17` Cadastrar exemplar |
-| 007, história 1 | `UC22` Consultar histórico de alterações |
+| 006, história 10 | `UC29` Compras por fornecedor |
+| 007, história 1 | `UC22` Histórico de alterações |
 
 A spec 001, do login e da saúde do serviço, é da base do sistema e não tem caso de uso no CASE.

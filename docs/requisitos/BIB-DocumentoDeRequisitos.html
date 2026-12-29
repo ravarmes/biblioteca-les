@@ -51,7 +51,7 @@
         <div class="meta">
           <strong>Projeto:</strong> Sistema da Biblioteca Universitária<br>
           <strong>Cliente:</strong> Biblioteca Universitária | <strong>Responsável:</strong> Rafael Vargas<br>
-          <strong>Data:</strong> 28/12/2026
+          <strong>Data:</strong> 29/12/2026
         </div>
       </div>
       <div class="logos">
@@ -77,24 +77,9 @@
         </thead>
         <tbody><tr>
           <td><strong>RF01</strong></td>
-          <td>Identificar aluno pela matrícula</td>
-          <td>Bibliotecária</td>
-          <td>Ler a matrícula no balcão e trazer da Secretaria o nome, o e-mail e a situação da matrícula.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-06</div></td>
-        </tr><tr>
-          <td><strong>RF02</strong></td>
-          <td>Atualizar aluno com a Secretaria</td>
-          <td>Bibliotecária</td>
-          <td>Trocar o nome, o e-mail e a situação guardados pelos que a Secretaria informa a cada atendimento. Ninguém os digita.</td>
-        </tr><tr>
-          <td><strong>RF03</strong></td>
           <td>Consultar situação do aluno</td>
-          <td>Bibliotecária</td>
-          <td>Mostrar os empréstimos ativos, as reservas e as multas de um aluno.</td>
-        </tr><tr>
-          <td><strong>RF04</strong></td>
-          <td>Consultar minha situação</td>
-          <td>Aluno</td>
-          <td>Mostrar ao aluno os próprios empréstimos, prazos, reservas e multas. Ele não vê os de outro aluno.</td>
+          <td>Bibliotecária, Aluno</td>
+          <td>Mostrar os empréstimos ativos, com prazos e renovações, as reservas e as multas de um aluno. O aluno vê só os dele.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-02</div></td>
         </tr></tbody></table></div><div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div style="border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
               <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Formulário: Cadastro de Aluno</h4>
@@ -142,25 +127,15 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF05</strong></td>
+          <td><strong>RF02</strong></td>
           <td>Buscar obras</td>
           <td>Aluno, Bibliotecária</td>
-          <td>Encontrar obras por título, autor, assunto ou ISBN.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>RNF:</strong> RNF01</div></td>
+          <td>Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>RNF:</strong> RNF01</div></td>
         </tr><tr>
-          <td><strong>RF06</strong></td>
-          <td>Alterar Obra</td>
+          <td><strong>RF03</strong></td>
+          <td>Alterar obra</td>
           <td>Bibliotecária</td>
           <td>Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>RNF:</strong> RNF04</div></td>
-        </tr><tr>
-          <td><strong>RF07</strong></td>
-          <td>Consultar obra</td>
-          <td>Aluno, Bibliotecária</td>
-          <td>Mostrar os dados de uma obra do catálogo.</td>
-        </tr><tr>
-          <td><strong>RF08</strong></td>
-          <td>Consultar disponibilidade da obra</td>
-          <td>Aluno, Bibliotecária</td>
-          <td>Mostrar quantos exemplares da obra existem e quantos estão disponíveis, para o aluno saber se vai ao balcão ou reserva.</td>
         </tr></tbody></table></div><div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div style="border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
               <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Formulário: Cadastro de Obra</h4>
@@ -216,25 +191,20 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF09</strong></td>
+          <td><strong>RF04</strong></td>
           <td>Cadastrar exemplar</td>
           <td>Bibliotecária</td>
           <td>Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-13 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF10</strong></td>
-          <td>Listar exemplares</td>
+          <td><strong>RF05</strong></td>
+          <td>Consultar exemplares</td>
           <td>Bibliotecária, Aluno</td>
-          <td>Mostrar os exemplares, com filtro por obra e por situação.</td>
+          <td>Listar os exemplares, com filtro por obra e por situação, e ver os dados de um deles.</td>
         </tr><tr>
-          <td><strong>RF11</strong></td>
+          <td><strong>RF06</strong></td>
           <td>Dar baixa em exemplar</td>
           <td>Bibliotecária</td>
           <td>Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-07 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
-        </tr><tr>
-          <td><strong>RF12</strong></td>
-          <td>Visualizar Exemplar</td>
-          <td>Bibliotecária, Aluno</td>
-          <td>Mostrar a obra e a situação do exemplar que tem o código de barras lido.</td>
         </tr></tbody></table></div><div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div style="border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
               <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Formulário: Cadastro de Exemplar</h4>
@@ -280,25 +250,20 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF13</strong></td>
+          <td><strong>RF07</strong></td>
           <td>Emprestar exemplar</td>
           <td>Bibliotecária</td>
           <td>Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-01, RN-02, RN-03, RN-05, RN-06, RN-07 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF14</strong></td>
-          <td>Cancelar empréstimo</td>
-          <td>Bibliotecária</td>
-          <td>Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-07 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
-        </tr><tr>
-          <td><strong>RF15</strong></td>
-          <td>Consultar empréstimo</td>
-          <td>Bibliotecária, Aluno</td>
-          <td>Mostrar o exemplar, a data prevista e a quantidade de renovações de um empréstimo.</td>
-        </tr><tr>
-          <td><strong>RF16</strong></td>
+          <td><strong>RF08</strong></td>
           <td>Renovar empréstimo</td>
           <td>Bibliotecária, Aluno</td>
           <td>Estender o prazo de um empréstimo ativo.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-01, RN-05, RN-07 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
+        </tr><tr>
+          <td><strong>RF09</strong></td>
+          <td>Cancelar empréstimo</td>
+          <td>Bibliotecária</td>
+          <td>Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-07 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr></tbody></table></div><div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div style="border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
               <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Formulário: Cadastro de Empréstimo</h4>
@@ -348,17 +313,22 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF17</strong></td>
+          <td><strong>RF10</strong></td>
           <td>Reservar obra</td>
           <td>Aluno, Bibliotecária</td>
           <td>Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-06 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF18</strong></td>
+          <td><strong>RF11</strong></td>
           <td>Retirar exemplar reservado</td>
           <td>Bibliotecária</td>
           <td>Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-01, RN-02, RN-05, RN-07 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF19</strong></td>
+          <td><strong>RF12</strong></td>
+          <td>Cancelar reserva</td>
+          <td>Aluno, Bibliotecária</td>
+          <td>Tirar da fila o aluno que desistiu da obra e passar adiante o exemplar que estava separado para ele. O aluno cancela só as dele.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-07 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
+        </tr><tr>
+          <td><strong>RF13</strong></td>
           <td>Expirar reserva</td>
           <td>Bibliotecária</td>
           <td>Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-07 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
@@ -388,7 +358,7 @@
               </label>
               <select readonly disabled style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13.5px; background: #fff; color: #334155;">
                 <option value="">-- Selecione Situação --</option>
-                <option value="Aguardando">Aguardando</option><option value="Pronta">Pronta</option><option value="Concluída">Concluída</option><option value="Expirada">Expirada</option>
+                <option value="Aguardando">Aguardando</option><option value="Pronta">Pronta</option><option value="Concluída">Concluída</option><option value="Expirada">Expirada</option><option value="Cancelada">Cancelada</option>
               </select>
             </div><div class="field-group" style="display: flex; flex-direction: column; gap: 6px; ">
               <label style="font-weight: 600; font-size: 13px; color: #334155;">
@@ -417,7 +387,7 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF20</strong></td>
+          <td><strong>RF14</strong></td>
           <td>Devolver exemplar</td>
           <td>Bibliotecária</td>
           <td>Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-04, RN-07, RN-08 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
@@ -465,20 +435,15 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF21</strong></td>
+          <td><strong>RF15</strong></td>
           <td>Quitar multa</td>
           <td>Bibliotecária</td>
           <td>Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-01 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF22</strong></td>
-          <td>Consultar valor diário da multa</td>
-          <td>Bibliotecária, Aluno</td>
-          <td>Mostrar o valor cobrado por dia de atraso.</td>
-        </tr><tr>
-          <td><strong>RF23</strong></td>
+          <td><strong>RF16</strong></td>
           <td>Ajustar valor diário da multa</td>
           <td>Bibliotecária</td>
-          <td>Mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-04 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
+          <td>Ver e mudar o valor cobrado por dia de atraso. As multas já geradas não mudam.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-04 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr></tbody></table></div><div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div style="border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
               <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Formulário: Cadastro de Multa</h4>
@@ -531,35 +496,35 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF24</strong></td>
+          <td><strong>RF17</strong></td>
           <td>Abrir pedido de compra</td>
           <td>Bibliotecária</td>
           <td>Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-09 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF25</strong></td>
+          <td><strong>RF18</strong></td>
           <td>Enviar pedido ao fornecedor</td>
           <td>Bibliotecária</td>
           <td>Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-10 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF26</strong></td>
+          <td><strong>RF19</strong></td>
           <td>Receber exemplares</td>
           <td>Bibliotecária</td>
           <td>Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-10, RN-11, RN-12, RN-13 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF27</strong></td>
+          <td><strong>RF20</strong></td>
           <td>Cancelar pedido de compra</td>
           <td>Bibliotecária</td>
           <td>Desistir de um pedido do qual nada chegou.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-10 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF28</strong></td>
+          <td><strong>RF21</strong></td>
           <td>Encerrar pedido recebido em parte</td>
           <td>Bibliotecária</td>
           <td>Fechar o pedido que o fornecedor não vai completar.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-14 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF29</strong></td>
-          <td>Consultar pedido de compra</td>
+          <td><strong>RF22</strong></td>
+          <td>Consultar pedidos de compra</td>
           <td>Bibliotecária</td>
-          <td>Mostrar os itens de um pedido, o que já chegou e quanto falta de cada um.</td>
+          <td>Listar os pedidos de compra, com filtro por situação, e ver em um deles o que já chegou e quanto falta de cada item.</td>
         </tr></tbody></table></div><div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div style="border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
               <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Formulário: Cadastro de Aquisição de exemplares</h4>
@@ -616,13 +581,13 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF30</strong></td>
+          <td><strong>RF23</strong></td>
           <td>Avisar o aluno</td>
-          <td>Aluno</td>
+          <td>Sistema</td>
           <td>Mandar um e-mail quando um exemplar fica separado para a reserva do aluno, com o título, o código do exemplar e o prazo.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>Regras:</strong> RN-08, RN-13 &nbsp;·&nbsp; <strong>RNF:</strong> RNF04</div></td>
         </tr><tr>
-          <td><strong>RF31</strong></td>
-          <td>Listar avisos enviados</td>
+          <td><strong>RF24</strong></td>
+          <td>Consultar avisos enviados</td>
           <td>Bibliotecária, Aluno</td>
           <td>Mostrar os avisos enviados. O aluno vê só os dele.</td>
         </tr></tbody></table></div><div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
@@ -669,11 +634,11 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF32</strong></td>
+          <td><strong>RF25</strong></td>
           <td>Catalogar obra</td>
           <td>Bibliotecária</td>
-          <td>Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>RNF:</strong> RNF04</div></td>
-        </tr></tbody></table></div><h3>2.3 Relatórios</h3><p style="font-size:14px; color:#64748b;">O que a bibliotecária consulta para acompanhar a biblioteca.</p><div class="req-block keep-together"><h4 style="margin-top:16px; margin-bottom:8px; color:#0369a1;">2.3.1 Pedidos de compra por situação</h4><table>
+          <td>Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>RNF:</strong> RNF04</div></td>
+        </tr></tbody></table></div><h3>2.3 Relatórios</h3><p style="font-size:14px; color:#64748b;">O que a bibliotecária consulta para acompanhar a biblioteca.</p><div class="req-block keep-together"><h4 style="margin-top:16px; margin-bottom:8px; color:#0369a1;">2.3.1 Reservas por aluno</h4><table>
         <thead>
           <tr>
             <th style="width: 80px;">ID</th>
@@ -683,15 +648,15 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF33</strong></td>
-          <td>Pedidos de compra por situação</td>
+          <td><strong>RF26</strong></td>
+          <td>Reservas por aluno</td>
           <td>Bibliotecária</td>
-          <td>Listar os pedidos de compra, do mais recente ao mais antigo.</td>
+          <td>Mostrar, num período, quantas reservas cada aluno fez e como elas terminaram, para saber quem reserva e não vem buscar.</td>
         </tr></tbody></table></div>
           <div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #d8b4fe; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
             <div style="border-bottom: 2px solid #8b5cf6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
               <div>
-                <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Relatório: Pedidos de compra por situação</h4>
+                <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Relatório: Reservas por aluno</h4>
                 <span style="font-size: 11px; color: #64748b;">Especificação Visual de Filtros, Colunas e Totalizações</span>
               </div>
               <span style="font-size: 11px; background: #f3e8ff; color: #7c3aed; padding: 3px 8px; border-radius: 4px; font-weight: 700;">Protótipo de Relatório</span>
@@ -703,8 +668,18 @@
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
                 
             <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
-              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Situação</label>
-              <input type="text" value="" placeholder="Informe Situação..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Data de início</label>
+              <input type="date" value="2026-01-01" placeholder="Informe Data de início..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+            </div>
+          
+            <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Data de término</label>
+              <input type="date" value="2026-12-31" placeholder="Informe Data de término..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+            </div>
+          
+            <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Situação da reserva</label>
+              <input type="text" value="" placeholder="Informe Situação da reserva..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
             </div>
           
               </div>
@@ -718,17 +693,33 @@
               <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; margin: 0;">
                 <thead>
                   <tr>
-                    <th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Fornecedor</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Aberto em</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Situação do pedido</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Total</th>
+                    <th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Aluno</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Reservas</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Aguardando</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Prontas</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Concluídas</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Expiradas</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Canceladas</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Livraria Central</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">02/03/2027</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Recebido</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 225</td></tr><tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Livraria Central</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">09/03/2027</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Recebido em parte</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 180</td></tr><tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Editora do Porto</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">15/03/2027</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Enviado</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 90</td></tr>
+                  <tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Ana Costa</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">5</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">2</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td></tr><tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Bruno Reis</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">3</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td></tr><tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Diego Almeida</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td></tr>
                 </tbody>
               </table>
             </div>
 
             
-          </div><div class="req-block keep-together"><h4 style="margin-top:16px; margin-bottom:8px; color:#0369a1;">2.3.2 Histórico de alterações</h4><table>
+            <div class="report-block">
+              <h5 style="margin: 0 0 8px 0; font-size: 13px; color: #475569; font-weight: 700;">📊 Totalizações & Sumários</h5>
+              <div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de reservas:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">9</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de concluídas:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">4</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de expiradas:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">1</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de canceladas:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">1</strong>
+              </div>
+            </div>
+          </div><div class="req-block keep-together"><h4 style="margin-top:16px; margin-bottom:8px; color:#0369a1;">2.3.2 Obras mais emprestadas</h4><table>
         <thead>
           <tr>
             <th style="width: 80px;">ID</th>
@@ -738,7 +729,169 @@
           </tr>
         </thead>
         <tbody><tr>
-          <td><strong>RF34</strong></td>
+          <td><strong>RF27</strong></td>
+          <td>Obras mais emprestadas</td>
+          <td>Bibliotecária</td>
+          <td>Mostrar, num período, as obras que mais saíram, com renovações, atrasos e multas, para decidir de quais comprar mais exemplares.</td>
+        </tr></tbody></table></div>
+          <div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #d8b4fe; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+            <div style="border-bottom: 2px solid #8b5cf6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Relatório: Obras mais emprestadas</h4>
+                <span style="font-size: 11px; color: #64748b;">Especificação Visual de Filtros, Colunas e Totalizações</span>
+              </div>
+              <span style="font-size: 11px; background: #f3e8ff; color: #7c3aed; padding: 3px 8px; border-radius: 4px; font-weight: 700;">Protótipo de Relatório</span>
+            </div>
+
+            
+            <div class="report-block" style="background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 16px;">
+              <h5 style="margin: 0 0 10px 0; font-size: 13px; color: #475569; font-weight: 700;">🔍 Filtros de Pesquisa / Seleção</h5>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                
+            <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Data de início</label>
+              <input type="date" value="2026-01-01" placeholder="Informe Data de início..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+            </div>
+          
+            <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Data de término</label>
+              <input type="date" value="2026-12-31" placeholder="Informe Data de término..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+            </div>
+          
+            <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Situação do empréstimo</label>
+              <input type="text" value="" placeholder="Informe Situação do empréstimo..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+            </div>
+          
+              </div>
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="button" style="background: #8b5cf6; color: #ffffff; padding: 6px 14px; border-radius: 4px; border: none; font-size: 12px; font-weight: 600;">Gerar Relatório</button>
+              </div>
+            </div>
+
+            <div class="report-block" style="margin-bottom: 16px;">
+              <h5 style="margin: 0 0 8px 0; font-size: 13px; color: #475569; font-weight: 700;">📋 Colunas de Exibição no Relatório</h5>
+              <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; margin: 0;">
+                <thead>
+                  <tr>
+                    <th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Obra</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Empréstimos</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Renovações</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Devolvidos com atraso</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Multas geradas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Engenharia de Software Moderna</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">12</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">4</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">2</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 9</td></tr><tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Arquitetura Limpa</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">8</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 0</td></tr><tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Refatoração</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">3</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 4</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            
+            <div class="report-block">
+              <h5 style="margin: 0 0 8px 0; font-size: 13px; color: #475569; font-weight: 700;">📊 Totalizações & Sumários</h5>
+              <div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de empréstimos:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">23</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de renovações:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">5</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total com atraso:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">3</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de multas:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">R$ 13</strong>
+              </div>
+            </div>
+          </div><div class="req-block keep-together"><h4 style="margin-top:16px; margin-bottom:8px; color:#0369a1;">2.3.3 Compras por fornecedor</h4><table>
+        <thead>
+          <tr>
+            <th style="width: 80px;">ID</th>
+            <th style="width: 150px;">Nome do Requisito</th>
+            <th style="width: 118px;">Ator(es)</th>
+            <th>Propósito / Explicação</th>
+          </tr>
+        </thead>
+        <tbody><tr>
+          <td><strong>RF28</strong></td>
+          <td>Compras por fornecedor</td>
+          <td>Bibliotecária</td>
+          <td>Mostrar, num período, quanto foi encomendado a cada fornecedor e quanto já chegou, para cobrar o que falta.</td>
+        </tr></tbody></table></div>
+          <div class="prototype-card keep-together" style="margin-top: 16px; margin-bottom: 24px; background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #d8b4fe; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+            <div style="border-bottom: 2px solid #8b5cf6; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <h4 style="margin: 0; color: #0f172a; font-size: 16px; font-weight: 700;">Relatório: Compras por fornecedor</h4>
+                <span style="font-size: 11px; color: #64748b;">Especificação Visual de Filtros, Colunas e Totalizações</span>
+              </div>
+              <span style="font-size: 11px; background: #f3e8ff; color: #7c3aed; padding: 3px 8px; border-radius: 4px; font-weight: 700;">Protótipo de Relatório</span>
+            </div>
+
+            
+            <div class="report-block" style="background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 16px;">
+              <h5 style="margin: 0 0 10px 0; font-size: 13px; color: #475569; font-weight: 700;">🔍 Filtros de Pesquisa / Seleção</h5>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                
+            <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Data de início</label>
+              <input type="date" value="2026-01-01" placeholder="Informe Data de início..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+            </div>
+          
+            <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Data de término</label>
+              <input type="date" value="2026-12-31" placeholder="Informe Data de término..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+            </div>
+          
+            <div class="field-group" style="display: flex; flex-direction: column; gap: 4px;">
+              <label style="font-weight: 600; font-size: 12px; color: #475569;">Filtro: Situação do pedido</label>
+              <input type="text" value="" placeholder="Informe Situação do pedido..." style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;" />
+            </div>
+          
+              </div>
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="button" style="background: #8b5cf6; color: #ffffff; padding: 6px 14px; border-radius: 4px; border: none; font-size: 12px; font-weight: 600;">Gerar Relatório</button>
+              </div>
+            </div>
+
+            <div class="report-block" style="margin-bottom: 16px;">
+              <h5 style="margin: 0 0 8px 0; font-size: 13px; color: #475569; font-weight: 700;">📋 Colunas de Exibição no Relatório</h5>
+              <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; margin: 0;">
+                <thead>
+                  <tr>
+                    <th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Fornecedor</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Pedidos</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Exemplares encomendados</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Exemplares recebidos</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Valor encomendado</th><th style="padding: 8px 10px; text-align: left; font-size: 12.5px; color: #334155; border-bottom: 2px solid #cbd5e1; background: #f8fafc;">Valor recebido</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Livraria Central</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">2</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">8</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">6</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 405</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 315</td></tr><tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Editora do Porto</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">2</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">0</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 90</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 0</td></tr><tr><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">Sebo do Campus</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">1</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 30</td><td style="padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; color: #1e293b;">R$ 30</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            
+            <div class="report-block">
+              <h5 style="margin: 0 0 8px 0; font-size: 13px; color: #475569; font-weight: 700;">📊 Totalizações & Sumários</h5>
+              <div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de pedidos:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">4</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total de exemplares recebidos:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">7</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total encomendado:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">R$ 525</strong>
+              </div><div style="background: #f3e8ff; border: 1px solid #d8b4fe; padding: 8px 14px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #6b21a8;">Total recebido:</span>
+                <strong style="font-size: 14px; color: #7c3aed;">R$ 345</strong>
+              </div>
+            </div>
+          </div><div class="req-block keep-together"><h4 style="margin-top:16px; margin-bottom:8px; color:#0369a1;">2.3.4 Histórico de alterações</h4><table>
+        <thead>
+          <tr>
+            <th style="width: 80px;">ID</th>
+            <th style="width: 150px;">Nome do Requisito</th>
+            <th style="width: 118px;">Ator(es)</th>
+            <th>Propósito / Explicação</th>
+          </tr>
+        </thead>
+        <tbody><tr>
+          <td><strong>RF29</strong></td>
           <td>Histórico de alterações</td>
           <td>Bibliotecária</td>
           <td>Mostrar quem mudou o quê e quando, com o valor antigo e o novo. O histórico é só para consulta.<div style="margin-top: 6px; font-size: 12px; color: #c2410c;"><strong>RNF:</strong> RNF04</div></td>
@@ -806,7 +959,7 @@
       <tbody><tr>
       <td><strong>RNF01</strong></td>
       <td>Desempenho</td>
-      <td>A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo.<div style="margin-top: 4px; font-size: 12px; color: #64748b;"><strong>Como se confere:</strong> Com 1.000 obras no acervo, 95% das buscas respondem nesse tempo.</div><div style="margin-top: 4px; font-size: 12px; color: #64748b;"><strong>Vale para:</strong> RF05</div></td>
+      <td>A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo.<div style="margin-top: 4px; font-size: 12px; color: #64748b;"><strong>Como se confere:</strong> Com 1.000 obras no acervo, 95% das buscas respondem nesse tempo.</div><div style="margin-top: 4px; font-size: 12px; color: #64748b;"><strong>Vale para:</strong> RF02</div></td>
     </tr><tr>
       <td><strong>RNF02</strong></td>
       <td>Implementação</td>
@@ -818,7 +971,7 @@
     </tr><tr>
       <td><strong>RNF04</strong></td>
       <td>Segurança</td>
-      <td>Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.<div style="margin-top: 4px; font-size: 12px; color: #64748b;"><strong>Como se confere:</strong> O teste de cada operação confere o registro, e o banco só deixa incluir.</div><div style="margin-top: 4px; font-size: 12px; color: #64748b;"><strong>Vale para:</strong> RF06, RF09, RF11, RF13, RF14, RF16, RF17, RF18, RF19, RF20, RF21, RF23, RF24, RF25, RF26, RF27, RF28, RF30, RF32 e RF34</div></td>
+      <td>Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.<div style="margin-top: 4px; font-size: 12px; color: #64748b;"><strong>Como se confere:</strong> O teste de cada operação confere o registro, e o banco só deixa incluir.</div><div style="margin-top: 4px; font-size: 12px; color: #64748b;"><strong>Vale para:</strong> RF03, RF04, RF06, RF07, RF08, RF09, RF10, RF11, RF12, RF13, RF14, RF15, RF16, RF17, RF18, RF19, RF20, RF21, RF23, RF25 e RF29</div></td>
     </tr></tbody></table>
     <h2>4. Regras de Negócio</h2>
     <table>
@@ -834,72 +987,72 @@
       <td><strong>RN-01</strong></td>
       <td>Restrição</td>
       <td>Aluno com multa pendente não pode retirar novo exemplar nem renovar empréstimo; a recusa informa o valor devido em reais.</td>
-      <td>RF13, RF16, RF18, RF21</td>
+      <td>RF07, RF08, RF11, RF15</td>
     </tr><tr>
       <td><strong>RN-02</strong></td>
       <td>Restrição</td>
       <td>Cada aluno pode manter no máximo 3 empréstimos ativos ao mesmo tempo.</td>
-      <td>RF13, RF18</td>
+      <td>RF01, RF07, RF11</td>
     </tr><tr>
       <td><strong>RN-03</strong></td>
       <td>Fato</td>
       <td>Todo empréstimo aponta um aluno e um exemplar físico, cada um pelo seu identificador.</td>
-      <td>RF13</td>
+      <td>RF07</td>
     </tr><tr>
       <td><strong>RN-04</strong></td>
       <td>Cálculo</td>
       <td>A multa por dia de atraso é lida de uma tabela (R$ 1,00 no início); toda mudança na tabela registra quem mudou, quando, o valor antigo e o novo.</td>
-      <td>RF20, RF23</td>
+      <td>RF14, RF16</td>
     </tr><tr>
       <td><strong>RN-05</strong></td>
       <td>Cálculo</td>
       <td>O prazo do empréstimo e da renovação é de 14 dias letivos, contados pelo calendário acadêmico.</td>
-      <td>RF13, RF16, RF18</td>
+      <td>RF07, RF08, RF11</td>
     </tr><tr>
       <td><strong>RN-06</strong></td>
       <td>Restrição</td>
       <td>Só aluno com matrícula ativa na Secretaria pode tomar empréstimo ou registrar reserva.</td>
-      <td>RF01, RF13, RF17</td>
+      <td>RF07, RF10</td>
     </tr><tr>
       <td><strong>RN-07</strong></td>
       <td>Ativador de ação</td>
       <td>O exemplar está disponível, emprestado, reservado ou baixado. Devolvido com fila de reserva na obra, ele passa a reservado, nunca a disponível, e o primeiro da fila tem 3 dias para retirá-lo.</td>
-      <td>RF11, RF13, RF14, RF16, RF18, RF19, RF20</td>
+      <td>RF06, RF07, RF08, RF09, RF11, RF12, RF13, RF14</td>
     </tr><tr>
       <td><strong>RN-08</strong></td>
       <td>Restrição</td>
       <td>A devolução, a multa e a reserva atendida são gravadas juntas ou nenhuma é. O aviso ao aluno só sai depois disso, e uma vez só por reserva.</td>
-      <td>RF20, RF30</td>
+      <td>RF14, RF23</td>
     </tr><tr>
       <td><strong>RN-09</strong></td>
       <td>Restrição</td>
       <td>Só a bibliotecária abre e opera pedidos de compra. O pedido tem um fornecedor e ao menos um item; cada item aponta uma obra já catalogada, uma quantidade inteira a partir de 1 e um preço maior que zero.</td>
-      <td>RF24</td>
+      <td>RF17</td>
     </tr><tr>
       <td><strong>RN-10</strong></td>
       <td>Restrição</td>
       <td>O pedido vai de aberto a enviado, a recebido em parte e a recebido. Só pode ser cancelado antes do primeiro recebimento.</td>
-      <td>RF25, RF26, RF27</td>
+      <td>RF18, RF19, RF20</td>
     </tr><tr>
       <td><strong>RN-11</strong></td>
       <td>Restrição</td>
       <td>No recebimento, cada exemplar é identificado pelo código de barras, único em toda a biblioteca. Só pedido enviado recebe exemplar, e nunca mais do que o encomendado: o recebimento que passaria é recusado inteiro.</td>
-      <td>RF26</td>
+      <td>RF19</td>
     </tr><tr>
       <td><strong>RN-12</strong></td>
       <td>Ativador de ação</td>
       <td>Os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares.</td>
-      <td>RF26</td>
+      <td>RF19</td>
     </tr><tr>
       <td><strong>RN-13</strong></td>
       <td>Ativador de ação</td>
       <td>Exemplar novo de obra com fila, comprado ou cadastrado à mão, vai para a reserva mais antiga: nasce reservado, com 3 dias para a retirada, e o aluno é avisado.</td>
-      <td>RF09, RF26, RF30</td>
+      <td>RF04, RF19, RF23</td>
     </tr><tr>
       <td><strong>RN-14</strong></td>
       <td>Restrição</td>
       <td>Pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue.</td>
-      <td>RF28</td>
+      <td>RF21</td>
     </tr></tbody></table>
 
     <div class="keep-together">

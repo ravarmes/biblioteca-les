@@ -75,6 +75,20 @@ parameters:
     description: Valor do cookie `lib_csrf`; obrigatório em mutações quando autenticado via cookie.
     schema:
       type: string
+  DataInicio:
+    name: dataInicio
+    in: query
+    required: true
+    description: Primeiro dia do período do relatório, incluído (ADR-0036).
+    schema:
+      $ref: ./schemas.yaml#/DateOnly
+  DataTermino:
+    name: dataTermino
+    in: query
+    required: true
+    description: Último dia do período do relatório, incluído; o período tem no máximo 366 dias (ADR-0036).
+    schema:
+      $ref: ./schemas.yaml#/DateOnly
   Limit:
     name: limit
     in: query

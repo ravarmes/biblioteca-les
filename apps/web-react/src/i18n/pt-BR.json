@@ -6,6 +6,7 @@
     "meusEmprestimos": "Meus Empréstimos e Avisos",
     "balcao": "Balcão de Circulação",
     "aquisicao": "Aquisições",
+    "relatorios": "Relatórios",
     "multaEAuditoria": "Multa e Auditoria",
     "logout": "Sair"
   },
@@ -47,6 +48,59 @@
     "recebido": "Recebido",
     "cancelado": "Cancelado",
     "encerrado": "Encerrado"
+  },
+  "relatorios": {
+    "titulo": "Relatórios",
+    "escolher": "Escolher o relatório",
+    "dataInicio": "Data de início",
+    "dataTermino": "Data de término",
+    "situacao": "Situação",
+    "todasAsSituacoes": "Todas",
+    "gerar": "Gerar relatório",
+    "gerando": "Gerando...",
+    "vazio": "Nada encontrado neste período com estes filtros.",
+    "reservas-por-aluno": {
+      "titulo": "Reservas por aluno",
+      "subtitulo": "Reservas feitas no período, de quem mais reservou a quem menos reservou.",
+      "grupo": "Aluno",
+      "total_one": "Total ({{count}} aluno)",
+      "total_other": "Total ({{count}} alunos)",
+      "colunas": {
+        "reservas": "Reservas",
+        "aguardando": "Na fila",
+        "prontas": "Prontas",
+        "concluidas": "Retiradas",
+        "expiradas": "Expiradas",
+        "canceladas": "Canceladas"
+      }
+    },
+    "obras-mais-emprestadas": {
+      "titulo": "Obras mais emprestadas",
+      "subtitulo": "Empréstimos feitos no período. Os cancelados foram enganos e não contam.",
+      "grupo": "Obra",
+      "total_one": "Total ({{count}} obra)",
+      "total_other": "Total ({{count}} obras)",
+      "colunas": {
+        "emprestimos": "Empréstimos",
+        "renovacoes": "Renovações",
+        "devolvidosComAtraso": "Devolvidos com atraso",
+        "multasCentavos": "Multas geradas"
+      }
+    },
+    "compras-por-fornecedor": {
+      "titulo": "Compras por fornecedor",
+      "subtitulo": "Pedidos abertos no período, do maior ao menor valor. Os cancelados não contam.",
+      "grupo": "Fornecedor",
+      "total_one": "Total ({{count}} fornecedor)",
+      "total_other": "Total ({{count}} fornecedores)",
+      "colunas": {
+        "pedidos": "Pedidos",
+        "exemplaresEncomendados": "Exemplares encomendados",
+        "exemplaresRecebidos": "Exemplares recebidos",
+        "valorEncomendadoCentavos": "Valor encomendado",
+        "valorRecebidoCentavos": "Valor recebido"
+      }
+    }
   },
   "aquisicao": {
     "titulo": "Aquisições",

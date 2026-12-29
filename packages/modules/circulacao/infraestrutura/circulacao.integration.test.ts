@@ -15,7 +15,9 @@ import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { Exemplar, type ExemplarProps } from "../dominio/exemplar.ts";
 import { CIRCULACAO_SCOPE, type CirculacaoRepository } from "../dominio/ports.ts";
-import { CodigoDeBarras, FixedClock } from "../dominio/objetos-de-valor.ts";
+import type { EmprestimoProps } from "../dominio/emprestimo.ts";
+import { CodigoDeBarras, Dinheiro, FixedClock, Matricula } from "../dominio/objetos-de-valor.ts";
+import { Reserva, type ReservaProps } from "../dominio/reserva.ts";
 import { InMemorySecretaria } from "./tradutor-da-secretaria.ts";
 import { CalendarioConformistaClient, gerarDiasLetivos } from "./calendario-client.ts";
 import { InMemoryCirculacaoRepository } from "./in-memory-circulacao-repo.ts";
@@ -28,6 +30,7 @@ import { criarEmprestarExemplarHandler } from "../fatias/emprestar-exemplar/hand
 import { criarReservarObraHandler } from "../fatias/reservar-obra/handler.ts";
 import { criarCadastrarExemplarHandler } from "../fatias/cadastrar-exemplar/handler.ts";
 import { criarCancelarEmprestimoHandler } from "../fatias/cancelar-emprestimo/handler.ts";
+import { criarCancelarReservaHandler } from "../fatias/cancelar-reserva/handler.ts";
 import { criarDevolverExemplarHandler } from "../fatias/devolver-exemplar/handler.ts";
 import type { CirculacaoDeps } from "../fatias/compartilhado.ts";
 
@@ -54,6 +57,103 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
 
   afterEach(async () => {
     await managed.close();
+  });
+
+  test("[9.1]-[9.3] [10.1]-[10.3] os relatórios contam igual no repositório em memória e no PostgreSQL", async () => {
+    const obraA = await semearObra(managed.db, "Redes de Computadores", "Andrew Tanenbaum");
+    const obraB = await semearObra(managed.db, "Compiladores", "Alfred Aho");
+    const secretaria = new InMemorySecretaria();
+    const ana = (await secretaria.buscarPorMatricula(Matricula.de("2026-0001")))!;
+    const bruno = (await secretaria.buscarPorMatricula(Matricula.de("2026-0002")))!;
+    const novembro = { dataInicio: "2026-11-01", dataTermino: "2026-11-30" };
+
+    const exercise = async (repo: CirculacaoRepository) => {
+      const alunoA = await repo.sincronizarAlunoDaSecretaria(ana, "2026-10-01T10:00:00.000Z");
+      const alunoB = await repo.sincronizarAlunoDaSecretaria(bruno, "2026-10-01T10:00:00.000Z");
+      const reservar = (obraId: string, alunoId: string, criadoEm: string, situacao: ReservaProps["situacao"]) =>
+        repo.inserirReserva({ ...Reserva.criar({ obraId, alunoId, nowIso: criadoEm }).props, situacao });
+      await reservar(obraA, alunoA.id, "2026-10-31T23:59:59.999Z", "expirada");
+      await reservar(obraA, alunoA.id, "2026-11-01T00:00:00.000Z", "cancelada");
+      await reservar(obraA, alunoA.id, "2026-11-15T10:00:00.000Z", "aguardando");
+      await reservar(obraB, alunoA.id, "2026-11-15T10:00:00.000Z", "concluida");
+      await reservar(obraA, alunoB.id, "2026-11-30T23:59:59.999Z", "pronta");
+      await reservar(obraB, alunoB.id, "2026-12-01T00:00:00.000Z", "aguardando");
+
+      let codigo = 0;
+      const emprestar = async (
+        obraId: string,
+        dataEmprestimo: string,
+        depois?: { devolvidoEm?: string; renovacoes?: number; situacao: EmprestimoProps["situacao"]; multa?: number },
+      ) => {
+        const t0 = `${dataEmprestimo}T10:00:00.000Z`;
+        const exemplar = await repo.inserirExemplar(Exemplar.cadastrar({ obraId, codigoDeBarras: `REL-${++codigo}` }, t0).props);
+        const aluno = (await repo.carregarAluno((await repo.sincronizarAlunoDaSecretaria({ ...ana, matricula: Matricula.de(`REL-${codigo}`) }, t0)).id))!;
+        const tomado = aluno.tomarEmprestado({ exemplarId: exemplar.id, obraId, dataEmprestimo, dataPrevista: "2026-11-30" }, t0);
+        await repo.salvarAluno(tomado.aluno, aluno.props.versao);
+        if (!depois) return;
+        const { props } = tomado.emprestimo;
+        await repo.atualizarEmprestimoComVersao(
+          {
+            ...props,
+            situacao: depois.situacao,
+            dataDevolucao: depois.devolvidoEm ?? null,
+            quantidadeRenovacoes: depois.renovacoes ?? 0,
+            versao: props.versao + 1,
+          },
+          props.versao,
+        );
+        if (depois.multa) {
+          await repo.inserirMulta({
+            id: newUuidV7(),
+            alunoId: aluno.props.id,
+            emprestimoId: props.id,
+            diasDeAtraso: 1,
+            valorDiario: Dinheiro.deCentavos(depois.multa),
+            valor: Dinheiro.deCentavos(depois.multa),
+            situacao: "pendente",
+            criadoEm: "2026-12-10T10:00:00.000Z",
+            quitadaEm: null,
+            versao: 1,
+          });
+        }
+      };
+      await emprestar(obraA, "2026-10-31");
+      await emprestar(obraA, "2026-11-01", { situacao: "devolvido", devolvidoEm: "2026-12-01", renovacoes: 2, multa: 150 });
+      await emprestar(obraA, "2026-11-30", { situacao: "devolvido", devolvidoEm: "2026-11-30" });
+      await emprestar(obraA, "2026-11-10", { situacao: "cancelado", renovacoes: 7 });
+      await emprestar(obraB, "2026-11-10");
+      await emprestar(obraB, "2026-12-01");
+
+      const porAluno = await repo.contarReservasPorAluno(novembro);
+      const porObra = await repo.contarEmprestimosPorObra(novembro);
+      return {
+        porAluno: porAluno.sort((a, b) => a.matriculaAluno.localeCompare(b.matriculaAluno)),
+        soConcluidas: await repo.contarReservasPorAluno({ ...novembro, situacao: "concluida" }),
+        porObra: porObra.sort((a, b) => b.emprestimos - a.emprestimos),
+        soAtivos: await repo.contarEmprestimosPorObra({ ...novembro, situacao: "ativo" }),
+        vazio: await repo.contarEmprestimosPorObra({ dataInicio: "2025-01-01", dataTermino: "2025-01-31" }),
+      };
+    };
+
+    const zeros = { aguardando: 0, prontas: 0, concluidas: 0, expiradas: 0, canceladas: 0 };
+    const daAna = { matriculaAluno: "2026-0001", nomeAluno: "Ana Beatriz Silva" };
+    const expected = {
+      porAluno: [
+        { ...daAna, ...zeros, reservas: 3, aguardando: 1, concluidas: 1, canceladas: 1 },
+        { matriculaAluno: "2026-0002", nomeAluno: "Bruno Costa Oliveira", ...zeros, reservas: 1, prontas: 1 },
+      ],
+      soConcluidas: [{ ...daAna, ...zeros, reservas: 1, concluidas: 1 }],
+      porObra: [
+        { obraId: obraA, emprestimos: 2, renovacoes: 2, devolvidosComAtraso: 1, multasCentavos: 150 },
+        { obraId: obraB, emprestimos: 1, renovacoes: 0, devolvidosComAtraso: 0, multasCentavos: 0 },
+      ],
+      soAtivos: [{ obraId: obraB, emprestimos: 1, renovacoes: 0, devolvidosComAtraso: 0, multasCentavos: 0 }],
+      vazio: [],
+    };
+    expect(await exercise(new InMemoryCirculacaoRepository())).toEqual(expected);
+    expect(
+      await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) => exercise(new KyselyCirculacaoRepository(trx))),
+    ).toEqual(expected);
   });
 
   test("[4.4] buscarExemplaresPorCodigosDeBarras devolve só os exemplares já cadastrados, igual no repositório em memória e no PostgreSQL", async () => {
@@ -495,6 +595,66 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
         cancelado_em: new Date("2026-12-21T10:00:00.000Z"),
       },
     ]);
+  });
+
+  test("[8.2] [8.3] cancelar reserva no PostgreSQL: o exemplar passa à próxima da fila, com aviso depois do COMMIT, e sem fila volta a disponível", async () => {
+    const { mediator, deps, mensagensEnviadas, resumoDaAna } = await umaObraComAnaAguardando();
+    const principal = aPrincipal({ role: "bibliotecaria" });
+    const [daAna] = (await resumoDaAna()).reservas;
+    const doBruno = await (async () => {
+      await mediator.send(criarDevolverExemplarHandler(deps), { codigoDeBarras: "EMP-01" }, { principal });
+      return mediator.send(criarReservarObraHandler(deps), { obraId: daAna!.obraId, matriculaAluno: "2026-0002" }, { principal });
+    })();
+    mensagensEnviadas.length = 0;
+    const cancelar = (reservaId: string, versao: number) =>
+      mediator.send(criarCancelarReservaHandler(deps), { reservaId, versao }, { principal });
+
+    // Se a transação não fecha, ninguém é avisado e a fila fica como estava.
+    const falha = new Error("falha ao gravar o exemplar");
+    const comFalha: CirculacaoDeps = {
+      ...deps,
+      repositoryFor: (trx) => {
+        const repo = kyselyCirculacaoRepository(trx);
+        repo.atualizarExemplarComVersao = async () => {
+          throw falha;
+        };
+        return repo;
+      },
+    };
+    await expect(
+      mediator.send(criarCancelarReservaHandler(comFalha), { reservaId: daAna!.id, versao: 2 }, { principal }),
+    ).rejects.toThrow(falha);
+    expect(mensagensEnviadas).toHaveLength(0);
+    expect((await resumoDaAna()).reservas[0]).toMatchObject({ situacao: "pronta", versao: 2 });
+
+    const primeira = await cancelar(daAna!.id, 2);
+    expect(primeira).toMatchObject({
+      reservaCancelada: { situacao: "cancelada", versao: 3 },
+      exemplar: { codigoDeBarras: "EMP-01", situacao: "reservado" },
+      reservaPromovida: { id: doBruno.id, situacao: "pronta", expiraEm: "2026-12-24T10:00:00.000Z" },
+    });
+    expect(mensagensEnviadas.map((mensagem) => mensagem.para)).toEqual(["bruno@alu.edu.br"]);
+
+    const segunda = await cancelar(doBruno.id, 2);
+    expect(segunda).toMatchObject({ exemplar: { situacao: "disponivel" }, reservaPromovida: null });
+    expect(mensagensEnviadas).toHaveLength(1);
+  });
+
+  test("a fila de uma obra fica presa só até o fim da transação", async () => {
+    const travas = (trx: Parameters<typeof kyselyCirculacaoRepository>[0]) =>
+      sql<{ total: number }>`SELECT COUNT(*)::int AS total FROM pg_locks WHERE locktype = 'advisory'`
+        .execute(trx)
+        .then((linhas) => linhas.rows[0]?.total);
+    await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, async (trx) => {
+      const repo = kyselyCirculacaoRepository(trx);
+      const [obra, outraObra] = [newUuidV7(), newUuidV7()];
+      await repo.bloquearFilaDaObra(obra);
+      await repo.bloquearFilaDaObra(obra);
+      expect(await travas(trx)).toBe(1);
+      await repo.bloquearFilaDaObra(outraObra);
+      expect(await travas(trx)).toBe(2);
+    });
+    expect(await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, travas)).toBe(0);
   });
 
   test("[6.2] o cancelamento só se acrescenta: a aplicação não altera, não apaga e não grava um segundo para o mesmo empréstimo", async () => {

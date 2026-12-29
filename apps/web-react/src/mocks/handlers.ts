@@ -347,6 +347,23 @@ export const handlers = [
     });
   }),
 
+  http.post("/api/v1/circulacao/reservas/:reservaId/cancelar", async ({ params, request }) => {
+    const { versao } = (await request.json()) as { versao: number };
+    const reserva = mockState.reservas.find((reserva) => reserva.id === String(params.reservaId));
+    if (!reserva) return problem(404, "not-found", "Não encontrada", "Reserva não encontrada.");
+    if (reserva.situacao !== "aguardando" && reserva.situacao !== "pronta") {
+      return problem(409, "situacao-do-exemplar-invalida", "Situação inválida", "Só uma reserva na fila ou pronta para retirada pode ser cancelada.");
+    }
+    if (versao !== reserva.versao) {
+      return problem(409, "version-conflict", "Conflito de versão", "A reserva foi alterada em paralelo; recarregue os dados.", {
+        currentVersion: reserva.versao,
+      });
+    }
+    reserva.situacao = "cancelada";
+    reserva.versao++;
+    return HttpResponse.json({ reservaCancelada: reserva, exemplar: null, reservaPromovida: null });
+  }),
+
   http.post("/api/v1/circulacao/multas/:multaId/quitar", ({ params }) => {
     const multa = mockState.multas.find((multa) => multa.id === String(params.multaId));
     if (!multa) return problem(404, "not-found", "Não encontrada", "Multa não encontrada.");

@@ -18,6 +18,7 @@ import { BalcaoPage } from "./pages/BalcaoPage.tsx";
 import { MultaEAuditoriaPage } from "./pages/MultaEAuditoriaPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { MeusEmprestimosPage } from "./pages/MeusEmprestimosPage.tsx";
+import { RelatoriosPage } from "./pages/RelatoriosPage.tsx";
 
 interface RouterContext {
   getPrincipal: () => Principal | undefined;
@@ -102,6 +103,12 @@ export function criarBibliotecaRouter(history: RouterHistory = createBrowserHist
     component: () => <ExigirBibliotecaria>{() => <AquisicaoPage />}</ExigirBibliotecaria>,
   });
 
+  const relatoriosRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/relatorios",
+    component: () => <ExigirBibliotecaria>{() => <RelatoriosPage />}</ExigirBibliotecaria>,
+  });
+
   const multaEAuditoriaRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/multa-e-auditoria",
@@ -114,6 +121,7 @@ export function criarBibliotecaRouter(history: RouterHistory = createBrowserHist
     meusEmprestimosRoute,
     balcaoRoute,
     aquisicaoRoute,
+    relatoriosRoute,
     multaEAuditoriaRoute,
   ]);
 

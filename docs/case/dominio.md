@@ -87,6 +87,7 @@ Sistemas externos:
 | Retirar exemplar reservado | Circulação | O aluno leva o exemplar que estava separado para ele. | `retirarExemplarReservado` | — |
 | Dar baixa | Circulação | Tirar do acervo um exemplar perdido ou estragado. Não é devolver. | `darBaixaEmExemplar` | retirar |
 | Cancelar empréstimo | Circulação | Desfazer um empréstimo registrado por engano. Não é devolver. | `cancelarEmprestimo` | estornar |
+| Cancelar reserva | Circulação | Desistir de uma reserva e perder o lugar na fila. Não é expirar, que é não vir buscar no prazo. | `cancelarReserva` | — |
 | Tabela de multa | Circulação | O valor cobrado por dia de atraso. | `TabelaDeMulta` | configuração |
 | ISBN | Acervo | O número que identifica a edição de uma obra. Obra antiga pode não ter. | `Isbn` | — |
 | Item do pedido | Aquisição | A obra pedida, com a quantidade e o preço combinado. | `ItemDoPedido` | livro |
@@ -109,8 +110,8 @@ stateDiagram-v2
   emprestado --> disponivel : devolver ou cancelar o empréstimo [sem fila de reserva] (RN-07)
   emprestado --> reservado : devolver ou cancelar o empréstimo [com fila de reserva] (RN-07)
   reservado --> emprestado : retirar [aluno da vez, em até 3 dias] (RN-07)
-  reservado --> disponivel : expirar reserva [ninguém mais na fila] (RN-07)
-  reservado --> reservado : expirar reserva [passa ao próximo da fila] (RN-07)
+  reservado --> disponivel : expirar ou cancelar a reserva [ninguém mais na fila] (RN-07)
+  reservado --> reservado : expirar ou cancelar a reserva [passa ao próximo da fila] (RN-07)
   disponivel --> baixado : dar baixa (RN-07)
   baixado --> [*]
 ```
