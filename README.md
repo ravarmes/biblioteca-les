@@ -172,7 +172,7 @@ biblioteca-les-main/
 │  ├─ architecture.html        Portal visual: matriz módulos × camadas e 7 quadros
 │  ├─ architecture/            Os quadros 01 a 07 (o 07 é o código por contexto) e as specs JSON dos diagramas 01 a 06
 │  ├─ case/                    O projeto no VargasCode CASE: um JSON por atividade do processo, da 01 à 05
-│  ├─ requisitos/              Documento de Requisitos (PDF e HTML) e Modelo Conceitual, exportados do CASE
+│  ├─ requisitos/              Documento de Requisitos, Modelo Conceitual, Mapa de Contexto e estados, exportados do CASE
 │  ├─ analise/                 Cronograma, casos de uso e diagrama de classes, exportados do CASE
 │  ├─ img/                     As imagens deste README
 │  └─ adr/                     35 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português; 0034 de cancelar empréstimo; 0035 do lugar da multa)

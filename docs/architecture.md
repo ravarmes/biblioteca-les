@@ -162,7 +162,7 @@ classDiagram
   Obra "1" .. "*" ItemDoPedido : obraId apenas
 ```
 
-> Em `Aquisições`, "livro" é o `ItemDoPedido` (a obra pedida, a quantidade e o preço unitário em centavos), contexto distinto de `Obra` (`acervo`) e de `Exemplar` (`circulacao`). O fornecedor é só o nome no pedido. O `Pedido` é o agregado que guarda a invariante "nunca recebe mais do que encomendou"; cada `Recebimento` é uma conferência de código de barras, tudo ou nada.
+> Na `Aquisição`, "livro" é o `ItemDoPedido` (a obra pedida, a quantidade e o preço unitário em centavos), contexto distinto de `Obra` (`acervo`) e de `Exemplar` (`circulacao`). O fornecedor é só o nome no pedido. O `Pedido` é o agregado que guarda a invariante "nunca recebe mais do que encomendou"; cada `Recebimento` é uma conferência de código de barras, tudo ou nada.
 
 ---
 

@@ -108,6 +108,9 @@
             "subConcept": "Obra",
             "linkedUseCaseIds": [
               "DCU07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -141,6 +144,9 @@
             ],
             "businessRuleIds": [
               "RN-13"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -164,6 +170,9 @@
             ],
             "businessRuleIds": [
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -288,6 +297,9 @@
               "RN-05",
               "RN-06",
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -301,6 +313,9 @@
             ],
             "businessRuleIds": [
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -326,6 +341,9 @@
               "RN-01",
               "RN-05",
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -339,6 +357,9 @@
             ],
             "businessRuleIds": [
               "RN-06"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -355,6 +376,9 @@
               "RN-02",
               "RN-05",
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -368,6 +392,9 @@
             ],
             "businessRuleIds": [
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -383,6 +410,9 @@
               "RN-04",
               "RN-07",
               "RN-08"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -396,6 +426,9 @@
             ],
             "businessRuleIds": [
               "RN-01"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -435,6 +468,9 @@
             ],
             "businessRuleIds": [
               "RN-09"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -448,6 +484,9 @@
             ],
             "businessRuleIds": [
               "RN-10"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -464,6 +503,9 @@
               "RN-11",
               "RN-12",
               "RN-13"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -477,6 +519,9 @@
             ],
             "businessRuleIds": [
               "RN-10"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -490,6 +535,9 @@
             ],
             "businessRuleIds": [
               "RN-14"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -514,6 +562,9 @@
             "businessRuleIds": [
               "RN-08",
               "RN-13"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -534,6 +585,9 @@
             "subConcept": "Catalogação de obras",
             "linkedUseCaseIds": [
               "DCU07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           }
         ],
@@ -895,20 +949,22 @@
         "category": "Implementação",
         "name": "Fronteira entre as áreas",
         "description": "Cada área do sistema só acessa os dados de outra pela interface que ela oferece.",
-        "measure": "Uma verificação automática, que roda junto com os testes, acusa a quebra."
+        "measure": "Uma verificação automática, que roda junto com os testes, acusa a quebra.",
+        "appliesToAll": true
       },
       {
         "id": "RNF03",
         "category": "Confiabilidade",
         "name": "Testes das regras",
         "description": "Os testes automatizados acusam a regra de negócio que alguém quebrar.",
-        "measure": "Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%."
+        "measure": "Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%.",
+        "appliesToAll": true
       },
       {
         "id": "RNF04",
         "category": "Segurança",
         "name": "Histórico de alterações",
-        "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.",
+        "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.",
         "measure": "O teste de cada operação confere o registro, e o banco só deixa incluir."
       }
     ],
@@ -3861,7 +3917,8 @@
         "width": 200,
         "height": 90,
         "label": "Reserva",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "aggregate root",
         "attributes": [
           {
             "id": "Reserva-a1",
@@ -3932,7 +3989,8 @@
         "width": 200,
         "height": 90,
         "label": "Aluno",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "aggregate root",
         "attributes": [
           {
             "id": "Aluno-a1",
@@ -4004,7 +4062,9 @@
         "width": 200,
         "height": 90,
         "label": "Emprestimo",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "entity",
+        "aggregateId": "classe-Aluno",
         "attributes": [
           {
             "id": "Emprestimo-a1",
@@ -4093,7 +4153,9 @@
         "width": 200,
         "height": 90,
         "label": "Cancelamento",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "value object",
+        "aggregateId": "classe-Aluno",
         "attributes": [
           {
             "id": "Cancelamento-a1",
@@ -4124,7 +4186,9 @@
         "width": 200,
         "height": 90,
         "label": "Multa",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "entity",
+        "aggregateId": "classe-Aluno",
         "attributes": [
           {
             "id": "Multa-a1",
@@ -4187,7 +4251,9 @@
         "width": 200,
         "height": 90,
         "label": "Matricula",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "value object",
+        "aggregateId": "classe-Aluno",
         "attributes": [
           {
             "id": "Matricula-a1",
@@ -4206,7 +4272,9 @@
         "width": 200,
         "height": 90,
         "label": "Email",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "value object",
+        "aggregateId": "classe-Aluno",
         "attributes": [
           {
             "id": "Email-a1",
@@ -4225,7 +4293,8 @@
         "width": 200,
         "height": 90,
         "label": "Dinheiro",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "value object",
         "attributes": [
           {
             "id": "Dinheiro-a1",
@@ -4266,7 +4335,8 @@
         "width": 200,
         "height": 90,
         "label": "Exemplar",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "aggregate root",
         "attributes": [
           {
             "id": "Exemplar-a1",
@@ -4339,7 +4409,9 @@
         "width": 200,
         "height": 90,
         "label": "CodigoDeBarras",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "value object",
+        "aggregateId": "classe-Exemplar",
         "attributes": [
           {
             "id": "CodigoDeBarras-a1",
@@ -4358,7 +4430,8 @@
         "width": 200,
         "height": 90,
         "label": "Obra",
-        "fillColor": "#bbf7d0",
+        "context": "Acervo",
+        "category": "aggregate root",
         "attributes": [
           {
             "id": "Obra-a1",
@@ -4409,7 +4482,9 @@
         "width": 200,
         "height": 90,
         "label": "TituloDaObra",
-        "fillColor": "#bbf7d0",
+        "context": "Acervo",
+        "category": "value object",
+        "aggregateId": "classe-Obra",
         "attributes": [
           {
             "id": "TituloDaObra-a1",
@@ -4428,7 +4503,9 @@
         "width": 200,
         "height": 90,
         "label": "Isbn",
-        "fillColor": "#bbf7d0",
+        "context": "Acervo",
+        "category": "value object",
+        "aggregateId": "classe-Obra",
         "attributes": [
           {
             "id": "Isbn-a1",
@@ -4447,7 +4524,8 @@
         "width": 200,
         "height": 90,
         "label": "Pedido",
-        "fillColor": "#bfdbfe",
+        "context": "Aquisição",
+        "category": "aggregate root",
         "attributes": [
           {
             "id": "Pedido-a1",
@@ -4532,7 +4610,9 @@
         "width": 200,
         "height": 90,
         "label": "ItemDoPedido",
-        "fillColor": "#bfdbfe",
+        "context": "Aquisição",
+        "category": "entity",
+        "aggregateId": "classe-Pedido",
         "attributes": [
           {
             "id": "ItemDoPedido-a1",
@@ -4590,7 +4670,9 @@
         "width": 200,
         "height": 90,
         "label": "Recebimento",
-        "fillColor": "#bfdbfe",
+        "context": "Aquisição",
+        "category": "entity",
+        "aggregateId": "classe-Pedido",
         "attributes": [
           {
             "id": "Recebimento-a1",
@@ -4621,7 +4703,8 @@
         "width": 200,
         "height": 90,
         "label": "Aviso",
-        "fillColor": "#fbcfe8",
+        "context": "Avisos",
+        "category": "aggregate root",
         "attributes": [
           {
             "id": "Aviso-a1",
@@ -4672,7 +4755,8 @@
         "width": 200,
         "height": 90,
         "label": "TabelaDeMulta",
-        "fillColor": "#fed7aa",
+        "context": "Circulação",
+        "category": "aggregate root",
         "attributes": [
           {
             "id": "TabelaDeMulta-a1",
@@ -5740,5 +5824,550 @@
       ],
       "context": "Acervo"
     }
-  ]
+  ],
+  "domainModel": {
+    "subdomains": [
+      {
+        "id": "subdominio-1",
+        "name": "Circulação",
+        "responsibility": "Emprestar, devolver, renovar, reservar e multar: o que acontece no balcão.",
+        "type": "Principal",
+        "justification": "Reúne as regras próprias desta biblioteca, da RN-01 à RN-08 e a RN-13."
+      },
+      {
+        "id": "subdominio-2",
+        "name": "Acervo",
+        "responsibility": "Catalogar as obras e encontrá-las.",
+        "type": "De suporte",
+        "justification": "A Circulação precisa dele, mas é cadastro e consulta, sem regra que diferencie esta biblioteca."
+      },
+      {
+        "id": "subdominio-3",
+        "name": "Aquisição",
+        "responsibility": "Comprar exemplares novos, do pedido ao fornecedor até a caixa conferida.",
+        "type": "De suporte",
+        "justification": "Abastece a Circulação. Tem regras, mas são as de qualquer compra."
+      },
+      {
+        "id": "subdominio-4",
+        "name": "Avisos",
+        "responsibility": "Avisar o aluno, por e-mail, de que o exemplar reservado o espera.",
+        "type": "De suporte",
+        "justification": "Apoia a reserva. O cuidado é não mandar o mesmo aviso duas vezes."
+      },
+      {
+        "id": "subdominio-5",
+        "name": "Auditoria",
+        "responsibility": "Guardar quem mudou o quê e quando.",
+        "type": "Genérico",
+        "justification": "É igual em qualquer sistema. É feita em casa porque o registro é gravado junto com a mudança."
+      },
+      {
+        "id": "subdominio-6",
+        "name": "Login da universidade",
+        "responsibility": "Dizer quem é a pessoa que entrou no sistema.",
+        "type": "Genérico",
+        "justification": "É igual em qualquer sistema e já existe na universidade: não se constrói de novo."
+      },
+      {
+        "id": "subdominio-7",
+        "name": "Envio de e-mail",
+        "responsibility": "Entregar a mensagem na caixa do aluno.",
+        "type": "Genérico",
+        "justification": "É igual em qualquer sistema: usa-se um serviço pronto."
+      }
+    ],
+    "contexts": [
+      {
+        "id": "contexto-1",
+        "name": "Circulação",
+        "subdomainId": "subdominio-1",
+        "owns": "O aluno, com os empréstimos e as multas dele, os exemplares, as reservas e o valor diário da multa.",
+        "doesNotOwn": "O título, os autores e o ISBN da obra, que são do Acervo; o cadastro do aluno, que é da Secretaria.",
+        "color": "#fed7aa"
+      },
+      {
+        "id": "contexto-2",
+        "name": "Acervo",
+        "subdomainId": "subdominio-2",
+        "owns": "As obras, com título, autores, assunto e ISBN, e a busca.",
+        "doesNotOwn": "Os exemplares: quantos existem e onde estão é assunto da Circulação.",
+        "color": "#bbf7d0"
+      },
+      {
+        "id": "contexto-3",
+        "name": "Aquisição",
+        "subdomainId": "subdominio-3",
+        "owns": "Os pedidos de compra, com os itens, os recebimentos e o nome do fornecedor.",
+        "doesNotOwn": "A obra pedida, que é do Acervo; o exemplar depois de recebido, que é da Circulação.",
+        "color": "#bfdbfe"
+      },
+      {
+        "id": "contexto-4",
+        "name": "Avisos",
+        "subdomainId": "subdominio-4",
+        "owns": "Os avisos enviados e a garantia de um aviso só por reserva.",
+        "doesNotOwn": "A fila de reserva e o prazo de retirada, que são da Circulação.",
+        "color": "#fbcfe8"
+      },
+      {
+        "id": "contexto-5",
+        "name": "Auditoria",
+        "subdomainId": "subdominio-5",
+        "owns": "O histórico de alterações, que só cresce.",
+        "doesNotOwn": "O valor atual das coisas: cada contexto guarda o seu.",
+        "color": "#e2e8f0"
+      }
+    ],
+    "externalSystems": [
+      {
+        "id": "externo-1",
+        "name": "Secretaria Acadêmica",
+        "description": "Sistema da universidade que tem o cadastro dos alunos e a situação da matrícula."
+      },
+      {
+        "id": "externo-2",
+        "name": "Calendário Acadêmico",
+        "description": "Sistema da universidade que publica os dias letivos."
+      },
+      {
+        "id": "externo-3",
+        "name": "Serviço de e-mail",
+        "description": "Entrega as mensagens que os Avisos mandam."
+      }
+    ],
+    "relations": [
+      {
+        "id": "ligacao-1",
+        "supplierId": "externo-1",
+        "consumerId": "contexto-1",
+        "form": "Camada anticorrupção",
+        "channel": "Pergunta",
+        "passes": "matrícula, nome, e-mail e situação do aluno",
+        "reason": "Os nomes da Secretaria são outros (discente, sit_matricula). A tradução fica na borda, e uma mudança lá não entra no agregado Aluno."
+      },
+      {
+        "id": "ligacao-2",
+        "supplierId": "externo-2",
+        "consumerId": "contexto-1",
+        "teams": "Conformista",
+        "channel": "Pergunta",
+        "passes": "dias letivos",
+        "reason": "A lista de datas já serve como vem para contar os 14 dias do prazo: traduzir não traria ganho."
+      },
+      {
+        "id": "ligacao-3",
+        "supplierId": "contexto-2",
+        "consumerId": "contexto-1",
+        "teams": "Cliente e fornecedor",
+        "form": "Serviço de host aberto",
+        "channel": "Pergunta",
+        "passes": "título da obra",
+        "reason": "O balcão mostra o título do exemplar. A Circulação guarda só o obraId e pergunta o resto."
+      },
+      {
+        "id": "ligacao-4",
+        "supplierId": "contexto-2",
+        "consumerId": "contexto-3",
+        "teams": "Cliente e fornecedor",
+        "form": "Serviço de host aberto",
+        "channel": "Pergunta",
+        "passes": "se a obra pedida existe, e o título dela",
+        "reason": "Só se compra exemplar de obra catalogada (RN-09)."
+      },
+      {
+        "id": "ligacao-5",
+        "supplierId": "contexto-3",
+        "consumerId": "contexto-1",
+        "teams": "Cliente e fornecedor",
+        "form": "Linguagem publicada",
+        "channel": "Aviso",
+        "passes": "ExemplaresRecebidos v1",
+        "reason": "Quem cadastra o exemplar é a Circulação. A compra não espera por ela para terminar (RN-12)."
+      },
+      {
+        "id": "ligacao-6",
+        "supplierId": "contexto-1",
+        "consumerId": "contexto-4",
+        "teams": "Cliente e fornecedor",
+        "form": "Linguagem publicada",
+        "channel": "Aviso",
+        "passes": "ExemplarDevolvido v1 e ExemplarNovoReservado v1",
+        "reason": "O e-mail só sai depois que a devolução está gravada, e uma falha nele não a desfaz (RN-08)."
+      },
+      {
+        "id": "ligacao-7",
+        "supplierId": "externo-3",
+        "consumerId": "contexto-4",
+        "form": "Camada anticorrupção",
+        "channel": "Pergunta",
+        "passes": "entrega da mensagem",
+        "reason": "O contexto fala com uma porta própria: trocar de serviço não muda a regra do aviso."
+      },
+      {
+        "id": "ligacao-8",
+        "supplierId": "contexto-5",
+        "consumerId": "contexto-1",
+        "form": "Serviço de host aberto",
+        "passes": "registro da mudança: quem, quando, antes e depois",
+        "reason": "O registro é gravado junto com a mudança. Acervo, Aquisição e Avisos usam a Auditoria do mesmo jeito; o mapa mostra uma seta só para ficar legível."
+      }
+    ],
+    "glossary": [
+      {
+        "id": "termo-1",
+        "term": "Aluno",
+        "context": "Circulação",
+        "meaning": "Quem pega livro emprestado e reserva. O cadastro é da Secretaria acadêmica; a biblioteca só o consulta.",
+        "codeName": "Aluno",
+        "forbidden": "usuário, leitor, discente"
+      },
+      {
+        "id": "termo-2",
+        "term": "Obra",
+        "context": "Acervo",
+        "meaning": "O livro como título: o que se busca no catálogo. Não é a cópia que está na estante.",
+        "codeName": "Obra",
+        "forbidden": "livro, título"
+      },
+      {
+        "id": "termo-3",
+        "term": "Exemplar",
+        "context": "Circulação",
+        "meaning": "A cópia física de uma obra, com um código de barras só dela. É o que sai da biblioteca.",
+        "codeName": "Exemplar",
+        "forbidden": "livro, cópia, volume"
+      },
+      {
+        "id": "termo-4",
+        "term": "Empréstimo",
+        "context": "Circulação",
+        "meaning": "O período em que um exemplar está com um aluno, da saída até a devolução.",
+        "codeName": "Emprestimo",
+        "forbidden": "locação, saída"
+      },
+      {
+        "id": "termo-5",
+        "term": "Reserva",
+        "context": "Circulação",
+        "meaning": "O lugar de um aluno na fila de uma obra sem exemplar disponível.",
+        "codeName": "Reserva",
+        "forbidden": "fila, espera"
+      },
+      {
+        "id": "termo-6",
+        "term": "Devolução",
+        "context": "Circulação",
+        "meaning": "A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa.",
+        "codeName": "devolverExemplar",
+        "forbidden": "entrega, baixa"
+      },
+      {
+        "id": "termo-7",
+        "term": "Multa",
+        "context": "Circulação",
+        "meaning": "O valor que o aluno deve por devolver com atraso.",
+        "codeName": "Multa",
+        "forbidden": "taxa, débito"
+      },
+      {
+        "id": "termo-8",
+        "term": "Aquisição de exemplares",
+        "context": "Aquisição",
+        "meaning": "A compra de exemplares novos, do pedido ao fornecedor até a chegada da caixa.",
+        "codeName": "Pedido",
+        "forbidden": "compra, encomenda"
+      },
+      {
+        "id": "termo-9",
+        "term": "Aviso",
+        "context": "Avisos",
+        "meaning": "O e-mail que diz ao aluno que o exemplar reservado o espera no balcão.",
+        "codeName": "Aviso",
+        "forbidden": "notificação, alerta"
+      },
+      {
+        "id": "termo-10",
+        "term": "Catalogação de obras",
+        "context": "Acervo",
+        "meaning": "O registro de um título novo no catálogo, antes de existir exemplar dele.",
+        "codeName": "catalogarObra",
+        "forbidden": "cadastro de livro"
+      },
+      {
+        "id": "termo-11",
+        "term": "Código de barras",
+        "context": "Circulação",
+        "meaning": "O número da etiqueta, que identifica o exemplar no balcão.",
+        "codeName": "CodigoDeBarras",
+        "forbidden": "tombo"
+      },
+      {
+        "id": "termo-12",
+        "term": "Matrícula",
+        "context": "Circulação",
+        "meaning": "O número que identifica o aluno na universidade.",
+        "codeName": "Matricula",
+        "forbidden": "RA"
+      },
+      {
+        "id": "termo-13",
+        "term": "Emprestar exemplar",
+        "context": "Circulação",
+        "meaning": "Entregar um exemplar ao aluno, com prazo.",
+        "codeName": "emprestarExemplar"
+      },
+      {
+        "id": "termo-14",
+        "term": "Retirar exemplar reservado",
+        "context": "Circulação",
+        "meaning": "O aluno leva o exemplar que estava separado para ele.",
+        "codeName": "retirarExemplarReservado"
+      },
+      {
+        "id": "termo-15",
+        "term": "Dar baixa",
+        "context": "Circulação",
+        "meaning": "Tirar do acervo um exemplar perdido ou estragado. Não é devolver.",
+        "codeName": "darBaixaEmExemplar",
+        "forbidden": "retirar"
+      },
+      {
+        "id": "termo-16",
+        "term": "Cancelar empréstimo",
+        "context": "Circulação",
+        "meaning": "Desfazer um empréstimo registrado por engano. Não é devolver.",
+        "codeName": "cancelarEmprestimo",
+        "forbidden": "estornar"
+      },
+      {
+        "id": "termo-17",
+        "term": "Tabela de multa",
+        "context": "Circulação",
+        "meaning": "O valor cobrado por dia de atraso.",
+        "codeName": "TabelaDeMulta",
+        "forbidden": "configuração"
+      },
+      {
+        "id": "termo-18",
+        "term": "ISBN",
+        "context": "Acervo",
+        "meaning": "O número que identifica a edição de uma obra. Obra antiga pode não ter.",
+        "codeName": "Isbn"
+      },
+      {
+        "id": "termo-19",
+        "term": "Item do pedido",
+        "context": "Aquisição",
+        "meaning": "A obra pedida, com a quantidade e o preço combinado.",
+        "codeName": "ItemDoPedido",
+        "forbidden": "livro"
+      },
+      {
+        "id": "termo-20",
+        "term": "Recebimento",
+        "context": "Aquisição",
+        "meaning": "A conferência de uma caixa que chegou, código por código.",
+        "codeName": "Recebimento",
+        "forbidden": "entrega"
+      }
+    ],
+    "stateMachines": [
+      {
+        "id": "maquina-1",
+        "entity": "Exemplar",
+        "context": "Circulação",
+        "states": [
+          {
+            "id": "estado-1-1",
+            "name": "disponivel"
+          },
+          {
+            "id": "estado-1-2",
+            "name": "emprestado"
+          },
+          {
+            "id": "estado-1-3",
+            "name": "reservado"
+          },
+          {
+            "id": "estado-1-4",
+            "name": "baixado"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "transicao-1-1",
+            "to": "estado-1-1",
+            "event": "cadastrar exemplar",
+            "condition": "obra sem fila de reserva"
+          },
+          {
+            "id": "transicao-1-2",
+            "to": "estado-1-3",
+            "event": "cadastrar exemplar",
+            "condition": "obra com fila de reserva",
+            "rules": "RN-13"
+          },
+          {
+            "id": "transicao-1-3",
+            "from": "estado-1-1",
+            "to": "estado-1-2",
+            "event": "emprestar",
+            "condition": "matrícula ativa, sem multa, menos de 3 empréstimos",
+            "rules": "RN-01, RN-02, RN-06"
+          },
+          {
+            "id": "transicao-1-4",
+            "from": "estado-1-2",
+            "to": "estado-1-1",
+            "event": "devolver ou cancelar o empréstimo",
+            "condition": "sem fila de reserva",
+            "rules": "RN-07"
+          },
+          {
+            "id": "transicao-1-5",
+            "from": "estado-1-2",
+            "to": "estado-1-3",
+            "event": "devolver ou cancelar o empréstimo",
+            "condition": "com fila de reserva",
+            "rules": "RN-07"
+          },
+          {
+            "id": "transicao-1-6",
+            "from": "estado-1-3",
+            "to": "estado-1-2",
+            "event": "retirar",
+            "condition": "aluno da vez, em até 3 dias",
+            "rules": "RN-07"
+          },
+          {
+            "id": "transicao-1-7",
+            "from": "estado-1-3",
+            "to": "estado-1-1",
+            "event": "expirar reserva",
+            "condition": "ninguém mais na fila",
+            "rules": "RN-07"
+          },
+          {
+            "id": "transicao-1-8",
+            "from": "estado-1-3",
+            "to": "estado-1-3",
+            "event": "expirar reserva",
+            "condition": "passa ao próximo da fila",
+            "rules": "RN-07"
+          },
+          {
+            "id": "transicao-1-9",
+            "from": "estado-1-1",
+            "to": "estado-1-4",
+            "event": "dar baixa",
+            "rules": "RN-07"
+          }
+        ]
+      },
+      {
+        "id": "maquina-2",
+        "entity": "Pedido",
+        "context": "Aquisição",
+        "states": [
+          {
+            "id": "estado-2-1",
+            "name": "aberto"
+          },
+          {
+            "id": "estado-2-2",
+            "name": "enviado"
+          },
+          {
+            "id": "estado-2-3",
+            "name": "recebido em parte"
+          },
+          {
+            "id": "estado-2-4",
+            "name": "recebido"
+          },
+          {
+            "id": "estado-2-5",
+            "name": "cancelado"
+          },
+          {
+            "id": "estado-2-6",
+            "name": "encerrado"
+          }
+        ],
+        "transitions": [
+          {
+            "id": "transicao-2-1",
+            "to": "estado-2-1",
+            "event": "abrir pedido",
+            "condition": "ao menos um item, de obra catalogada",
+            "rules": "RN-09"
+          },
+          {
+            "id": "transicao-2-2",
+            "from": "estado-2-1",
+            "to": "estado-2-2",
+            "event": "enviar ao fornecedor",
+            "rules": "RN-10"
+          },
+          {
+            "id": "transicao-2-3",
+            "from": "estado-2-1",
+            "to": "estado-2-5",
+            "event": "cancelar",
+            "rules": "RN-10"
+          },
+          {
+            "id": "transicao-2-4",
+            "from": "estado-2-2",
+            "to": "estado-2-5",
+            "event": "cancelar",
+            "condition": "nada recebido",
+            "rules": "RN-10"
+          },
+          {
+            "id": "transicao-2-5",
+            "from": "estado-2-2",
+            "to": "estado-2-3",
+            "event": "receber",
+            "condition": "ainda falta exemplar",
+            "rules": "RN-10, RN-11"
+          },
+          {
+            "id": "transicao-2-6",
+            "from": "estado-2-2",
+            "to": "estado-2-4",
+            "event": "receber",
+            "condition": "não falta nada",
+            "rules": "RN-10, RN-11"
+          },
+          {
+            "id": "transicao-2-7",
+            "from": "estado-2-3",
+            "to": "estado-2-3",
+            "event": "receber",
+            "condition": "ainda falta exemplar",
+            "rules": "RN-11"
+          },
+          {
+            "id": "transicao-2-8",
+            "from": "estado-2-3",
+            "to": "estado-2-4",
+            "event": "receber",
+            "condition": "não falta nada",
+            "rules": "RN-10, RN-11"
+          },
+          {
+            "id": "transicao-2-9",
+            "from": "estado-2-3",
+            "to": "estado-2-6",
+            "event": "encerrar",
+            "condition": "o fornecedor não vai completar",
+            "rules": "RN-14"
+          }
+        ]
+      }
+    ]
+  }
 }

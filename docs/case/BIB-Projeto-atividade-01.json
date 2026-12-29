@@ -77,7 +77,10 @@
             "actor": "Bibliotecária",
             "purpose": "Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada.",
             "subConcept": "Obra",
-            "linkedUseCaseIds": []
+            "linkedUseCaseIds": [],
+            "supplementaryIds": [
+              "RNF04"
+            ]
           },
           {
             "id": "RF07",
@@ -104,6 +107,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-13"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -123,6 +129,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -243,6 +252,9 @@
               "RN-05",
               "RN-06",
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -254,6 +266,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -275,6 +290,9 @@
               "RN-01",
               "RN-05",
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -286,6 +304,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-06"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -300,6 +321,9 @@
               "RN-02",
               "RN-05",
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -311,6 +335,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-07"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -324,6 +351,9 @@
               "RN-04",
               "RN-07",
               "RN-08"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -335,6 +365,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-01"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -368,6 +401,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-09"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -379,6 +415,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-10"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -393,6 +432,9 @@
               "RN-11",
               "RN-12",
               "RN-13"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -404,6 +446,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-10"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -415,6 +460,9 @@
             "linkedUseCaseIds": [],
             "businessRuleIds": [
               "RN-14"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -435,6 +483,9 @@
             "businessRuleIds": [
               "RN-08",
               "RN-13"
+            ],
+            "supplementaryIds": [
+              "RNF04"
             ]
           },
           {
@@ -451,7 +502,10 @@
             "actor": "Bibliotecária",
             "purpose": "Registrar um título novo no catálogo, com o formulário da Obra. Dois títulos não repetem o mesmo ISBN.",
             "subConcept": "Catalogação de obras",
-            "linkedUseCaseIds": []
+            "linkedUseCaseIds": [],
+            "supplementaryIds": [
+              "RNF04"
+            ]
           }
         ],
         "conceptFields": {
@@ -808,20 +862,22 @@
         "category": "Implementação",
         "name": "Fronteira entre as áreas",
         "description": "Cada área do sistema só acessa os dados de outra pela interface que ela oferece.",
-        "measure": "Uma verificação automática, que roda junto com os testes, acusa a quebra."
+        "measure": "Uma verificação automática, que roda junto com os testes, acusa a quebra.",
+        "appliesToAll": true
       },
       {
         "id": "RNF03",
         "category": "Confiabilidade",
         "name": "Testes das regras",
         "description": "Os testes automatizados acusam a regra de negócio que alguém quebrar.",
-        "measure": "Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%."
+        "measure": "Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%.",
+        "appliesToAll": true
       },
       {
         "id": "RNF04",
         "category": "Segurança",
         "name": "Histórico de alterações",
-        "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.",
+        "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.",
         "measure": "O teste de cada operação confere o registro, e o banco só deixa incluir."
       }
     ],
@@ -919,8 +975,7 @@
         "Nome",
         "E-mail",
         "Situação da matrícula"
-      ],
-      "context": "Circulação"
+      ]
     },
     {
       "id": "conceito-02",
@@ -932,8 +987,7 @@
         "Autores",
         "Assunto",
         "ISBN"
-      ],
-      "context": "Acervo"
+      ]
     },
     {
       "id": "conceito-03",
@@ -944,8 +998,7 @@
         "Código de barras",
         "Obra",
         "Situação"
-      ],
-      "context": "Circulação"
+      ]
     },
     {
       "id": "conceito-04",
@@ -957,8 +1010,7 @@
         "Exemplar",
         "Data do empréstimo",
         "Data prevista"
-      ],
-      "context": "Circulação"
+      ]
     },
     {
       "id": "conceito-05",
@@ -970,8 +1022,7 @@
         "Obra",
         "Situação",
         "Prazo para retirar"
-      ],
-      "context": "Circulação"
+      ]
     },
     {
       "id": "conceito-06",
@@ -982,8 +1033,7 @@
         "Exemplar",
         "Data da devolução",
         "Dias de atraso"
-      ],
-      "context": "Circulação"
+      ]
     },
     {
       "id": "conceito-07",
@@ -995,8 +1045,7 @@
         "Valor diário",
         "Valor",
         "Situação"
-      ],
-      "context": "Circulação"
+      ]
     },
     {
       "id": "conceito-08",
@@ -1007,8 +1056,7 @@
         "Fornecedor",
         "Itens",
         "Situação"
-      ],
-      "context": "Aquisição"
+      ]
     },
     {
       "id": "conceito-09",
@@ -1019,8 +1067,7 @@
         "Destinatário",
         "Assunto",
         "Mensagem"
-      ],
-      "context": "Avisos"
+      ]
     },
     {
       "id": "conceito-10",
@@ -1032,8 +1079,7 @@
         "Autores",
         "Assunto",
         "ISBN"
-      ],
-      "context": "Acervo"
+      ]
     }
   ]
 }

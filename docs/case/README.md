@@ -7,10 +7,22 @@ você abrir na ferramenta e comparar com o seu, e o que a ferramenta exporta del
 | Atividade | O projeto até ali | O que a ferramenta exporta |
 |---|---|---|
 | 01 · Levantar Requisitos | [`BIB-Projeto-atividade-01.json`](BIB-Projeto-atividade-01.json) | [Documento de Requisitos em PDF](../requisitos/BIB-DocumentoDeRequisitos.pdf) e [em HTML](https://ravarmes.github.io/biblioteca-les/requisitos/BIB-DocumentoDeRequisitos.html) |
-| 02 · Modelar o Domínio | [`BIB-Projeto-atividade-02.json`](BIB-Projeto-atividade-02.json) | [Modelo Conceitual](../requisitos/BIB-ModeloConceitual.png) |
+| 02 · Modelar o Domínio | [`BIB-Projeto-atividade-02.json`](BIB-Projeto-atividade-02.json) | [Modelo Conceitual](../requisitos/BIB-ModeloConceitual.png), [Mapa de Contexto](../requisitos/BIB-MapaDeContexto.png) e os estados do [Exemplar](../requisitos/BIB-Estados-Exemplar.png) e do [Pedido](../requisitos/BIB-Estados-Pedido.png) |
 | 03 · Elaborar Cronograma do Projeto | [`BIB-Projeto-atividade-03.json`](BIB-Projeto-atividade-03.json) | [Cronograma](../analise/BIB-Cronograma.pdf) |
 | 04 · Elaborar Casos de Uso | [`BIB-Projeto-atividade-04.json`](BIB-Projeto-atividade-04.json) | [Descrição dos Casos de Uso](../analise/BIB-DescricaoDosCasosDeUso.pdf) e [Diagrama de Casos de Uso](../analise/BIB-DiagramaDeCasosDeUso.png) |
-| 05 · Elaborar Diagrama de Classes | [`BIB-Projeto.json`](BIB-Projeto.json), o projeto completo | [Diagrama de Classes](../analise/BIB-DiagramaDeClasses.png), que vai com a [classificação das classes](../analise/BIB-ClassificacaoDasClasses.md), escrita à parte |
+| 05 · Elaborar Diagrama de Classes | [`BIB-Projeto.json`](BIB-Projeto.json), o projeto completo | [Diagrama de Classes](../analise/BIB-DiagramaDeClasses.png) |
+
+Do projeto completo saem também três documentos em Markdown, que um agente de IA lê melhor do que um PDF ou uma imagem. No seu projeto,
+quem os escreve é o comando `npm run specs` do [esqueleto](https://github.com/ravarmes/curso-les-esqueleto):
+
+| O que você escreve no CASE | O documento gerado |
+|---|---|
+| Documento de Requisitos | [`docs/requisitos/requisitos.md`](../requisitos/requisitos.md) |
+| Modelo de Domínio | [`docs/case/dominio.md`](dominio.md) |
+| Diagrama de Classes | [`docs/analise/classes.md`](../analise/classes.md) |
+
+No seu projeto o segundo fica em `docs/dominio.md`. Aqui esse nome já era de um documento mais antigo, escrito à mão, que também conta onde
+cada regra mora no código.
 
 ## Como abrir um dos arquivos
 
@@ -34,6 +46,23 @@ Regra de negócio e requisito não funcional ficam em listas separadas. A regra 
 manter no máximo 3 empréstimos ativos" é a `RN-02`. Ela é escrita uma vez, na seção 4 do Documento de Requisitos, e os requisitos e os
 critérios de aceite apontam para ela pelo número. O requisito não funcional diz como o sistema se comporta, traz a medida que o
 confere e fica na seção 3: o tempo de resposta da busca é o `RNF01`.
+
+Cada requisito não funcional diz para o que vale. O `RNF01`, da busca em 1 segundo, vale para um requisito, o `RF05`, Buscar obras. O
+`RNF04`, do histórico de alterações, vale para os 20 requisitos que mudam alguma coisa ou mostram o histórico. O `RNF02`, da fronteira entre
+as áreas, e o `RNF03`, dos testes, valem para o sistema todo: não há requisito que escape deles. A ligação serve na hora de
+construir: a spec de cada caso de uso traz os requisitos não funcionais que ele precisa atender.
+
+Os contextos nascem na atividade 02. Por isso o arquivo da atividade 01 tem os conceitos sem contexto, e do segundo em diante cada
+conceito, termo, caso de uso e classe diz de qual ele é. São cinco: Circulação, Acervo, Aquisição, Avisos e Auditoria.
+
+No diagrama de classes, a cor vem do contexto e o agregado é escolhido em cada classe. `Emprestimo` e `Multa` são do agregado `Aluno`, e
+`Cancelamento` acompanha o empréstimo que foi cancelado; `ItemDoPedido` e `Recebimento` são do agregado `Pedido`. `Dinheiro` não tem
+agregado, porque serve à `Multa` e à `TabelaDeMulta`. A Aquisição também usa `Dinheiro` e `CodigoDeBarras`, mas com classes próprias: um
+contexto não importa o domínio do outro. O diagrama mostra só as da Circulação.
+
+Toda raiz de agregado e toda entidade tem `id`; objeto de valor não tem. Quem aponta para outra classe guarda uma cópia do `id` dela: o
+`obraId` do `Exemplar` é o `id` da `Obra`. Como a `Obra` é de outro contexto, o Acervo, não há linha no diagrama nem chave estrangeira no
+banco ([ADR-0016](../adr/0016-fronteira-no-banco-schema-e-role-por-modulo.md)).
 
 O cronograma é um exemplo: as pessoas, as horas e os valores são inventados, e a ferramenta conta os dias de segunda a sexta,
 sem descontar os feriados.

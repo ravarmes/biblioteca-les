@@ -22,7 +22,7 @@ Consolidação completa do modelo estratégico definido no **Capítulo 1** do cu
 - **RNF-01 (Desempenho na busca)**: busca por título, autor, assunto ou ISBN no próprio banco do acervo (ADR-0005) responde em **≤ 1 segundo**.
 - **RNF-02 (Fronteiras verificáveis)**: fronteiras entre módulos checadas estaticamente (`dependency-cruiser`) e no PostgreSQL (schema + role dedicada por módulo, sem FK cruzada entre schemas).
 - **RNF-03 (Qualidade e mutação)**: nota de mutação **≥ 80%** no domínio e nas fatias de aplicação; 100% dos critérios `[n.n]` cobertos por testes automatizados.
-- **RNF-04 (Auditabilidade)**: alterações de tabela de multa, mutações de circulação/acervo/avisos e tentativas negadas de autorização gravadas de forma append-only em `auditoria.eventos`.
+- **RNF-04 (Auditabilidade)**: alterações de tabela de multa, mutações de circulação/acervo/aquisição/avisos e tentativas negadas de autorização gravadas de forma append-only em `auditoria.eventos`.
 
 ---
 
@@ -54,7 +54,7 @@ Consolidação completa do modelo estratégico definido no **Capítulo 1** do cu
 | **Circulação (`circulacao`)** | Emprestar, devolver, renovar, cancelar o empréstimo registrado por engano, reservar, retirar reserva, calcular e quitar multas, validar regras do balcão e cadastrar o exemplar novo atendendo a fila | **Principal (Core)** | Reúne o diferencial e as regras próprias da biblioteca (RN-01 a RN-08 e RN-13) |
 | **Acervo (`acervo`)** | Catalogar obras (`Obra`), indexar e buscar no catálogo | **De Suporte** | Necessário para a Circulação, porém é cadastro/consulta sem regras concorrentes complexas |
 | **Avisos (`avisos`)** | Receber notificações de retorno de reserva e de exemplar novo reservado e enviar e-mail sem duplicidade | **De Suporte** | Apoia RF-04 e encapsula idempotência sobre serviço externo de envio |
-| **Aquisições (`aquisicao`)** | Pedido de compra a fornecedor (`Pedido`, `ItemDoPedido`), recebimento pelo código de barras (`Recebimento`) e entrega dos exemplares novos à Circulação | **De Suporte (implementada, spec 006)** | Mapeada no modelo estratégico (`ItemDoPedido` separado de `Obra` e `Exemplar`) e implementada como o sexto módulo (RN-09 a RN-14, RF-06); suporta a Circulação sem ter as regras do balcão |
+| **Aquisição (`aquisicao`)** | Pedido de compra a fornecedor (`Pedido`, `ItemDoPedido`), recebimento pelo código de barras (`Recebimento`) e entrega dos exemplares novos à Circulação | **De Suporte (implementada, spec 006)** | Mapeada no modelo estratégico (`ItemDoPedido` separado de `Obra` e `Exemplar`) e implementada como o sexto módulo (RN-09 a RN-14, RF-06); suporta a Circulação sem ter as regras do balcão |
 | **Auditoria (`auditoria`)** | Trilha imutável de quem fez o quê e quando | **Genérico feito em casa** | Transversal simples: `auditoria` aproveita o mediador transversal e `auditoria.eventos` |
 | **Autenticação / E-mail SMTP** | Identidade universitária (ADR-0002) e transporte de e-mail | **Genérico de fora** | Envolvido atrás de portas/adaptadores (`Authenticator`, `EnvioDeEmailPort`) |
 
@@ -64,7 +64,7 @@ Consolidação completa do modelo estratégico definido no **Capítulo 1** do cu
 
 A mesma palavra do cotidiano do balcão muda de sentido conforme o contexto:
 
-- Em **Aquisições (`aquisicao`)**: "livro" é o **item do pedido** (`ItemDoPedido`): a obra pedida (por `obraId`), a quantidade e o preço unitário em centavos. O **pedido de compra** (`Pedido`) é feito a um **fornecedor**, que é só o nome (`nomeFornecedor`, sem cadastro de fornecedores), e tem ao menos um item. O **recebimento** (`Recebimento`) é a conferência de uma caixa que chegou: os códigos de barras lidos, um por exemplar. Aqui o "exemplar" ainda é só um código lido; ele vira `Exemplar` na Circulação.
+- Na **Aquisição (`aquisicao`)**: "livro" é o **item do pedido** (`ItemDoPedido`): a obra pedida (por `obraId`), a quantidade e o preço unitário em centavos. O **pedido de compra** (`Pedido`) é feito a um **fornecedor**, que é só o nome (`nomeFornecedor`, sem cadastro de fornecedores), e tem ao menos um item. O **recebimento** (`Recebimento`) é a conferência de uma caixa que chegou: os códigos de barras lidos, um por exemplar. Aqui o "exemplar" ainda é só um código lido; ele vira `Exemplar` na Circulação.
 - No **Acervo (`acervo`)**: "livro" é a **obra** catalogada com título, autores, assunto e ISBN (`Obra`). A palavra "exemplar" não pertence às tabelas do Acervo.
 - Na **Circulação (`circulacao`)**: "livro" vira o **exemplar físico** com código de barras e ciclo de vida (`Exemplar { id, obraId, codigoDeBarras, situacao, versao }`), emprestado dentro da conta do **aluno** (`Aluno`). A Circulação consulta o título da obra apenas sob demanda via `AcervoFacade.buscarObra(obraId)` sem duplicar tabelas do Acervo.
 - Na **Secretaria (sistema externo)**: aluno é o registro bruto `discente` (`ra`, `nome_civil`, `sit_matricula`, `cod_curso`), traduzido pela camada anticorrupção para `AlunoDaSecretaria { matricula, nome, situacaoMatricula, codigoCurso }`.
