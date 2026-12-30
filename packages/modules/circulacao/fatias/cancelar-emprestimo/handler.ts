@@ -5,6 +5,7 @@ import { Emprestimo } from "../../dominio/emprestimo.ts";
 import { Exemplar } from "../../dominio/exemplar.ts";
 import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
 import {
+  buscarExemplarDoEmprestimo,
   type CirculacaoDeps,
   montarExemplarDevolvidoEventV1,
   paraEmprestimoDto,
@@ -34,11 +35,8 @@ export function criarCancelarEmprestimoHandler(
     scope: CIRCULACAO_SCOPE,
     allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {
-      const emprestimo = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarEmprestimoPorId(input.emprestimoId));
-      if (!emprestimo) {
-        throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
-      }
-      const obra = await deps.acervo.buscarObra(emprestimo.obraId);
+      const exemplar = await read(CIRCULACAO_SCOPE, (trx) => buscarExemplarDoEmprestimo(repositoryFor(trx), input.emprestimoId));
+      const obra = await deps.acervo.buscarObra(exemplar.obraId);
       return { tituloObra: obra?.titulo ?? "Obra não identificada" };
     },
     handle: async ({ input, principal, trx, emit, afterCommit, prepared }) => {
@@ -103,7 +101,7 @@ export function criarCancelarEmprestimoHandler(
 
       return {
         emprestimo: paraEmprestimoDto(emprestimoSalvo, {
-          codigoDeBarras: exemplarSalvo.codigoDeBarras,
+          exemplar: exemplarSalvo,
           tituloObra: prepared.tituloObra,
           matriculaAluno: aluno.matricula,
         }),

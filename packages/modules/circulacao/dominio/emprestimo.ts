@@ -6,7 +6,6 @@ export interface EmprestimoProps {
   readonly id: string;
   readonly exemplarId: string;
   readonly alunoId: string;
-  readonly obraId: string;
   readonly dataEmprestimo: string;
   readonly dataPrevista: string;
   readonly dataDevolucao: string | null;
@@ -25,7 +24,6 @@ export class Emprestimo {
   static abrir(input: {
     exemplarId: string;
     alunoId: string;
-    obraId: string;
     dataEmprestimo: string;
     dataPrevista: string;
   }): Emprestimo {
@@ -33,7 +31,6 @@ export class Emprestimo {
       id: newUuidV7(),
       exemplarId: input.exemplarId,
       alunoId: input.alunoId,
-      obraId: input.obraId,
       dataEmprestimo: input.dataEmprestimo,
       dataPrevista: input.dataPrevista,
       dataDevolucao: null,

@@ -207,6 +207,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     expect(emprestimo1.situacao).toBe("ativo");
     expect(emprestimo1.dataPrevista).toBe("2026-11-30");
     expect(emprestimo1.tituloObra).toBe("Domain-Driven Design");
+    expect(emprestimo1.obraId).toBe(obra1.id); // vem do exemplar: o empréstimo não guarda a obra (ADR-0037)
     expect(audit.events.at(-1)).toMatchObject({
       action: "emprestimo.criado",
       resourceType: "emprestimo",
@@ -326,6 +327,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
     expect(resumoIntermediarioDaAna.quantidadeEmprestimosAtivos).toBe(2);
     expect(resumoIntermediarioDaAna.emprestimosAtivos[0]?.codigoDeBarras).toBeTruthy();
     expect(resumoIntermediarioDaAna.emprestimosAtivos[0]?.tituloObra).toBe("Domain-Driven Design");
+    expect(resumoIntermediarioDaAna.emprestimosAtivos.map((emprestimo) => emprestimo.obraId)).toEqual([obra1.id, obra1.id]);
 
     // Devolve EX-10 no prazo -> sem multa, volta para disponível e registra valorMultaCentavos/reservaAtendidaId nulos na auditoria
     clock.setNow("2026-11-20T14:00:00.000Z");
@@ -677,6 +679,7 @@ describe("Fatias verticais do módulo Circulação (spec 003)", () => {
       { principal: bibliotecaria },
     );
     expect(renovadoSemTitulo.tituloObra).toBe("Obra não identificada");
+    expect(renovadoSemTitulo.obraId).toBe(emprestimoAlternativo.obraId);
 
     const baixadoAlternativo = await mediator.send(
       darBaixaEmExemplar,

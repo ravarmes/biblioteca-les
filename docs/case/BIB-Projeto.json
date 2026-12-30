@@ -4904,7 +4904,7 @@
         "id": "classe-Reserva",
         "type": "uml_class",
         "x": 20,
-        "y": 20,
+        "y": 520,
         "width": 200,
         "height": 90,
         "label": "Reserva",
@@ -4982,7 +4982,7 @@
       {
         "id": "classe-Aluno",
         "type": "uml_class",
-        "x": 380,
+        "x": 20,
         "y": 20,
         "width": 200,
         "height": 90,
@@ -5013,12 +5013,6 @@
             "visibility": "-",
             "name": "email",
             "type": "Email"
-          },
-          {
-            "id": "Aluno-a5",
-            "visibility": "-",
-            "name": "situacaoMatricula",
-            "type": "String"
           }
         ],
         "methods": [
@@ -5055,7 +5049,7 @@
       {
         "id": "classe-Emprestimo",
         "type": "uml_class",
-        "x": 780,
+        "x": 700,
         "y": 20,
         "width": 200,
         "height": 90,
@@ -5073,47 +5067,35 @@
           {
             "id": "Emprestimo-a2",
             "visibility": "-",
-            "name": "alunoId",
+            "name": "exemplarId",
             "type": "String"
           },
           {
             "id": "Emprestimo-a3",
             "visibility": "-",
-            "name": "exemplarId",
-            "type": "String"
-          },
-          {
-            "id": "Emprestimo-a4",
-            "visibility": "-",
-            "name": "obraId",
-            "type": "String"
-          },
-          {
-            "id": "Emprestimo-a5",
-            "visibility": "-",
             "name": "dataEmprestimo",
             "type": "Date"
           },
           {
-            "id": "Emprestimo-a6",
+            "id": "Emprestimo-a4",
             "visibility": "-",
             "name": "dataPrevista",
             "type": "Date"
           },
           {
-            "id": "Emprestimo-a7",
+            "id": "Emprestimo-a5",
             "visibility": "-",
             "name": "dataDevolucao",
             "type": "Date"
           },
           {
-            "id": "Emprestimo-a8",
+            "id": "Emprestimo-a6",
             "visibility": "-",
             "name": "quantidadeRenovacoes",
             "type": "int"
           },
           {
-            "id": "Emprestimo-a9",
+            "id": "Emprestimo-a7",
             "visibility": "-",
             "name": "situacao",
             "type": "String"
@@ -5146,7 +5128,7 @@
       {
         "id": "classe-Cancelamento",
         "type": "uml_class",
-        "x": 1220,
+        "x": 1060,
         "y": 20,
         "width": 200,
         "height": 90,
@@ -5179,8 +5161,8 @@
       {
         "id": "classe-Multa",
         "type": "uml_class",
-        "x": 20,
-        "y": 350,
+        "x": 400,
+        "y": 300,
         "width": 200,
         "height": 90,
         "label": "Multa",
@@ -5197,35 +5179,23 @@
           {
             "id": "Multa-a2",
             "visibility": "-",
-            "name": "alunoId",
-            "type": "String"
-          },
-          {
-            "id": "Multa-a3",
-            "visibility": "-",
-            "name": "emprestimoId",
-            "type": "String"
-          },
-          {
-            "id": "Multa-a4",
-            "visibility": "-",
             "name": "diasDeAtraso",
             "type": "int"
           },
           {
-            "id": "Multa-a5",
+            "id": "Multa-a3",
             "visibility": "-",
             "name": "valorDiario",
             "type": "Dinheiro"
           },
           {
-            "id": "Multa-a6",
+            "id": "Multa-a4",
             "visibility": "-",
             "name": "valor",
             "type": "Dinheiro"
           },
           {
-            "id": "Multa-a7",
+            "id": "Multa-a5",
             "visibility": "-",
             "name": "situacao",
             "type": "String"
@@ -5244,8 +5214,8 @@
       {
         "id": "classe-Matricula",
         "type": "uml_class",
-        "x": 380,
-        "y": 350,
+        "x": 1060,
+        "y": 190,
         "width": 200,
         "height": 90,
         "label": "Matricula",
@@ -5265,8 +5235,8 @@
       {
         "id": "classe-Email",
         "type": "uml_class",
-        "x": 380,
-        "y": 470,
+        "x": 1060,
+        "y": 310,
         "width": 200,
         "height": 90,
         "label": "Email",
@@ -5286,8 +5256,8 @@
       {
         "id": "classe-Dinheiro",
         "type": "uml_class",
-        "x": 380,
-        "y": 590,
+        "x": 1060,
+        "y": 550,
         "width": 200,
         "height": 90,
         "label": "Dinheiro",
@@ -5328,8 +5298,8 @@
       {
         "id": "classe-Exemplar",
         "type": "uml_class",
-        "x": 780,
-        "y": 350,
+        "x": 700,
+        "y": 520,
         "width": 200,
         "height": 90,
         "label": "Exemplar",
@@ -5402,8 +5372,8 @@
       {
         "id": "classe-CodigoDeBarras",
         "type": "uml_class",
-        "x": 780,
-        "y": 590,
+        "x": 1060,
+        "y": 430,
         "width": 200,
         "height": 90,
         "label": "CodigoDeBarras",
@@ -5423,8 +5393,8 @@
       {
         "id": "classe-Obra",
         "type": "uml_class",
-        "x": 1220,
-        "y": 200,
+        "x": 1380,
+        "y": 20,
         "width": 200,
         "height": 90,
         "label": "Obra",
@@ -5475,8 +5445,8 @@
       {
         "id": "classe-TituloDaObra",
         "type": "uml_class",
-        "x": 1220,
-        "y": 470,
+        "x": 1380,
+        "y": 290,
         "width": 200,
         "height": 90,
         "label": "TituloDaObra",
@@ -5496,8 +5466,8 @@
       {
         "id": "classe-Isbn",
         "type": "uml_class",
-        "x": 1220,
-        "y": 590,
+        "x": 1380,
+        "y": 410,
         "width": 200,
         "height": 90,
         "label": "Isbn",
@@ -5517,7 +5487,7 @@
       {
         "id": "classe-Pedido",
         "type": "uml_class",
-        "x": 1540,
+        "x": 1720,
         "y": 20,
         "width": 200,
         "height": 90,
@@ -5603,8 +5573,8 @@
       {
         "id": "classe-ItemDoPedido",
         "type": "uml_class",
-        "x": 1540,
-        "y": 350,
+        "x": 1720,
+        "y": 390,
         "width": 200,
         "height": 90,
         "label": "ItemDoPedido",
@@ -5663,7 +5633,7 @@
       {
         "id": "classe-Recebimento",
         "type": "uml_class",
-        "x": 1930,
+        "x": 2110,
         "y": 62,
         "width": 200,
         "height": 90,
@@ -5696,8 +5666,8 @@
       {
         "id": "classe-Aquisicao/Dinheiro",
         "type": "uml_class",
-        "x": 1540,
-        "y": 590,
+        "x": 1720,
+        "y": 650,
         "width": 200,
         "height": 90,
         "label": "Dinheiro",
@@ -5732,8 +5702,8 @@
       {
         "id": "classe-Aquisicao/CodigoDeBarras",
         "type": "uml_class",
-        "x": 1930,
-        "y": 210,
+        "x": 2110,
+        "y": 250,
         "width": 200,
         "height": 90,
         "label": "CodigoDeBarras",
@@ -5753,8 +5723,8 @@
       {
         "id": "classe-Aviso",
         "type": "uml_class",
-        "x": 1930,
-        "y": 350,
+        "x": 2110,
+        "y": 430,
         "width": 200,
         "height": 90,
         "label": "Aviso",
@@ -5770,25 +5740,55 @@
           {
             "id": "Aviso-a2",
             "visibility": "-",
-            "name": "destinatario",
+            "name": "reservaId",
             "type": "String"
           },
           {
             "id": "Aviso-a3",
             "visibility": "-",
-            "name": "assunto",
+            "name": "alunoId",
             "type": "String"
           },
           {
             "id": "Aviso-a4",
             "visibility": "-",
-            "name": "mensagem",
+            "name": "obraId",
             "type": "String"
           },
           {
             "id": "Aviso-a5",
             "visibility": "-",
-            "name": "reservaId",
+            "name": "tituloObra",
+            "type": "String"
+          },
+          {
+            "id": "Aviso-a6",
+            "visibility": "-",
+            "name": "matriculaAluno",
+            "type": "String"
+          },
+          {
+            "id": "Aviso-a7",
+            "visibility": "-",
+            "name": "emailDestinatario",
+            "type": "String"
+          },
+          {
+            "id": "Aviso-a8",
+            "visibility": "-",
+            "name": "assunto",
+            "type": "String"
+          },
+          {
+            "id": "Aviso-a9",
+            "visibility": "-",
+            "name": "corpo",
+            "type": "String"
+          },
+          {
+            "id": "Aviso-a10",
+            "visibility": "-",
+            "name": "situacao",
             "type": "String"
           }
         ],
@@ -5805,8 +5805,8 @@
       {
         "id": "classe-TabelaDeMulta",
         "type": "uml_class",
-        "x": 20,
-        "y": 590,
+        "x": 1060,
+        "y": 720,
         "width": 200,
         "height": 90,
         "label": "TabelaDeMulta",
@@ -5854,22 +5854,6 @@
       },
       {
         "id": "associacao-2",
-        "sourceNodeId": "classe-Exemplar",
-        "targetNodeId": "classe-Emprestimo",
-        "type": "association",
-        "sourceMultiplicity": "1",
-        "targetMultiplicity": "*"
-      },
-      {
-        "id": "associacao-3",
-        "sourceNodeId": "classe-Emprestimo",
-        "targetNodeId": "classe-Cancelamento",
-        "type": "association",
-        "sourceMultiplicity": "1",
-        "targetMultiplicity": "0..1"
-      },
-      {
-        "id": "associacao-4",
         "sourceNodeId": "classe-Aluno",
         "targetNodeId": "classe-Multa",
         "type": "association",
@@ -5877,15 +5861,47 @@
         "targetMultiplicity": "*"
       },
       {
-        "id": "associacao-5",
-        "sourceNodeId": "classe-Aluno",
-        "targetNodeId": "classe-Reserva",
+        "id": "associacao-3",
+        "sourceNodeId": "classe-Emprestimo",
+        "targetNodeId": "classe-Multa",
         "type": "association",
         "sourceMultiplicity": "1",
-        "targetMultiplicity": "*"
+        "targetMultiplicity": "0..1"
+      },
+      {
+        "id": "associacao-4",
+        "sourceNodeId": "classe-Emprestimo",
+        "targetNodeId": "classe-Cancelamento",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "0..1"
+      },
+      {
+        "id": "associacao-5",
+        "sourceNodeId": "classe-Emprestimo",
+        "targetNodeId": "classe-Exemplar",
+        "type": "reference",
+        "sourceMultiplicity": "*",
+        "targetMultiplicity": "1"
       },
       {
         "id": "associacao-6",
+        "sourceNodeId": "classe-Reserva",
+        "targetNodeId": "classe-Aluno",
+        "type": "reference",
+        "sourceMultiplicity": "*",
+        "targetMultiplicity": "1"
+      },
+      {
+        "id": "associacao-7",
+        "sourceNodeId": "classe-Reserva",
+        "targetNodeId": "classe-Exemplar",
+        "type": "reference",
+        "sourceMultiplicity": "*",
+        "targetMultiplicity": "0..1"
+      },
+      {
+        "id": "associacao-8",
         "sourceNodeId": "classe-Pedido",
         "targetNodeId": "classe-ItemDoPedido",
         "type": "association",
@@ -5893,7 +5909,7 @@
         "targetMultiplicity": "1..*"
       },
       {
-        "id": "associacao-7",
+        "id": "associacao-9",
         "sourceNodeId": "classe-Pedido",
         "targetNodeId": "classe-Recebimento",
         "type": "association",

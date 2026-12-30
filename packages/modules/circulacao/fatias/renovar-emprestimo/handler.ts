@@ -3,7 +3,7 @@ import type { EmprestimoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { Emprestimo } from "../../dominio/emprestimo.ts";
 import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
-import { type CirculacaoDeps, paraEmprestimoDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
+import { buscarExemplarDoEmprestimo, type CirculacaoDeps, paraEmprestimoDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
 export interface RenovarEmprestimoCommand {
   readonly emprestimoId: string;
@@ -39,11 +39,8 @@ export function criarRenovarEmprestimoHandler(
     prepare: async ({ input, read }) => {
       const calendario = await deps.calendario.obterCalendario();
       const novaDataPrevista = calendario.calcularDataPrevista(clock.todayYmd());
-      const emprestimo = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarEmprestimoPorId(input.emprestimoId));
-      if (!emprestimo) {
-        throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
-      }
-      const obra = await deps.acervo.buscarObra(emprestimo.obraId);
+      const exemplar = await read(CIRCULACAO_SCOPE, (trx) => buscarExemplarDoEmprestimo(repositoryFor(trx), input.emprestimoId));
+      const obra = await deps.acervo.buscarObra(exemplar.obraId);
       return {
         novaDataPrevista,
         tituloObra: obra?.titulo ?? "Obra não identificada",
@@ -56,10 +53,9 @@ export function criarRenovarEmprestimoHandler(
         throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
       }
 
-      const [aluno, exemplarProps, haReservaAguardando] = await Promise.all([
+      const [aluno, exemplarProps] = await Promise.all([
         repo.carregarAluno(emprestimoProps.alunoId),
         repo.buscarExemplarPorId(emprestimoProps.exemplarId),
-        repo.temReservaAguardandoNaObra(emprestimoProps.obraId),
       ]);
 
       if (!aluno || !exemplarProps) {
@@ -70,7 +66,7 @@ export function criarRenovarEmprestimoHandler(
       // Multa pendente recusa a renovação (RN-01): a raiz confere pelas multas que guarda.
       aluno.garantirQuePodeRenovar();
 
-      if (haReservaAguardando) {
+      if (await repo.temReservaAguardandoNaObra(exemplarProps.obraId)) {
         throw new ProblemError("reserva-ativa-impede-renovacao", {
           detail: "Há alunos na fila de espera desta obra; devolva o exemplar sem renovar.",
         });
@@ -90,7 +86,7 @@ export function criarRenovarEmprestimoHandler(
       });
 
       return paraEmprestimoDto(salvo, {
-        codigoDeBarras: exemplarProps.codigoDeBarras,
+        exemplar: exemplarProps,
         tituloObra: prepared.tituloObra,
         matriculaAluno: alunoProps.matricula,
       });

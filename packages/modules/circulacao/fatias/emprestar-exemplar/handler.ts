@@ -72,7 +72,7 @@ export function criarEmprestarExemplarHandler(
 
       // 2. Pede à raiz: multa pendente (RN-01) ou 3 ativos (RN-02) recusam; senão, o empréstimo nasce dentro do Aluno.
       const emprestimoTomado = aluno.tomarEmprestado(
-        { exemplarId: exemplarProps.id, obraId: exemplarProps.obraId, dataEmprestimo: prepared.dataEmprestimo, dataPrevista: prepared.dataPrevista },
+        { exemplarId: exemplarProps.id, dataEmprestimo: prepared.dataEmprestimo, dataPrevista: prepared.dataPrevista },
         nowIso,
       );
 
@@ -95,7 +95,7 @@ export function criarEmprestarExemplarHandler(
       });
 
       return paraEmprestimoDto(emprestimoSalvo, {
-        codigoDeBarras: exemplarSalvo.codigoDeBarras,
+        exemplar: exemplarSalvo,
         tituloObra: prepared.tituloObra,
         matriculaAluno: alunoProps.matricula,
       });

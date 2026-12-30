@@ -80,9 +80,9 @@ export async function semearHistoricoDeDemonstracao(
       const alunoId = idsDosAlunos.get(aluno.matricula)!;
       await sql`
         INSERT INTO circulacao.emprestimos
-          (id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao, criado_em, atualizado_em)
+          (id, exemplar_id, aluno_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao, criado_em, atualizado_em)
         SELECT
-          ${id}::uuid, e.id, ${alunoId}::uuid, e.obra_id, ${dia(diasAtras)}, ${dia(diasAtras - PRAZO_EM_DIAS)},
+          ${id}::uuid, e.id, ${alunoId}::uuid, ${dia(diasAtras)}, ${dia(diasAtras - PRAZO_EM_DIAS)},
           ${dia(diasAtras - ficouDias)}, ${renovacoes}, 'devolvido', 2, ${instante(diasAtras)}::timestamptz, ${instante(diasAtras - ficouDias)}::timestamptz
         FROM circulacao.exemplares e WHERE e.codigo_de_barras = ${codigoDeBarras}
       `.execute(trx);

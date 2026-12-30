@@ -3,6 +3,7 @@ import { newUuidV7, type UseCase } from "@biblioteca/core";
 import { aPrincipal, createInMemoryMediator } from "@biblioteca/core/testing";
 import { describe, expect, test } from "vitest";
 import { Aluno } from "../dominio/aluno.ts";
+import { Exemplar } from "../dominio/exemplar.ts";
 import { Dinheiro, Email, Matricula } from "../dominio/objetos-de-valor.ts";
 import { InMemoryCirculacaoRepository } from "../infraestrutura/in-memory-circulacao-repo.ts";
 import type { CirculacaoDeps } from "./compartilhado.ts";
@@ -70,11 +71,13 @@ function buildHarness() {
   ): void => {
     const id = newUuidV7();
     const alunoId = newUuidV7();
+    // A obra do empréstimo é a do exemplar (ADR-0037)
+    const exemplar = Exemplar.cadastrar({ obraId, codigoDeBarras: `REL-${id.slice(-12)}` }, "2026-01-01T00:00:00.000Z").props;
+    repo.exemplares.set(exemplar.id, exemplar);
     repo.emprestimos.set(id, {
       id,
-      exemplarId: newUuidV7(),
+      exemplarId: exemplar.id,
       alunoId,
-      obraId,
       dataEmprestimo,
       dataPrevista: "2026-11-30",
       dataDevolucao: extra.devolvidoEm ?? null,

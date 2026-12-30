@@ -15,7 +15,8 @@ contracts/db/
 │  ├─ 0006_auditoria.sql
 │  ├─ 0007_aquisicao.sql
 │  ├─ 0008_cancelar_emprestimo.sql
-│  └─ 0009_multa_na_circulacao.sql
+│  ├─ 0009_multa_na_circulacao.sql
+│  └─ 0010_referencias_como_no_diagrama.sql
 └─ README.md
 ```
 
@@ -23,6 +24,7 @@ contracts/db/
 - Duas migrations com a mesma versão geram erro explícito antes de tocar o banco.
 - Arquivos em UTF-8 com LF; o checksum é o **SHA-256** hexadecimal minúsculo dos bytes exatos do arquivo.
 - **Migration já aplicada é imutável.** Alterações de esquema seguem expandir -> migrar código -> contrair.
+- O `id` de outra tabela do mesmo schema é chave estrangeira; o de outro schema é uma coluna comum ([ADR-0037](../../docs/adr/0037-referencias-entre-classes-e-tabelas.md)). Onde o diagrama diz *no máximo um*, a coluna leva `UNIQUE`. O desenho das tabelas está em [`docs/analise/banco.md`](../../docs/analise/banco.md).
 - Nomes são qualificados com o schema (`acervo.obras`, `circulacao.emprestimos`, `aquisicao.pedidos`, `avisos.envios`, `auditoria.eventos`).
 
 ## 2. Schemas e roles

@@ -346,8 +346,9 @@ export class InMemoryCirculacaoRepository implements CirculacaoRepository {
       if (emprestimo.dataEmprestimo < filtro.dataInicio || emprestimo.dataEmprestimo > filtro.dataTermino) return false;
       return filtro.situacao ? emprestimo.situacao === filtro.situacao : emprestimo.situacao !== "cancelado";
     });
-    return [...new Set(emprestimos.map((emprestimo) => emprestimo.obraId))].map((obraId) => {
-      const daObra = emprestimos.filter((emprestimo) => emprestimo.obraId === obraId);
+    const obraDe = (emprestimo: EmprestimoProps) => this.exemplares.get(emprestimo.exemplarId)!.obraId;
+    return [...new Set(emprestimos.map(obraDe))].map((obraId) => {
+      const daObra = emprestimos.filter((emprestimo) => obraDe(emprestimo) === obraId);
       const ids = new Set(daObra.map((emprestimo) => emprestimo.id));
       return {
         obraId,

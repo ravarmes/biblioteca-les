@@ -88,7 +88,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
         const t0 = `${dataEmprestimo}T10:00:00.000Z`;
         const exemplar = await repo.inserirExemplar(Exemplar.cadastrar({ obraId, codigoDeBarras: `REL-${++codigo}` }, t0).props);
         const aluno = (await repo.carregarAluno((await repo.sincronizarAlunoDaSecretaria({ ...ana, matricula: Matricula.de(`REL-${codigo}`) }, t0)).id))!;
-        const tomado = aluno.tomarEmprestado({ exemplarId: exemplar.id, obraId, dataEmprestimo, dataPrevista: "2026-11-30" }, t0);
+        const tomado = aluno.tomarEmprestado({ exemplarId: exemplar.id, dataEmprestimo, dataPrevista: "2026-11-30" }, t0);
         await repo.salvarAluno(tomado.aluno, aluno.props.versao);
         if (!depois) return;
         const { props } = tomado.emprestimo;
@@ -300,7 +300,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
 
     // O totem pede à raiz com o que leu (2 ativos, a raiz aceita) e tenta gravar com a versão lida: recusado
     const peloTotem = lidoPeloTotem!.tomarEmprestado(
-      { exemplarId: exemplarDoTotem!.id, obraId, dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" },
+      { exemplarId: exemplarDoTotem!.id, dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" },
       clock.nowIso(),
     );
     await expect(

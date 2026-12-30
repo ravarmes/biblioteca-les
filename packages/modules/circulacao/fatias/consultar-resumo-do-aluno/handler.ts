@@ -3,8 +3,9 @@ import type { EmprestimoDto, MultaDto, ReservaDto, ResumoDoAlunoDto } from "@bib
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { type AlunoProps, LIMITE_DE_EMPRESTIMOS_DO_ALUNO } from "../../dominio/aluno.ts";
 import type { EmprestimoProps } from "../../dominio/emprestimo.ts";
+import type { ExemplarProps } from "../../dominio/exemplar.ts";
 import type { MultaProps } from "../../dominio/multa.ts";
-import { type CodigoDeBarras, Matricula } from "../../dominio/objetos-de-valor.ts";
+import { Matricula } from "../../dominio/objetos-de-valor.ts";
 import { type AlunoDaSecretaria, CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
 import type { ReservaProps } from "../../dominio/reserva.ts";
 import {
@@ -24,10 +25,10 @@ export type ResumoDoAlunoPreparado =
   | {
       readonly existeLocalmente: true;
       readonly aluno: AlunoProps;
-      readonly emprestimosAtivos: readonly EmprestimoProps[];
+      readonly emprestimosAtivos: readonly { readonly emprestimo: EmprestimoProps; readonly exemplar: ExemplarProps }[];
       readonly reservas: readonly ReservaProps[];
       readonly multas: readonly MultaProps[];
-      readonly codigosDeBarrasPorExemplarId: ReadonlyMap<string, CodigoDeBarras>;
+      readonly exemplaresPorId: ReadonlyMap<string, ExemplarProps>;
       readonly titulosPorObraId: ReadonlyMap<string, string>;
     }
   | {
@@ -57,21 +58,28 @@ export function criarConsultarResumoDoAlunoHandler(
         const aluno = await repo.buscarAlunoPorMatricula(matricula);
         if (!aluno) return null;
 
-        const [emprestimosAtivos, reservas, multas] = await Promise.all([
+        const [emprestimos, reservas, multas] = await Promise.all([
           repo.listarEmprestimosAtivosPorAluno(aluno.id),
           repo.listarReservasPorAluno(aluno.id),
           repo.listarMultasPorAluno(aluno.id),
         ]);
 
         const exemplarIds = new Set<string>();
-        for (const emprestimo of emprestimosAtivos) exemplarIds.add(emprestimo.exemplarId);
+        for (const emprestimo of emprestimos) exemplarIds.add(emprestimo.exemplarId);
         for (const reserva of reservas) {
           if (reserva.exemplarAtribuidoId) exemplarIds.add(reserva.exemplarAtribuidoId);
         }
         const exemplares = await repo.buscarExemplaresPorIds([...exemplarIds]);
-        const codigosDeBarrasPorExemplarId = new Map(exemplares.map((exemplar) => [exemplar.id, exemplar.codigoDeBarras]));
+        const exemplaresPorId = new Map(exemplares.map((exemplar) => [exemplar.id, exemplar]));
+        const emprestimosAtivos = emprestimos.map((emprestimo) => {
+          const exemplar = exemplaresPorId.get(emprestimo.exemplarId);
+          if (!exemplar) {
+            throw new ProblemError("internal-error", { detail: "Registro vinculado ao empréstimo não encontrado." });
+          }
+          return { emprestimo, exemplar };
+        });
 
-        return { aluno, emprestimosAtivos, reservas, multas, codigosDeBarrasPorExemplarId };
+        return { aluno, emprestimosAtivos, reservas, multas, exemplaresPorId };
       });
 
       if (!dadosLocais) {
@@ -85,7 +93,7 @@ export function criarConsultarResumoDoAlunoHandler(
       }
 
       const obraIds = new Set<string>();
-      for (const emprestimo of dadosLocais.emprestimosAtivos) obraIds.add(emprestimo.obraId);
+      for (const { exemplar } of dadosLocais.emprestimosAtivos) obraIds.add(exemplar.obraId);
       for (const reserva of dadosLocais.reservas) obraIds.add(reserva.obraId);
       const obras = await deps.acervo.buscarObrasPorIds([...obraIds]);
       const titulosPorObraId = new Map<string, string>();
@@ -115,10 +123,10 @@ export function criarConsultarResumoDoAlunoHandler(
         };
       }
 
-      const emprestimosAtivos: EmprestimoDto[] = prepared.emprestimosAtivos.map((emprestimo) =>
+      const emprestimosAtivos: EmprestimoDto[] = prepared.emprestimosAtivos.map(({ emprestimo, exemplar }) =>
         paraEmprestimoDto(emprestimo, {
-          codigoDeBarras: prepared.codigosDeBarrasPorExemplarId.get(emprestimo.exemplarId) ?? null,
-          tituloObra: prepared.titulosPorObraId.get(emprestimo.obraId) ?? "Obra não identificada",
+          exemplar,
+          tituloObra: prepared.titulosPorObraId.get(exemplar.obraId) ?? "Obra não identificada",
           matriculaAluno: prepared.aluno.matricula,
         }),
       );
@@ -127,7 +135,7 @@ export function criarConsultarResumoDoAlunoHandler(
         paraReservaDto(reserva, {
           tituloObra: prepared.titulosPorObraId.get(reserva.obraId) ?? "Obra não identificada",
           matriculaAluno: prepared.aluno.matricula,
-          codigoDeBarrasAtribuido: reserva.exemplarAtribuidoId ? (prepared.codigosDeBarrasPorExemplarId.get(reserva.exemplarAtribuidoId) ?? null) : null,
+          codigoDeBarrasAtribuido: reserva.exemplarAtribuidoId ? (prepared.exemplaresPorId.get(reserva.exemplarAtribuidoId)?.codigoDeBarras ?? null) : null,
         }),
       );
 

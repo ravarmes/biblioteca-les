@@ -41,12 +41,11 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
 
     // A raiz empresta: cada tomarEmprestado abre o Emprestimo dentro do agregado e sobe a versão; o Aluno lido não muda
     const t1 = "2026-11-10T10:05:00.000Z";
-    const dados = (exemplarId: string) => ({ exemplarId, obraId: "obra-1", dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" });
+    const dados = (exemplarId: string) => ({ exemplarId, dataEmprestimo: "2026-11-10", dataPrevista: "2026-11-30" });
     const primeiro = aluno.tomarEmprestado(dados("exemplar-1"), t1);
     expect(primeiro.emprestimo.props).toMatchObject({
       exemplarId: "exemplar-1",
       alunoId: aluno.props.id,
-      obraId: "obra-1",
       dataEmprestimo: "2026-11-10",
       dataPrevista: "2026-11-30",
       situacao: "ativo",
@@ -330,7 +329,6 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     const emprestimo = Emprestimo.abrir({
       exemplarId: newUuidV7(),
       alunoId: newUuidV7(),
-      obraId: newUuidV7(),
       dataEmprestimo: "2026-11-10",
       dataPrevista: "2026-11-30",
     });
@@ -391,7 +389,6 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     const emprestimo = Emprestimo.abrir({
       exemplarId: newUuidV7(),
       alunoId: newUuidV7(),
-      obraId: newUuidV7(),
       dataEmprestimo: "2026-11-10",
       dataPrevista: "2026-11-30",
     });

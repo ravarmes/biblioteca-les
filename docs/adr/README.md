@@ -9,6 +9,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 - **ADR `0034`**: cancelar o empréstimo registrado por engano.
 - **ADR `0035`**: o valor diário da multa é da Circulação; altera a `0007` e a `0017`.
 - **ADR `0036`**: relatórios como fatias de leitura.
+- **ADR `0037`**: como uma classe referencia outra, no diagrama e no banco; o empréstimo não guarda a obra.
 
 ## Índice consolidado
 
@@ -82,3 +83,9 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | Número | Decisão | Status | Módulo(s) / Área |
 |---|---|---|---|
 | [0036](0036-relatorios-como-fatias-de-leitura.md) | Relatório é uma fatia de leitura do módulo dono dos dados, com período obrigatório e totais calculados no servidor | Aceita | `circulacao`, `aquisicao` |
+
+### Bloco 8 — Referências entre classes e tabelas
+
+| Número | Decisão | Status | Módulo(s) / Área |
+|---|---|---|---|
+| [0037](0037-referencias-entre-classes-e-tabelas.md) | A referência entre classes segue o agregado e o contexto, no diagrama e no banco, e o empréstimo não guarda a obra | Aceita | `circulacao`, `docs/analise`, `contracts/db` |

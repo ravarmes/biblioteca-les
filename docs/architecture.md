@@ -2,7 +2,7 @@
 
 > Visão de conjunto das decisões registradas em [`docs/adr/`](adr/README.md). Cada seção conecta o modelo de domínio da biblioteca às decisões técnicas de monólito modular, fatias verticais, fronteiras no PostgreSQL, contratos e testes.
 
-> **Páginas interativas `docs/architecture/01` a `06`:** foram ajustadas à mão depois da spec 006 (módulo de Aquisição, `CirculacaoFacade` em `publico/`) e da ADR-0035 (valor da multa na Circulação, cinco módulos, seis schemas, migrações `0001..0009`), porque o gerador Archify não estava disponível. O desenho do módulo de Aquisição nas páginas `02` e `05` é provisório (na `02`, fora da moldura `packages/modules`); regenere as seis páginas a partir de `docs/architecture/specs/*.json` quando o gerador estiver à mão. A página `07` e o portal `docs/architecture.html` são escritos à mão.
+> **Páginas interativas `docs/architecture/01` a `06`:** foram ajustadas à mão depois da spec 006 (módulo de Aquisição, `CirculacaoFacade` em `publico/`) e da ADR-0035 (valor da multa na Circulação, cinco módulos, seis schemas, migrações `0001..0010`), porque o gerador Archify não estava disponível. O desenho do módulo de Aquisição nas páginas `02` e `05` é provisório (na `02`, fora da moldura `packages/modules`); regenere as seis páginas a partir de `docs/architecture/specs/*.json` quando o gerador estiver à mão. A página `07` e o portal `docs/architecture.html` são escritos à mão.
 
 ---
 
@@ -85,23 +85,17 @@ classDiagram
     +matricula: Matricula
     +name: string
     +email: Email
-    +emprestimosAtivos: Emprestimo[]
-    +multas: Multa[]
     +versao: number
   }
   class Emprestimo {
     +id: UUIDv7
-    +alunoId: UUIDv7
     +exemplarId: UUIDv7
-    +obraId: UUIDv7
     +dataEmprestimo: Date
     +dataPrevista: string
     +dataDevolucao: Date?
   }
   class Multa {
     +id: UUIDv7
-    +alunoId: UUIDv7
-    +emprestimoId: UUIDv7
     +valorDiario: Dinheiro
     +diasDeAtraso: number
     +valor: Dinheiro
@@ -128,8 +122,6 @@ classDiagram
     +id: UUIDv7
     +nomeFornecedor: NomeDoFornecedor
     +situacao: aberto|enviado|recebido-em-parte|recebido|cancelado|encerrado
-    +itens: ItemDoPedido[]
-    +recebimentos: Recebimento[]
     +enviadoEm: Date?
     +canceladoEm: Date?
     +encerradoEm: Date?
@@ -152,15 +144,17 @@ classDiagram
     +valorDiario: Dinheiro
     +versao: number
   }
-  Aluno "1" -- "*" Emprestimo : possui
-  Aluno "1" -- "*" Multa : acumula
-  Obra "1" .. "*" Exemplar : obraId apenas
-  Obra "1" .. "*" Reserva : obraId apenas
-  Exemplar "1" .. "*" Emprestimo : exemplarId apenas
-  Pedido "1" -- "1..*" ItemDoPedido : possui
-  Pedido "1" -- "*" Recebimento : registra
-  Obra "1" .. "*" ItemDoPedido : obraId apenas
+  Aluno "1" --> "*" Emprestimo : possui
+  Aluno "1" --> "*" Multa : acumula
+  Emprestimo "1" --> "0..1" Multa : gera
+  Emprestimo "*" ..> "1" Exemplar : exemplarId
+  Reserva "*" ..> "1" Aluno : alunoId
+  Reserva "*" ..> "0..1" Exemplar : exemplarAtribuidoId
+  Pedido "1" --> "1..*" ItemDoPedido : possui
+  Pedido "1" --> "*" Recebimento : registra
 ```
+
+> A seta cheia fica dentro do agregado, da raiz para a parte. A tracejada vai até a raiz de outro agregado do mesmo contexto, e quem a traça guarda o `id`. O `id` que vem de outro contexto, como o `obraId`, não tem linha ([ADR-0037](adr/0037-referencias-entre-classes-e-tabelas.md)). O modelo do banco está em [`docs/analise/banco.md`](analise/banco.md).
 
 > Na `Aquisição`, "livro" é o `ItemDoPedido` (a obra pedida, a quantidade e o preço unitário em centavos), contexto distinto de `Obra` (`acervo`) e de `Exemplar` (`circulacao`). O fornecedor é só o nome no pedido. O `Pedido` é o agregado que guarda a invariante "nunca recebe mais do que encomendou"; cada `Recebimento` é uma conferência de código de barras, tudo ou nada.
 

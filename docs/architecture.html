@@ -194,7 +194,8 @@ const ADR = {
   "0033":"0033-nomes-do-negocio-em-portugues",
   "0034":"0034-cancelar-emprestimo-registrado-por-engano",
   "0035":"0035-valor-da-multa-na-circulacao",
-  "0036":"0036-relatorios-como-fatias-de-leitura"
+  "0036":"0036-relatorios-como-fatias-de-leitura",
+  "0037":"0037-referencias-entre-classes-e-tabelas"
 };
 const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 // As ADRs abrem no GitHub, que mostra o Markdown formatado (no GitHub Pages, o .md sairia cru).
@@ -349,14 +350,14 @@ const SECTIONS = [
   adr:["0002","0008","0009","0011","0023","0024","0026","0027"]},
  {id:"monorepo",file:"02-monorepo",title:"Monorepo modular",short:"apps · packages · contracts · specs",
   lead:"Um repositório, várias unidades com dependência em um só sentido: apps montam, módulos implementam, o núcleo é transversal e o contrato OpenAPI + SQL são a fonte de verdade.",
-  tree:`<span class="k">contracts/</span>   openapi/openapi.yaml · db/migrations/0001..0009.sql
+  tree:`<span class="k">contracts/</span>   openapi/openapi.yaml · db/migrations/0001..0010.sql
 <span class="k">apps/</span>        api-node/ (Hono + composição) · web-react/ (React 19 + Vite)
 <span class="k">packages/</span>    core/ (mediador · UoW · auth · RFC 9457 · cursor)
              contract/ (@biblioteca/contract · Zod espelho da OpenAPI)
              modules/{acervo,circulacao,aquisicao,avisos,auditoria}/
 <span class="k">specs/</span>       001..007-* (capacidades -> histórias por caso de uso -> [n.n])
 <span class="k">tools/</span>       docs-check/ (links Markdown + regras Mermaid)
-<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0036
+<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0037
 AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
   facts:[["Regras de dependência",["<code>apps -> modules -> core</code>; <code>packages/core</code> nunca importa módulos.","Módulo ↔ módulo apenas via <code>publico/</code>, bloqueado por <code>dependency-cruiser</code> e <code>exports</code>.","Spec primeiro (SDD): critérios <code>[n.n]</code> dirigem fatias e testes (Stryker ≥ 80%)."]]],
   adr:["0009","0014","0015","0019","0028","0029"]},
@@ -413,7 +414,7 @@ ${[
   ["aquisicao","mod_aquisicao","pedidos, itens_do_pedido, recebimentos, exemplares_recebidos (UNIQUE codigo_de_barras, CHECK do saldo)"],
   ["avisos","mod_avisos","envios (UNIQUE chave_de_idempotencia)"],
   ["auditoria.eventos","INSERT todos · SELECT auditoria_reader","trilha append-only sem UPDATE/DELETE"],
-  ["meta.schema_migrations","app / migrator","0001..0009 UTF-8 + pg_advisory_lock + SHA-256"]
+  ["meta.schema_migrations","app / migrator","0001..0010 UTF-8 + pg_advisory_lock + SHA-256"]
 ].map(r=>`<tr style="border-top:1px solid var(--line)">${r.map(c=>`<td style="padding:6px 4px"><code>${c}</code></td>`).join("")}</tr>`).join("")}</table>`;
 
 function sectionHTML(s,i){

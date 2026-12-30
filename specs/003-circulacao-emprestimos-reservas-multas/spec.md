@@ -13,7 +13,7 @@
 **Fluxo principal (Cockpit)**:
 1. A bibliotecária lê no balcão a matrícula do aluno e o código de barras do exemplar (`POST /api/v1/circulacao/emprestimos`).
 2. Na etapa `prepare` (antes da transação), o sistema consulta a **Secretaria Acadêmica** via camada anticorrupção (ACL), traduzindo `{ ra, nome_civil, sit_matricula, cod_curso, email_institucional }` para o objeto do domínio `AlunoDaSecretaria` (`RN-06`), e consulta a tabela `dias_letivos` no **Calendário Acadêmico** (Conformista) para calcular a data de vencimento em **14 dias letivos** (`RN-05`).
-3. Na transação única (`mod_circulacao`), sincroniza os dados locais do aluno em `circulacao.alunos`, verifica se o aluno não possui multa pendente (`RN-01`), se está abaixo do limite de 3 empréstimos ativos (`RN-02`) e se o exemplar está `disponivel` (`RN-07`), mantendo apenas os IDs (`alunoId`, `exemplarId`, `obraId`) sem FK para `acervo` (`RN-03`).
+3. Na transação única (`mod_circulacao`), sincroniza os dados locais do aluno em `circulacao.alunos`, verifica se o aluno não possui multa pendente (`RN-01`), se está abaixo do limite de 3 empréstimos ativos (`RN-02`) e se o exemplar está `disponivel` (`RN-07`), mantendo apenas os IDs (`alunoId`, `exemplarId`): a obra é a do exemplar, que guarda o `obraId` sem FK para `acervo` (`RN-03`).
 4. Cria o `Emprestimo` com situação `"ativo"`, transiciona o `Exemplar` para `"emprestado"` com incremento de `versao`, grava `emprestimo.criado` em `auditoria.eventos` e devolve HTTP `201` com `Location`.
 
 **Fluxos alternativos / exceções**:

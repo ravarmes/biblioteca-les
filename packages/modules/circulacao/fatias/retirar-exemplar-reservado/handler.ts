@@ -68,7 +68,7 @@ export function criarRetirarExemplarReservadoHandler(
       const alunoProps = aluno.props;
 
       const emprestimoTomado = aluno.tomarEmprestado(
-        { exemplarId: exemplarProps.id, obraId: exemplarProps.obraId, dataEmprestimo: prepared.dataEmprestimo, dataPrevista: prepared.dataPrevista },
+        { exemplarId: exemplarProps.id, dataEmprestimo: prepared.dataEmprestimo, dataPrevista: prepared.dataPrevista },
         nowIso,
       );
 
@@ -97,7 +97,7 @@ export function criarRetirarExemplarReservadoHandler(
           codigoDeBarrasAtribuido: exemplarSalvo.codigoDeBarras,
         }),
         emprestimo: paraEmprestimoDto(emprestimoSalvo, {
-          codigoDeBarras: exemplarSalvo.codigoDeBarras,
+          exemplar: exemplarSalvo,
           tituloObra: prepared.tituloObra,
           matriculaAluno: alunoProps.matricula,
         }),

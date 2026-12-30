@@ -21,6 +21,9 @@ quem os escreve é o comando `npm run specs` do [esqueleto](https://github.com/r
 | Modelo de Domínio | [`docs/case/dominio.md`](dominio.md) |
 | Diagrama de Classes | [`docs/analise/classes.md`](../analise/classes.md) |
 
+O modelo do banco, [`docs/analise/banco.md`](../analise/banco.md), não sai do CASE: o comando `npm run banco` do esqueleto o escreve a partir
+das migrations.
+
 No seu projeto o segundo fica em `docs/dominio.md`. Aqui esse nome já era de um documento mais antigo, escrito à mão, que também conta onde
 cada regra mora no código.
 
@@ -66,9 +69,14 @@ No diagrama de classes, a cor vem do contexto e o agregado é escolhido em cada 
 agregado na Circulação, porque serve à `Multa` e à `TabelaDeMulta`. `Dinheiro` e `CodigoDeBarras` aparecem duas vezes no diagrama, na
 Circulação e na Aquisição: um contexto não importa o domínio do outro, então cada um tem a sua classe.
 
-Toda raiz de agregado e toda entidade tem `id`; objeto de valor não tem. Quem aponta para outra classe guarda uma cópia do `id` dela: o
-`obraId` do `Exemplar` é o `id` da `Obra`. Como a `Obra` é de outro contexto, o Acervo, não há linha no diagrama nem chave estrangeira no
-banco ([ADR-0016](../adr/0016-fronteira-no-banco-schema-e-role-por-modulo.md)).
+Toda raiz de agregado e toda entidade tem `id`; objeto de valor não tem. A ligação entre duas classes depende de onde elas estão
+([ADR-0037](../adr/0037-referencias-entre-classes-e-tabelas.md)):
+
+- **no mesmo agregado**, como `Aluno` e `Emprestimo`: seta cheia, sem atributo de `id`;
+- **em outro agregado do mesmo contexto**, como `Emprestimo` e `Exemplar`: o atributo `exemplarId` e a seta tracejada. No banco, é chave
+  estrangeira;
+- **em outro contexto**, como `Exemplar` e `Obra`: só o atributo `obraId`, sem linha. No banco, é uma coluna comum, sem chave estrangeira
+  ([ADR-0016](../adr/0016-fronteira-no-banco-schema-e-role-por-modulo.md)).
 
 O cronograma é um exemplo: as pessoas, as horas e os valores são inventados, e a ferramenta conta os dias de segunda a sexta,
 sem descontar os feriados.

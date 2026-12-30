@@ -2,7 +2,7 @@
 // A raiz guarda os empréstimos ativos e as multas pendentes do aluno (classes Emprestimo e Multa): para emprestar, o
 // caso de uso busca o Aluno inteiro, pede à raiz (`tomarEmprestado`), que confere as regras, e grava o Aluno
 // inteiro, numa transação, só se a versão ainda for a lida. O Exemplar é outro agregado: o
-// empréstimo guarda só o `exemplarId`.
+// empréstimo guarda só o `exemplarId`, e a obra é a do exemplar (ADR-0037).
 import { newUuidV7, ProblemError } from "@biblioteca/core";
 import { Emprestimo, type EmprestimoProps } from "./emprestimo.ts";
 import { Multa, type MultaProps } from "./multa.ts";
@@ -36,10 +36,9 @@ export interface PartesDoAluno {
   readonly multasPendentes: readonly MultaProps[];
 }
 
-/** Os dados do empréstimo pedido à raiz: o exemplar (só pelo id), a obra e as datas já calculadas. */
+/** Os dados do empréstimo pedido à raiz: o exemplar (só pelo id) e as datas já calculadas. */
 export interface DadosDoEmprestimo {
   readonly exemplarId: string;
-  readonly obraId: string;
   readonly dataEmprestimo: string;
   readonly dataPrevista: string;
 }
@@ -136,7 +135,6 @@ export class Aluno {
     const emprestimo = Emprestimo.abrir({
       exemplarId: dados.exemplarId,
       alunoId: this.#props.id,
-      obraId: dados.obraId,
       dataEmprestimo: dados.dataEmprestimo,
       dataPrevista: dados.dataPrevista,
     });

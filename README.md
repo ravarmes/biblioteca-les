@@ -139,7 +139,7 @@ dentro do processo da API, atrás da porta que o domínio declara, como pede o p
 | 4 · TDD | os critérios `[n.n]` de cada `specs/*/spec.md` | os `*.test.ts` ao lado do código e o [`stryker.config.mjs`](stryker.config.mjs) |
 
 As decisões estão nas ADRs ([`docs/adr/README.md`](docs/adr/README.md)): 0001 a 0008 são as da biblioteca, 0009 a 0030,
-as da arquitetura deste projeto, 0031 e 0032, as da Aquisição, 0033, a do idioma dos nomes no código, 0034, a do cancelamento de empréstimo, 0035, a do lugar do valor da multa, e 0036, a dos relatórios.
+as da arquitetura deste projeto, 0031 e 0032, as da Aquisição, 0033, a do idioma dos nomes no código, 0034, a do cancelamento de empréstimo, 0035, a do lugar do valor da multa, 0036, a dos relatórios, e 0037, a das referências entre classes e tabelas.
 
 ## Como as specs se dividem
 
@@ -173,9 +173,9 @@ biblioteca-les-main/
 │  ├─ architecture/            Os quadros 01 a 07 (o 07 é o código por contexto) e as specs JSON dos diagramas 01 a 06
 │  ├─ case/                    O projeto no VargasCode CASE: um JSON por atividade do processo, da 01 à 05
 │  ├─ requisitos/              Documento de Requisitos, Modelo Conceitual, Mapa de Contexto e estados, exportados do CASE
-│  ├─ analise/                 Cronograma, casos de uso e diagrama de classes, exportados do CASE
+│  ├─ analise/                 Cronograma, casos de uso e diagrama de classes, exportados do CASE, e o modelo do banco
 │  ├─ img/                     As imagens deste README
-│  └─ adr/                     36 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português; 0034 de cancelar empréstimo; 0035 do lugar da multa; 0036 dos relatórios)
+│  └─ adr/                     37 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português; 0034 de cancelar empréstimo; 0035 do lugar da multa; 0036 dos relatórios; 0037 das referências entre classes e tabelas)
 ├─ contracts/
 │  ├─ openapi/                 Contrato OpenAPI 3.1.1, a fonte da verdade da API
 │  ├─ internal/                Contrato interno entre módulos, quando extraídos para HTTP

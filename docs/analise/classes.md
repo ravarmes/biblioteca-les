@@ -43,7 +43,6 @@ classDiagram
     -matricula: Matricula
     -nome: String
     -email: Email
-    -situacaoMatricula: String
     +tomarEmprestado(exemplarId: String) void
     +garantirQuePodeRenovar() void
     +garantirQuePodeReservar() void
@@ -52,9 +51,7 @@ classDiagram
   class Emprestimo {
     <<entity>>
     -id: String
-    -alunoId: String
     -exemplarId: String
-    -obraId: String
     -dataEmprestimo: Date
     -dataPrevista: Date
     -dataDevolucao: Date
@@ -73,8 +70,6 @@ classDiagram
   class Multa {
     <<entity>>
     -id: String
-    -alunoId: String
-    -emprestimoId: String
     -diasDeAtraso: int
     -valorDiario: Dinheiro
     -valor: Dinheiro
@@ -119,17 +114,24 @@ classDiagram
     +multiplicarPor(fator: int) Dinheiro
     +formatar() String
   }
-  Aluno "1" -- "*" Emprestimo
-  Exemplar "1" -- "*" Emprestimo
-  Emprestimo "1" -- "0..1" Cancelamento
-  Aluno "1" -- "*" Multa
-  Aluno "1" -- "*" Reserva
+  Aluno "1" --> "*" Emprestimo
+  Aluno "1" --> "*" Multa
+  Emprestimo "1" --> "0..1" Multa
+  Emprestimo "1" --> "0..1" Cancelamento
+  Emprestimo "*" ..> "1" Exemplar
+  Reserva "*" ..> "1" Aluno
+  Reserva "*" ..> "0..1" Exemplar
 ```
 
-Cópias de identificador de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:
+Identificadores de outro agregado deste contexto, com a seta tracejada no diagrama e chave estrangeira no banco:
+
+- `Emprestimo.exemplarId` guarda o `id` de `Exemplar`
+- `Reserva.alunoId` guarda o `id` de `Aluno`
+- `Reserva.exemplarAtribuidoId` guarda o `id` de `Exemplar`
+
+Identificadores de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:
 
 - `Reserva.obraId` guarda o `id` de `Obra` (Acervo)
-- `Emprestimo.obraId` guarda o `id` de `Obra` (Acervo)
 - `Exemplar.obraId` guarda o `id` de `Obra` (Acervo)
 
 ## Acervo
@@ -215,11 +217,11 @@ classDiagram
     <<value object>>
     -valor: String
   }
-  Pedido "1" -- "1..*" ItemDoPedido
-  Pedido "1" -- "*" Recebimento
+  Pedido "1" --> "1..*" ItemDoPedido
+  Pedido "1" --> "*" Recebimento
 ```
 
-Cópias de identificador de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:
+Identificadores de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:
 
 - `ItemDoPedido.obraId` guarda o `id` de `Obra` (Acervo)
 
@@ -235,16 +237,23 @@ classDiagram
   class Aviso {
     <<aggregate root>>
     -id: String
-    -destinatario: String
-    -assunto: String
-    -mensagem: String
     -reservaId: String
+    -alunoId: String
+    -obraId: String
+    -tituloObra: String
+    -matriculaAluno: String
+    -emailDestinatario: String
+    -assunto: String
+    -corpo: String
+    -situacao: String
     +enviar() void
   }
 ```
 
-Cópias de identificador de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:
+Identificadores de outro contexto, sem linha no diagrama e sem chave estrangeira no banco:
 
 - `Aviso.reservaId` guarda o `id` de `Reserva` (Circulação)
+- `Aviso.alunoId` guarda o `id` de `Aluno` (Circulação)
+- `Aviso.obraId` guarda o `id` de `Obra` (Acervo)
 
 Sem classe no diagrama: Auditoria.

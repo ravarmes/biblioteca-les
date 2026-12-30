@@ -44,7 +44,6 @@ interface EmprestimoRow {
   readonly id: string;
   readonly exemplar_id: string;
   readonly aluno_id: string;
-  readonly obra_id: string;
   readonly data_emprestimo: string;
   readonly data_prevista: string;
   readonly data_devolucao: string | null;
@@ -118,7 +117,6 @@ function mapearEmprestimo(row: EmprestimoRow): EmprestimoProps {
     id: row.id,
     exemplarId: row.exemplar_id,
     alunoId: row.aluno_id,
-    obraId: row.obra_id,
     dataEmprestimo: row.data_emprestimo,
     dataPrevista: row.data_prevista,
     dataDevolucao: row.data_devolucao,
@@ -412,12 +410,11 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
     try {
       await sql`
         INSERT INTO circulacao.emprestimos (
-          id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
+          id, exemplar_id, aluno_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
         ) VALUES (
           ${emprestimo.id}::uuid,
           ${emprestimo.exemplarId}::uuid,
           ${emprestimo.alunoId}::uuid,
-          ${emprestimo.obraId}::uuid,
           ${emprestimo.dataEmprestimo},
           ${emprestimo.dataPrevista},
           ${emprestimo.dataDevolucao},
@@ -437,7 +434,7 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
 
   async buscarEmprestimoPorId(emprestimoId: string): Promise<EmprestimoProps | null> {
     const res = await sql<EmprestimoRow>`
-      SELECT id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
+      SELECT id, exemplar_id, aluno_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
       FROM circulacao.emprestimos
       WHERE id = ${emprestimoId}::uuid
       LIMIT 1
@@ -447,7 +444,7 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
 
   async buscarEmprestimoAtivoPorExemplar(exemplarId: string): Promise<EmprestimoProps | null> {
     const res = await sql<EmprestimoRow>`
-      SELECT id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
+      SELECT id, exemplar_id, aluno_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
       FROM circulacao.emprestimos
       WHERE exemplar_id = ${exemplarId}::uuid AND situacao = 'ativo'
       LIMIT 1
@@ -466,7 +463,7 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
         versao = versao + 1,
         atualizado_em = now()
       WHERE id = ${emprestimo.id}::uuid AND versao = ${versaoEsperada}
-      RETURNING id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
+      RETURNING id, exemplar_id, aluno_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
     `.execute(this.#trx);
     if (res.rows[0]) return mapearEmprestimo(res.rows[0]);
 
@@ -480,7 +477,7 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
 
   async listarEmprestimosAtivosPorAluno(alunoId: string): Promise<EmprestimoProps[]> {
     const res = await sql<EmprestimoRow>`
-      SELECT id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
+      SELECT id, exemplar_id, aluno_id, data_emprestimo, data_prevista, data_devolucao, quantidade_renovacoes, situacao, versao
       FROM circulacao.emprestimos
       WHERE aluno_id = ${alunoId}::uuid AND situacao = 'ativo'
       ORDER BY id DESC
@@ -708,17 +705,18 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
     // As datas do empréstimo são texto `AAAA-MM-DD`: a comparação de texto é a do calendário.
     const res = await sql<Omit<EmprestimosDaObra, "multasCentavos"> & { readonly multasCentavos: string | number }>`
       SELECT
-        e.obra_id AS "obraId",
+        x.obra_id AS "obraId",
         COUNT(*)::int AS emprestimos,
         SUM(e.quantidade_renovacoes)::int AS renovacoes,
         (COUNT(*) FILTER (WHERE e.data_devolucao > e.data_prevista))::int AS "devolvidosComAtraso",
         COALESCE(SUM(m.valor_centavos), 0) AS "multasCentavos"
       FROM circulacao.emprestimos e
+      JOIN circulacao.exemplares x ON x.id = e.exemplar_id
       LEFT JOIN (
         SELECT emprestimo_id, SUM(valor_centavos) AS valor_centavos FROM circulacao.multas GROUP BY emprestimo_id
       ) m ON m.emprestimo_id = e.id
       WHERE e.data_emprestimo BETWEEN ${filtro.dataInicio} AND ${filtro.dataTermino} AND ${porSituacao}
-      GROUP BY e.obra_id
+      GROUP BY x.obra_id
     `.execute(this.#trx);
     return res.rows.map((row) => ({ ...row, multasCentavos: Number(row.multasCentavos) }));
   }

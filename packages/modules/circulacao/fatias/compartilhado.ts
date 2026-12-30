@@ -48,13 +48,27 @@ export function paraExemplarDto(exemplar: ExemplarProps, tituloObra: string): Ex
   };
 }
 
+/** O exemplar de um empréstimo: é ele que diz a obra, porque o empréstimo não a guarda (ADR-0037). */
+export async function buscarExemplarDoEmprestimo(repo: CirculacaoRepository, emprestimoId: string): Promise<ExemplarProps> {
+  const emprestimo = await repo.buscarEmprestimoPorId(emprestimoId);
+  if (!emprestimo) {
+    throw new ProblemError("not-found", { detail: "Empréstimo não encontrado." });
+  }
+  const exemplar = await repo.buscarExemplarPorId(emprestimo.exemplarId);
+  if (!exemplar) {
+    throw new ProblemError("internal-error", { detail: "Registro vinculado ao empréstimo não encontrado." });
+  }
+  return exemplar;
+}
+
 export function paraEmprestimoDto(
   emprestimo: EmprestimoProps,
-  meta: { readonly codigoDeBarras: CodigoDeBarras | null; readonly tituloObra: string; readonly matriculaAluno: Matricula },
+  meta: { readonly exemplar: Pick<ExemplarProps, "obraId" | "codigoDeBarras">; readonly tituloObra: string; readonly matriculaAluno: Matricula },
 ): EmprestimoDto {
   return {
     ...emprestimo,
-    codigoDeBarras: meta.codigoDeBarras?.valor ?? "N/D",
+    obraId: meta.exemplar.obraId,
+    codigoDeBarras: meta.exemplar.codigoDeBarras.valor,
     tituloObra: meta.tituloObra,
     matriculaAluno: meta.matriculaAluno.valor,
   };

@@ -20,20 +20,20 @@ describe("Runner de migrations e fronteira entre schemas no PostgreSQL (ADR-0016
     await managed.close();
   });
 
-  test("aplica 0001..0009 em banco limpo, é idempotente na segunda execução e relata status sem pendências", async () => {
+  test("aplica 0001..0010 em banco limpo, é idempotente na segunda execução e relata status sem pendências", async () => {
     const before = await getMigrationStatus(managed, MIGRATIONS_DIR);
     expect(before.applied).toEqual([]);
-    expect(before.pending).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009"]);
+    expect(before.pending).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"]);
 
     const first = await migrateDatabase(managed, MIGRATIONS_DIR);
-    expect(first.map((m) => m.version)).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009"]);
+    expect(first.map((m) => m.version)).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"]);
 
     const second = await migrateDatabase(managed, MIGRATIONS_DIR);
     expect(second).toEqual([]);
 
     const after = await getMigrationStatus(managed, MIGRATIONS_DIR);
     expect(after).toEqual({
-      applied: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009"],
+      applied: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"],
       pending: [],
       errors: [],
     });
@@ -54,7 +54,7 @@ describe("Runner de migrations e fronteira entre schemas no PostgreSQL (ADR-0016
     // Banco próprio: o dos outros testes já tem todas as migrations.
     const banco = createManagedDatabase({ databaseUrl: "pglite://memory" });
     const dir = mkdtempSync(join(tmpdir(), "bib-mig-"));
-    // Só as migrations até a versão pedida: uma 0010 futura não pode entrar antes da 0009.
+    // Só as migrations até a versão pedida: a 0010 não pode entrar antes da 0009.
     const copiarAte = (versao: string) => {
       for (const arquivo of readdirSync(MIGRATIONS_DIR).filter((nome) => nome.slice(0, 4) <= versao)) {
         copyFileSync(join(MIGRATIONS_DIR, arquivo), join(dir, arquivo));
@@ -83,6 +83,52 @@ describe("Runner de migrations e fronteira entre schemas no PostgreSQL (ADR-0016
           has_table_privilege('mod_configuracao', 'auditoria.eventos', 'INSERT') AS na_auditoria
       `.execute(banco.db);
       expect(sobras.rows).toEqual([{ schemas: 0, na_tabela: false, na_auditoria: false }]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await banco.close();
+    }
+  });
+
+  test("[ADR-0037] a 0010 tira do empréstimo a cópia da obra, que continua a mesma pelo exemplar, e aceita uma multa só por empréstimo", async () => {
+    const banco = createManagedDatabase({ databaseUrl: "pglite://memory" });
+    const dir = mkdtempSync(join(tmpdir(), "bib-mig-"));
+    const copiarAte = (versao: string) => {
+      for (const arquivo of readdirSync(MIGRATIONS_DIR).filter((nome) => nome.slice(0, 4) <= versao)) {
+        copyFileSync(join(MIGRATIONS_DIR, arquivo), join(dir, arquivo));
+      }
+    };
+    const id = (final: number) => `0193b2c0-0000-7000-8000-00000000000${final}`;
+    try {
+      copiarAte("0009");
+      await migrateDatabase(banco, dir);
+      await sql`INSERT INTO circulacao.alunos (id, matricula, nome, email) VALUES (${id(1)}::uuid, '2026-0001', 'Ana', 'ana@ifes.edu.br')`.execute(banco.db);
+      await sql`
+        INSERT INTO circulacao.exemplares (id, obra_id, codigo_de_barras, situacao) VALUES (${id(2)}::uuid, ${id(3)}::uuid, 'EX-01', 'emprestado')
+      `.execute(banco.db);
+      await sql`
+        INSERT INTO circulacao.emprestimos (id, exemplar_id, aluno_id, obra_id, data_emprestimo, data_prevista, situacao)
+        VALUES (${id(4)}::uuid, ${id(2)}::uuid, ${id(1)}::uuid, ${id(3)}::uuid, '2026-11-10', '2026-11-30', 'ativo')
+      `.execute(banco.db);
+
+      copiarAte("0010");
+      expect((await migrateDatabase(banco, dir)).map((m) => m.version)).toEqual(["0010"]);
+
+      const colunas = await sql<{ column_name: string }>`
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'circulacao' AND table_name = 'emprestimos' AND column_name LIKE '%_id' ORDER BY column_name
+      `.execute(banco.db);
+      expect(colunas.rows.map((coluna) => coluna.column_name)).toEqual(["aluno_id", "exemplar_id"]);
+      const emprestimos = await sql<{ id: string; obra_id: string }>`
+        SELECT e.id, x.obra_id FROM circulacao.emprestimos e JOIN circulacao.exemplares x ON x.id = e.exemplar_id
+      `.execute(banco.db);
+      expect(emprestimos.rows).toEqual([{ id: id(4), obra_id: id(3) }]);
+
+      const multar = (multaId: string) => sql`
+        INSERT INTO circulacao.multas (id, aluno_id, emprestimo_id, dias_de_atraso, valor_diario_centavos, valor_centavos, situacao)
+        VALUES (${multaId}::uuid, ${id(1)}::uuid, ${id(4)}::uuid, 3, 100, 300, 'pendente')
+      `.execute(banco.db);
+      await multar(id(5));
+      await expect(multar(id(6))).rejects.toThrow(/multas_uma_por_emprestimo/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await banco.close();

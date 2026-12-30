@@ -132,7 +132,7 @@ export function criarDevolverExemplarHandler(
 
       return {
         emprestimo: paraEmprestimoDto(emprestimoSalvo, {
-          codigoDeBarras: exemplarSalvo.codigoDeBarras,
+          exemplar: exemplarSalvo,
           tituloObra: prepared.tituloObra,
           matriculaAluno: aluno.matricula,
         }),
