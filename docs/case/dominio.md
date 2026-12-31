@@ -1,7 +1,7 @@
 # Modelo de domínio: Sistema da Biblioteca Universitária
 
 <!-- Gerado pelo comando npm run specs, a partir de docs/case/BIB-Projeto.json.
-     Não edite: mude no VargasCode CASE, salve o Backup JSON por cima do anterior e rode o comando de novo. -->
+     Não edite: mude no VargasCode IACASE e rode o comando de novo. -->
 
 ## 1. Subdomínios
 
@@ -59,7 +59,7 @@ A seta vai de quem fornece para quem usa. Cheia: quem usa pergunta. Tracejada: q
 | Aquisição | Circulação | ExemplaresRecebidos v1 | aviso | cliente e fornecedor | linguagem publicada | Quem cadastra o exemplar é a Circulação. A compra não espera por ela para terminar (RN-12). |
 | Circulação | Avisos | ExemplarDevolvido v1 e ExemplarNovoReservado v1 | aviso | cliente e fornecedor | linguagem publicada | O e-mail só sai depois que a devolução está gravada, e uma falha nele não a desfaz (RN-08). |
 | Serviço de e-mail (sistema externo) | Avisos | entrega da mensagem | pergunta | — | camada anticorrupção | O contexto fala com uma porta própria: trocar de serviço não muda a regra do aviso. |
-| Auditoria | Circulação | registro da mudança: quem, quando, antes e depois | — | — | serviço de host aberto | O registro é gravado junto com a mudança. Acervo, Aquisição e Avisos usam a Auditoria do mesmo jeito; o mapa mostra uma seta só para ficar legível. |
+| Auditoria | Circulação | registro da mudança: quem, quando, antes e depois | pergunta | — | serviço de host aberto | O registro é gravado junto com a mudança. Acervo, Aquisição e Avisos usam a Auditoria do mesmo jeito; o mapa mostra uma seta só para ficar legível. |
 
 Sistemas externos:
 
@@ -139,4 +139,29 @@ stateDiagram-v2
   recebido --> [*]
   cancelado --> [*]
   encerrado --> [*]
+```
+
+## 6. Modelo conceitual
+
+O primeiro desenho do domínio, só com o nome das classes e as multiplicidades. O que vale para o código é o `docs/analise/classes.md`, que partiu dele.
+
+```mermaid
+classDiagram
+  direction LR
+  class Aluno
+  class Obra
+  class Exemplar
+  class Emprestimo
+  class Reserva
+  class Multa
+  class Pedido
+  class Aviso
+  Obra "1" -- "*" Exemplar
+  Aluno "1" -- "*" Emprestimo
+  Exemplar "1" -- "*" Emprestimo
+  Aluno "1" -- "*" Multa
+  Aluno "1" -- "*" Reserva
+  Obra "1" -- "*" Reserva
+  Pedido "*" -- "1..*" Obra
+  Reserva "1" -- "*" Aviso
 ```

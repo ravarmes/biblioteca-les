@@ -22,8 +22,8 @@ As regras de negócio (RN-01 a RN-14), o mapa de contexto e a máquina de estado
 [`docs/dominio.md`](docs/dominio.md).
 
 O que veio antes do código, dos requisitos ao diagrama de classes, foi feito no
-[VargasCode CASE](https://case.vargascode.com.br/). [`docs/case/`](docs/case/README.md) tem o projeto para abrir na ferramenta, um
-arquivo por atividade do processo, e os documentos e diagramas exportados dele.
+[IACASE](https://iacase.vargascode.com.br/). [`docs/case/`](docs/case/README.md) tem o projeto para abrir na
+ferramenta e os documentos e diagramas exportados dele.
 
 ## Veja a arquitetura
 
@@ -171,9 +171,9 @@ biblioteca-les-main/
 │  ├─ architecture.md          A arquitetura em texto, com diagramas Mermaid
 │  ├─ architecture.html        Portal visual: matriz módulos × camadas e 7 quadros
 │  ├─ architecture/            Os quadros 01 a 07 (o 07 é o código por contexto) e as specs JSON dos diagramas 01 a 06
-│  ├─ case/                    O projeto no VargasCode CASE: um JSON por atividade do processo, da 01 à 05
-│  ├─ requisitos/              Documento de Requisitos, Modelo Conceitual, Mapa de Contexto e estados, exportados do CASE
-│  ├─ analise/                 Cronograma, casos de uso e diagrama de classes, exportados do CASE, e o modelo do banco
+│  ├─ case/                    O projeto no IACASE, para abrir na ferramenta
+│  ├─ requisitos/              Documento de Requisitos, Modelo Conceitual, Mapa de Contexto e estados, exportados do IACASE
+│  ├─ analise/                 Cronograma, casos de uso, diagrama de classes e modelo do banco, exportados do IACASE
 │  ├─ img/                     As imagens deste README
 │  └─ adr/                     37 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português; 0034 de cancelar empréstimo; 0035 do lugar da multa; 0036 dos relatórios; 0037 das referências entre classes e tabelas)
 ├─ contracts/

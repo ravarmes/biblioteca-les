@@ -36,7 +36,7 @@
 
 ---
 
-### História 2 — Buscar obras no catálogo e expor fachada do Acervo (Prioridade: P1)
+### História 2 — Consultar obras no catálogo e expor fachada do Acervo (Prioridade: P1)
 
 **Ator**: Aluno (`aluno`), Bibliotecária (`bibliotecaria`) e módulo Circulação (`AcervoFacade`)
 **Fluxo principal (Cockpit)**:

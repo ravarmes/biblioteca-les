@@ -57,7 +57,7 @@
           },
           {
             "id": "RF02",
-            "name": "Buscar obras",
+            "name": "Consultar obras",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis.",
             "subConcept": "Obra",
@@ -2259,7 +2259,7 @@
     },
     {
       "id": "33",
-      "name": "Acervo · Buscar obras",
+      "name": "Acervo · Consultar obras",
       "assignedResourceIds": [
         "res-1798413042393"
       ],

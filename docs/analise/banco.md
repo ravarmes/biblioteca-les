@@ -23,6 +23,12 @@ erDiagram
   }
 ```
 
+O que cada tabela garante:
+
+- `obras`: aceita nulo: `isbn`; o banco exige:
+  - `versao >= 1`
+  - `isbn não se repete`
+
 ## aquisicao
 
 ```mermaid
@@ -67,6 +73,20 @@ Identificadores de outro schema, sem chave estrangeira:
 
 - `itens_do_pedido.obra_id` guarda o `id` de `acervo.obras`
 
+O que cada tabela garante:
+
+- `exemplares_recebidos`: nenhuma coluna aceita nulo; o banco exige:
+  - `codigo_de_barras não se repete`
+- `itens_do_pedido`: nenhuma coluna aceita nulo; o banco exige:
+  - `quantidade >= 1`
+  - `preco_unitario_centavos >= 1`
+  - itens_do_pedido_recebida_ate_quantidade: `quantidade_recebida >= 0 AND quantidade_recebida <= quantidade`
+- `pedidos`: aceitam nulo: `enviado_em`, `cancelado_em`, `encerrado_em`; o banco exige:
+  - `situacao IN ('aberto', 'enviado', 'recebido-em-parte', 'recebido', 'cancelado', 'encerrado')`
+  - `versao >= 1`
+  - pedidos_nome_fornecedor_tamanho: `char_length(nome_fornecedor) >= 1 AND char_length(nome_fornecedor) <= 200`
+- `recebimentos`: nenhuma coluna aceita nulo; o banco não exige nada além da chave
+
 ## avisos
 
 ```mermaid
@@ -93,6 +113,16 @@ Identificadores de outro schema, sem chave estrangeira:
 - `envios.reserva_id` guarda o `id` de `circulacao.reservas`
 - `envios.obra_id` guarda o `id` de `acervo.obras`
 - `envios.aluno_id` guarda o `id` de `circulacao.alunos`
+
+Identificadores que o nome da coluna não explica. Procure no `classes.md` de que classe é cada um: se for do mesmo contexto, falta a chave estrangeira.
+
+- `envios.evento_id`
+
+O que cada tabela garante:
+
+- `envios`: nenhuma coluna aceita nulo; o banco exige:
+  - `situacao IN ('enviado', 'ignorado')`
+  - `chave_de_idempotencia não se repete`
 
 ## circulacao
 
@@ -176,6 +206,37 @@ Identificadores de outro schema, sem chave estrangeira:
 
 - `exemplares.obra_id` guarda o `id` de `acervo.obras`
 - `reservas.obra_id` guarda o `id` de `acervo.obras`
+
+O que cada tabela garante:
+
+- `alunos`: nenhuma coluna aceita nulo; o banco exige:
+  - `versao >= 1`
+  - `matricula não se repete`
+- `cancelamentos_de_emprestimo`: nenhuma coluna aceita nulo; o banco exige:
+  - `char_length(motivo) >= 1 AND char_length(motivo) <= 200`
+- `emprestimos`: aceita nulo: `data_devolucao`; o banco exige:
+  - `quantidade_renovacoes >= 0`
+  - `versao >= 1`
+  - `exemplar_id não se repete, quando situacao = 'ativo'`
+  - `situacao IN ('ativo', 'devolvido', 'cancelado')`
+- `exemplares`: nenhuma coluna aceita nulo; o banco exige:
+  - `situacao IN ('disponivel', 'emprestado', 'reservado', 'baixado')`
+  - `versao >= 1`
+  - `codigo_de_barras não se repete`
+- `multas`: aceita nulo: `quitada_em`; o banco exige:
+  - `dias_de_atraso >= 1`
+  - `valor_diario_centavos >= 1`
+  - `valor_centavos >= 1`
+  - `situacao IN ('pendente', 'quitada')`
+  - `versao >= 1`
+  - multas_uma_por_emprestimo: `emprestimo_id não se repete`
+- `reservas`: aceitam nulo: `exemplar_atribuido_id`, `expira_em`; o banco exige:
+  - `situacao IN ('aguardando', 'pronta', 'concluida', 'expirada', 'cancelada')`
+  - `versao >= 1`
+  - `aluno_id, obra_id não se repetem juntos, quando situacao IN ('aguardando', 'pronta')`
+- `tabelas_de_multa`: nenhuma coluna aceita nulo; já nasce com 1 linha; o banco exige:
+  - `valor_diario_centavos >= 1`
+  - `versao >= 1`
 
 ## auth
 

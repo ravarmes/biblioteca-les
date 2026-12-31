@@ -1,5 +1,5 @@
 {
-  "id": "proj-1798412945532",
+  "id": "proj-exemplo-biblioteca",
   "acronym": "BIB",
   "name": "Sistema da Biblioteca Universitária",
   "description": "Empréstimo, reserva, devolução e compra de livros de uma biblioteca universitária.",
@@ -29,11 +29,57 @@
       "role": "Desenvolvedora"
     }
   ],
+  "hoursPerWeek": 20,
   "startDate": "2027-03-01",
   "endDate": "2027-06-30",
   "status": "Planning",
   "createdAt": "2027-03-01T12:00:00.000Z",
   "updatedAt": "2027-03-01T12:00:00.000Z",
+  "systemDescription": {
+    "text": "Somos a biblioteca de uma universidade. No balcão trabalham bibliotecárias, e quem pega livro são os alunos. Hoje usamos fichas de papel e uma planilha, e ninguém sabe ao certo onde está cada livro nem quem está devendo.\n\nFunciona assim. O aluno chega ao balcão com o livro, a bibliotecária confere se ele pode levar e anota a data em que precisa trazer de volta. Se ele quiser ficar mais tempo, renova. Quando devolve com atraso, paga uma multa por dia. Quem deve multa não leva outro livro enquanto não pagar. E, como no balcão todo mundo erra, às vezes registramos um empréstimo para a pessoa errada e precisamos desfazer.\n\nDe muitos livros temos várias cópias, cada uma com o seu código de barras. Quando todas estão fora, o aluno entra numa fila de espera. O livro voltou? Ele fica guardado para o primeiro da fila, por alguns dias, e o aluno precisa ser avisado por e-mail. Muita gente reserva e não vem buscar, e aí o livro tem de passar para o próximo.\n\nO aluno quer procurar um livro pelo título, pelo autor ou pelo assunto e saber se há cópia na estante. Também quer ver o que está com ele, até quando, e quanto deve.\n\nLivro novo chega de dois jeitos: por doação ou por compra. A compra nós fazemos por pedido a um fornecedor, com a quantidade e o preço de cada livro. A caixa nem sempre chega completa. Às vezes o resto vem depois, às vezes não vem nunca. O que chega precisa ir para a estante, ou para quem está esperando. Livro perdido ou estragado sai do acervo.\n\nA chefe da biblioteca quer três relatórios de um período: quem reserva e não vem buscar, que livros mais saem e quanto compramos de cada fornecedor. E, se alguém mexer no valor da multa ou num registro do balcão, ela quer saber quem foi e quando.\n\nAlgumas regras nós já seguimos, e o sistema tem de respeitar:\n\n- cada aluno fica com no máximo três livros ao mesmo tempo;\n- o prazo é de 14 dias letivos, pelo calendário da universidade;\n- a multa é de R$ 1,00 por dia de atraso, e esse valor pode mudar;\n- só aluno com matrícula ativa empresta ou reserva; quem sabe disso é a Secretaria da universidade.\n\nNão precisamos de sala de estudo, de livro digital nem de empréstimo para gente de fora. Se não der tempo de fazer tudo, o que não pode faltar é emprestar e devolver.",
+    "questions": [
+      {
+        "id": "perg-01",
+        "question": "Quantas vezes o aluno pode renovar o mesmo empréstimo?",
+        "answer": "Quantas quiser, desde que não deva multa.",
+        "answeredBy": "Chefe da biblioteca"
+      },
+      {
+        "id": "perg-02",
+        "question": "Por quantos dias o livro reservado fica guardado para o aluno?",
+        "answer": "Três dias, contados do aviso por e-mail.",
+        "answeredBy": "Chefe da biblioteca"
+      },
+      {
+        "id": "perg-03",
+        "question": "O que é um dia letivo?",
+        "answer": "De segunda a sexta, menos os dias sem aula que a universidade publica. O dia do empréstimo não conta.",
+        "answeredBy": "Chefe da biblioteca"
+      },
+      {
+        "id": "perg-04",
+        "question": "Se o valor da multa mudar, as multas que já existem mudam também?",
+        "answer": "Não. Vale o valor do dia da devolução.",
+        "answeredBy": "Chefe da biblioteca"
+      },
+      {
+        "id": "perg-05",
+        "question": "Se a caixa do fornecedor trouxer mais livros do que pedimos, o que se faz?",
+        "answer": "Não aceitamos a caixa no sistema. Primeiro resolvemos com o fornecedor.",
+        "answeredBy": "Chefe da biblioteca"
+      },
+      {
+        "id": "perg-06",
+        "question": "Quantas pessoas usam o sistema, e em que aparelho?",
+        "answer": "Duas ou três bibliotecárias no computador do balcão e uns 4.000 alunos, quase todos no celular. A busca não pode passar de um segundo.",
+        "answeredBy": "Chefe da biblioteca"
+      },
+      {
+        "id": "perg-07",
+        "question": "O professor também pega livro emprestado? Com que prazo?"
+      }
+    ]
+  },
   "requirementsDoc": {
     "generalVision": "Apoiar o balcão da biblioteca universitária: emprestar, devolver e reservar exemplares, avisar os alunos e comprar livros novos.",
     "clientDescription": "",
@@ -59,7 +105,7 @@
           },
           {
             "id": "RF02",
-            "name": "Buscar obras",
+            "name": "Consultar obras",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis.",
             "subConcept": "Obra",
@@ -3211,7 +3257,7 @@
     {
       "id": "DCU19",
       "code": "UC19",
-      "name": "Buscar obras",
+      "name": "Consultar obras",
       "summary": "Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis.",
       "primaryActor": "Aluno",
       "secondaryActor": "Bibliotecária",
@@ -4353,7 +4399,7 @@
         "y": 60,
         "width": 220,
         "height": 46,
-        "label": "Buscar obras",
+        "label": "Consultar obras",
         "linkedEntityId": "DCU19"
       },
       {
@@ -5921,29 +5967,34 @@
   "scheduleTasks": [
     {
       "id": "01",
-      "name": "Documento de Requisitos",
+      "name": "Descrição do Sistema",
       "assignedResourceIds": [
-        "res-1798413040730"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
       "startDate": "2027-03-01",
-      "durationHours": 16,
-      "iteration": 1,
+      "durationHours": 2,
+      "iteration": 0,
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [],
       "predecessors": [],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-03-01"
     },
     {
       "id": "02",
-      "name": "Modelo de Domínio",
+      "name": "Modelo Conceitual",
       "assignedResourceIds": [
-        "res-1798413040730"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
-      "durationHours": 4,
-      "iteration": 1,
+      "startDate": "2027-03-02",
+      "durationHours": 2,
+      "iteration": 0,
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
@@ -5957,18 +6008,21 @@
         }
       ],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-03-02"
     },
     {
       "id": "03",
-      "name": "Cronograma de Projeto",
+      "name": "Requisitos",
       "assignedResourceIds": [
-        "res-1798413040730"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 1,
-      "priority": "Média",
+      "startDate": "2027-03-03",
+      "durationHours": 4,
+      "iteration": 0,
+      "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
         "02"
@@ -5981,17 +6035,20 @@
         }
       ],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-03-03"
     },
     {
       "id": "04",
-      "name": "Descrição dos Casos de Uso",
+      "name": "Regras de Negócio e Requisitos Não Funcionais",
       "assignedResourceIds": [
-        "res-1798413040730"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
-      "durationHours": 32,
-      "iteration": 1,
+      "startDate": "2027-03-04",
+      "durationHours": 2,
+      "iteration": 0,
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
@@ -6005,18 +6062,21 @@
         }
       ],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-03-04"
     },
     {
       "id": "05",
-      "name": "Diagrama de Casos de Uso",
+      "name": "Contextos Delimitados",
       "assignedResourceIds": [
-        "res-1798413040730"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
-      "durationHours": 4,
-      "iteration": 1,
-      "priority": "Média",
+      "startDate": "2027-03-05",
+      "durationHours": 3,
+      "iteration": 0,
+      "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
         "04"
@@ -6029,18 +6089,21 @@
         }
       ],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-03-05"
     },
     {
       "id": "06",
-      "name": "Diagrama de Classes",
+      "name": "Cronograma de Projeto",
       "assignedResourceIds": [
-        "res-1798413040730"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 1,
-      "priority": "Alta",
+      "startDate": "2027-03-08",
+      "durationHours": 3,
+      "iteration": 0,
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
         "05"
@@ -6053,17 +6116,20 @@
         }
       ],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-03-08"
     },
     {
       "id": "07",
-      "name": "Decisões de Arquitetura",
+      "name": "Descrição dos Casos de Uso",
       "assignedResourceIds": [
-        "res-1798413040730"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-03-09",
       "durationHours": 8,
-      "iteration": 1,
+      "iteration": 0,
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
@@ -6077,17 +6143,20 @@
         }
       ],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-03-10"
     },
     {
       "id": "08",
-      "name": "Contratos",
+      "name": "Diagrama de Classes",
       "assignedResourceIds": [
-        "res-1798413040730"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 1,
+      "startDate": "2027-03-11",
+      "durationHours": 3,
+      "iteration": 0,
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
@@ -6101,17 +6170,20 @@
         }
       ],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-03-11"
     },
     {
       "id": "09",
-      "name": "Circulação · Emprestar exemplar",
+      "name": "Decisões de Arquitetura",
       "assignedResourceIds": [
-        "res-1798413041627"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
-      "durationHours": 40,
-      "iteration": 2,
+      "startDate": "2027-03-12",
+      "durationHours": 3,
+      "iteration": 0,
       "priority": "Alta",
       "status": "Pendente",
       "dependencies": [
@@ -6126,21 +6198,20 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF07"
-      ],
-      "linkedUseCaseId": "DCU01"
+      "endDate": "2027-03-12"
     },
     {
       "id": "10",
-      "name": "Circulação · Devolver exemplar",
+      "name": "Modelo do Banco",
       "assignedResourceIds": [
-        "res-1798413041627"
+        "res-1798413040730",
+        "res-1798413041627",
+        "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
-      "durationHours": 16,
-      "iteration": 2,
-      "priority": "Alta",
+      "startDate": "2027-03-15",
+      "durationHours": 3,
+      "iteration": 0,
+      "priority": "Crítica",
       "status": "Pendente",
       "dependencies": [
         "09"
@@ -6154,21 +6225,76 @@
       ],
       "constraintType": "ASAP",
       "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF14"
-      ],
-      "linkedUseCaseId": "DCU03"
+      "endDate": "2027-03-15"
     },
     {
       "id": "11",
+      "name": "Circulação · Emprestar exemplar",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-16",
+      "durationHours": 40,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF07"
+      ],
+      "linkedUseCaseId": "DCU01",
+      "endDate": "2027-03-29"
+    },
+    {
+      "id": "12",
+      "name": "Circulação · Devolver exemplar",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-03-30",
+      "durationHours": 16,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF14"
+      ],
+      "linkedUseCaseId": "DCU03",
+      "endDate": "2027-04-02"
+    },
+    {
+      "id": "13",
       "name": "Circulação · Reservar obra",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-05",
       "durationHours": 16,
       "iteration": 2,
-      "priority": "Alta",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
         "10"
@@ -6185,25 +6311,55 @@
       "linkedRequirementIds": [
         "RF10"
       ],
-      "linkedUseCaseId": "DCU02"
+      "linkedUseCaseId": "DCU02",
+      "endDate": "2027-04-08"
     },
     {
-      "id": "12",
+      "id": "14",
+      "name": "Acervo · Catalogar obra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-16",
+      "durationHours": 8,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF25"
+      ],
+      "linkedUseCaseId": "DCU07",
+      "endDate": "2027-03-17"
+    },
+    {
+      "id": "15",
       "name": "Aquisição · Abrir pedido de compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-03-18",
       "durationHours": 16,
       "iteration": 2,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "08"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "08",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6213,16 +6369,104 @@
       "linkedRequirementIds": [
         "RF17"
       ],
-      "linkedUseCaseId": "DCU05"
+      "linkedUseCaseId": "DCU05",
+      "endDate": "2027-03-23"
     },
     {
-      "id": "13",
+      "id": "16",
       "name": "Aquisição · Receber exemplares",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-03-24",
       "durationHours": 16,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF19"
+      ],
+      "linkedUseCaseId": "DCU08",
+      "endDate": "2027-03-29"
+    },
+    {
+      "id": "17",
+      "name": "Aquisição · Enviar pedido ao fornecedor",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-03-30",
+      "durationHours": 8,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF18"
+      ],
+      "linkedUseCaseId": "DCU12",
+      "endDate": "2027-03-31"
+    },
+    {
+      "id": "18",
+      "name": "Acervo · Alterar obra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-04-01",
+      "durationHours": 8,
+      "iteration": 2,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF03"
+      ],
+      "linkedUseCaseId": "DCU25",
+      "endDate": "2027-04-02"
+    },
+    {
+      "id": "19",
+      "name": "Avisos · Avisar o aluno",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-04-05",
+      "durationHours": 8,
       "iteration": 2,
       "priority": "Média",
       "status": "Pendente",
@@ -6239,145 +6483,28 @@
       "constraintType": "ASAP",
       "schedulingMode": "auto",
       "linkedRequirementIds": [
-        "RF19"
-      ],
-      "linkedUseCaseId": "DCU08"
-    },
-    {
-      "id": "14",
-      "name": "Aquisição · Enviar pedido ao fornecedor",
-      "assignedResourceIds": [
-        "res-1798413042393"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 2,
-      "priority": "Média",
-      "status": "Pendente",
-      "dependencies": [
-        "13"
-      ],
-      "predecessors": [
-        {
-          "taskId": "13",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF18"
-      ],
-      "linkedUseCaseId": "DCU12"
-    },
-    {
-      "id": "15",
-      "name": "Acervo · Catalogar obra",
-      "assignedResourceIds": [
-        "res-1798413042393"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 2,
-      "priority": "Alta",
-      "status": "Pendente",
-      "dependencies": [
-        "14"
-      ],
-      "predecessors": [
-        {
-          "taskId": "14",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF25"
-      ],
-      "linkedUseCaseId": "DCU07"
-    },
-    {
-      "id": "16",
-      "name": "Acervo · Alterar obra",
-      "assignedResourceIds": [
-        "res-1798413042393"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 2,
-      "priority": "Média",
-      "status": "Pendente",
-      "dependencies": [
-        "15"
-      ],
-      "predecessors": [
-        {
-          "taskId": "15",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF03"
-      ],
-      "linkedUseCaseId": "DCU25"
-    },
-    {
-      "id": "17",
-      "name": "Avisos · Avisar o aluno",
-      "assignedResourceIds": [
-        "res-1798413042393"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 2,
-      "priority": "Alta",
-      "status": "Pendente",
-      "dependencies": [
-        "10",
-        "16"
-      ],
-      "predecessors": [
-        {
-          "taskId": "10",
-          "type": "FS",
-          "lagDays": 0
-        },
-        {
-          "taskId": "16",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
         "RF23"
       ],
-      "linkedUseCaseId": "DCU06"
+      "linkedUseCaseId": "DCU06",
+      "endDate": "2027-04-06"
     },
     {
-      "id": "18",
+      "id": "20",
       "name": "Circulação · Consultar situação do aluno",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-09",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Alta",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "11"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "11",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6387,25 +6514,26 @@
       "linkedRequirementIds": [
         "RF01"
       ],
-      "linkedUseCaseId": "DCU18"
+      "linkedUseCaseId": "DCU18",
+      "endDate": "2027-04-12"
     },
     {
-      "id": "19",
+      "id": "21",
       "name": "Circulação · Cancelar empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-13",
       "durationHours": 8,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "18"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "18",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6415,25 +6543,26 @@
       "linkedRequirementIds": [
         "RF09"
       ],
-      "linkedUseCaseId": "DCU16"
+      "linkedUseCaseId": "DCU16",
+      "endDate": "2027-04-14"
     },
     {
-      "id": "20",
+      "id": "22",
       "name": "Circulação · Quitar multa",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-15",
       "durationHours": 8,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "19"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "19",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6443,25 +6572,26 @@
       "linkedRequirementIds": [
         "RF15"
       ],
-      "linkedUseCaseId": "DCU04"
+      "linkedUseCaseId": "DCU04",
+      "endDate": "2027-04-16"
     },
     {
-      "id": "21",
+      "id": "23",
       "name": "Circulação · Renovar empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-19",
       "durationHours": 8,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "20"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "20",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6471,25 +6601,26 @@
       "linkedRequirementIds": [
         "RF08"
       ],
-      "linkedUseCaseId": "DCU09"
+      "linkedUseCaseId": "DCU09",
+      "endDate": "2027-04-20"
     },
     {
-      "id": "22",
+      "id": "24",
       "name": "Circulação · Retirar exemplar reservado",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-21",
       "durationHours": 8,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "21"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "21",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6499,109 +6630,26 @@
       "linkedRequirementIds": [
         "RF11"
       ],
-      "linkedUseCaseId": "DCU10"
-    },
-    {
-      "id": "23",
-      "name": "Circulação · Expirar reserva",
-      "assignedResourceIds": [
-        "res-1798413041627"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Baixa",
-      "status": "Pendente",
-      "dependencies": [
-        "22"
-      ],
-      "predecessors": [
-        {
-          "taskId": "22",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF13"
-      ],
-      "linkedUseCaseId": "DCU11"
-    },
-    {
-      "id": "24",
-      "name": "Circulação · Cancelar reserva",
-      "assignedResourceIds": [
-        "res-1798413041627"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Baixa",
-      "status": "Pendente",
-      "dependencies": [
-        "23"
-      ],
-      "predecessors": [
-        {
-          "taskId": "23",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF12"
-      ],
-      "linkedUseCaseId": "DCU26"
+      "linkedUseCaseId": "DCU10",
+      "endDate": "2027-04-22"
     },
     {
       "id": "25",
-      "name": "Circulação · Ajustar valor diário da multa",
-      "assignedResourceIds": [
-        "res-1798413041627"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Baixa",
-      "status": "Pendente",
-      "dependencies": [
-        "24"
-      ],
-      "predecessors": [
-        {
-          "taskId": "24",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF16"
-      ],
-      "linkedUseCaseId": "DCU15"
-    },
-    {
-      "id": "26",
       "name": "Circulação · Cadastrar exemplar",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-23",
       "durationHours": 8,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "25"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "25",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6611,53 +6659,26 @@
       "linkedRequirementIds": [
         "RF04"
       ],
-      "linkedUseCaseId": "DCU17"
+      "linkedUseCaseId": "DCU17",
+      "endDate": "2027-04-26"
     },
     {
-      "id": "27",
-      "name": "Circulação · Dar baixa em exemplar",
-      "assignedResourceIds": [
-        "res-1798413041627"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 4,
-      "iteration": 3,
-      "priority": "Baixa",
-      "status": "Pendente",
-      "dependencies": [
-        "26"
-      ],
-      "predecessors": [
-        {
-          "taskId": "26",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF06"
-      ],
-      "linkedUseCaseId": "DCU23"
-    },
-    {
-      "id": "28",
+      "id": "26",
       "name": "Circulação · Consultar exemplares",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-27",
       "durationHours": 4,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "27"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "27",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6667,25 +6688,142 @@
       "linkedRequirementIds": [
         "RF05"
       ],
-      "linkedUseCaseId": "DCU24"
+      "linkedUseCaseId": "DCU24",
+      "endDate": "2027-04-27"
+    },
+    {
+      "id": "27",
+      "name": "Circulação · Expirar reserva",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-04-28",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF13"
+      ],
+      "linkedUseCaseId": "DCU11",
+      "endDate": "2027-04-29"
+    },
+    {
+      "id": "28",
+      "name": "Circulação · Cancelar reserva",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-04-30",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF12"
+      ],
+      "linkedUseCaseId": "DCU26",
+      "endDate": "2027-05-03"
     },
     {
       "id": "29",
+      "name": "Circulação · Ajustar valor diário da multa",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-05-04",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF16"
+      ],
+      "linkedUseCaseId": "DCU15",
+      "endDate": "2027-05-05"
+    },
+    {
+      "id": "30",
+      "name": "Circulação · Dar baixa em exemplar",
+      "assignedResourceIds": [
+        "res-1798413041627"
+      ],
+      "startDate": "2027-05-06",
+      "durationHours": 4,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF06"
+      ],
+      "linkedUseCaseId": "DCU23",
+      "endDate": "2027-05-06"
+    },
+    {
+      "id": "31",
       "name": "Circulação · Reservas por aluno",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-05-07",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "28"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "28",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6695,25 +6833,26 @@
       "linkedRequirementIds": [
         "RF26"
       ],
-      "linkedUseCaseId": "DCU27"
+      "linkedUseCaseId": "DCU27",
+      "endDate": "2027-05-10"
     },
     {
-      "id": "30",
+      "id": "32",
       "name": "Circulação · Obras mais emprestadas",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-05-11",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "29"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "29",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6723,81 +6862,26 @@
       "linkedRequirementIds": [
         "RF27"
       ],
-      "linkedUseCaseId": "DCU28"
-    },
-    {
-      "id": "31",
-      "name": "Aquisição · Cancelar pedido de compra",
-      "assignedResourceIds": [
-        "res-1798413042393"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Baixa",
-      "status": "Pendente",
-      "dependencies": [
-        "17"
-      ],
-      "predecessors": [
-        {
-          "taskId": "17",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF20"
-      ],
-      "linkedUseCaseId": "DCU13"
-    },
-    {
-      "id": "32",
-      "name": "Aquisição · Encerrar pedido recebido em parte",
-      "assignedResourceIds": [
-        "res-1798413042393"
-      ],
-      "startDate": "2027-03-01",
-      "durationHours": 8,
-      "iteration": 3,
-      "priority": "Baixa",
-      "status": "Pendente",
-      "dependencies": [
-        "31"
-      ],
-      "predecessors": [
-        {
-          "taskId": "31",
-          "type": "FS",
-          "lagDays": 0
-        }
-      ],
-      "constraintType": "ASAP",
-      "schedulingMode": "auto",
-      "linkedRequirementIds": [
-        "RF21"
-      ],
-      "linkedUseCaseId": "DCU14"
+      "linkedUseCaseId": "DCU28",
+      "endDate": "2027-05-12"
     },
     {
       "id": "33",
-      "name": "Acervo · Buscar obras",
+      "name": "Acervo · Consultar obras",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-07",
       "durationHours": 8,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "32"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "32",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6807,7 +6891,8 @@
       "linkedRequirementIds": [
         "RF02"
       ],
-      "linkedUseCaseId": "DCU19"
+      "linkedUseCaseId": "DCU19",
+      "endDate": "2027-04-08"
     },
     {
       "id": "34",
@@ -6815,17 +6900,17 @@
       "assignedResourceIds": [
         "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-09",
       "durationHours": 8,
       "iteration": 3,
       "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "33"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "33",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6835,25 +6920,84 @@
       "linkedRequirementIds": [
         "RF22"
       ],
-      "linkedUseCaseId": "DCU20"
+      "linkedUseCaseId": "DCU20",
+      "endDate": "2027-04-12"
     },
     {
       "id": "35",
+      "name": "Aquisição · Cancelar pedido de compra",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-04-13",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF20"
+      ],
+      "linkedUseCaseId": "DCU13",
+      "endDate": "2027-04-14"
+    },
+    {
+      "id": "36",
+      "name": "Aquisição · Encerrar pedido recebido em parte",
+      "assignedResourceIds": [
+        "res-1798413042393"
+      ],
+      "startDate": "2027-04-15",
+      "durationHours": 8,
+      "iteration": 3,
+      "priority": "Média",
+      "status": "Pendente",
+      "dependencies": [
+        "10"
+      ],
+      "predecessors": [
+        {
+          "taskId": "10",
+          "type": "FS",
+          "lagDays": 0
+        }
+      ],
+      "constraintType": "ASAP",
+      "schedulingMode": "auto",
+      "linkedRequirementIds": [
+        "RF21"
+      ],
+      "linkedUseCaseId": "DCU14",
+      "endDate": "2027-04-16"
+    },
+    {
+      "id": "37",
       "name": "Auditoria · Histórico de alterações",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-19",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "34"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "34",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6863,25 +7007,26 @@
       "linkedRequirementIds": [
         "RF29"
       ],
-      "linkedUseCaseId": "DCU22"
+      "linkedUseCaseId": "DCU22",
+      "endDate": "2027-04-20"
     },
     {
-      "id": "36",
+      "id": "38",
       "name": "Avisos · Consultar avisos enviados",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-21",
       "durationHours": 4,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "35"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "35",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6891,25 +7036,26 @@
       "linkedRequirementIds": [
         "RF24"
       ],
-      "linkedUseCaseId": "DCU21"
+      "linkedUseCaseId": "DCU21",
+      "endDate": "2027-04-21"
     },
     {
-      "id": "37",
+      "id": "39",
       "name": "Aquisição · Compras por fornecedor",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-04-22",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Baixa",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "36"
+        "10"
       ],
       "predecessors": [
         {
-          "taskId": "36",
+          "taskId": "10",
           "type": "FS",
           "lagDays": 0
         }
@@ -6919,37 +7065,39 @@
       "linkedRequirementIds": [
         "RF28"
       ],
-      "linkedUseCaseId": "DCU29"
+      "linkedUseCaseId": "DCU29",
+      "endDate": "2027-04-23"
     },
     {
-      "id": "38",
+      "id": "40",
       "name": "Implantação",
       "assignedResourceIds": [
         "res-1798413040730"
       ],
-      "startDate": "2027-03-01",
+      "startDate": "2027-05-13",
       "durationHours": 8,
       "iteration": 3,
-      "priority": "Alta",
+      "priority": "Média",
       "status": "Pendente",
       "dependencies": [
-        "30",
-        "37"
+        "32",
+        "39"
       ],
       "predecessors": [
         {
-          "taskId": "30",
+          "taskId": "32",
           "type": "FS",
           "lagDays": 0
         },
         {
-          "taskId": "37",
+          "taskId": "39",
           "type": "FS",
           "lagDays": 0
         }
       ],
       "constraintType": "ASAP",
-      "schedulingMode": "auto"
+      "schedulingMode": "auto",
+      "endDate": "2027-05-14"
     }
   ],
   "domainConcepts": [
@@ -7263,6 +7411,7 @@
         "id": "ligacao-8",
         "supplierId": "contexto-5",
         "consumerId": "contexto-1",
+        "channel": "Pergunta",
         "form": "Serviço de host aberto",
         "passes": "registro da mudança: quem, quando, antes e depois",
         "reason": "O registro é gravado junto com a mudança. Acervo, Aquisição e Avisos usam a Auditoria do mesmo jeito; o mapa mostra uma seta só para ficar legível."
@@ -7629,6 +7778,1185 @@
             "rules": "RN-14"
           }
         ]
+      }
+    ],
+    "contextPlan": {
+      "groups": [
+        {
+          "id": "grupo-1",
+          "conceptIds": [
+            "conceito-04",
+            "conceito-01",
+            "conceito-03"
+          ],
+          "contextId": "contexto-1"
+        },
+        {
+          "id": "grupo-2",
+          "conceptIds": [
+            "conceito-05"
+          ],
+          "contextId": "contexto-1"
+        },
+        {
+          "id": "grupo-3",
+          "conceptIds": [
+            "conceito-06"
+          ],
+          "contextId": "contexto-1"
+        },
+        {
+          "id": "grupo-4",
+          "conceptIds": [
+            "conceito-07"
+          ],
+          "contextId": "contexto-1"
+        },
+        {
+          "id": "grupo-5",
+          "conceptIds": [
+            "conceito-08"
+          ],
+          "contextId": "contexto-3"
+        },
+        {
+          "id": "grupo-6",
+          "conceptIds": [
+            "conceito-09"
+          ],
+          "contextId": "contexto-4"
+        },
+        {
+          "id": "grupo-7",
+          "conceptIds": [
+            "conceito-10",
+            "conceito-02"
+          ],
+          "contextId": "contexto-2"
+        }
+      ],
+      "comparisons": [
+        {
+          "groupIds": [
+            "grupo-1",
+            "grupo-2"
+          ],
+          "words": "igual",
+          "people": "igual",
+          "rules": "igual",
+          "records": "muda",
+          "reason": "A reserva tem a fila dela, mas as regras dependem umas das outras: o exemplar devolvido vai para o primeiro da fila (RN-07)."
+        },
+        {
+          "groupIds": [
+            "grupo-1",
+            "grupo-4"
+          ],
+          "words": "igual",
+          "people": "igual",
+          "rules": "igual",
+          "records": "igual",
+          "reason": "A multa nasce do prazo do mesmo empréstimo."
+        },
+        {
+          "groupIds": [
+            "grupo-1",
+            "grupo-3"
+          ],
+          "words": "igual",
+          "people": "igual",
+          "rules": "igual",
+          "records": "igual",
+          "reason": "A devolução encerra o mesmo empréstimo."
+        },
+        {
+          "groupIds": [
+            "grupo-1",
+            "grupo-7"
+          ],
+          "words": "muda",
+          "people": "muda",
+          "rules": "muda",
+          "records": "muda",
+          "reason": "Livro é a obra de um lado e o exemplar do outro."
+        },
+        {
+          "groupIds": [
+            "grupo-1",
+            "grupo-5"
+          ],
+          "words": "muda",
+          "people": "igual",
+          "rules": "muda",
+          "records": "muda",
+          "reason": "A bibliotecária cuida dos dois, mas receber a caixa e emprestar no balcão têm palavras, regras e registros próprios."
+        },
+        {
+          "groupIds": [
+            "grupo-1",
+            "grupo-6"
+          ],
+          "words": "igual",
+          "people": "muda",
+          "rules": "muda",
+          "records": "muda",
+          "reason": "O aviso usa a reserva e o aluno como vêm. A regra dele é só não mandar o mesmo aviso duas vezes."
+        },
+        {
+          "groupIds": [
+            "grupo-5",
+            "grupo-7"
+          ],
+          "words": "igual",
+          "people": "muda",
+          "rules": "muda",
+          "records": "muda",
+          "reason": "A obra é a mesma, mas a compra só precisa saber se ela existe no catálogo."
+        },
+        {
+          "groupIds": [
+            "grupo-5",
+            "grupo-6"
+          ],
+          "words": "muda",
+          "people": "muda",
+          "rules": "muda",
+          "records": "muda",
+          "reason": "Só têm em comum o exemplar novo que vai para a fila (RN-13)."
+        }
+      ]
+    }
+  },
+  "conceptualModel": {
+    "nodes": [
+      {
+        "id": "cls-1798412984162",
+        "type": "uml_class",
+        "x": 256,
+        "y": 304,
+        "width": 160,
+        "height": 120,
+        "label": "Aluno",
+        "attributes": [],
+        "methods": [],
+        "context": "Circulação"
+      },
+      {
+        "id": "cls-1798412985416",
+        "type": "uml_class",
+        "x": 256,
+        "y": 64,
+        "width": 160,
+        "height": 120,
+        "label": "Obra",
+        "attributes": [],
+        "methods": [],
+        "context": "Acervo"
+      },
+      {
+        "id": "cls-1798412986459",
+        "type": "uml_class",
+        "x": 488,
+        "y": 64,
+        "width": 160,
+        "height": 120,
+        "label": "Exemplar",
+        "attributes": [],
+        "methods": [],
+        "context": "Circulação"
+      },
+      {
+        "id": "cls-1798412987493",
+        "type": "uml_class",
+        "x": 488,
+        "y": 304,
+        "width": 160,
+        "height": 120,
+        "label": "Emprestimo",
+        "attributes": [],
+        "methods": [],
+        "context": "Circulação"
+      },
+      {
+        "id": "cls-1798412988509",
+        "type": "uml_class",
+        "x": 256,
+        "y": 184,
+        "width": 160,
+        "height": 120,
+        "label": "Reserva",
+        "attributes": [],
+        "methods": [],
+        "context": "Circulação"
+      },
+      {
+        "id": "cls-1798412991186",
+        "type": "uml_class",
+        "x": 24,
+        "y": 304,
+        "width": 160,
+        "height": 120,
+        "label": "Multa",
+        "attributes": [],
+        "methods": [],
+        "context": "Circulação"
+      },
+      {
+        "id": "cls-1798412994060",
+        "type": "uml_class",
+        "x": 24,
+        "y": 64,
+        "width": 160,
+        "height": 120,
+        "label": "Pedido",
+        "attributes": [],
+        "methods": [],
+        "context": "Aquisição"
+      },
+      {
+        "id": "cls-1798412996979",
+        "type": "uml_class",
+        "x": 24,
+        "y": 184,
+        "width": 160,
+        "height": 120,
+        "label": "Aviso",
+        "attributes": [],
+        "methods": [],
+        "context": "Avisos"
+      }
+    ],
+    "edges": [
+      {
+        "id": "ce-1798413000550",
+        "sourceNodeId": "cls-1798412985416",
+        "targetNodeId": "cls-1798412986459",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413001956",
+        "sourceNodeId": "cls-1798412984162",
+        "targetNodeId": "cls-1798412987493",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413003359",
+        "sourceNodeId": "cls-1798412986459",
+        "targetNodeId": "cls-1798412987493",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413004763",
+        "sourceNodeId": "cls-1798412984162",
+        "targetNodeId": "cls-1798412991186",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413006160",
+        "sourceNodeId": "cls-1798412984162",
+        "targetNodeId": "cls-1798412988509",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413007542",
+        "sourceNodeId": "cls-1798412985416",
+        "targetNodeId": "cls-1798412988509",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      },
+      {
+        "id": "ce-1798413008928",
+        "sourceNodeId": "cls-1798412994060",
+        "targetNodeId": "cls-1798412985416",
+        "type": "association",
+        "sourceMultiplicity": "*",
+        "targetMultiplicity": "1..*"
+      },
+      {
+        "id": "ce-1798413012184",
+        "sourceNodeId": "cls-1798412988509",
+        "targetNodeId": "cls-1798412996979",
+        "type": "association",
+        "sourceMultiplicity": "1",
+        "targetMultiplicity": "*"
+      }
+    ],
+    "isConceptual": true
+  },
+  "databaseModel": {
+    "tables": [
+      {
+        "schema": "acervo",
+        "context": "Acervo",
+        "name": "obras",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "titulo",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "autores",
+            "type": "jsonb",
+            "required": true
+          },
+          {
+            "name": "assunto",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "isbn",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "versao",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          },
+          {
+            "name": "atualizado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "versao >= 1"
+          },
+          {
+            "text": "isbn não se repete"
+          }
+        ]
+      },
+      {
+        "schema": "aquisicao",
+        "context": "Aquisição",
+        "name": "exemplares_recebidos",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "recebimento_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "aquisicao",
+              "table": "recebimentos",
+              "constraint": "exemplares_recebidos_recebimento_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "item_do_pedido_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "aquisicao",
+              "table": "itens_do_pedido",
+              "constraint": "exemplares_recebidos_item_do_pedido_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "codigo_de_barras",
+            "type": "text",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "codigo_de_barras não se repete"
+          }
+        ]
+      },
+      {
+        "schema": "aquisicao",
+        "context": "Aquisição",
+        "name": "itens_do_pedido",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "pedido_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "aquisicao",
+              "table": "pedidos",
+              "constraint": "itens_do_pedido_pedido_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "obra_id",
+            "type": "uuid",
+            "required": true,
+            "identifies": {
+              "schema": "acervo",
+              "table": "obras"
+            }
+          },
+          {
+            "name": "quantidade",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "preco_unitario_centavos",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "quantidade_recebida",
+            "type": "integer",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "quantidade >= 1"
+          },
+          {
+            "text": "preco_unitario_centavos >= 1"
+          },
+          {
+            "name": "itens_do_pedido_recebida_ate_quantidade",
+            "text": "quantidade_recebida >= 0 AND quantidade_recebida <= quantidade"
+          }
+        ]
+      },
+      {
+        "schema": "aquisicao",
+        "context": "Aquisição",
+        "name": "pedidos",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "nome_fornecedor",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "situacao",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "versao",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          },
+          {
+            "name": "enviado_em",
+            "type": "timestamptz",
+            "required": false
+          },
+          {
+            "name": "cancelado_em",
+            "type": "timestamptz",
+            "required": false
+          },
+          {
+            "name": "encerrado_em",
+            "type": "timestamptz",
+            "required": false
+          },
+          {
+            "name": "atualizado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "situacao IN ('aberto', 'enviado', 'recebido-em-parte', 'recebido', 'cancelado', 'encerrado')"
+          },
+          {
+            "text": "versao >= 1"
+          },
+          {
+            "name": "pedidos_nome_fornecedor_tamanho",
+            "text": "char_length(nome_fornecedor) >= 1 AND char_length(nome_fornecedor) <= 200"
+          }
+        ]
+      },
+      {
+        "schema": "aquisicao",
+        "context": "Aquisição",
+        "name": "recebimentos",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "pedido_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "aquisicao",
+              "table": "pedidos",
+              "constraint": "recebimentos_pedido_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "recebido_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": []
+      },
+      {
+        "schema": "auditoria",
+        "context": "Auditoria",
+        "name": "eventos",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "ocorrido_em",
+            "type": "timestamptz",
+            "required": true
+          },
+          {
+            "name": "request_id",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "ator_id",
+            "type": "uuid",
+            "required": false
+          },
+          {
+            "name": "papel_ator",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "acao",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "tipo_recurso",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "recurso_id",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "resultado",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "motivo",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "alteracoes",
+            "type": "jsonb",
+            "required": false
+          },
+          {
+            "name": "trace_id",
+            "type": "text",
+            "required": false
+          }
+        ],
+        "rules": [
+          {
+            "text": "resultado IN ('sucesso', 'negado', 'erro')"
+          }
+        ]
+      },
+      {
+        "schema": "avisos",
+        "context": "Avisos",
+        "name": "envios",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "evento_id",
+            "type": "uuid",
+            "required": true
+          },
+          {
+            "name": "reserva_id",
+            "type": "uuid",
+            "required": true,
+            "identifies": {
+              "schema": "circulacao",
+              "table": "reservas"
+            }
+          },
+          {
+            "name": "obra_id",
+            "type": "uuid",
+            "required": true,
+            "identifies": {
+              "schema": "acervo",
+              "table": "obras"
+            }
+          },
+          {
+            "name": "titulo_obra",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "aluno_id",
+            "type": "uuid",
+            "required": true,
+            "identifies": {
+              "schema": "circulacao",
+              "table": "alunos"
+            }
+          },
+          {
+            "name": "matricula_aluno",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email_destinatario",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "chave_de_idempotencia",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "assunto",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "corpo",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "situacao",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "situacao IN ('enviado', 'ignorado')"
+          },
+          {
+            "text": "chave_de_idempotencia não se repete"
+          }
+        ]
+      },
+      {
+        "schema": "circulacao",
+        "context": "Circulação",
+        "name": "alunos",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "matricula",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "nome",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "versao",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          },
+          {
+            "name": "atualizado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "versao >= 1"
+          },
+          {
+            "text": "matricula não se repete"
+          }
+        ]
+      },
+      {
+        "schema": "circulacao",
+        "context": "Circulação",
+        "name": "cancelamentos_de_emprestimo",
+        "columns": [
+          {
+            "name": "emprestimo_id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true,
+            "references": {
+              "schema": "circulacao",
+              "table": "emprestimos",
+              "constraint": "cancelamentos_de_emprestimo_emprestimo_id_fkey",
+              "unique": true
+            }
+          },
+          {
+            "name": "motivo",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "cancelado_por",
+            "type": "uuid",
+            "required": true
+          },
+          {
+            "name": "cancelado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "char_length(motivo) >= 1 AND char_length(motivo) <= 200"
+          }
+        ]
+      },
+      {
+        "schema": "circulacao",
+        "context": "Circulação",
+        "name": "emprestimos",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "exemplar_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "circulacao",
+              "table": "exemplares",
+              "constraint": "emprestimos_exemplar_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "aluno_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "circulacao",
+              "table": "alunos",
+              "constraint": "emprestimos_aluno_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "data_emprestimo",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "data_prevista",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "data_devolucao",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "quantidade_renovacoes",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "situacao",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "versao",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          },
+          {
+            "name": "atualizado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "quantidade_renovacoes >= 0"
+          },
+          {
+            "text": "versao >= 1"
+          },
+          {
+            "text": "exemplar_id não se repete, quando situacao = 'ativo'"
+          },
+          {
+            "text": "situacao IN ('ativo', 'devolvido', 'cancelado')"
+          }
+        ]
+      },
+      {
+        "schema": "circulacao",
+        "context": "Circulação",
+        "name": "exemplares",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "obra_id",
+            "type": "uuid",
+            "required": true,
+            "identifies": {
+              "schema": "acervo",
+              "table": "obras"
+            }
+          },
+          {
+            "name": "codigo_de_barras",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "situacao",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "versao",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          },
+          {
+            "name": "atualizado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "situacao IN ('disponivel', 'emprestado', 'reservado', 'baixado')"
+          },
+          {
+            "text": "versao >= 1"
+          },
+          {
+            "text": "codigo_de_barras não se repete"
+          }
+        ]
+      },
+      {
+        "schema": "circulacao",
+        "context": "Circulação",
+        "name": "multas",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "aluno_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "circulacao",
+              "table": "alunos",
+              "constraint": "multas_aluno_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "emprestimo_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "circulacao",
+              "table": "emprestimos",
+              "constraint": "multas_emprestimo_id_fkey",
+              "unique": true
+            }
+          },
+          {
+            "name": "dias_de_atraso",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "valor_diario_centavos",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "valor_centavos",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "situacao",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          },
+          {
+            "name": "quitada_em",
+            "type": "timestamptz",
+            "required": false
+          },
+          {
+            "name": "versao",
+            "type": "integer",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "dias_de_atraso >= 1"
+          },
+          {
+            "text": "valor_diario_centavos >= 1"
+          },
+          {
+            "text": "valor_centavos >= 1"
+          },
+          {
+            "text": "situacao IN ('pendente', 'quitada')"
+          },
+          {
+            "text": "versao >= 1"
+          },
+          {
+            "name": "multas_uma_por_emprestimo",
+            "text": "emprestimo_id não se repete"
+          }
+        ]
+      },
+      {
+        "schema": "circulacao",
+        "context": "Circulação",
+        "name": "reservas",
+        "columns": [
+          {
+            "name": "id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "obra_id",
+            "type": "uuid",
+            "required": true,
+            "identifies": {
+              "schema": "acervo",
+              "table": "obras"
+            }
+          },
+          {
+            "name": "aluno_id",
+            "type": "uuid",
+            "required": true,
+            "references": {
+              "schema": "circulacao",
+              "table": "alunos",
+              "constraint": "reservas_aluno_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "exemplar_atribuido_id",
+            "type": "uuid",
+            "required": false,
+            "references": {
+              "schema": "circulacao",
+              "table": "exemplares",
+              "constraint": "reservas_exemplar_atribuido_id_fkey",
+              "unique": false
+            }
+          },
+          {
+            "name": "situacao",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "criado_em",
+            "type": "timestamptz",
+            "required": true
+          },
+          {
+            "name": "expira_em",
+            "type": "timestamptz",
+            "required": false
+          },
+          {
+            "name": "versao",
+            "type": "integer",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "situacao IN ('aguardando', 'pronta', 'concluida', 'expirada', 'cancelada')"
+          },
+          {
+            "text": "versao >= 1"
+          },
+          {
+            "text": "aluno_id, obra_id não se repetem juntos, quando situacao IN ('aguardando', 'pronta')"
+          }
+        ]
+      },
+      {
+        "schema": "circulacao",
+        "context": "Circulação",
+        "name": "tabelas_de_multa",
+        "columns": [
+          {
+            "name": "id",
+            "type": "text",
+            "required": true,
+            "primaryKey": true
+          },
+          {
+            "name": "valor_diario_centavos",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "versao",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "atualizado_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "valor_diario_centavos >= 1"
+          },
+          {
+            "text": "versao >= 1"
+          }
+        ],
+        "initialRows": 1
       }
     ]
   }

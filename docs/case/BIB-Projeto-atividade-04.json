@@ -59,7 +59,7 @@
           },
           {
             "id": "RF02",
-            "name": "Buscar obras",
+            "name": "Consultar obras",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis.",
             "subConcept": "Obra",
@@ -3211,7 +3211,7 @@
     {
       "id": "DCU19",
       "code": "UC19",
-      "name": "Buscar obras",
+      "name": "Consultar obras",
       "summary": "Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis.",
       "primaryActor": "Aluno",
       "secondaryActor": "Bibliotecária",
@@ -4353,7 +4353,7 @@
         "y": 60,
         "width": 220,
         "height": 46,
-        "label": "Buscar obras",
+        "label": "Consultar obras",
         "linkedEntityId": "DCU19"
       },
       {
@@ -5930,7 +5930,7 @@
     },
     {
       "id": "33",
-      "name": "Acervo · Buscar obras",
+      "name": "Acervo · Consultar obras",
       "assignedResourceIds": [
         "res-1798413042393"
       ],

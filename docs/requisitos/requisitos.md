@@ -1,7 +1,7 @@
 # Requisitos: Sistema da Biblioteca Universitária
 
 <!-- Gerado pelo comando npm run specs, a partir de docs/case/BIB-Projeto.json.
-     Não edite: mude no VargasCode CASE, salve o Backup JSON por cima do anterior e rode o comando de novo. -->
+     Não edite: mude no VargasCode IACASE e rode o comando de novo. -->
 
 ## 1. Visão geral
 
@@ -40,7 +40,7 @@ O livro como título: o que se busca no catálogo. Não é a cópia que está na
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF02` Buscar obras | Aluno, Bibliotecária | Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis. | — | RNF01 |
+| `RF02` Consultar obras | Aluno, Bibliotecária | Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis. | — | RNF01 |
 | `RF03` Alterar obra | Bibliotecária | Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada. | — | RNF04 |
 
 **Campos de Obra**
@@ -292,7 +292,16 @@ O que a bibliotecária consulta para acompanhar a biblioteca.
 | O que fez | texto | coluna | Exemplos: Empréstimo criado, Exemplar devolvido, Valor da multa alterado. |
 | Antes e depois | texto | coluna | Exemplos: sem valor anterior, emprestado → disponível, R$ 1 → R$ 2. |
 
-## 3. Regras de negócio
+## 3. Requisitos não funcionais
+
+| Requisito | O que garante | Como se confere | Vale para |
+|---|---|---|---|
+| `RNF01` Tempo de resposta da busca (desempenho) | A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo. | Com 1.000 obras no acervo, 95% das buscas respondem nesse tempo. | RF02 |
+| `RNF02` Fronteira entre as áreas (implementação) | Cada área do sistema só acessa os dados de outra pela interface que ela oferece. | Uma verificação automática, que roda junto com os testes, acusa a quebra. | o sistema todo |
+| `RNF03` Testes das regras (confiabilidade) | Os testes automatizados acusam a regra de negócio que alguém quebrar. | Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%. | o sistema todo |
+| `RNF04` Histórico de alterações (segurança) | Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado. | O teste de cada operação confere o registro, e o banco só deixa incluir. | RF03, RF04, RF06, RF07, RF08, RF09, RF10, RF11, RF12, RF13, RF14, RF15, RF16, RF17, RF18, RF19, RF20, RF21, RF23, RF25, RF29 |
+
+## 4. Regras de negócio
 
 | Regra | O que diz | Tipo | Requisitos |
 |---|---|---|---|
@@ -310,12 +319,3 @@ O que a bibliotecária consulta para acompanhar a biblioteca.
 | `RN-12` | Os exemplares recebidos são cadastrados depois que o recebimento é gravado; o mesmo código de barras nunca cadastra dois exemplares. | ativador de ação | RF19 |
 | `RN-13` | Exemplar novo de obra com fila, comprado ou cadastrado à mão, vai para a reserva mais antiga: nasce reservado, com 3 dias para a retirada, e o aluno é avisado. | ativador de ação | RF04, RF19, RF23 |
 | `RN-14` | Pedido recebido em parte que o fornecedor não vai completar pode ser encerrado; os exemplares que chegaram ficam, e o que falta passa a não entregue. | restrição | RF21 |
-
-## 4. Requisitos não funcionais
-
-| Requisito | O que garante | Como se confere | Vale para |
-|---|---|---|---|
-| `RNF01` Tempo de resposta da busca (desempenho) | A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo. | Com 1.000 obras no acervo, 95% das buscas respondem nesse tempo. | RF02 |
-| `RNF02` Fronteira entre as áreas (implementação) | Cada área do sistema só acessa os dados de outra pela interface que ela oferece. | Uma verificação automática, que roda junto com os testes, acusa a quebra. | o sistema todo |
-| `RNF03` Testes das regras (confiabilidade) | Os testes automatizados acusam a regra de negócio que alguém quebrar. | Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%. | o sistema todo |
-| `RNF04` Histórico de alterações (segurança) | Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado. | O teste de cada operação confere o registro, e o banco só deixa incluir. | RF03, RF04, RF06, RF07, RF08, RF09, RF10, RF11, RF12, RF13, RF14, RF15, RF16, RF17, RF18, RF19, RF20, RF21, RF23, RF25, RF29 |
