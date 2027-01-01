@@ -65,7 +65,9 @@ Cada requisito não funcional diz para o que vale. O `RNF01`, da busca em 1 segu
 as áreas, e o `RNF03`, dos testes, valem para o sistema todo: não há requisito que escape deles. A ligação serve na hora de
 construir: a spec de cada caso de uso traz os requisitos não funcionais que ele precisa atender.
 
-Os contextos nascem na atividade 05, e daí em diante cada conceito, termo, caso de uso e classe diz de qual ele é. São cinco: Circulação, Acervo, Aquisição, Avisos e Auditoria.
+Os contextos nascem na atividade 05, e daí em diante cada conceito, termo, caso de uso e classe diz de qual ele é. São cinco: Circulação, Acervo, Aquisição, Avisos e Histórico.
+No código, o módulo do Histórico se chama `auditoria`, o nome da trilha que ele mostra: `packages/modules/auditoria` só lê `auditoria.eventos`,
+e quem grava nela é o mediador.
 
 No diagrama de classes, a cor vem do contexto e o agregado é escolhido em cada classe. `Emprestimo` e `Multa` são do agregado `Aluno`, e
 `Cancelamento` acompanha o empréstimo que foi cancelado; `ItemDoPedido` e `Recebimento` são do agregado `Pedido`. `Dinheiro` não tem

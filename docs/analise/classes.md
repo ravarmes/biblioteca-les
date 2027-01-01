@@ -256,4 +256,4 @@ Identificadores de outro contexto, sem linha no diagrama e sem chave estrangeira
 - `Aviso.alunoId` guarda o `id` de `Aluno` (Circulação)
 - `Aviso.obraId` guarda o `id` de `Obra` (Acervo)
 
-Sem classe no diagrama: Auditoria.
+Sem classe no diagrama: Histórico.

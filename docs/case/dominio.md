@@ -11,7 +11,7 @@
 | Acervo | Catalogar as obras e encontrá-las. | de suporte | A Circulação precisa dele, mas é cadastro e consulta, sem regra que diferencie esta biblioteca. |
 | Aquisição | Comprar exemplares novos, do pedido ao fornecedor até a caixa conferida. | de suporte | Abastece a Circulação. Tem regras, mas são as de qualquer compra. |
 | Avisos | Avisar o aluno, por e-mail, de que o exemplar reservado o espera. | de suporte | Apoia a reserva. O cuidado é não mandar o mesmo aviso duas vezes. |
-| Auditoria | Guardar quem mudou o quê e quando. | genérico | É igual em qualquer sistema. É feita em casa porque o registro é gravado junto com a mudança. |
+| Histórico | Guardar quem mudou o quê e quando. | genérico | É igual em qualquer sistema. É feito em casa porque o registro é gravado junto com a mudança. |
 | Login da universidade | Dizer quem é a pessoa que entrou no sistema. | genérico | É igual em qualquer sistema e já existe na universidade: não se constrói de novo. |
 | Envio de e-mail | Entregar a mensagem na caixa do aluno. | genérico | É igual em qualquer sistema: usa-se um serviço pronto. |
 
@@ -23,7 +23,7 @@
 | Acervo | Acervo | As obras, com título, autores, assunto e ISBN, e a busca. | Os exemplares: quantos existem e onde estão é assunto da Circulação. | — |
 | Aquisição | Aquisição | Os pedidos de compra, com os itens, os recebimentos e o nome do fornecedor. | A obra pedida, que é do Acervo; o exemplar depois de recebido, que é da Circulação. | RN-09, RN-10, RN-11, RN-12, RN-13, RN-14 |
 | Avisos | Avisos | Os avisos enviados e a garantia de um aviso só por reserva. | A fila de reserva e o prazo de retirada, que são da Circulação. | RN-08, RN-13 |
-| Auditoria | Auditoria | O histórico de alterações, que só cresce. | O valor atual das coisas: cada contexto guarda o seu. | RN-04 |
+| Histórico | Histórico | O histórico de alterações, que só cresce. | O valor atual das coisas: cada contexto guarda o seu. | RN-04 |
 
 ## 3. Mapa de contexto
 
@@ -33,7 +33,7 @@ flowchart LR
   Acervo["Acervo"]
   Aquisicao["Aquisição"]
   Avisos["Avisos"]
-  Auditoria["Auditoria"]
+  Historico["Histórico"]
   Secretaria_Academica["Secretaria Acadêmica (sistema externo)"]:::externo
   Calendario_Academico["Calendário Acadêmico (sistema externo)"]:::externo
   Servico_de_e_mail["Serviço de e-mail (sistema externo)"]:::externo
@@ -44,7 +44,7 @@ flowchart LR
   Aquisicao -.->|"Cliente e fornecedor, Linguagem publicada"| Circulacao
   Circulacao -.->|"Cliente e fornecedor, Linguagem publicada"| Avisos
   Servico_de_e_mail -->|"Camada anticorrupção"| Avisos
-  Auditoria -->|"Serviço de host aberto"| Circulacao
+  Historico -->|"Serviço de host aberto"| Circulacao
   classDef externo stroke-dasharray:4 4
 ```
 
@@ -59,7 +59,7 @@ A seta vai de quem fornece para quem usa. Cheia: quem usa pergunta. Tracejada: q
 | Aquisição | Circulação | ExemplaresRecebidos v1 | aviso | cliente e fornecedor | linguagem publicada | Quem cadastra o exemplar é a Circulação. A compra não espera por ela para terminar (RN-12). |
 | Circulação | Avisos | ExemplarDevolvido v1 e ExemplarNovoReservado v1 | aviso | cliente e fornecedor | linguagem publicada | O e-mail só sai depois que a devolução está gravada, e uma falha nele não a desfaz (RN-08). |
 | Serviço de e-mail (sistema externo) | Avisos | entrega da mensagem | pergunta | — | camada anticorrupção | O contexto fala com uma porta própria: trocar de serviço não muda a regra do aviso. |
-| Auditoria | Circulação | registro da mudança: quem, quando, antes e depois | pergunta | — | serviço de host aberto | O registro é gravado junto com a mudança. Acervo, Aquisição e Avisos usam a Auditoria do mesmo jeito; o mapa mostra uma seta só para ficar legível. |
+| Histórico | Circulação | registro da mudança: quem, quando, antes e depois | pergunta | — | serviço de host aberto | O registro é gravado junto com a mudança. Acervo, Aquisição e Avisos usam o Histórico do mesmo jeito; o mapa mostra uma seta só para ficar legível. |
 
 Sistemas externos:
 

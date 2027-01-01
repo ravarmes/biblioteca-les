@@ -2313,7 +2313,7 @@
     },
     {
       "id": "35",
-      "name": "Auditoria · Histórico de alterações",
+      "name": "Histórico · Histórico de alterações",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -2583,10 +2583,10 @@
       },
       {
         "id": "subdominio-5",
-        "name": "Auditoria",
+        "name": "Histórico",
         "responsibility": "Guardar quem mudou o quê e quando.",
         "type": "Genérico",
-        "justification": "É igual em qualquer sistema. É feita em casa porque o registro é gravado junto com a mudança."
+        "justification": "É igual em qualquer sistema. É feito em casa porque o registro é gravado junto com a mudança."
       },
       {
         "id": "subdominio-6",
@@ -2638,7 +2638,7 @@
       },
       {
         "id": "contexto-5",
-        "name": "Auditoria",
+        "name": "Histórico",
         "subdomainId": "subdominio-5",
         "owns": "O histórico de alterações, que só cresce.",
         "doesNotOwn": "O valor atual das coisas: cada contexto guarda o seu.",
@@ -2736,7 +2736,7 @@
         "consumerId": "contexto-1",
         "form": "Serviço de host aberto",
         "passes": "registro da mudança: quem, quando, antes e depois",
-        "reason": "O registro é gravado junto com a mudança. Acervo, Aquisição e Avisos usam a Auditoria do mesmo jeito; o mapa mostra uma seta só para ficar legível."
+        "reason": "O registro é gravado junto com a mudança. Acervo, Aquisição e Avisos usam o Histórico do mesmo jeito; o mapa mostra uma seta só para ficar legível."
       }
     ],
     "glossary": [

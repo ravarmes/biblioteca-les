@@ -56,7 +56,7 @@ Consolidação completa do modelo estratégico definido no **Capítulo 1** do cu
 | **Acervo (`acervo`)** | Catalogar obras (`Obra`), indexar e buscar no catálogo | **De Suporte** | Necessário para a Circulação, porém é cadastro/consulta sem regras concorrentes complexas |
 | **Avisos (`avisos`)** | Receber notificações de retorno de reserva e de exemplar novo reservado e enviar e-mail sem duplicidade | **De Suporte** | Apoia RF-04 e encapsula idempotência sobre serviço externo de envio |
 | **Aquisição (`aquisicao`)** | Pedido de compra a fornecedor (`Pedido`, `ItemDoPedido`), recebimento pelo código de barras (`Recebimento`) e entrega dos exemplares novos à Circulação | **De Suporte (implementada, spec 006)** | Mapeada no modelo estratégico (`ItemDoPedido` separado de `Obra` e `Exemplar`) e implementada como o sexto módulo (RN-09 a RN-14, RF-06); suporta a Circulação sem ter as regras do balcão |
-| **Auditoria (`auditoria`)** | Trilha imutável de quem fez o quê e quando | **Genérico feito em casa** | Transversal simples: `auditoria` aproveita o mediador transversal e `auditoria.eventos` |
+| **Histórico (`auditoria`)** | Trilha imutável de quem fez o quê e quando | **Genérico feito em casa** | Transversal simples: `auditoria` aproveita o mediador transversal e `auditoria.eventos` |
 | **Autenticação / E-mail SMTP** | Identidade universitária (ADR-0002) e transporte de e-mail | **Genérico de fora** | Envolvido atrás de portas/adaptadores (`Authenticator`, `EnvioDeEmailPort`) |
 
 ---
