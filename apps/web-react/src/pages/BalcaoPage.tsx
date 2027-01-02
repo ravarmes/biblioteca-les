@@ -1,11 +1,11 @@
-import type { IncluirDevolucaoResultadoDto } from "@biblioteca/contract";
+import type { InserirDevolucaoResultadoDto } from "@biblioteca/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblemError } from "../api/http.ts";
 import {
   useExcluirExemplarMutation,
-  useIncluirDevolucaoMutation,
-  useIncluirEmprestimoMutation,
+  useInserirDevolucaoMutation,
+  useInserirEmprestimoMutation,
   useExpirarReservaMutation,
   useListarExemplares,
   useQuitarMultaMutation,
@@ -24,12 +24,12 @@ export function BalcaoPage() {
   const [matriculaDoEmprestimo, setMatriculaDoEmprestimo] = useState("2026-0001");
   const [codigoDeBarrasDoEmprestimo, setCodigoDeBarrasDoEmprestimo] = useState("DDD-001");
   const [sucessoDoEmprestimo, setSucessoDoEmprestimo] = useState<string | null>(null);
-  const emprestar = useIncluirEmprestimoMutation();
+  const emprestar = useInserirEmprestimoMutation();
 
   // Devolução
   const [codigoDeBarrasDaDevolucao, setCodigoDeBarrasDaDevolucao] = useState("DDD-001");
-  const [resultadoDaDevolucao, setResultadoDaDevolucao] = useState<IncluirDevolucaoResultadoDto | null>(null);
-  const incluirDevolucao = useIncluirDevolucaoMutation();
+  const [resultadoDaDevolucao, setResultadoDaDevolucao] = useState<InserirDevolucaoResultadoDto | null>(null);
+  const inserirDevolucao = useInserirDevolucaoMutation();
 
   // Consulta de aluno no balcão
   const [matriculaDaConsulta, setMatriculaDaConsulta] = useState("2026-0001");
@@ -63,7 +63,7 @@ export function BalcaoPage() {
   function aoDevolver(e: React.FormEvent) {
     e.preventDefault();
     setResultadoDaDevolucao(null);
-    incluirDevolucao.mutate(codigoDeBarrasDaDevolucao, {
+    inserirDevolucao.mutate(codigoDeBarrasDaDevolucao, {
       onSuccess: (res) => {
         setResultadoDaDevolucao(res);
       },
@@ -118,7 +118,7 @@ export function BalcaoPage() {
         </Card>
 
         <Card title="Registrar Devolução" subtitle="Calcula multa atômica em caso de atraso e atende a fila de reservas.">
-          <ProblemAlert error={incluirDevolucao.error} onDismiss={() => incluirDevolucao.reset()} />
+          <ProblemAlert error={inserirDevolucao.error} onDismiss={() => inserirDevolucao.reset()} />
           <form onSubmit={aoDevolver} className="space-y-3">
             <div>
               <label htmlFor="codigo-de-barras-da-devolucao" className="block text-xs font-semibold text-slate-700">
@@ -135,10 +135,10 @@ export function BalcaoPage() {
             </div>
             <button
               type="submit"
-              disabled={incluirDevolucao.isPending}
+              disabled={inserirDevolucao.isPending}
               className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
             >
-              {incluirDevolucao.isPending ? "Devolvendo..." : "Registrar Devolução"}
+              {inserirDevolucao.isPending ? "Devolvendo..." : "Registrar Devolução"}
             </button>
           </form>
 

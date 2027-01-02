@@ -156,7 +156,7 @@ export const ObraSchema = z.object({
 });
 export type ObraDto = z.infer<typeof ObraSchema>;
 
-export const IncluirObraRequestSchema = z
+export const InserirObraRequestSchema = z
   .object({
     titulo: z.string().trim().min(1, "título é obrigatório").max(200, "título tem no máximo 200 caracteres"),
     autores: z
@@ -167,7 +167,7 @@ export const IncluirObraRequestSchema = z
     isbn: z.string().trim().min(10, "ISBN inválido").max(20, "ISBN inválido").nullable().optional(),
   })
   .strict();
-export type IncluirObraRequest = z.infer<typeof IncluirObraRequestSchema>;
+export type InserirObraRequest = z.infer<typeof InserirObraRequestSchema>;
 
 export const AlterarObraRequestSchema = z
   .object({
@@ -249,13 +249,13 @@ export const ListarExemplaresQuerySchema = z
   })
   .strict();
 
-export const IncluirExemplarRequestSchema = z
+export const InserirExemplarRequestSchema = z
   .object({
     obraId: IdSchema,
     codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type IncluirExemplarRequest = z.infer<typeof IncluirExemplarRequestSchema>;
+export type InserirExemplarRequest = z.infer<typeof InserirExemplarRequestSchema>;
 
 export const DisponibilidadeDaObraSchema = z.object({
   obraId: IdSchema,
@@ -269,28 +269,28 @@ export const DisponibilidadeDaObraSchema = z.object({
 });
 export type DisponibilidadeDaObraDto = z.infer<typeof DisponibilidadeDaObraSchema>;
 
-export const IncluirEmprestimoRequestSchema = z
+export const InserirEmprestimoRequestSchema = z
   .object({
     matriculaAluno: MatriculaSchema,
     codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type IncluirEmprestimoRequest = z.infer<typeof IncluirEmprestimoRequestSchema>;
+export type InserirEmprestimoRequest = z.infer<typeof InserirEmprestimoRequestSchema>;
 
-export const IncluirDevolucaoRequestSchema = z
+export const InserirDevolucaoRequestSchema = z
   .object({
     codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type IncluirDevolucaoRequest = z.infer<typeof IncluirDevolucaoRequestSchema>;
+export type InserirDevolucaoRequest = z.infer<typeof InserirDevolucaoRequestSchema>;
 
-export const IncluirReservaRequestSchema = z
+export const InserirReservaRequestSchema = z
   .object({
     obraId: IdSchema,
     matriculaAluno: MatriculaSchema.optional(),
   })
   .strict();
-export type IncluirReservaRequest = z.infer<typeof IncluirReservaRequestSchema>;
+export type InserirReservaRequest = z.infer<typeof InserirReservaRequestSchema>;
 
 export const EmprestimoSchema = z.object({
   id: IdSchema,
@@ -338,7 +338,7 @@ export const ReservaSchema = z.object({
 });
 export type ReservaDto = z.infer<typeof ReservaSchema>;
 
-export interface IncluirDevolucaoResultadoDto {
+export interface InserirDevolucaoResultadoDto {
   readonly emprestimo: EmprestimoDto;
   readonly exemplar: ExemplarDto;
   readonly multa: MultaDto | null;
@@ -569,7 +569,7 @@ export const ItemDoPedidoInputSchema = z
   .strict();
 export type ItemDoPedidoInput = z.infer<typeof ItemDoPedidoInputSchema>;
 
-export const IncluirPedidoRequestSchema = z
+export const InserirPedidoRequestSchema = z
   .object({
     nomeFornecedor: z
       .string()
@@ -582,7 +582,7 @@ export const IncluirPedidoRequestSchema = z
       .max(100, "máximo de 100 itens por pedido"),
   })
   .strict();
-export type IncluirPedidoRequest = z.infer<typeof IncluirPedidoRequestSchema>;
+export type InserirPedidoRequest = z.infer<typeof InserirPedidoRequestSchema>;
 
 export const ReceberExemplarInputSchema = z.object({ itemId: IdSchema, codigoDeBarras: CodigoDeBarrasSchema }).strict();
 

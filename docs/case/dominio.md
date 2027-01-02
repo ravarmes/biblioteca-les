@@ -76,14 +76,14 @@ Sistemas externos:
 | Exemplar | Circulação | A cópia física de uma obra, com um código de barras só dela. É o que sai da biblioteca. | `Exemplar` | livro, cópia, volume |
 | Empréstimo | Circulação | O período em que um exemplar está com um aluno, da saída até a devolução. | `Emprestimo` | locação, saída |
 | Reserva | Circulação | O lugar de um aluno na fila de uma obra sem exemplar disponível. | `Reserva` | fila, espera |
-| Devolução | Circulação | A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa. | `incluirDevolucao` | entrega, baixa |
+| Devolução | Circulação | A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa. | `inserirDevolucao` | entrega, baixa |
 | Multa | Circulação | O valor que o aluno deve por devolver com atraso. | `Multa` | taxa, débito |
 | Aquisição de exemplares | Aquisição | A compra de exemplares novos, do pedido ao fornecedor até a chegada da caixa. | `Pedido` | compra, encomenda |
 | Aviso | Avisos | O e-mail que diz ao aluno que o exemplar reservado o espera no balcão. | `Aviso` | notificação, alerta |
-| Catalogação de obras | Acervo | O registro de um título novo no catálogo, antes de existir exemplar dele. No sistema, é incluir uma obra. | `incluirObra` | cadastro de livro |
+| Catalogação de obras | Acervo | O registro de um título novo no catálogo, antes de existir exemplar dele. No sistema, é inserir uma obra. | `inserirObra` | cadastro de livro |
 | Código de barras | Circulação | O número da etiqueta, que identifica o exemplar no balcão. | `CodigoDeBarras` | tombo |
 | Matrícula | Circulação | O número que identifica o aluno na universidade. | `Matricula` | RA |
-| Emprestar | Circulação | Entregar um exemplar ao aluno, com prazo. No sistema, é incluir um empréstimo. | `incluirEmprestimo` | — |
+| Emprestar | Circulação | Entregar um exemplar ao aluno, com prazo. No sistema, é inserir um empréstimo. | `inserirEmprestimo` | — |
 | Retirar exemplar reservado | Circulação | O aluno leva o exemplar que estava separado para ele. | `retirarExemplarReservado` | — |
 | Dar baixa | Circulação | Tirar do acervo um exemplar perdido ou estragado. No sistema, é excluir o exemplar. Não é devolver. | `excluirExemplar` | retirar |
 | Excluir empréstimo | Circulação | Desfazer um empréstimo registrado por engano. Não é devolver. | `excluirEmprestimo` | cancelar, estornar |

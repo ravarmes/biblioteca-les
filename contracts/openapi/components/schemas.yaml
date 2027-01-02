@@ -36,7 +36,7 @@ Role:
 SituacaoDoExemplar:
   type: string
   enum: [disponivel, emprestado, reservado, baixado]
-  description: Estados do exemplar (RF-01..RF-05).
+  description: Estados do exemplar (docs/dominio.md, seção 6).
 
 SituacaoDoEmprestimo:
   type: string
@@ -177,7 +177,7 @@ Obra:
     atualizadoEm:
       $ref: '#/Timestamp'
 
-IncluirObraRequest:
+InserirObraRequest:
   type: object
   additionalProperties: false
   required: [titulo, autores, assunto]
@@ -271,7 +271,7 @@ Exemplar:
     atualizadoEm:
       $ref: '#/Timestamp'
 
-IncluirExemplarRequest:
+InserirExemplarRequest:
   type: object
   additionalProperties: false
   required: [obraId, codigoDeBarras]
@@ -358,7 +358,7 @@ Emprestimo:
       type: integer
       minimum: 1
 
-IncluirEmprestimoRequest:
+InserirEmprestimoRequest:
   type: object
   additionalProperties: false
   required: [matriculaAluno, codigoDeBarras]
@@ -368,7 +368,7 @@ IncluirEmprestimoRequest:
     codigoDeBarras:
       $ref: '#/CodigoDeBarras'
 
-IncluirDevolucaoRequest:
+InserirDevolucaoRequest:
   type: object
   additionalProperties: false
   required: [codigoDeBarras]
@@ -443,7 +443,7 @@ Reserva:
       type: integer
       minimum: 1
 
-IncluirReservaRequest:
+InserirReservaRequest:
   type: object
   additionalProperties: false
   required: [obraId]
@@ -453,7 +453,7 @@ IncluirReservaRequest:
     matriculaAluno:
       $ref: '#/Matricula'
 
-IncluirDevolucaoResultado:
+InserirDevolucaoResultado:
   type: object
   required: [emprestimo, exemplar, multa, reservaAtendida]
   properties:
@@ -732,7 +732,7 @@ ItemDoPedidoInput:
         (`quantidade * precoUnitarioCentavos`) e o do pedido precisam caber no inteiro seguro (2^53 - 1); senão
         `400 /problems/validation-error`.
 
-IncluirPedidoRequest:
+InserirPedidoRequest:
   type: object
   additionalProperties: false
   required: [nomeFornecedor, itens]

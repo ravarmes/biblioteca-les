@@ -60,7 +60,7 @@
           },
           {
             "id": "RF04",
-            "name": "Incluir Exemplar",
+            "name": "Inserir Exemplar",
             "actor": "Bibliotecária",
             "purpose": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
             "subConcept": "Exemplar",
@@ -192,7 +192,7 @@
         "requirements": [
           {
             "id": "RF07",
-            "name": "Incluir Empréstimo",
+            "name": "Inserir Empréstimo",
             "actor": "Bibliotecária",
             "purpose": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
             "subConcept": "Empréstimo",
@@ -241,7 +241,7 @@
           },
           {
             "id": "RF10",
-            "name": "Incluir Reserva",
+            "name": "Inserir Reserva",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
             "subConcept": "Reserva",
@@ -300,7 +300,7 @@
           },
           {
             "id": "RF14",
-            "name": "Incluir Devolução",
+            "name": "Inserir Devolução",
             "actor": "Bibliotecária",
             "purpose": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
             "subConcept": "Devolução",
@@ -344,7 +344,7 @@
           },
           {
             "id": "RF17",
-            "name": "Incluir Pedido de Compra",
+            "name": "Inserir Pedido de Compra",
             "actor": "Bibliotecária",
             "purpose": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
             "subConcept": "Aquisição de exemplares",
@@ -448,7 +448,7 @@
           },
           {
             "id": "RF25",
-            "name": "Incluir Obra",
+            "name": "Inserir Obra",
             "actor": "Bibliotecária",
             "purpose": "Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN.",
             "subConcept": "Catalogação de obras",
@@ -1151,7 +1151,7 @@
         "category": "Segurança",
         "name": "Histórico de alterações",
         "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.",
-        "measure": "O teste de cada operação confere o registro, e o banco só deixa incluir."
+        "measure": "O teste de cada operação confere o registro, e o banco só deixa inserir."
       }
     ],
     "businessRules": [

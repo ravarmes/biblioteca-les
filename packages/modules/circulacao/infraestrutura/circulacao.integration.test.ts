@@ -26,12 +26,12 @@ import { kyselyTabelaDeMultaRepository } from "./tabela-de-multa-repository.ts";
 import { criarCirculacaoFacadeEmProcesso } from "../publico/index.ts";
 import { criarAtualizarTabelaDeMultaHandler } from "../fatias/atualizar-tabela-de-multa/handler.ts";
 import { criarVisualizarResumoDoAlunoHandler } from "../fatias/visualizar-resumo-do-aluno/handler.ts";
-import { criarIncluirEmprestimoHandler } from "../fatias/incluir-emprestimo/handler.ts";
-import { criarIncluirReservaHandler } from "../fatias/incluir-reserva/handler.ts";
-import { criarIncluirExemplarHandler } from "../fatias/incluir-exemplar/handler.ts";
+import { criarInserirEmprestimoHandler } from "../fatias/inserir-emprestimo/handler.ts";
+import { criarInserirReservaHandler } from "../fatias/inserir-reserva/handler.ts";
+import { criarInserirExemplarHandler } from "../fatias/inserir-exemplar/handler.ts";
 import { criarExcluirEmprestimoHandler } from "../fatias/excluir-emprestimo/handler.ts";
 import { criarCancelarReservaHandler } from "../fatias/cancelar-reserva/handler.ts";
-import { criarIncluirDevolucaoHandler } from "../fatias/incluir-devolucao/handler.ts";
+import { criarInserirDevolucaoHandler } from "../fatias/inserir-devolucao/handler.ts";
 import type { CirculacaoDeps } from "../fatias/compartilhado.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../../contracts/db/migrations");
@@ -236,7 +236,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     ).toEqual(expected);
   });
 
-  test("[1.6] duas chamadas concorrentes incluirEmprestimo para o mesmo exemplar: apenas uma vence", async () => {
+  test("[1.6] duas chamadas concorrentes inserirEmprestimo para o mesmo exemplar: apenas uma vence", async () => {
     const mediator = new Mediator({ db: managed.db });
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const clock = new FixedClock("2026-11-10T10:00:00.000Z");
@@ -251,9 +251,9 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       clock,
     };
 
-    await mediator.send(criarIncluirExemplarHandler(deps), { obraId, codigoDeBarras: "CONC-01" }, { principal: bibliotecaria });
+    await mediator.send(criarInserirExemplarHandler(deps), { obraId, codigoDeBarras: "CONC-01" }, { principal: bibliotecaria });
 
-    const emprestar = criarIncluirEmprestimoHandler(deps);
+    const emprestar = criarInserirEmprestimoHandler(deps);
     const results = await Promise.allSettled([
       mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "CONC-01" }, { principal: bibliotecaria }),
       mediator.send(emprestar, { matriculaAluno: "2026-0002", codigoDeBarras: "CONC-01" }, { principal: bibliotecaria }),
@@ -278,8 +278,8 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
-    const cadastrar = criarIncluirExemplarHandler(deps);
-    const emprestar = criarIncluirEmprestimoHandler(deps);
+    const cadastrar = criarInserirExemplarHandler(deps);
+    const emprestar = criarInserirEmprestimoHandler(deps);
     for (const codigoDeBarras of ["AGR-1", "AGR-2", "AGR-3", "AGR-4"]) {
       await mediator.send(cadastrar, { obraId, codigoDeBarras }, { principal: bibliotecaria });
     }
@@ -341,15 +341,15 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       clock,
     };
 
-    await mediator.send(criarIncluirExemplarHandler(baseDeps), { obraId, codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
+    await mediator.send(criarInserirExemplarHandler(baseDeps), { obraId, codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
     const emprestimo1 = await mediator.send(
-      criarIncluirEmprestimoHandler(baseDeps),
+      criarInserirEmprestimoHandler(baseDeps),
       { matriculaAluno: "2026-0001", codigoDeBarras: "REF-01" },
       { principal: bibliotecaria },
     );
 
     // Bruno reserva para forçar também tentativa de agendar afterCommit caso a transação não falhasse
-    await mediator.send(criarIncluirReservaHandler(baseDeps), { obraId }, { principal: bruno });
+    await mediator.send(criarInserirReservaHandler(baseDeps), { obraId }, { principal: bruno });
 
     // Avança 2 dias após o vencimento
     clock.setNow(`${emprestimo1.dataPrevista}T12:00:00.000Z`);
@@ -400,7 +400,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     };
 
     await expect(
-      mediator.send(criarIncluirDevolucaoHandler(failingDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria }),
+      mediator.send(criarInserirDevolucaoHandler(failingDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria }),
     ).rejects.toThrowError(/falha simulada/);
 
     // Prova que o empréstimo continua ativo e NENHUM e-mail foi enviado pós-rollback!
@@ -414,7 +414,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(resumoDuranteRollback.multas).toHaveLength(0);
 
     // Agora devolve sem falha usando tarifa inicial de 100 centavos/dia -> gera multa de 200 centavos e envia 1 e-mail para Bruno
-    const devolucao = await mediator.send(criarIncluirDevolucaoHandler(baseDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
+    const devolucao = await mediator.send(criarInserirDevolucaoHandler(baseDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
     expect(devolucao.multa?.valorDiarioCentavos).toBe(100);
     expect(devolucao.multa?.valorCentavos).toBe(200);
     expect(devolucao.reservaAtendida?.situacao).toBe("pronta");
@@ -452,9 +452,9 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
-    await mediator.send(criarIncluirExemplarHandler(deps), { obraId, codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
-    await mediator.send(criarIncluirEmprestimoHandler(deps), { matriculaAluno: "2026-0002", codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
-    await mediator.send(criarIncluirReservaHandler(deps), { obraId, matriculaAluno: "2026-0001" }, { principal: bibliotecaria });
+    await mediator.send(criarInserirExemplarHandler(deps), { obraId, codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
+    await mediator.send(criarInserirEmprestimoHandler(deps), { matriculaAluno: "2026-0002", codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
+    await mediator.send(criarInserirReservaHandler(deps), { obraId, matriculaAluno: "2026-0001" }, { principal: bibliotecaria });
     clock.setNow("2026-12-21T10:00:00.000Z");
 
     const resumoDaAna = () =>
@@ -602,8 +602,8 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     const principal = aPrincipal({ role: "bibliotecaria" });
     const [daAna] = (await resumoDaAna()).reservas;
     const doBruno = await (async () => {
-      await mediator.send(criarIncluirDevolucaoHandler(deps), { codigoDeBarras: "EMP-01" }, { principal });
-      return mediator.send(criarIncluirReservaHandler(deps), { obraId: daAna!.obraId, matriculaAluno: "2026-0002" }, { principal });
+      await mediator.send(criarInserirDevolucaoHandler(deps), { codigoDeBarras: "EMP-01" }, { principal });
+      return mediator.send(criarInserirReservaHandler(deps), { obraId: daAna!.obraId, matriculaAluno: "2026-0002" }, { principal });
     })();
     mensagensEnviadas.length = 0;
     const cancelar = (reservaId: string, versao: number) =>

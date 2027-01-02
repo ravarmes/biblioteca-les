@@ -4,7 +4,7 @@ import { registrarCancelarPedidoEndpoint } from "./fatias/cancelar-pedido/endpoi
 import type { AquisicaoDeps } from "./fatias/compartilhado.ts";
 import { registrarEncerrarPedidoEndpoint } from "./fatias/encerrar-pedido/endpoint.ts";
 import { registrarEnviarPedidoEndpoint } from "./fatias/enviar-pedido/endpoint.ts";
-import { registrarIncluirPedidoEndpoint } from "./fatias/incluir-pedido/endpoint.ts";
+import { registrarInserirPedidoEndpoint } from "./fatias/inserir-pedido/endpoint.ts";
 import { registrarListarPedidosEndpoint } from "./fatias/listar-pedidos/endpoint.ts";
 import { registrarReceberExemplaresEndpoint } from "./fatias/receber-exemplares/endpoint.ts";
 import { registrarRelatarComprasPorFornecedorEndpoint } from "./fatias/relatar-compras-por-fornecedor/endpoint.ts";
@@ -13,7 +13,7 @@ import { registrarVisualizarPedidoEndpoint } from "./fatias/visualizar-pedido/en
 export type { AquisicaoDeps } from "./fatias/compartilhado.ts";
 
 export function registrarAquisicaoModule(app: ApiRouter, mediator: Mediator, deps: AquisicaoDeps): void {
-  registrarIncluirPedidoEndpoint(app, mediator, deps);
+  registrarInserirPedidoEndpoint(app, mediator, deps);
   registrarListarPedidosEndpoint(app, mediator, deps);
   registrarVisualizarPedidoEndpoint(app, mediator, deps);
   registrarEnviarPedidoEndpoint(app, mediator, deps);

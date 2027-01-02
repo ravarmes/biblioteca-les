@@ -1,7 +1,7 @@
 import { aPrincipal, createInMemoryMediator } from "@biblioteca/core/testing";
 import { describe, expect, test } from "vitest";
 import { InMemoryObraRepository } from "../infraestrutura/in-memory-obra-repository.ts";
-import { criarIncluirObraHandler } from "./incluir-obra/handler.ts";
+import { criarInserirObraHandler } from "./inserir-obra/handler.ts";
 import { criarVisualizarObraHandler } from "./visualizar-obra/handler.ts";
 import { criarBuscarObrasHandler } from "./buscar-obras/handler.ts";
 import { criarAlterarObraHandler } from "./alterar-obra/handler.ts";
@@ -11,14 +11,14 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
   test("[1.1] [1.3] [1.4] cria obra, valida nome/auditoria completa, barra ISBN duplicado e recusa aluno", async () => {
     const repo = new InMemoryObraRepository();
     const { mediator, audit } = createInMemoryMediator();
-    const incluirObra = criarIncluirObraHandler(() => repo);
-    expect(incluirObra.name).toBe("acervo.incluir-obra");
+    const inserirObra = criarInserirObraHandler(() => repo);
+    expect(inserirObra.name).toBe("acervo.inserir-obra");
 
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const aluno = aPrincipal({ role: "aluno" });
 
     const criado = await mediator.send(
-      incluirObra,
+      inserirObra,
       {
         titulo: "Clean Architecture",
         autores: ["Robert C. Martin"],
@@ -44,7 +44,7 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
 
     await expect(
       mediator.send(
-        incluirObra,
+        inserirObra,
         { titulo: "Duplicado", autores: ["Outro"], assunto: "Arquitetura", isbn: "9780134494166" },
         { principal: bibliotecaria },
       ),
@@ -52,7 +52,7 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
 
     await expect(
       mediator.send(
-        incluirObra,
+        inserirObra,
         { titulo: "Nao pode", autores: ["Aluno"], assunto: "Geral" },
         { principal: aluno },
       ),
@@ -62,7 +62,7 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
   test("[1.5] atualiza obra com controle de versão, trata inexistente/no-op e registra diff em auditoria.eventos", async () => {
     const repo = new InMemoryObraRepository();
     const { mediator, audit } = createInMemoryMediator();
-    const incluirObra = criarIncluirObraHandler(() => repo);
+    const inserirObra = criarInserirObraHandler(() => repo);
     const alterarObra = criarAlterarObraHandler(() => repo);
     expect(alterarObra.name).toBe("acervo.alterar-obra");
 
@@ -77,7 +77,7 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
     ).rejects.toMatchObject({ code: "not-found", detail: "Obra não encontrada." });
 
     const criado = await mediator.send(
-      incluirObra,
+      inserirObra,
       { titulo: "DDD", autores: ["Eric Evans"], assunto: "Software" },
       { principal: bibliotecaria },
     );
@@ -113,7 +113,7 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
   test("[2.1] [2.2] [2.4] busca por título/autor, pagina por cursor sem repetições e consulta por id", async () => {
     const repo = new InMemoryObraRepository();
     const { mediator } = createInMemoryMediator();
-    const incluirObra = criarIncluirObraHandler(() => repo);
+    const inserirObra = criarInserirObraHandler(() => repo);
     const buscarObras = criarBuscarObrasHandler(() => repo);
     const buscarObra = criarVisualizarObraHandler(() => repo);
     expect(buscarObras.name).toBe("acervo.buscar-obras");
@@ -127,7 +127,7 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
     const idsCriados: string[] = [];
     for (let i = 1; i <= 5; i++) {
       const obra = await mediator.send(
-        incluirObra,
+        inserirObra,
         { titulo: `Livro ${i}`, autores: [i === 3 ? "Eric Evans" : "Outro Autor"], assunto: "Computação" },
         { principal: bibliotecaria },
       );
@@ -159,16 +159,16 @@ describe("Fatias do módulo Acervo (spec 002)", () => {
   test("paraObraDto entrega ao contrato o valor primitivo do título e do ISBN, uma cópia dos autores e ISBN nulo quando não há", async () => {
     const repo = new InMemoryObraRepository();
     const { mediator } = createInMemoryMediator();
-    const incluirObra = criarIncluirObraHandler(() => repo);
+    const inserirObra = criarInserirObraHandler(() => repo);
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
 
     const comIsbn = await mediator.send(
-      incluirObra,
+      inserirObra,
       { titulo: "Domain-Driven Design", autores: ["Eric Evans"], assunto: "Arquitetura", isbn: "978-0-13-449416-6" },
       { principal: bibliotecaria },
     );
     const semIsbn = await mediator.send(
-      incluirObra,
+      inserirObra,
       { titulo: "Sem ISBN", autores: ["Autor"], assunto: "Arquitetura" },
       { principal: bibliotecaria },
     );

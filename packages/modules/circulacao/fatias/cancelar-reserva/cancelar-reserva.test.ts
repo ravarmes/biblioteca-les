@@ -7,11 +7,11 @@ import { CalendarioConformistaClient } from "../../infraestrutura/calendario-cli
 import { InMemoryCirculacaoRepository } from "../../infraestrutura/in-memory-circulacao-repo.ts";
 import { InMemoryTabelaDeMultaRepository } from "../../infraestrutura/tabela-de-multa-repository.ts";
 import { InMemorySecretaria } from "../../infraestrutura/tradutor-da-secretaria.ts";
-import { criarIncluirExemplarHandler } from "../incluir-exemplar/handler.ts";
+import { criarInserirExemplarHandler } from "../inserir-exemplar/handler.ts";
 import type { CirculacaoDeps } from "../compartilhado.ts";
-import { criarIncluirDevolucaoHandler } from "../incluir-devolucao/handler.ts";
-import { criarIncluirEmprestimoHandler } from "../incluir-emprestimo/handler.ts";
-import { criarIncluirReservaHandler } from "../incluir-reserva/handler.ts";
+import { criarInserirDevolucaoHandler } from "../inserir-devolucao/handler.ts";
+import { criarInserirEmprestimoHandler } from "../inserir-emprestimo/handler.ts";
+import { criarInserirReservaHandler } from "../inserir-reserva/handler.ts";
 import { criarRetirarExemplarReservadoHandler } from "../retirar-exemplar-reservado/handler.ts";
 import { criarCancelarReservaHandler } from "./handler.ts";
 
@@ -64,10 +64,10 @@ async function umaObraComFila() {
   const enviar = <I, O, P>(handler: UseCase<I, O, P>, input: I, principal = bibliotecaria) =>
     mediator.send(handler, input, { principal });
 
-  await enviar(criarIncluirExemplarHandler(deps), { obraId: obra.id, codigoDeBarras: "DDD-01" });
-  await enviar(criarIncluirEmprestimoHandler(deps), { matriculaAluno: DIEGO, codigoDeBarras: "DDD-01" });
+  await enviar(criarInserirExemplarHandler(deps), { obraId: obra.id, codigoDeBarras: "DDD-01" });
+  await enviar(criarInserirEmprestimoHandler(deps), { matriculaAluno: DIEGO, codigoDeBarras: "DDD-01" });
 
-  const reservar = (matriculaAluno: string) => enviar(criarIncluirReservaHandler(deps), { obraId: obra.id, matriculaAluno });
+  const reservar = (matriculaAluno: string) => enviar(criarInserirReservaHandler(deps), { obraId: obra.id, matriculaAluno });
   const reservaDaAna = await reservar(ANA);
   clock.setNow("2026-11-10T10:05:00.000Z");
   const reservaDoBruno = await reservar(BRUNO);
@@ -80,7 +80,7 @@ async function umaObraComFila() {
     reservar,
     reservaDaAna,
     reservaDoBruno,
-    devolver: () => enviar(criarIncluirDevolucaoHandler(deps), { codigoDeBarras: "DDD-01" }),
+    devolver: () => enviar(criarInserirDevolucaoHandler(deps), { codigoDeBarras: "DDD-01" }),
     retirar: (reservaId: string, versao: number) => enviar(criarRetirarExemplarReservadoHandler(deps), { reservaId, versao }),
     cancelar: (reserva: Pick<ReservaDto, "id" | "versao">, principal = bibliotecaria) =>
       enviar(criarCancelarReservaHandler(deps), { reservaId: reserva.id, versao: reserva.versao }, principal),

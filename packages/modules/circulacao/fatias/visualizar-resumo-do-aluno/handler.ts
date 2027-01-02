@@ -1,4 +1,4 @@
-// Caso de uso circulacao.visualizar-resumo-do-aluno (spec 003 História 5 [5.4], RF-05).
+// Caso de uso circulacao.visualizar-resumo-do-aluno (spec 003 História 5 [5.4], RF01).
 import type { EmprestimoDto, MultaDto, ReservaDto, ResumoDoAlunoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { type AlunoProps, LIMITE_DE_EMPRESTIMOS_DO_ALUNO } from "../../dominio/aluno.ts";

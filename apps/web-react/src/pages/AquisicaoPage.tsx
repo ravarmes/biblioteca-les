@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblemError } from "../api/http.ts";
 import {
-  useIncluirPedidoMutation,
+  useInserirPedidoMutation,
   useBuscarObras,
   useCancelarPedidoMutation,
   useEncerrarPedidoMutation,
@@ -49,10 +49,10 @@ interface ExemplarLido {
 }
 
 /** Formulário de abertura: itens montados em memória até a bibliotecária abrir o pedido. */
-function IncluirPedidoCard({ aoIncluirPedido }: { aoIncluirPedido: (fornecedor: string) => void }) {
+function InserirPedidoCard({ aoInserirPedido }: { aoInserirPedido: (fornecedor: string) => void }) {
   const { t } = useTranslation();
   const obras = useBuscarObras({ limit: 100 });
-  const incluirPedido = useIncluirPedidoMutation();
+  const inserirPedido = useInserirPedidoMutation();
 
   const [fornecedor, setFornecedor] = useState("");
   const [obraId, setObraId] = useState("");
@@ -80,7 +80,7 @@ function IncluirPedidoCard({ aoIncluirPedido }: { aoIncluirPedido: (fornecedor: 
 
   function aoAbrir(e: React.FormEvent) {
     e.preventDefault();
-    incluirPedido.mutate(
+    inserirPedido.mutate(
       {
         nomeFornecedor: fornecedor,
         itens: rascunho.map(({ obraId: id, quantidade: qtd, precoUnitarioCentavos }) => ({ obraId: id, quantidade: qtd, precoUnitarioCentavos })),
@@ -89,7 +89,7 @@ function IncluirPedidoCard({ aoIncluirPedido }: { aoIncluirPedido: (fornecedor: 
         onSuccess: (criado) => {
           setFornecedor("");
           setRascunho([]);
-          aoIncluirPedido(criado.nomeFornecedor);
+          aoInserirPedido(criado.nomeFornecedor);
         },
       },
     );
@@ -97,7 +97,7 @@ function IncluirPedidoCard({ aoIncluirPedido }: { aoIncluirPedido: (fornecedor: 
 
   return (
     <Card title={t("aquisicao.abrir.titulo")} subtitle={t("aquisicao.abrir.subtitulo")}>
-      <ProblemAlert error={incluirPedido.error} onDismiss={() => incluirPedido.reset()} />
+      <ProblemAlert error={inserirPedido.error} onDismiss={() => inserirPedido.reset()} />
       <form onSubmit={aoAbrir} className="space-y-4">
         <div>
           <label htmlFor="fornecedor-do-pedido" className="block text-xs font-semibold text-slate-700">
@@ -195,8 +195,8 @@ function IncluirPedidoCard({ aoIncluirPedido }: { aoIncluirPedido: (fornecedor: 
           </div>
         ) : null}
 
-        <button type="submit" disabled={incluirPedido.isPending || rascunho.length === 0} className={PRIMARY_BUTTON}>
-          {incluirPedido.isPending ? t("aquisicao.abrir.confirmando") : t("aquisicao.abrir.confirmar")}
+        <button type="submit" disabled={inserirPedido.isPending || rascunho.length === 0} className={PRIMARY_BUTTON}>
+          {inserirPedido.isPending ? t("aquisicao.abrir.confirmando") : t("aquisicao.abrir.confirmar")}
         </button>
       </form>
     </Card>
@@ -401,8 +401,8 @@ export function AquisicaoPage() {
     <div className="space-y-6">
       <h2 className="text-xl font-bold text-slate-900">{t("aquisicao.titulo")}</h2>
 
-      <IncluirPedidoCard
-        aoIncluirPedido={(fornecedor) => {
+      <InserirPedidoCard
+        aoInserirPedido={(fornecedor) => {
           limparAcoes();
           setBanner(t("aquisicao.abrir.aberto", { fornecedor }));
         }}

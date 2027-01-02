@@ -10,7 +10,7 @@ import {
 } from "@biblioteca/core";
 import { registrarAlterarObraEndpoint } from "./fatias/alterar-obra/endpoint.ts";
 import { registrarBuscarObrasEndpoint } from "./fatias/buscar-obras/endpoint.ts";
-import { registrarIncluirObraEndpoint } from "./fatias/incluir-obra/endpoint.ts";
+import { registrarInserirObraEndpoint } from "./fatias/inserir-obra/endpoint.ts";
 import { registrarVisualizarObraEndpoint } from "./fatias/visualizar-obra/endpoint.ts";
 import { criarAcervoFacadeEmProcesso } from "./publico/index.ts";
 
@@ -25,7 +25,7 @@ export function registrarAcervoModule(
   options: RegistrarAcervoOptions = {},
 ): void {
   registrarBuscarObrasEndpoint(app, mediator);
-  registrarIncluirObraEndpoint(app, mediator);
+  registrarInserirObraEndpoint(app, mediator);
   registrarVisualizarObraEndpoint(app, mediator);
   registrarAlterarObraEndpoint(app, mediator);
 

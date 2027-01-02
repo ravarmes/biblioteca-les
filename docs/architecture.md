@@ -83,7 +83,7 @@ classDiagram
   class Aluno {
     +id: UUIDv7
     +matricula: Matricula
-    +name: string
+    +nome: string
     +email: Email
     +versao: number
   }
@@ -182,7 +182,7 @@ A role de login da aplicação (`app`) é `LOGIN NOINHERIT`: sem `set_config('ro
 
 ## 6. Fluxos principais de execução
 
-### 6.1 Incluir Empréstimo (`incluirEmprestimo` — pipeline do mediador + ACL + Conformista)
+### 6.1 Inserir Empréstimo (`inserirEmprestimo` — pipeline do mediador + ACL + Conformista)
 
 ```mermaid
 sequenceDiagram
@@ -193,7 +193,7 @@ sequenceDiagram
   participant C as Calendario (Conformista)
   participant P as PostgreSQL
   U->>E: POST /api/v1/circulacao/emprestimos (matriculaAluno, codigoDeBarras)
-  E->>M: send(incluirEmprestimo, cmd)
+  E->>M: send(inserirEmprestimo, cmd)
   M->>M: authorize(bibliotecaria)
   M->>S: buscarPorMatricula(matriculaAluno) via prepare
   S-->>M: AlunoDaSecretaria (traduzido de discente)
@@ -207,7 +207,7 @@ sequenceDiagram
   M-->>U: 201 Created (Emprestimo + Exemplar + dataPrevista) ou 409 / 400
 ```
 
-### 6.2 Incluir Devolução (`incluirDevolucao` — multa na mesma transação + aviso idempotente pós-commit)
+### 6.2 Inserir Devolução (`inserirDevolucao` — multa na mesma transação + aviso idempotente pós-commit)
 
 ```mermaid
 sequenceDiagram
@@ -234,7 +234,7 @@ sequenceDiagram
     EV->>EM: enviar(email)
     EV->>P: COMMIT
   end
-  M-->>U: 200 IncluirDevolucaoResultado (multa?, reservaAtendida?)
+  M-->>U: 200 InserirDevolucaoResultado (multa?, reservaAtendida?)
 ```
 
 ### 6.3 Receber exemplares (`receberExemplares` — duas transações, uma por contexto, e o aviso por evento)
@@ -263,7 +263,7 @@ Nenhuma fachada de outro módulo é chamada dentro de uma transação: a `Acervo
 
 - **Rotas principais**:
   - Tela de entrada (exibida automaticamente pelo shell quando não há sessão) — entrada institucional simplificada (login por e-mail ou seleção rápida de perfil em dev: Bibliotecária ou Aluno matriculado/inadimplente/trancado).
-  - `/` e `/catalogo` — busca no acervo (título, autor, assunto, ISBN), paginação por cursor ("Carregar mais"), disponibilidade de exemplares e reserva (`incluirReserva`).
+  - `/` e `/catalogo` — busca no acervo (título, autor, assunto, ISBN), paginação por cursor ("Carregar mais"), disponibilidade de exemplares e reserva (`inserirReserva`).
   - `/meus-emprestimos` — visão do aluno: empréstimos ativos, contagem (ex.: `2 de 3`), prazos, renovação, multas pendentes, reservas na fila e avisos recebidos.
   - `/balcao` — área da bibliotecária: painéis para **Emprestar**, **Devolver**, **Retirar / Expirar / Cancelar Reserva**, **Quitar Multa**, **Situação do Aluno** e **Acervo & Exemplares** (cadastrar/editar obra + cadastrar/baixar exemplar com código de barras).
   - `/aquisicoes` — área da bibliotecária: abrir pedido de compra (obras do catálogo, quantidade e preço em reais, enviado em centavos), **Enviar**, **Cancelar**, **Receber exemplares** lendo os códigos um a um com a contagem do que falta por item, **Encerrar pedido** (só em pedido recebido em parte; o saldo vira "não entregue") e lista de pedidos paginada por cursor ("Ver mais pedidos" acrescenta a página). O aluno não vê o item no menu.

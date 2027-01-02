@@ -36,9 +36,9 @@ exemplares:
       '401':
         $ref: ../components/common.yaml#/responses/Unauthenticated
   post:
-    operationId: incluirExemplar
+    operationId: inserirExemplar
     tags: [circulacao]
-    summary: Inclui um exemplar com código de barras único (ADR-0006)
+    summary: Insere um exemplar com código de barras único (ADR-0006)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -50,7 +50,7 @@ exemplares:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/IncluirExemplarRequest
+            $ref: ../components/schemas.yaml#/InserirExemplarRequest
     responses:
       '201':
         description: |
@@ -141,9 +141,9 @@ obraDisponibilidade:
 
 emprestimos:
   post:
-    operationId: incluirEmprestimo
+    operationId: inserirEmprestimo
     tags: [circulacao]
-    summary: Inclui um empréstimo de um exemplar a um aluno (RN-01, RN-02, RN-03, RN-05, RN-06, ACL + Calendário)
+    summary: Insere um empréstimo de um exemplar a um aluno (RN-01, RN-02, RN-03, RN-05, RN-06, ACL + Calendário)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -155,7 +155,7 @@ emprestimos:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/IncluirEmprestimoRequest
+            $ref: ../components/schemas.yaml#/InserirEmprestimoRequest
     responses:
       '201':
         description: Empréstimo registrado por 14 dias letivos.
@@ -258,9 +258,9 @@ emprestimoExcluir:
 
 devolucoes:
   post:
-    operationId: incluirDevolucao
+    operationId: inserirDevolucao
     tags: [circulacao]
-    summary: Inclui a devolução de um exemplar, calcula multa na mesma transação e atende fila de reserva (RN-04..RN-08)
+    summary: Insere a devolução de um exemplar, calcula multa na mesma transação e atende fila de reserva (RN-04..RN-08)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -272,7 +272,7 @@ devolucoes:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/IncluirDevolucaoRequest
+            $ref: ../components/schemas.yaml#/InserirDevolucaoRequest
     responses:
       '200':
         description: Devolução registrada atomicamente com multa (se houver) e eventual reserva atendida.
@@ -282,7 +282,7 @@ devolucoes:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/IncluirDevolucaoResultado
+              $ref: ../components/schemas.yaml#/InserirDevolucaoResultado
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -296,9 +296,9 @@ devolucoes:
 
 reservas:
   post:
-    operationId: incluirReserva
+    operationId: inserirReserva
     tags: [circulacao]
-    summary: Inclui uma reserva na fila de uma obra sem exemplares disponíveis (RF-03, RN-07)
+    summary: Insere uma reserva na fila de uma obra sem exemplares disponíveis (RF10, RN-07)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -310,7 +310,7 @@ reservas:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/IncluirReservaRequest
+            $ref: ../components/schemas.yaml#/InserirReservaRequest
     responses:
       '201':
         description: Reserva criada em `aguardando` na fila FIFO da obra.
@@ -455,7 +455,7 @@ multaQuitar:
   post:
     operationId: quitarMulta
     tags: [circulacao]
-    summary: Registra a quitação de uma multa pendente (RF-02, RN-01)
+    summary: Registra a quitação de uma multa pendente (RF15, RN-01)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -549,7 +549,7 @@ alunoResumo:
   get:
     operationId: visualizarResumoDoAluno
     tags: [circulacao]
-    summary: Visualiza empréstimos ativos, reservas e multas do aluno (RF-05)
+    summary: Visualiza empréstimos ativos, reservas e multas do aluno (RF01)
     security:
       - cookieAuth: []
       - bearerAuth: []

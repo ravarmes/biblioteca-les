@@ -58,7 +58,7 @@ A cópia física de uma obra, com um código de barras só dela. É o que sai da
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF04` Incluir Exemplar | Bibliotecária | Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras. | RN-13 | RNF04 |
+| `RF04` Inserir Exemplar | Bibliotecária | Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras. | RN-13 | RNF04 |
 | `RF05` Visualizar Exemplar | Bibliotecária, Aluno | Listar os exemplares, com filtro por obra e por situação, e ver os dados de um deles. | — | — |
 | `RF06` Excluir Exemplar | Bibliotecária | Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado. | RN-07 | RNF04 |
 
@@ -80,7 +80,7 @@ O período em que um exemplar está com um aluno, da saída até a devolução. 
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF07` Incluir Empréstimo | Bibliotecária | Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução. | RN-01, RN-02, RN-03, RN-05, RN-06, RN-07 | RNF04 |
+| `RF07` Inserir Empréstimo | Bibliotecária | Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução. | RN-01, RN-02, RN-03, RN-05, RN-06, RN-07 | RNF04 |
 | `RF08` Renovar Empréstimo | Bibliotecária, Aluno | Estender o prazo de um empréstimo ativo. | RN-01, RN-05, RN-07 | RNF04 |
 | `RF09` Excluir Empréstimo | Bibliotecária | Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem excluiu, quando e por quê. | RN-07 | RNF04 |
 
@@ -100,7 +100,7 @@ O lugar de um aluno na fila de uma obra sem exemplar disponível. Contexto: Circ
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF10` Incluir Reserva | Aluno, Bibliotecária | Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra. | RN-06 | RNF04 |
+| `RF10` Inserir Reserva | Aluno, Bibliotecária | Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra. | RN-06 | RNF04 |
 | `RF11` Retirar exemplar reservado | Bibliotecária | Entregar ao aluno o exemplar separado para ele, dentro do prazo, e abrir o empréstimo. | RN-01, RN-02, RN-05, RN-07 | RNF04 |
 | `RF12` Cancelar Reserva | Aluno, Bibliotecária | Tirar da fila o aluno que desistiu da obra e passar adiante o exemplar que estava separado para ele. O aluno cancela só as dele. | RN-07 | RNF04 |
 | `RF13` Expirar Reserva | Bibliotecária | Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível. | RN-07 | RNF04 |
@@ -121,7 +121,7 @@ A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa. Contex
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF14` Incluir Devolução | Bibliotecária | Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva. | RN-04, RN-07, RN-08 | RNF04 |
+| `RF14` Inserir Devolução | Bibliotecária | Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva. | RN-04, RN-07, RN-08 | RNF04 |
 
 **Campos de Devolução**
 
@@ -157,7 +157,7 @@ A compra de exemplares novos, do pedido ao fornecedor até a chegada da caixa. C
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF17` Incluir Pedido de Compra | Bibliotecária | Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado. | RN-09 | RNF04 |
+| `RF17` Inserir Pedido de Compra | Bibliotecária | Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado. | RN-09 | RNF04 |
 | `RF18` Enviar pedido ao fornecedor | Bibliotecária | Marcar que o pedido saiu para o fornecedor. A partir daí, ele pode receber exemplares. | RN-10 | RNF04 |
 | `RF19` Receber exemplares | Bibliotecária | Conferir a caixa que chegou, lendo o código de barras de cada exemplar no item dele. | RN-10, RN-11, RN-12, RN-13 | RNF04 |
 | `RF20` Cancelar Pedido de Compra | Bibliotecária | Desistir de um pedido do qual nada chegou. | RN-10 | RNF04 |
@@ -196,7 +196,7 @@ O registro de um título novo no catálogo, antes de existir exemplar dele. Cont
 
 | Requisito | Ator | Para quê | Regras | Não funcionais |
 |---|---|---|---|---|
-| `RF25` Incluir Obra | Bibliotecária | Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN. | — | RNF04 |
+| `RF25` Inserir Obra | Bibliotecária | Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN. | — | RNF04 |
 
 ### Relatórios
 
@@ -299,7 +299,7 @@ O que a bibliotecária consulta para acompanhar a biblioteca.
 | `RNF01` Tempo de resposta da busca (desempenho) | A busca por título, autor, assunto ou ISBN responde em no máximo 1 segundo. | Com 1.000 obras no acervo, 95% das buscas respondem nesse tempo. | RF02 |
 | `RNF02` Fronteira entre as áreas (implementação) | Cada área do sistema só acessa os dados de outra pela interface que ela oferece. | Uma verificação automática, que roda junto com os testes, acusa a quebra. | o sistema todo |
 | `RNF03` Testes das regras (confiabilidade) | Os testes automatizados acusam a regra de negócio que alguém quebrar. | Todo critério de aceite tem teste, e os testes das regras alcançam nota de mutação de pelo menos 80%. | o sistema todo |
-| `RNF04` Histórico de alterações (segurança) | Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado. | O teste de cada operação confere o registro, e o banco só deixa incluir. | RF03, RF04, RF06, RF07, RF08, RF09, RF10, RF11, RF12, RF13, RF14, RF15, RF16, RF17, RF18, RF19, RF20, RF21, RF23, RF25, RF29 |
+| `RNF04` Histórico de alterações (segurança) | Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado. | O teste de cada operação confere o registro, e o banco só deixa inserir. | RF03, RF04, RF06, RF07, RF08, RF09, RF10, RF11, RF12, RF13, RF14, RF15, RF16, RF17, RF18, RF19, RF20, RF21, RF23, RF25, RF29 |
 
 ## 4. Regras de negócio
 

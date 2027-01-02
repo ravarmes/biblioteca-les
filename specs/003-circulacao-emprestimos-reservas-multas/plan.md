@@ -5,8 +5,8 @@
 
 ## 1. Resumo técnico e aderência à Constituição
 
-- **Contratos**: `contracts/openapi/paths/circulacao.yaml`, `contracts/db/migrations/0003_circulacao.sql`, para a História 6, `0008_cancelar_emprestimo.sql` e, para a História 7, `0009_multa_na_circulacao.sql`.
-- **ADRs aplicadas**: ADR-0006 (`CodigoDeBarras`), ADR-0007 (multa em tabela auditada), ADR-0013 (auditoria atômica e `afterCommit`), ADR-0015 (fatias verticais híbridas), ADR-0016 (`mod_circulacao`, sem FK cruzada), ADR-0017 (cópia local `circulacao.alunos`), ADR-0021 (`versao` + `409`), ADR-0023 (ACL Secretaria + Conformista Calendário), ADR-0024 (`ExemplarDevolvido` v1), ADR-0025 (VOs e máquina de estados), ADR-0034 (cancelar empréstimo registrado por engano), ADR-0035 (o valor da multa é da Circulação), ADR-0036 (relatórios como fatias de leitura).
+- **Contratos**: `contracts/openapi/paths/circulacao.yaml`, `contracts/db/migrations/0003_circulacao.sql`, para a História 6, `0008_cancelar_emprestimo.sql` e `0011_excluir_emprestimo.sql`, que troca os nomes, e, para a História 7, `0009_multa_na_circulacao.sql`.
+- **ADRs aplicadas**: ADR-0006 (`CodigoDeBarras`), ADR-0007 (multa em tabela auditada), ADR-0013 (auditoria atômica e `afterCommit`), ADR-0015 (fatias verticais híbridas), ADR-0016 (`mod_circulacao`, sem FK cruzada), ADR-0017 (cópia local `circulacao.alunos`), ADR-0021 (`versao` + `409`), ADR-0023 (ACL Secretaria + Conformista Calendário), ADR-0024 (`ExemplarDevolvido` v1), ADR-0025 (VOs e máquina de estados), ADR-0034 (empréstimo registrado por engano), ADR-0038 (nomes dos casos de uso), ADR-0035 (o valor da multa é da Circulação), ADR-0036 (relatórios como fatias de leitura).
 
 ## 2. Estrutura no monorepo e fronteiras
 
@@ -19,7 +19,7 @@ packages/modules/circulacao/
 │  ├─ objetos-de-valor.ts         CodigoDeBarras, Matricula, Dinheiro, Email, ClockPort
 │  ├─ calendario.ts               CalendarioAcademico, calcularDataPrevista, contarDiasDeAtraso (Conformista)
 │  ├─ exemplar.ts                 Exemplar + estados (disponivel | emprestado | reservado | baixado)
-│  ├─ emprestimo.ts               Emprestimo + renovar + encerrar + cancelar
+│  ├─ emprestimo.ts               Emprestimo + renovar + encerrar + excluir
 │  ├─ multa.ts                    Multa + Dinheiro + quitar
 │  ├─ tabela-de-multa.ts          TabelaDeMulta (1..100000 centavos, `versao`, sem mudança quando o valor é igual)
 │  ├─ tabela-de-multa.test.ts     Limites e `antes`/`depois`
@@ -37,14 +37,14 @@ packages/modules/circulacao/
 │  └─ circulacao.integration.test.ts Testes PGlite (constraints, concorrência e version-conflict)
 ├─ fatias/
 │  ├─ listar-exemplares/
-│  ├─ incluir-exemplar/
+│  ├─ inserir-exemplar/
 │  ├─ excluir-exemplar/
 │  ├─ visualizar-disponibilidade-da-obra/
-│  ├─ incluir-emprestimo/
+│  ├─ inserir-emprestimo/
 │  ├─ renovar-emprestimo/
-│  ├─ incluir-devolucao/
+│  ├─ inserir-devolucao/
 │  ├─ excluir-emprestimo/
-│  ├─ incluir-reserva/
+│  ├─ inserir-reserva/
 │  ├─ retirar-exemplar-reservado/
 │  ├─ expirar-reserva/
 │  ├─ cancelar-reserva/

@@ -1,30 +1,30 @@
-// Caso de uso circulacao.incluir-exemplares-recebidos (spec 006 História 4, RN-12, RN-13, ADR-0031, ADR-0032).
+// Caso de uso circulacao.inserir-exemplares-recebidos (spec 006 História 4, RN-12, RN-13, ADR-0031, ADR-0032).
 // Sem rota HTTP: roda pela CirculacaoFacade, depois do COMMIT do recebimento na Aquisição.
 import { type ExemplarDto, type ExemplaresRecebidosEventV1, ExemplaresRecebidosEventV1Schema } from "@biblioteca/contract";
 import { parseInput, type UseCase } from "@biblioteca/core";
 import { CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
-import { incluirExemplarNovo, type CirculacaoDeps, paraExemplarDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
+import { inserirExemplarNovo, type CirculacaoDeps, paraExemplarDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface IncluirExemplaresRecebidosResultado {
+export interface InserirExemplaresRecebidosResultado {
   /** Os exemplares cadastrados agora, na ordem do evento. */
   readonly cadastrados: readonly ExemplarDto[];
   /** Os códigos ignorados porque já pertenciam a um exemplar (reentrega ou cadastro manual antes do evento). */
   readonly codigosDeBarrasIgnorados: readonly string[];
 }
 
-export interface IncluirExemplaresRecebidosPreparado {
+export interface InserirExemplaresRecebidosPreparado {
   readonly evento: ExemplaresRecebidosEventV1;
   readonly titulos: ReadonlyMap<string, string>;
 }
 
-export function criarIncluirExemplaresRecebidosHandler(
+export function criarInserirExemplaresRecebidosHandler(
   deps: CirculacaoDeps,
-): UseCase<ExemplaresRecebidosEventV1, IncluirExemplaresRecebidosResultado, IncluirExemplaresRecebidosPreparado> {
+): UseCase<ExemplaresRecebidosEventV1, InserirExemplaresRecebidosResultado, InserirExemplaresRecebidosPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulacao.incluir-exemplares-recebidos",
+    name: "circulacao.inserir-exemplares-recebidos",
     scope: CIRCULACAO_SCOPE,
     // O evento chega de outro módulo: é conferido contra o contrato v1 antes de qualquer leitura (ADR-0031).
     prepare: async ({ input }) => {
@@ -52,7 +52,7 @@ export function criarIncluirExemplaresRecebidosHandler(
         // NOTHING`, atômico no banco, então um código que já existe (reentrega, ou cadastro manual que chegou
         // antes, até em paralelo) é ignorado sem erro e sem mexer na fila.
         const tituloObra = prepared.titulos.get(recebido.obraId) ?? "Obra não identificada";
-        const result = await incluirExemplarNovo(
+        const result = await inserirExemplarNovo(
           { repo, avisos: deps.avisos, afterCommit },
           { obraId: recebido.obraId, codigoDeBarras: recebido.codigoDeBarras, tituloObra },
           nowIso,

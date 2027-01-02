@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { ItemDoPedido, Pedido } from "../dominio/pedido.ts";
 import { CodigoDeBarras } from "../dominio/objetos-de-valor.ts";
 import type { PedidoRepository } from "../dominio/ports.ts";
-import { criarIncluirPedidoHandler } from "../fatias/incluir-pedido/handler.ts";
+import { criarInserirPedidoHandler } from "../fatias/inserir-pedido/handler.ts";
 import { criarReceberExemplaresHandler } from "../fatias/receber-exemplares/handler.ts";
 import { criarEnviarPedidoHandler } from "../fatias/enviar-pedido/handler.ts";
 import type { AquisicaoDeps } from "../fatias/compartilhado.ts";
@@ -577,7 +577,7 @@ describe("Fatias da Aquisição sobre o PostgreSQL (PGlite): pipeline completo d
   /** Abre e envia um pedido de 1 exemplar pelas fatias reais; devolve o pedido `enviado` (versão 2). */
   async function umPedidoEnviadoDeUmExemplar() {
     const aberto = await mediator.send(
-      criarIncluirPedidoHandler(deps),
+      criarInserirPedidoHandler(deps),
       { nomeFornecedor: "Livraria Central", itens: [{ obraId: OBRA_A, quantidade: 1, precoUnitarioCentavos: 8990 }] },
       { principal: bibliotecaria },
     );

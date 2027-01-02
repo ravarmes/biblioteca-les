@@ -44,16 +44,16 @@ O projeto está completo: 29 requisitos funcionais, 14 regras de negócio, 29
 casos de uso com 137 critérios de aceite e 40 tarefas no cronograma.
 
 Um requisito funcional é um caso de uso, uma fatia e uma tarefa no cronograma, com o mesmo nome nos quatro. O número do requisito segue
-a ordem do documento, e o do caso de uso, a ordem em que ele foi escrito: Incluir Empréstimo é o `RF07` e o `UC01`.
+a ordem do documento, e o do caso de uso, a ordem em que ele foi escrito: Inserir Empréstimo é o `RF07` e o `UC01`.
 
-O nome é um de quatro verbos mais o conceito: *Incluir*, *Alterar*, *Excluir* e *Visualizar*, os mesmos em cadastro e em processo
+O nome é um de quatro verbos mais o conceito: *Inserir*, *Alterar*, *Excluir* e *Visualizar*, os mesmos em cadastro e em processo
 ([ADR-0038](../adr/0038-nomes-dos-casos-de-uso.md)). São os que o IACASE gera. O balcão continua falando com as palavras dele, e a linguagem
-ubíqua as guarda no [glossário](dominio.md): *emprestar* é Incluir Empréstimo, *dar baixa* é Excluir Exemplar. Para chegar à lista, pergunte
+ubíqua as guarda no [glossário](dominio.md): *emprestar* é Inserir Empréstimo, *dar baixa* é Excluir Exemplar. Para chegar à lista, pergunte
 se aquilo existe ou acontece:
 
-- **Existe**, como a obra e o exemplar: cada operação é um requisito. Incluir Obra (`RF25`) e Alterar Obra (`RF03`) são dois, e
-  Incluir Exemplar (`RF04`) e Excluir Exemplar (`RF06`) também.
-- **Acontece**, como o empréstimo: o requisito é cada passo dele. Incluir Empréstimo (`RF07`), Renovar Empréstimo (`RF08`), Incluir Devolução
+- **Existe**, como a obra e o exemplar: cada operação é um requisito. Inserir Obra (`RF25`) e Alterar Obra (`RF03`) são dois, e
+  Inserir Exemplar (`RF04`) e Excluir Exemplar (`RF06`) também.
+- **Acontece**, como o empréstimo: o requisito é cada passo dele. Inserir Empréstimo (`RF07`), Renovar Empréstimo (`RF08`), Inserir Devolução
   (`RF14`), que encerra um empréstimo que aconteceu, e Excluir Empréstimo (`RF09`), que desfaz um registrado por engano. O passo que só o
   negócio faz, como renovar e quitar, fica com o verbo dele.
 - **Cancelar** não é excluir: a reserva e o pedido cancelados existiram, e continuam à vista como cancelados. Por isso Cancelar Reserva
@@ -93,8 +93,8 @@ Toda raiz de agregado e toda entidade tem `id`; objeto de valor não tem. A liga
 O cronograma é um exemplo: as pessoas, as horas e os valores são inventados, e a ferramenta conta os dias de segunda a sexta,
 sem descontar os feriados.
 
-A ordem das fatias é a do risco. O contexto principal começa pela fatia mais complexa, Incluir Empréstimo, e nenhuma fatia dele
-espera um cadastro: até a tela de incluir obra ficar pronta, bastam alguns registros de teste no banco. Só o modelo do banco precisa
+A ordem das fatias é a do risco. O contexto principal começa pela fatia mais complexa, Inserir Empréstimo, e nenhuma fatia dele
+espera um cadastro: até a tela de inserir obra ficar pronta, bastam alguns registros de teste no banco. Só o modelo do banco precisa
 vir antes. Com ele pronto, a Carla cuida dos contextos de suporte enquanto o Bruno faz a Circulação. A divisão por contexto é desta
 equipe inventada. O roteiro do processo divide de outro jeito, por classe do modelo conceitual
 ([atividade 06](https://cursos.vargascode.com.br/cursos/curso-les/processo/atividades/06-cronograma.html)).
@@ -121,15 +121,15 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 
 | Spec deste repositório | Caso de uso no IACASE |
 |---|---|
-| 002, história 1 | `UC07` Incluir Obra; o `[1.5]` é do `UC25` Alterar Obra |
+| 002, história 1 | `UC07` Inserir Obra; o `[1.5]` é do `UC25` Alterar Obra |
 | 002, história 2 | `UC19` Visualizar Obra |
-| 003, `[1.1]` a `[1.6]` | `UC01` Incluir Empréstimo |
-| 003, `[2.1]` a `[2.4]` | `UC03` Incluir Devolução |
-| 003, `[3.1]` e `[3.2]` | `UC02` Incluir Reserva |
+| 003, `[1.1]` a `[1.6]` | `UC01` Inserir Empréstimo |
+| 003, `[2.1]` a `[2.4]` | `UC03` Inserir Devolução |
+| 003, `[3.1]` e `[3.2]` | `UC02` Inserir Reserva |
 | 003, `[3.3]` | `UC10` Retirar exemplar reservado |
 | 003, `[3.4]` | `UC11` Expirar Reserva |
 | 003, `[4.1]` a `[4.4]` | `UC09` Renovar Empréstimo |
-| 003, `[5.1]` | `UC17` Incluir Exemplar |
+| 003, `[5.1]` | `UC17` Inserir Exemplar |
 | 003, `[5.2]` | `UC23` Excluir Exemplar |
 | 003, `[5.3]` | `UC04` Quitar Multa |
 | 003, `[5.4]` | `UC18` Visualizar Aluno |
@@ -140,11 +140,11 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 | 003, `[10.1]` a `[10.4]` | `UC28` Obras mais emprestadas |
 | 004, história 1 | `UC06` Avisar o aluno |
 | 004, história 2 | `UC21` Visualizar Aviso |
-| 006, histórias 1 e 2 | `UC05` Incluir Pedido de Compra e `UC12` Enviar pedido ao fornecedor |
+| 006, histórias 1 e 2 | `UC05` Inserir Pedido de Compra e `UC12` Enviar pedido ao fornecedor |
 | 006, histórias 3 e 4 | `UC08` Receber exemplares |
 | 006, história 5 | `UC06` Avisar o aluno |
 | 006, histórias 6, 7 e 8 | `UC13` Cancelar Pedido de Compra, `UC20` Visualizar Pedido de Compra e `UC14` Encerrar pedido recebido em parte |
-| 006, história 9 | `UC17` Incluir Exemplar |
+| 006, história 9 | `UC17` Inserir Exemplar |
 | 006, história 10 | `UC29` Compras por fornecedor |
 | 007, história 1 | `UC22` Histórico de alterações |
 

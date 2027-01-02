@@ -1,8 +1,8 @@
-// Caso de uso circulacao.incluir-emprestimo (spec 003 História 1 [1.1]-[1.6], RN-01, RN-02, RN-03, ACL + Conformista).
+// Caso de uso circulacao.inserir-emprestimo (spec 003 História 1 [1.1]-[1.6], RN-01, RN-02, RN-03, ACL + Conformista).
 // Pelo agregado Aluno: busca o Aluno inteiro (com os empréstimos ativos e as multas pendentes), pede
 // à raiz (`aluno.tomarEmprestado`), que confere as regras e abre o empréstimo, e grava o Aluno inteiro, só se a
 // versão ainda for a lida (duas requisições ao mesmo tempo: a segunda recebe `version-conflict`).
-import type { IncluirEmprestimoRequest, EmprestimoDto } from "@biblioteca/contract";
+import type { InserirEmprestimoRequest, EmprestimoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { Exemplar } from "../../dominio/exemplar.ts";
 import { CodigoDeBarras, Matricula } from "../../dominio/objetos-de-valor.ts";
@@ -10,21 +10,21 @@ import { type AlunoDaSecretaria, CIRCULACAO_SCOPE } from "../../dominio/ports.ts
 import { exigirAlunoComMatriculaAtiva } from "../../infraestrutura/tradutor-da-secretaria.ts";
 import { type CirculacaoDeps, paraEmprestimoDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface IncluirEmprestimoPreparado {
+export interface InserirEmprestimoPreparado {
   readonly alunoDaSecretaria: AlunoDaSecretaria;
   readonly dataEmprestimo: string;
   readonly dataPrevista: string;
   readonly tituloObra: string;
 }
 
-export function criarIncluirEmprestimoHandler(
+export function criarInserirEmprestimoHandler(
   deps: CirculacaoDeps,
-): UseCase<IncluirEmprestimoRequest, EmprestimoDto, IncluirEmprestimoPreparado> {
+): UseCase<InserirEmprestimoRequest, EmprestimoDto, InserirEmprestimoPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulacao.incluir-emprestimo",
+    name: "circulacao.inserir-emprestimo",
     scope: CIRCULACAO_SCOPE,
     allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {

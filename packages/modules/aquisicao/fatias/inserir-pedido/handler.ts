@@ -1,18 +1,18 @@
-// Caso de uso aquisicao.incluir-pedido (spec 006 História 1 [1.1]-[1.5], RN-09).
-import type { IncluirPedidoRequest, PedidoDto } from "@biblioteca/contract";
+// Caso de uso aquisicao.inserir-pedido (spec 006 História 1 [1.1]-[1.5], RN-09).
+import type { InserirPedidoRequest, PedidoDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { Pedido } from "../../dominio/pedido.ts";
 import { AQUISICAO_SCOPE } from "../../infraestrutura/aquisicao-scope.ts";
 import { type AquisicaoDeps, carregarTitulosDasObras, paraPedidoDto, resolveClock, resolveRepoFactory, type TitulosDasObras } from "../compartilhado.ts";
 
-export function criarIncluirPedidoHandler(
+export function criarInserirPedidoHandler(
   deps: AquisicaoDeps,
-): UseCase<IncluirPedidoRequest, PedidoDto, TitulosDasObras> {
+): UseCase<InserirPedidoRequest, PedidoDto, TitulosDasObras> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "aquisicao.incluir-pedido",
+    name: "aquisicao.inserir-pedido",
     scope: AQUISICAO_SCOPE,
     allowedRoles: ["bibliotecaria"],
     // Toda obra do pedido já precisa estar catalogada (RN-09); a conferência é uma chamada ao Acervo, fora da transação.

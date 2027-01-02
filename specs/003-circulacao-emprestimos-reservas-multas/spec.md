@@ -7,7 +7,7 @@
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
 
-### História 1 — Incluir empréstimo no balcão (`incluirEmprestimo`) (Prioridade: P1)
+### História 1 — Inserir empréstimo no balcão (`inserirEmprestimo`) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
@@ -37,7 +37,7 @@
 
 ---
 
-### História 2 — Incluir devolução com multa atômica e atendimento da fila (`incluirDevolucao`) (Prioridade: P1)
+### História 2 — Inserir devolução com multa atômica e atendimento da fila (`inserirDevolucao`) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
@@ -67,11 +67,11 @@
 
 ---
 
-### História 3 — Incluir reserva, retirar exemplar reservado e expirar reserva vencida (Prioridade: P1)
+### História 3 — Inserir reserva, retirar exemplar reservado e expirar reserva vencida (Prioridade: P1)
 
 **Ator**: Aluno (`aluno`) e Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
-1. **Reservar (`incluirReserva`)**: quando todos os exemplares de uma obra estão indisponíveis (nenhum `"disponivel"`), o aluno (ou a bibliotecária em seu nome) solicita reserva (`POST /api/v1/circulacao/reservas`), validando matrícula ativa via ACL da Secretaria e ausência de outra reserva ativa para a mesma obra -> cria `Reserva` `"aguardando"`.
+1. **Reservar (`inserirReserva`)**: quando todos os exemplares de uma obra estão indisponíveis (nenhum `"disponivel"`), o aluno (ou a bibliotecária em seu nome) solicita reserva (`POST /api/v1/circulacao/reservas`), validando matrícula ativa via ACL da Secretaria e ausência de outra reserva ativa para a mesma obra -> cria `Reserva` `"aguardando"`.
 2. **Retirar reserva (`retirarExemplarReservado`)**: dentro do prazo de 3 dias (`now <= expiraEm`), o aluno comparece ao balcão e a bibliotecária chama `POST /api/v1/circulacao/reservas/{reservaId}/retirar` -> verifica se o aluno não tem multa pendente e respeita o limite de 3 empréstimos, converte `Reserva -> "concluida"`, `Exemplar -> "emprestado"` e abre `Emprestimo`.
 3. **Expirar reserva vencida (`expirarReserva`)**: após vencer `expiraEm` (`now > expiraEm`), a bibliotecária aciona `POST /api/v1/circulacao/reservas/{reservaId}/expirar` -> marca a `Reserva` como `"expirada"`; se houver outra reserva `"aguardando"` na fila FIFO da obra, promove-a imediatamente para `"pronta"` (+3 dias) e agenda `ExemplarDevolvido` v1 pós-commit mantendo o `Exemplar` em `"reservado"`; caso contrário, libera o `Exemplar` de `"reservado"` para `"disponivel"`.
 
@@ -96,7 +96,7 @@
 
 ---
 
-### História 5 — Incluir e excluir exemplar, quitar multa e visualizar aluno (`RF-05`) (Prioridade: P1)
+### História 5 — Inserir e excluir exemplar, quitar multa e visualizar aluno (`RF04`, `RF06`, `RF15`, `RF01`) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`) e Aluno (`aluno`, apenas própria situação)
 **Critérios de aceite**:
@@ -104,8 +104,8 @@
 - **[5.1]** **Dado** `obraId` existente em `AcervoFacade`, **quando** a bibliotecária envia `POST /api/v1/circulacao/exemplares` com `{ obraId, codigoDeBarras }`, **então** grava `Exemplar` `"disponivel"` (código em maiúsculas sem espaços nas pontas); código repetido responde `409 /problems/codigo-de-barras-ja-cadastrado` (`ADR-0006`) e `obraId` inexistente responde `404 /problems/not-found`.
   *Alterado pela spec 006, `[9.1]`: com reserva `"aguardando"` na obra, o exemplar novo nasce `"reservado"` para o primeiro da fila ([ADR-0032](../../docs/adr/0032-exemplar-novo-atende-a-fila-de-reserva.md)).*
 - **[5.2]** **Dado** exemplar `"disponivel"`, **quando** a bibliotecária dá baixa definitiva (`POST /exemplares/{id}/excluir` com `versao`), **então** passa para `"baixado"`; se estiver `"emprestado"` ou `"reservado"`, responde `409 /problems/situacao-do-exemplar-invalida`.
-- **[5.3]** **Dado** aluno com multa `"pendente"`, **quando** a bibliotecária chama `POST /api/v1/circulacao/multas/{multaId}/quitar` com `versao`, **então** multa passa para `"quitada"` e o aluno volta a poder emprestar e renovar (`RF-02`, `RN-01`).
-- **[5.4]** **Dado** um aluno autenticado consultando a própria matrícula (`GET /api/v1/circulacao/alunos/{matricula}/resumo`) ou a bibliotecária consultando qualquer aluno, **quando** chama o endpoint, **então** vê `emprestimosAtivos`, `reservas`, `multas` e `quantidadeEmprestimosAtivos/limiteEmprestimos`; se um aluno tentar consultar a matrícula de outro aluno, recebe `403 /problems/forbidden` (`RF-05`).
+- **[5.3]** **Dado** aluno com multa `"pendente"`, **quando** a bibliotecária chama `POST /api/v1/circulacao/multas/{multaId}/quitar` com `versao`, **então** multa passa para `"quitada"` e o aluno volta a poder emprestar e renovar (`RF15`, `RN-01`).
+- **[5.4]** **Dado** um aluno autenticado consultando a própria matrícula (`GET /api/v1/circulacao/alunos/{matricula}/resumo`) ou a bibliotecária consultando qualquer aluno, **quando** chama o endpoint, **então** vê `emprestimosAtivos`, `reservas`, `multas` e `quantidadeEmprestimosAtivos/limiteEmprestimos`; se um aluno tentar consultar a matrícula de outro aluno, recebe `403 /problems/forbidden` (`RF01`).
 - **[5.5]** **Dado** as telas React da Circulação ("Balcão da Bibliotecária" e "Meus Empréstimos"), **quando** usadas no navegador, **então** o usuário realiza empréstimo, devolução com exibição da multa/reserva criada, reserva no catálogo, renovação, retirada/expiração de reserva e quitação de multa em `pt-BR`.
 
 ---

@@ -1,5 +1,5 @@
-// Caso de uso circulacao.incluir-devolucao (spec 003 História 2 [2.1]-[2.4], RN-04..RN-08).
-import type { IncluirDevolucaoRequest, IncluirDevolucaoResultadoDto, MultaDto, ReservaDto } from "@biblioteca/contract";
+// Caso de uso circulacao.inserir-devolucao (spec 003 História 2 [2.1]-[2.4], RN-04..RN-08).
+import type { InserirDevolucaoRequest, InserirDevolucaoResultadoDto, MultaDto, ReservaDto } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { Emprestimo } from "../../dominio/emprestimo.ts";
 import { Exemplar } from "../../dominio/exemplar.ts";
@@ -19,19 +19,19 @@ import {
   resolveTabelaDeMultaRepoFactory,
 } from "../compartilhado.ts";
 
-export interface IncluirDevolucaoPreparado {
+export interface InserirDevolucaoPreparado {
   readonly tituloObra: string;
 }
 
-export function criarIncluirDevolucaoHandler(
+export function criarInserirDevolucaoHandler(
   deps: CirculacaoDeps,
-): UseCase<IncluirDevolucaoRequest, IncluirDevolucaoResultadoDto, IncluirDevolucaoPreparado> {
+): UseCase<InserirDevolucaoRequest, InserirDevolucaoResultadoDto, InserirDevolucaoPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const tabelaDeMultaRepositoryFor = resolveTabelaDeMultaRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulacao.incluir-devolucao",
+    name: "circulacao.inserir-devolucao",
     scope: CIRCULACAO_SCOPE,
     allowedRoles: ["bibliotecaria"],
     prepare: async ({ input, read }) => {

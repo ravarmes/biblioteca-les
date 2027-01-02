@@ -39,9 +39,9 @@ pedidos:
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
   post:
-    operationId: incluirPedido
+    operationId: inserirPedido
     tags: [aquisicao]
-    summary: Inclui um pedido de compra a um fornecedor (RN-09)
+    summary: Insere um pedido de compra a um fornecedor (RN-09)
     description: |
       Restrito à `bibliotecaria`. Cada item aponta uma obra já catalogada no Acervo (`404 /problems/not-found`
       se a obra não existe), com quantidade inteira >= 1 e preço unitário em centavos >= 1. O pedido nasce
@@ -57,7 +57,7 @@ pedidos:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/IncluirPedidoRequest
+            $ref: ../components/schemas.yaml#/InserirPedidoRequest
     responses:
       '201':
         description: Pedido de compra aberto.

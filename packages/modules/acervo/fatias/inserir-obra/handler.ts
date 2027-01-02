@@ -1,21 +1,21 @@
-// Caso de uso acervo.incluir-obra (spec 002 [1.1]-[1.4]).
+// Caso de uso acervo.inserir-obra (spec 002 [1.1]-[1.4]).
 import type { UseCase } from "@biblioteca/core";
 import { Obra, type ObraProps } from "../../dominio/obra.ts";
 import { ACERVO_SCOPE } from "../../dominio/obra-repository.ts";
 import { kyselyObraRepository, type ObraRepositoryFactory } from "../../infraestrutura/kysely-obra-repository.ts";
 
-export interface IncluirObraCommand {
+export interface InserirObraCommand {
   readonly titulo: string;
   readonly autores: readonly string[];
   readonly assunto: string;
   readonly isbn?: string | null;
 }
 
-export function criarIncluirObraHandler(
+export function criarInserirObraHandler(
   repositoryFor: ObraRepositoryFactory = kyselyObraRepository,
-): UseCase<IncluirObraCommand, ObraProps> {
+): UseCase<InserirObraCommand, ObraProps> {
   return {
-    name: "acervo.incluir-obra",
+    name: "acervo.inserir-obra",
     scope: ACERVO_SCOPE,
     allowedRoles: ["bibliotecaria"],
     handle: async ({ input, trx, emit }) => {

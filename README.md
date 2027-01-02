@@ -145,17 +145,17 @@ as da arquitetura deste projeto, 0031 e 0032, as da Aquisição, 0033, a do idio
 
 Uma spec por capacidade de negócio (`specs/00N-<capacidade>/spec.md`); dentro dela, uma história por caso de uso, com
 critérios `[n.n]` no formato Dado / Quando / Então; no código, uma fatia por caso de uso (`fatias/<caso-de-uso>/`) e um
-teste por critério. Uma spec por micro-operação (`incluir-emprestimo`, `incluir-devolucao`...) separaria regras que dividem o mesmo
+teste por critério. Uma spec por micro-operação (`inserir-emprestimo`, `inserir-devolucao`...) separaria regras que dividem o mesmo
 agregado e a mesma máquina de estados; uma spec só para o sistema todo atrasaria a validação. A decisão está na
 [ADR-0019](docs/adr/0019-organizacao-das-specs-por-capacidade-e-historias.md) e em [`specs/README.md`](specs/README.md).
 
 | Spec | Capacidade | Casos de uso |
 |---|---|---|
 | [`001-esqueleto-e-autenticacao`](specs/001-esqueleto-e-autenticacao/spec.md) | Núcleo HTTP, saúde e login | `/health/live`, `/health/ready`, login por e-mail (`bibliotecaria`, `aluno`), `/api/v1/auth/me` |
-| [`002-acervo-e-catalogo`](specs/002-acervo-e-catalogo/spec.md) | Acervo | Incluir, alterar e visualizar obra, buscar no catálogo em até 1 s com cursor, `AcervoFacade` |
-| [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Incluir empréstimo, devolução (com a multa e a fila) e reserva, retirar, cancelar e expirar reserva, renovar, excluir empréstimo registrado por engano, incluir e excluir exemplar, quitar multa, ajustar o valor diário da multa, visualizar o aluno, relatar reservas por aluno e obras mais emprestadas |
+| [`002-acervo-e-catalogo`](specs/002-acervo-e-catalogo/spec.md) | Acervo | Inserir, alterar e visualizar obra, buscar no catálogo em até 1 s com cursor, `AcervoFacade` |
+| [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Inserir empréstimo, devolução (com a multa e a fila) e reserva, retirar, cancelar e expirar reserva, renovar, excluir empréstimo registrado por engano, inserir e excluir exemplar, quitar multa, ajustar o valor diário da multa, visualizar o aluno, relatar reservas por aluno e obras mais emprestadas |
 | [`004-avisos-e-eventos`](specs/004-avisos-e-eventos/spec.md) | Avisos | Consumir `ExemplarDevolvido` v1, enviar e-mail sem repetir (`chaveDeIdempotencia`), visualizar avisos |
-| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Incluir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, cadastrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1), relatar compras por fornecedor |
+| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Inserir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, cadastrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1), relatar compras por fornecedor |
 | [`007-auditoria`](specs/007-auditoria/spec.md) | Auditoria | Consultar a trilha `auditoria.eventos` |
 
 ## Mapa do repositório

@@ -45,9 +45,9 @@ obras:
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
   post:
-    operationId: incluirObra
+    operationId: inserirObra
     tags: [acervo]
-    summary: Inclui uma nova obra bibliográfica
+    summary: Insere uma nova obra bibliográfica
     description: Restrito à `bibliotecaria`. Normaliza ISBN e valida unicidade (`/problems/isbn-ja-cadastrado`).
     security:
       - cookieAuth: []
@@ -60,7 +60,7 @@ obras:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/IncluirObraRequest
+            $ref: ../components/schemas.yaml#/InserirObraRequest
     responses:
       '201':
         description: Obra cadastrada.

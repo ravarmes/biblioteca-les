@@ -4,10 +4,10 @@ import { ApiProblemError } from "../api/http.ts";
 import {
   useAlterarObraMutation,
   useBuscarObras,
-  useIncluirExemplarMutation,
-  useIncluirObraMutation,
+  useInserirExemplarMutation,
+  useInserirObraMutation,
   useDisponibilidadeDaObra,
-  useIncluirReservaMutation,
+  useInserirReservaMutation,
 } from "../api/queries.ts";
 import { Card, ProblemAlert, SituacaoBadge } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
@@ -22,16 +22,16 @@ function DisponibilidadeDaObraRow({
   aoIniciarEdicao: (obra: ObraDto) => void;
 }) {
   const disponibilidade = useDisponibilidadeDaObra(obra.id);
-  const incluirExemplar = useIncluirExemplarMutation();
-  const incluirReserva = useIncluirReservaMutation();
+  const inserirExemplar = useInserirExemplarMutation();
+  const inserirReserva = useInserirReservaMutation();
   const [codigoDeBarras, setCodigoDeBarras] = useState("");
   const [sucessoDaReserva, setSucessoDaReserva] = useState<string | null>(null);
   const [sucessoDoExemplar, setSucessoDoExemplar] = useState<string | null>(null);
 
-  function aoIncluirExemplar(e: React.FormEvent) {
+  function aoInserirExemplar(e: React.FormEvent) {
     e.preventDefault();
     setSucessoDoExemplar(null);
-    incluirExemplar.mutate(
+    inserirExemplar.mutate(
       { obraId: obra.id, codigoDeBarras },
       {
         onSuccess: (criado) => {
@@ -44,7 +44,7 @@ function DisponibilidadeDaObraRow({
 
   function aoReservar() {
     setSucessoDaReserva(null);
-    incluirReserva.mutate(
+    inserirReserva.mutate(
       { obraId: obra.id },
       {
         onSuccess: () => {
@@ -97,19 +97,19 @@ function DisponibilidadeDaObraRow({
         <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
           <button
             type="button"
-            disabled={incluirReserva.isPending}
+            disabled={inserirReserva.isPending}
             onClick={aoReservar}
             className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
           >
-            {incluirReserva.isPending ? "Reservando..." : "Entrar na fila de reserva"}
+            {inserirReserva.isPending ? "Reservando..." : "Entrar na fila de reserva"}
           </button>
           {sucessoDaReserva ? <span className="text-xs font-medium text-emerald-700">{sucessoDaReserva}</span> : null}
-          <ProblemAlert error={incluirReserva.error} onDismiss={() => incluirReserva.reset()} />
+          <ProblemAlert error={inserirReserva.error} onDismiss={() => inserirReserva.reset()} />
         </div>
       ) : null}
 
       {principal.role === "bibliotecaria" ? (
-        <form onSubmit={aoIncluirExemplar} className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+        <form onSubmit={aoInserirExemplar} className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
           <label htmlFor={`codigo-de-barras-${obra.id}`} className="sr-only">
             Código de barras para novo exemplar
           </label>
@@ -123,14 +123,14 @@ function DisponibilidadeDaObraRow({
           />
           <button
             type="submit"
-            disabled={incluirExemplar.isPending}
+            disabled={inserirExemplar.isPending}
             className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
           >
-            {incluirExemplar.isPending ? "Cadastrando..." : "Adicionar exemplar"}
+            {inserirExemplar.isPending ? "Cadastrando..." : "Adicionar exemplar"}
           </button>
           {sucessoDoExemplar ? <span className="text-xs font-medium text-emerald-700">{sucessoDoExemplar}</span> : null}
           <div className="w-full">
-            <ProblemAlert error={incluirExemplar.error} onDismiss={() => incluirExemplar.reset()} />
+            <ProblemAlert error={inserirExemplar.error} onDismiss={() => inserirExemplar.reset()} />
           </div>
         </form>
       ) : null}
@@ -150,7 +150,7 @@ export function AcervoPage({ principal }: { principal: Principal }) {
   const [obraEmEdicao, setObraEmEdicao] = useState<ObraDto | null>(null);
 
   const obrasQuery = useBuscarObras({ q: buscaAplicada || undefined, cursor, limit: 20 });
-  const incluirObra = useIncluirObraMutation();
+  const inserirObra = useInserirObraMutation();
   const alterarObra = useAlterarObraMutation();
 
   function aoBuscar(e: React.FormEvent) {
@@ -189,7 +189,7 @@ export function AcervoPage({ principal }: { principal: Principal }) {
       return;
     }
 
-    incluirObra.mutate(
+    inserirObra.mutate(
       {
         titulo: titulo.trim(),
         autores,
@@ -213,7 +213,7 @@ export function AcervoPage({ principal }: { principal: Principal }) {
     setTextoDosAutores(obra.autores.join(", "));
     setAssunto(obra.assunto);
     setIsbn(obra.isbn ?? "");
-    incluirObra.reset();
+    inserirObra.reset();
     alterarObra.reset();
   }
 
@@ -291,9 +291,9 @@ export function AcervoPage({ principal }: { principal: Principal }) {
             />
             {!(alterarObra.error instanceof ApiProblemError && alterarObra.error.isVersionConflict) ? (
               <ProblemAlert
-                error={obraEmEdicao ? alterarObra.error : incluirObra.error}
+                error={obraEmEdicao ? alterarObra.error : inserirObra.error}
                 onDismiss={() => {
-                  incluirObra.reset();
+                  inserirObra.reset();
                   alterarObra.reset();
                 }}
               />
@@ -357,7 +357,7 @@ export function AcervoPage({ principal }: { principal: Principal }) {
               <div className="flex items-end">
                 <button
                   type="submit"
-                  disabled={incluirObra.isPending || alterarObra.isPending}
+                  disabled={inserirObra.isPending || alterarObra.isPending}
                   className="rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
                 >
                   {obraEmEdicao ? "Salvar alterações" : "Cadastrar Obra"}

@@ -1,12 +1,12 @@
-import { IncluirExemplarRequestSchema, type ExemplarDto } from "@biblioteca/contract";
+import { InserirExemplarRequestSchema, type ExemplarDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
 import type { CirculacaoDeps } from "../compartilhado.ts";
-import { criarIncluirExemplarHandler } from "./handler.ts";
+import { criarInserirExemplarHandler } from "./handler.ts";
 
-export function registrarIncluirExemplarEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculacaoDeps): void {
-  const handler = criarIncluirExemplarHandler(deps);
+export function registrarInserirExemplarEndpoint(app: ApiRouter, mediator: Mediator, deps: CirculacaoDeps): void {
+  const handler = criarInserirExemplarHandler(deps);
   app.post("/api/v1/circulacao/exemplares", async (c) => {
-    const body = parseInput(IncluirExemplarRequestSchema, await readJsonBody(c));
+    const body = parseInput(InserirExemplarRequestSchema, await readJsonBody(c));
     const criado: ExemplarDto = await mediator.send(handler, body, {
       principal: principalOf(c),
       requestId: c.get("requestId"),

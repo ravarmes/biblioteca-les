@@ -274,14 +274,14 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
 
-  const incluirObra = async (titulo: string): Promise<string> => {
+  const inserirObra = async (titulo: string): Promise<string> => {
     const res = await call(tokenDaBibliotecaria, "POST", "/api/v1/acervo/obras", { titulo, autores: ["Autor"], assunto: "Teste" });
     expect(res.status).toBe(201);
     return ((await res.json()) as { id: string }).id;
   };
 
   /** Abre e envia um pedido de `quantidade` exemplares da obra; devolve o pedido já `enviado`. */
-  const incluirPedidoEnviado = async (obraId: string, quantidade: number): Promise<PedidoDto> => {
+  const inserirPedidoEnviado = async (obraId: string, quantidade: number): Promise<PedidoDto> => {
     const aberto = await call(tokenDaBibliotecaria, "POST", BASE, {
       nomeFornecedor: "Livraria Central",
       itens: [{ obraId, quantidade, precoUnitarioCentavos: 8990 }],
@@ -295,7 +295,7 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
 
   /** Obra com 1 exemplar emprestado a `C`, e as reservas `aguardando` de Ana (A) e Bruno (B), nessa ordem. */
   const prepararObraComFila = async (titulo: string, codigoDeBarras: string): Promise<string> => {
-    const obraId = await incluirObra(titulo);
+    const obraId = await inserirObra(titulo);
     expect((await call(tokenDaBibliotecaria, "POST", "/api/v1/circulacao/exemplares", { obraId, codigoDeBarras })).status).toBe(201);
     instance.secretaria.definirRegistroBruto({
       ra: "2026-0009",
@@ -340,11 +340,11 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
 
   test("[spec 006 [1.5]] a Aquisição sobe com os demais módulos e o aluno recebe 403 forbidden nas sete rotas, sem alterar o pedido", async () => {
     expect(instance.activeModules).toContain("aquisicao");
-    const obraId = await incluirObra("Obra do teste de papel");
-    const pedido = await incluirPedidoEnviado(obraId, 2);
+    const obraId = await inserirObra("Obra do teste de papel");
+    const pedido = await inserirPedidoEnviado(obraId, 2);
     const itemId = pedido.itens[0]!.id;
     const routes: Array<[string, string, string, unknown]> = [
-      ["aquisicao.incluir-pedido", "POST", BASE, { nomeFornecedor: "X", itens: [{ obraId, quantidade: 1, precoUnitarioCentavos: 100 }] }],
+      ["aquisicao.inserir-pedido", "POST", BASE, { nomeFornecedor: "X", itens: [{ obraId, quantidade: 1, precoUnitarioCentavos: 100 }] }],
       ["aquisicao.enviar-pedido", "POST", `${BASE}/${pedido.id}/enviar`, { versao: pedido.versao }],
       ["aquisicao.receber-exemplares", "POST", `${BASE}/${pedido.id}/recebimentos`, { versao: pedido.versao, exemplares: [{ itemId, codigoDeBarras: "NEGADO-01" }] }],
       ["aquisicao.cancelar-pedido", "POST", `${BASE}/${pedido.id}/cancelar`, { versao: pedido.versao }],
@@ -369,7 +369,7 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
 
   test("[spec 006 [5.3]] recebimento de obra com fila: o primeiro da fila ganha a reserva pronta com o código e 1 aviso; o segundo, nada", async () => {
     const obraId = await prepararObraComFila("Obra com fila de reservas", "FILA-C01");
-    const pedido = await incluirPedidoEnviado(obraId, 1);
+    const pedido = await inserirPedidoEnviado(obraId, 1);
 
     const recebido = await call(tokenDaBibliotecaria, "POST", `${BASE}/${pedido.id}/recebimentos`, {
       versao: pedido.versao,
@@ -408,9 +408,9 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
   });
 
   test("[spec 003 [5.2]] a baixa pela rota /excluir: 200 com o exemplar baixado, e a repetição recebe 409", async () => {
-    const obraId = await incluirObra("Obra do exemplar perdido");
-    const incluido = await call(tokenDaBibliotecaria, "POST", "/api/v1/circulacao/exemplares", { obraId, codigoDeBarras: "PER-01" });
-    const exemplar = (await incluido.json()) as { id: string; versao: number };
+    const obraId = await inserirObra("Obra do exemplar perdido");
+    const inserido = await call(tokenDaBibliotecaria, "POST", "/api/v1/circulacao/exemplares", { obraId, codigoDeBarras: "PER-01" });
+    const exemplar = (await inserido.json()) as { id: string; versao: number };
     const rota = `/api/v1/circulacao/exemplares/${exemplar.id}/excluir`;
 
     const baixado = await call(tokenDaBibliotecaria, "POST", rota, { versao: exemplar.versao });
@@ -422,7 +422,7 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
 
   test("[ADR-0031] falha na entrega depois do COMMIT: o recebimento fica (201), e a composição registra a falha numa linha JSON, sem dado pessoal", async () => {
     const obraId = await prepararObraComFila("Obra da entrega que falha", "FALHA-C01");
-    const pedido = await incluirPedidoEnviado(obraId, 1);
+    const pedido = await inserirPedidoEnviado(obraId, 1);
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const enviar = vi.spyOn(instance.envioDeEmail, "enviar").mockRejectedValue(new Error("SMTP fora do ar para ana@alu.edu.br"));
     let linhas: string[];
@@ -465,7 +465,7 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
   };
 
   test("[spec 006 [1.2]] quantidade 0 na abertura: 400 validation-error apontando o campo, e nenhum pedido é gravado", async () => {
-    const obraId = await incluirObra("Obra da quantidade zero");
+    const obraId = await inserirObra("Obra da quantidade zero");
     const antes = (await listarPedidos("?limit=100")).items.map((item) => item.id);
 
     const zero = await call(tokenDaBibliotecaria, "POST", BASE, {
@@ -479,8 +479,8 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
   });
 
   test("[spec 006 [3.5]] código já cadastrado na Circulação: 409 codigo-de-barras-ja-cadastrado; o mesmo código duas vezes no corpo: 400 validation-error", async () => {
-    const obraId = await incluirObra("Obra do código repetido");
-    const pedido = await incluirPedidoEnviado(obraId, 2);
+    const obraId = await inserirObra("Obra do código repetido");
+    const pedido = await inserirPedidoEnviado(obraId, 2);
     const itemId = pedido.itens[0]!.id;
     expect((await call(tokenDaBibliotecaria, "POST", "/api/v1/circulacao/exemplares", { obraId, codigoDeBarras: "CICLO-EXISTE" })).status).toBe(201);
 
@@ -505,8 +505,8 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
   });
 
   test("[spec 006 [7.2]] detalhe do pedido com título do Acervo, saldo e recebimentos; id inexistente: 404", async () => {
-    const obraId = await incluirObra("Obra do detalhe");
-    const recebido = await receberUm(await incluirPedidoEnviado(obraId, 2), "DET-01");
+    const obraId = await inserirObra("Obra do detalhe");
+    const recebido = await receberUm(await inserirPedidoEnviado(obraId, 2), "DET-01");
     expect(recebido).toMatchObject({ situacao: "recebido-em-parte" });
 
     const detail = await call(tokenDaBibliotecaria, "GET", `${BASE}/${recebido.id}`);
@@ -519,8 +519,8 @@ describe("Aquisição de exemplares ponta a ponta (spec 006)", () => {
   });
 
   test("[spec 006 [7.1]] a lista filtra por estado e a paginação por nextCursor percorre cada pedido uma só vez, do mais novo ao mais antigo", async () => {
-    const obraId = await incluirObra("Obra da lista");
-    const paraEncerrar = await receberUm(await incluirPedidoEnviado(obraId, 2), "LST-01");
+    const obraId = await inserirObra("Obra da lista");
+    const paraEncerrar = await receberUm(await inserirPedidoEnviado(obraId, 2), "LST-01");
     const encerrado = await call(tokenDaBibliotecaria, "POST", `${BASE}/${paraEncerrar.id}/encerrar`, { versao: paraEncerrar.versao });
     expect(encerrado.status).toBe(200);
     expect(await encerrado.json()).toMatchObject({ situacao: "encerrado" });

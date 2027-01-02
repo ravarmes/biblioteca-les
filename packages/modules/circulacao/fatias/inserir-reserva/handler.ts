@@ -1,5 +1,5 @@
-// Caso de uso circulacao.incluir-reserva (spec 003 História 3 [3.1]-[3.2], RF-03, RN-07).
-import type { ReservaDto, IncluirReservaRequest } from "@biblioteca/contract";
+// Caso de uso circulacao.inserir-reserva (spec 003 História 3 [3.1]-[3.2], RF10, RN-07).
+import type { ReservaDto, InserirReservaRequest } from "@biblioteca/contract";
 import { ProblemError, type UseCase } from "@biblioteca/core";
 import { Matricula } from "../../dominio/objetos-de-valor.ts";
 import { type AlunoDaSecretaria, CIRCULACAO_SCOPE } from "../../dominio/ports.ts";
@@ -7,19 +7,19 @@ import { Reserva } from "../../dominio/reserva.ts";
 import { exigirAlunoComMatriculaAtiva } from "../../infraestrutura/tradutor-da-secretaria.ts";
 import { type CirculacaoDeps, paraReservaDto, resolveClock, resolveRepoFactory } from "../compartilhado.ts";
 
-export interface IncluirReservaPreparado {
+export interface InserirReservaPreparado {
   readonly alunoDaSecretaria: AlunoDaSecretaria;
   readonly tituloObra: string;
 }
 
-export function criarIncluirReservaHandler(
+export function criarInserirReservaHandler(
   deps: CirculacaoDeps,
-): UseCase<IncluirReservaRequest, ReservaDto, IncluirReservaPreparado> {
+): UseCase<InserirReservaRequest, ReservaDto, InserirReservaPreparado> {
   const repositoryFor = resolveRepoFactory(deps);
   const clock = resolveClock(deps);
 
   return {
-    name: "circulacao.incluir-reserva",
+    name: "circulacao.inserir-reserva",
     scope: CIRCULACAO_SCOPE,
     allowedRoles: ["bibliotecaria", "aluno"],
     authorize: (input, principal) => {

@@ -85,7 +85,7 @@
           },
           {
             "id": "RF04",
-            "name": "Incluir Exemplar",
+            "name": "Inserir Exemplar",
             "actor": "Bibliotecária",
             "purpose": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
             "subConcept": "Exemplar",
@@ -223,7 +223,7 @@
         "requirements": [
           {
             "id": "RF07",
-            "name": "Incluir Empréstimo",
+            "name": "Inserir Empréstimo",
             "actor": "Bibliotecária",
             "purpose": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
             "subConcept": "Empréstimo",
@@ -278,7 +278,7 @@
           },
           {
             "id": "RF10",
-            "name": "Incluir Reserva",
+            "name": "Inserir Reserva",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
             "subConcept": "Reserva",
@@ -345,7 +345,7 @@
           },
           {
             "id": "RF14",
-            "name": "Incluir Devolução",
+            "name": "Inserir Devolução",
             "actor": "Bibliotecária",
             "purpose": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
             "subConcept": "Devolução",
@@ -395,7 +395,7 @@
           },
           {
             "id": "RF17",
-            "name": "Incluir Pedido de Compra",
+            "name": "Inserir Pedido de Compra",
             "actor": "Bibliotecária",
             "purpose": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
             "subConcept": "Aquisição de exemplares",
@@ -515,7 +515,7 @@
           },
           {
             "id": "RF25",
-            "name": "Incluir Obra",
+            "name": "Inserir Obra",
             "actor": "Bibliotecária",
             "purpose": "Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN.",
             "subConcept": "Catalogação de obras",
@@ -1228,7 +1228,7 @@
         "category": "Segurança",
         "name": "Histórico de alterações",
         "description": "Toda mudança no valor da multa, toda operação de balcão, de acervo, de compra e de avisos e toda tentativa de acesso negada ficam registradas com autor, data e o que mudou. O registro não é alterado nem apagado.",
-        "measure": "O teste de cada operação confere o registro, e o banco só deixa incluir."
+        "measure": "O teste de cada operação confere o registro, e o banco só deixa inserir."
       }
     ],
     "businessRules": [
@@ -1308,7 +1308,7 @@
     {
       "id": "DCU01",
       "code": "UC01",
-      "name": "Incluir Empréstimo",
+      "name": "Inserir Empréstimo",
       "summary": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -1485,7 +1485,7 @@
     {
       "id": "DCU02",
       "code": "UC02",
-      "name": "Incluir Reserva",
+      "name": "Inserir Reserva",
       "summary": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
       "primaryActor": "Aluno",
       "secondaryActor": "Bibliotecária",
@@ -1617,7 +1617,7 @@
     {
       "id": "DCU03",
       "code": "UC03",
-      "name": "Incluir Devolução",
+      "name": "Inserir Devolução",
       "summary": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -1826,7 +1826,7 @@
     {
       "id": "DCU05",
       "code": "UC05",
-      "name": "Incluir Pedido de Compra",
+      "name": "Inserir Pedido de Compra",
       "summary": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -1870,7 +1870,7 @@
           "steps": [
             {
               "stepNumber": 1,
-              "action": "A bibliotecária cataloga a obra no caso de uso Incluir Obra, e o fluxo volta ao passo 2 (RN-09)."
+              "action": "A bibliotecária cataloga a obra no caso de uso Inserir Obra, e o fluxo volta ao passo 2 (RN-09)."
             }
           ]
         },
@@ -2024,7 +2024,7 @@
     {
       "id": "DCU07",
       "code": "UC07",
-      "name": "Incluir Obra",
+      "name": "Inserir Obra",
       "summary": "Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -3037,7 +3037,7 @@
     {
       "id": "DCU17",
       "code": "UC17",
-      "name": "Incluir Exemplar",
+      "name": "Inserir Exemplar",
       "summary": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -3265,7 +3265,7 @@
           "steps": [
             {
               "stepNumber": 1,
-              "action": "O sistema oferece o caso de uso Incluir Reserva."
+              "action": "O sistema oferece o caso de uso Inserir Reserva."
             }
           ]
         }
@@ -4373,7 +4373,7 @@
         "y": 180,
         "width": 220,
         "height": 46,
-        "label": "Incluir Reserva",
+        "label": "Inserir Reserva",
         "linkedEntityId": "DCU02"
       },
       {
@@ -4423,7 +4423,7 @@
         "y": 480,
         "width": 220,
         "height": 46,
-        "label": "Incluir Exemplar",
+        "label": "Inserir Exemplar",
         "linkedEntityId": "DCU17"
       },
       {
@@ -4443,7 +4443,7 @@
         "y": 600,
         "width": 220,
         "height": 46,
-        "label": "Incluir Devolução",
+        "label": "Inserir Devolução",
         "linkedEntityId": "DCU03"
       },
       {
@@ -4473,7 +4473,7 @@
         "y": 780,
         "width": 220,
         "height": 46,
-        "label": "Incluir Empréstimo",
+        "label": "Inserir Empréstimo",
         "linkedEntityId": "DCU01"
       },
       {
@@ -4553,7 +4553,7 @@
         "y": 1260,
         "width": 220,
         "height": 46,
-        "label": "Incluir Obra",
+        "label": "Inserir Obra",
         "linkedEntityId": "DCU07"
       },
       {
@@ -4573,7 +4573,7 @@
         "y": 1380,
         "width": 220,
         "height": 46,
-        "label": "Incluir Pedido de Compra",
+        "label": "Inserir Pedido de Compra",
         "linkedEntityId": "DCU05"
       },
       {
@@ -5252,7 +5252,7 @@
     },
     {
       "id": "09",
-      "name": "Circulação · Incluir Empréstimo",
+      "name": "Circulação · Inserir Empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -5280,7 +5280,7 @@
     },
     {
       "id": "10",
-      "name": "Circulação · Incluir Devolução",
+      "name": "Circulação · Inserir Devolução",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -5308,7 +5308,7 @@
     },
     {
       "id": "11",
-      "name": "Circulação · Incluir Reserva",
+      "name": "Circulação · Inserir Reserva",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -5336,7 +5336,7 @@
     },
     {
       "id": "12",
-      "name": "Aquisição · Incluir Pedido de Compra",
+      "name": "Aquisição · Inserir Pedido de Compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -5420,7 +5420,7 @@
     },
     {
       "id": "15",
-      "name": "Acervo · Incluir Obra",
+      "name": "Acervo · Inserir Obra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -5734,7 +5734,7 @@
     },
     {
       "id": "26",
-      "name": "Circulação · Incluir Exemplar",
+      "name": "Circulação · Inserir Exemplar",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6461,7 +6461,7 @@
         "term": "Devolução",
         "context": "Circulação",
         "meaning": "A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa.",
-        "codeName": "incluirDevolucao",
+        "codeName": "inserirDevolucao",
         "forbidden": "entrega, baixa"
       },
       {
@@ -6492,8 +6492,8 @@
         "id": "termo-10",
         "term": "Catalogação de obras",
         "context": "Acervo",
-        "meaning": "O registro de um título novo no catálogo, antes de existir exemplar dele. No sistema, é incluir uma obra.",
-        "codeName": "incluirObra",
+        "meaning": "O registro de um título novo no catálogo, antes de existir exemplar dele. No sistema, é inserir uma obra.",
+        "codeName": "inserirObra",
         "forbidden": "cadastro de livro"
       },
       {
@@ -6516,8 +6516,8 @@
         "id": "termo-13",
         "term": "Emprestar",
         "context": "Circulação",
-        "meaning": "Entregar um exemplar ao aluno, com prazo. No sistema, é incluir um empréstimo.",
-        "codeName": "incluirEmprestimo"
+        "meaning": "Entregar um exemplar ao aluno, com prazo. No sistema, é inserir um empréstimo.",
+        "codeName": "inserirEmprestimo"
       },
       {
         "id": "termo-14",

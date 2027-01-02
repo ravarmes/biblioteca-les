@@ -15,10 +15,10 @@
 
 ## Fase 3: Fatias Verticais e Testes
 
-- [x] T006 Implementar `incluir-exemplar`, `excluir-exemplar`, `listar-exemplares`, `visualizar-disponibilidade-da-obra` (`[5.1]`, `[5.2]`).
-- [x] T007 Implementar `incluir-emprestimo` (`[1.1]`–`[1.6]`) e `renovar-emprestimo` (`[4.1]`–`[4.4]`).
-- [x] T008 Implementar `incluir-devolucao` com cálculo de multa na mesma tx, promoção FIFO de reserva e `afterCommit` `ExemplarDevolvido` v1 (`[2.1]`–`[2.4]`).
-- [x] T009 Implementar `incluir-reserva`, `retirar-exemplar-reservado`, `expirar-reserva`, `quitar-multa`, `visualizar-resumo-do-aluno` (`[3.1]`–`[3.4]`, `[5.3]`, `[5.4]`).
+- [x] T006 Implementar `inserir-exemplar`, `excluir-exemplar`, `listar-exemplares`, `visualizar-disponibilidade-da-obra` (`[5.1]`, `[5.2]`).
+- [x] T007 Implementar `inserir-emprestimo` (`[1.1]`–`[1.6]`) e `renovar-emprestimo` (`[4.1]`–`[4.4]`).
+- [x] T008 Implementar `inserir-devolucao` com cálculo de multa na mesma tx, promoção FIFO de reserva e `afterCommit` `ExemplarDevolvido` v1 (`[2.1]`–`[2.4]`).
+- [x] T009 Implementar `inserir-reserva`, `retirar-exemplar-reservado`, `expirar-reserva`, `quitar-multa`, `visualizar-resumo-do-aluno` (`[3.1]`–`[3.4]`, `[5.3]`, `[5.4]`).
 - [x] T010 Criar suíte de integração PostgreSQL (PGlite) e testes HTTP E2E de todos os critérios `[1.1]`–`[5.4]`.
 
 ## Fase 4: Frontend React e Verificação
@@ -38,7 +38,7 @@
 
 - [x] T018 Contrato: rota `/api/v1/circulacao/tabela-de-multa` em `circulacao.yaml` e migration `0009_multa_na_circulacao.sql`, que leva a tabela com o valor e a versão que ela tem.
 - [x] T019 Domínio e fatias `visualizar-tabela-de-multa` e `atualizar-tabela-de-multa` dentro de `circulacao` (`[7.1]`–`[7.4]`).
-- [x] T020 `incluir-devolucao` lê o valor vigente na própria transação, sem fachada (`[2.2]`, `[7.5]`).
+- [x] T020 `inserir-devolucao` lê o valor vigente na própria transação, sem fachada (`[2.2]`, `[7.5]`).
 - [x] T021 Tela `/multa-e-auditoria`: editor da multa com `VersionConflictBanner` (`[7.6]`).
 - [x] T022 Retirar o módulo `configuracao` e rodar todos os portões.
 

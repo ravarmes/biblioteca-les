@@ -23,7 +23,7 @@ packages/modules/acervo/
 │  ├─ kysely-obra-repository.ts
 │  └─ in-memory-obra-repository.ts
 ├─ fatias/
-│  ├─ incluir-obra/          endpoint + command + handler
+│  ├─ inserir-obra/          endpoint + command + handler
 │  ├─ alterar-obra/          endpoint + command + handler
 │  ├─ visualizar-obra/          endpoint + query + handler
 │  └─ buscar-obras/            endpoint + query + handler

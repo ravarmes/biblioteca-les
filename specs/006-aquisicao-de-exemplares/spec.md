@@ -7,7 +7,7 @@
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
 
-### História 1 — Incluir pedido de compra a um fornecedor (`incluirPedido`) (Prioridade: P1)
+### História 1 — Inserir pedido de compra a um fornecedor (`inserirPedido`) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
@@ -66,11 +66,11 @@
 
 ---
 
-### História 4 — Incluir na Circulação os exemplares recebidos e atender a fila de reserva (`incluirExemplaresRecebidos`) (Prioridade: P1)
+### História 4 — Inserir na Circulação os exemplares recebidos e atender a fila de reserva (`inserirExemplaresRecebidos`) (Prioridade: P1)
 
 **Ator**: Sistema (pós-`COMMIT` da Aquisição)
 **Fluxo principal (Cockpit)**:
-1. A `CirculacaoFacade.tratarExemplaresRecebidos(evento)` valida o `ExemplaresRecebidos` v1 e executa `circulacao.incluir-exemplares-recebidos` numa transação própria (`mod_circulacao`); o `prepare` lê os títulos das obras pela `AcervoFacade`.
+1. A `CirculacaoFacade.tratarExemplaresRecebidos(evento)` valida o `ExemplaresRecebidos` v1 e executa `circulacao.inserir-exemplares-recebidos` numa transação própria (`mod_circulacao`); o `prepare` lê os títulos das obras pela `AcervoFacade`.
 2. Para cada exemplar, na ordem do evento: código já existente em `circulacao.exemplares` é ignorado (idempotência, ADR-0006); senão, havendo reserva `"aguardando"` na obra, o `Exemplar` nasce `"reservado"`, a reserva mais antiga (FIFO) passa a `"pronta"` com prazo de 3 dias e o `afterCommit` publica `ExemplarNovoReservado` v1 para Avisos (`RN-13`); sem reserva, o `Exemplar` nasce `"disponivel"`. Cada exemplar cadastrado grava `exemplar.cadastrado` com `origem: "aquisicao"`, `pedidoId`, `recebimentoId` e `reservaAtendidaId`.
 
 **Critérios de aceite**:
@@ -132,7 +132,7 @@
 
 ---
 
-### História 9 — Incluir exemplar à mão também atende a fila de reserva (`incluirExemplar`, alterado) (Prioridade: P1)
+### História 9 — Inserir exemplar à mão também atende a fila de reserva (`inserirExemplar`, alterado) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`), com `POST /api/v1/circulacao/exemplares` (spec 003 `[5.1]`), por exemplo ao incorporar uma doação
 **Critérios de aceite**:
@@ -162,7 +162,7 @@
 - Receber exatamente o que falta e um exemplar a mais do que falta -> `[3.2]`, `[3.3]`; cancelar depois do primeiro recebimento -> `[6.2]`; encerrar fora de `"recebido-em-parte"` e receber em pedido encerrado -> `[8.2]`, `[8.3]`.
 - Código repetido no corpo (`400`), já recebido ou já na Circulação (`409`), reentrega do evento -> `[3.5]`, `[4.4]`; código com espaços e minúsculas gravado normalizado -> `[3.1]`.
 - Dois recebimentos concorrentes, com o `CHECK (quantidade_recebida <= quantidade)` como segunda barreira -> `[3.6]`; falha antes do `COMMIT` em cada contexto -> `[3.7]`, `[4.6]`.
-- Mais exemplares que reservas e mais reservas que exemplares no mesmo evento -> `[4.3]`. Obra sem exemplar em circulação não tem fila (o `incluir-reserva` da spec 003 recusa com `situacao-do-exemplar-invalida` e continua assim, por decisão do autor): todo exemplar novo dela nasce `"disponivel"` -> `[4.1]`, `[9.2]`.
+- Mais exemplares que reservas e mais reservas que exemplares no mesmo evento -> `[4.3]`. Obra sem exemplar em circulação não tem fila (o `inserir-reserva` da spec 003 recusa com `situacao-do-exemplar-invalida` e continua assim, por decisão do autor): todo exemplar novo dela nasce `"disponivel"` -> `[4.1]`, `[9.2]`.
 - Relógio injetado (`ClockPort`) para `enviadoEm`, `canceladoEm`, `encerradoEm` e o prazo de 3 dias -> `[2.1]`, `[4.2]`, `[6.1]`, `[8.1]`, `[9.1]`; transições proibidas do `Pedido` testadas no domínio, sem banco -> `[2.2]`, `[3.4]`, `[6.2]`, `[6.3]`, `[8.2]`, `[8.3]`.
 
 ## Requisitos *(obrigatório)*

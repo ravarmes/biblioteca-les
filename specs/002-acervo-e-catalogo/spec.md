@@ -7,12 +7,12 @@
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
 
-### História 1 — Incluir e alterar obras bibliográficas no catálogo (Prioridade: P1)
+### História 1 — Inserir e alterar obras bibliográficas no catálogo (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
 1. A bibliotecária acessa o formulário de nova obra e informa título, autores (ao menos um), assunto e ISBN opcional.
-2. O endpoint valida o corpo com esquema estrito (`IncluirObraRequest`) e envia ao Mediador.
+2. O endpoint valida o corpo com esquema estrito (`InserirObraRequest`) e envia ao Mediador.
 3. O agregado `Obra` normaliza os espaços nas pontas de título, assunto e autores, valida e normaliza o ISBN (ISBN-10 ou ISBN-13 com dígito verificador válido), e cria o registro com `versao = 1`.
 4. O handler persiste em `acervo.obras` (role `mod_acervo`) e grava `obra.catalogada` em `auditoria.eventos` na mesma transação.
 5. Para correção posterior (`PATCH /api/v1/acervo/obras/{obraId}`), exige a `versao` atual, aplica somente os campos modificados, incrementa `versao` em +1 e audita `obra.atualizada` com `changes { campo: { antes, depois } }`.
@@ -50,7 +50,7 @@
 - **1a.** `cursor` malformado ou `limit` fora de 1..100 -> `400 /problems/validation-error` apontando o parâmetro.
 - **4a.** `obraId` inexistente -> `404 /problems/not-found`; formato UUID inválido -> `400 /problems/validation-error`.
 
-**Por que esta prioridade**: atende `RF-04` (buscar obra por título, autor ou assunto) e `RNF-01` (resposta em até 1 segundo) mantendo fronteira limpa com Circulação.
+**Por que esta prioridade**: atende `RF02` (buscar obra por título, autor ou assunto) e `RNF-01` (resposta em até 1 segundo) mantendo fronteira limpa com Circulação.
 **Teste independente**: semear 100+ obras, paginar todo o catálogo via cursor sem pular nem repetir registros, buscar por trecho de autor e medir tempo de consulta (< 1 s), além de acionar `AcervoFacade` via HTTP no modo split (`MODULES=acervo`).
 
 **Critérios de aceite**:
@@ -72,7 +72,7 @@
 
 ### Requisitos funcionais & Contrato da API
 
-- `RF-04`: Busca de obras por título, autor ou assunto no próprio PostgreSQL (ADR-0005).
+- `RF02`: Busca de obras por título, autor ou assunto no próprio PostgreSQL (ADR-0005).
 - Contrato: `contracts/openapi/paths/acervo.yaml` + `contracts/internal/facades.yaml`.
 - Tabela: `acervo.obras` (`contracts/db/migrations/0002_acervo.sql`).
 

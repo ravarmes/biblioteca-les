@@ -1,15 +1,15 @@
-import { IncluirObraRequestSchema, type ObraDto } from "@biblioteca/contract";
+import { InserirObraRequestSchema, type ObraDto } from "@biblioteca/contract";
 import { type ApiRouter, type Mediator, parseInput, principalOf, readJsonBody } from "@biblioteca/core";
-import { criarIncluirObraHandler } from "./handler.ts";
+import { criarInserirObraHandler } from "./handler.ts";
 import { paraObraDto } from "../compartilhado.ts";
 
-export function registrarIncluirObraEndpoint(
+export function registrarInserirObraEndpoint(
   app: ApiRouter,
   mediator: Mediator,
-  handler = criarIncluirObraHandler(),
+  handler = criarInserirObraHandler(),
 ): void {
   app.post("/api/v1/acervo/obras", async (c) => {
-    const body = parseInput(IncluirObraRequestSchema, await readJsonBody(c));
+    const body = parseInput(InserirObraRequestSchema, await readJsonBody(c));
     const salvo = await mediator.send(handler, body, {
       principal: principalOf(c),
       requestId: c.get("requestId"),

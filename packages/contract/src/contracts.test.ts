@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
-  IncluirPedidoRequestSchema,
+  InserirPedidoRequestSchema,
   AtualizarTabelaDeMultaRequestSchema,
   ExcluirEmprestimoRequestSchema,
-  IncluirObraRequestSchema,
+  InserirObraRequestSchema,
   CodigoDeBarrasSchema,
   ExemplarDevolvidoEventV1Schema,
   ExemplaresRecebidosEventV1Schema,
@@ -23,7 +23,7 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
   test("normaliza código de barras e rejeita campos extras (strict)", () => {
     expect(CodigoDeBarrasSchema.parse("  lib-001  ")).toBe("LIB-001");
     expect(() =>
-      IncluirObraRequestSchema.parse({
+      InserirObraRequestSchema.parse({
         titulo: "Clean Architecture",
         autores: ["Robert C. Martin"],
         assunto: "Engenharia de Software",
@@ -134,7 +134,7 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
     }
 
     test("[1.1] abre pedido com fornecedor sem espaços nas pontas e itens inteiros em centavos", () => {
-      const parsed = IncluirPedidoRequestSchema.parse({
+      const parsed = InserirPedidoRequestSchema.parse({
         nomeFornecedor: "  Livraria Central  ",
         itens: [item(), item({ obraId: OBRA_B, quantidade: 3, precoUnitarioCentavos: 4500 })],
       });
@@ -147,7 +147,7 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
 
     test("[1.2] quantidade e preço: 0, negativo e decimal são recusados com o campo apontado; 1 e 1 (limite) passam", () => {
       const abrir = (overrides: Record<string, unknown>) =>
-        IncluirPedidoRequestSchema.parse({ nomeFornecedor: "Livraria Central", itens: [item(overrides)] });
+        InserirPedidoRequestSchema.parse({ nomeFornecedor: "Livraria Central", itens: [item(overrides)] });
 
       expect(abrir({ quantidade: 1, precoUnitarioCentavos: 1 }).itens[0]).toMatchObject({ quantidade: 1, precoUnitarioCentavos: 1 });
 
@@ -161,7 +161,7 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
 
     test("[1.2] teto numérico: quantidade e preço aceitam 2147483647 (integer do banco) e recusam 2147483648 apontando o campo", () => {
       const abrir = (overrides: Record<string, unknown>) =>
-        IncluirPedidoRequestSchema.parse({ nomeFornecedor: "Livraria Central", itens: [item(overrides)] });
+        InserirPedidoRequestSchema.parse({ nomeFornecedor: "Livraria Central", itens: [item(overrides)] });
 
       expect(abrir({ quantidade: 2_147_483_647 }).itens[0]?.quantidade).toBe(2_147_483_647);
       expect(abrir({ precoUnitarioCentavos: 2_147_483_647 }).itens[0]?.precoUnitarioCentavos).toBe(2_147_483_647);
@@ -171,7 +171,7 @@ describe("Contratos Zod compartilhados (@biblioteca/contract)", () => {
 
     test("[1.3] fornecedor vazio ou só com espaços, lista de itens vazia ou com 101 e campo desconhecido são recusados", () => {
       const abrir = (body: Record<string, unknown>) =>
-        IncluirPedidoRequestSchema.parse({ nomeFornecedor: "Livraria Central", itens: [item()], ...body });
+        InserirPedidoRequestSchema.parse({ nomeFornecedor: "Livraria Central", itens: [item()], ...body });
 
       expect(fieldsOf(() => abrir({ nomeFornecedor: "" }))).toEqual(["nomeFornecedor"]);
       expect(fieldsOf(() => abrir({ nomeFornecedor: "    " }))).toEqual(["nomeFornecedor"]);
