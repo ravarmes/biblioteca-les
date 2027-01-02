@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblemError } from "../api/http.ts";
 import {
-  useAbrirPedidoMutation,
+  useIncluirPedidoMutation,
   useBuscarObras,
   useCancelarPedidoMutation,
   useEncerrarPedidoMutation,
@@ -49,10 +49,10 @@ interface ExemplarLido {
 }
 
 /** Formulário de abertura: itens montados em memória até a bibliotecária abrir o pedido. */
-function AbrirPedidoCard({ aoAbrirPedido }: { aoAbrirPedido: (fornecedor: string) => void }) {
+function IncluirPedidoCard({ aoIncluirPedido }: { aoIncluirPedido: (fornecedor: string) => void }) {
   const { t } = useTranslation();
   const obras = useBuscarObras({ limit: 100 });
-  const abrirPedido = useAbrirPedidoMutation();
+  const incluirPedido = useIncluirPedidoMutation();
 
   const [fornecedor, setFornecedor] = useState("");
   const [obraId, setObraId] = useState("");
@@ -80,7 +80,7 @@ function AbrirPedidoCard({ aoAbrirPedido }: { aoAbrirPedido: (fornecedor: string
 
   function aoAbrir(e: React.FormEvent) {
     e.preventDefault();
-    abrirPedido.mutate(
+    incluirPedido.mutate(
       {
         nomeFornecedor: fornecedor,
         itens: rascunho.map(({ obraId: id, quantidade: qtd, precoUnitarioCentavos }) => ({ obraId: id, quantidade: qtd, precoUnitarioCentavos })),
@@ -89,7 +89,7 @@ function AbrirPedidoCard({ aoAbrirPedido }: { aoAbrirPedido: (fornecedor: string
         onSuccess: (criado) => {
           setFornecedor("");
           setRascunho([]);
-          aoAbrirPedido(criado.nomeFornecedor);
+          aoIncluirPedido(criado.nomeFornecedor);
         },
       },
     );
@@ -97,7 +97,7 @@ function AbrirPedidoCard({ aoAbrirPedido }: { aoAbrirPedido: (fornecedor: string
 
   return (
     <Card title={t("aquisicao.abrir.titulo")} subtitle={t("aquisicao.abrir.subtitulo")}>
-      <ProblemAlert error={abrirPedido.error} onDismiss={() => abrirPedido.reset()} />
+      <ProblemAlert error={incluirPedido.error} onDismiss={() => incluirPedido.reset()} />
       <form onSubmit={aoAbrir} className="space-y-4">
         <div>
           <label htmlFor="fornecedor-do-pedido" className="block text-xs font-semibold text-slate-700">
@@ -195,8 +195,8 @@ function AbrirPedidoCard({ aoAbrirPedido }: { aoAbrirPedido: (fornecedor: string
           </div>
         ) : null}
 
-        <button type="submit" disabled={abrirPedido.isPending || rascunho.length === 0} className={PRIMARY_BUTTON}>
-          {abrirPedido.isPending ? t("aquisicao.abrir.confirmando") : t("aquisicao.abrir.confirmar")}
+        <button type="submit" disabled={incluirPedido.isPending || rascunho.length === 0} className={PRIMARY_BUTTON}>
+          {incluirPedido.isPending ? t("aquisicao.abrir.confirmando") : t("aquisicao.abrir.confirmar")}
         </button>
       </form>
     </Card>
@@ -401,8 +401,8 @@ export function AquisicaoPage() {
     <div className="space-y-6">
       <h2 className="text-xl font-bold text-slate-900">{t("aquisicao.titulo")}</h2>
 
-      <AbrirPedidoCard
-        aoAbrirPedido={(fornecedor) => {
+      <IncluirPedidoCard
+        aoIncluirPedido={(fornecedor) => {
           limparAcoes();
           setBanner(t("aquisicao.abrir.aberto", { fornecedor }));
         }}

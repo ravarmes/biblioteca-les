@@ -7,7 +7,7 @@
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
 
-### História 1 — Emprestar exemplar no balcão (`emprestarExemplar`) (Prioridade: P1)
+### História 1 — Incluir empréstimo no balcão (`incluirEmprestimo`) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
@@ -37,7 +37,7 @@
 
 ---
 
-### História 2 — Devolver exemplar com multa atômica e atendimento da fila (`devolverExemplar`) (Prioridade: P1)
+### História 2 — Incluir devolução com multa atômica e atendimento da fila (`incluirDevolucao`) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
@@ -67,11 +67,11 @@
 
 ---
 
-### História 3 — Reservar obra, retirar exemplar reservado e expirar reserva vencida (Prioridade: P1)
+### História 3 — Incluir reserva, retirar exemplar reservado e expirar reserva vencida (Prioridade: P1)
 
 **Ator**: Aluno (`aluno`) e Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
-1. **Reservar (`reservarObra`)**: quando todos os exemplares de uma obra estão indisponíveis (nenhum `"disponivel"`), o aluno (ou a bibliotecária em seu nome) solicita reserva (`POST /api/v1/circulacao/reservas`), validando matrícula ativa via ACL da Secretaria e ausência de outra reserva ativa para a mesma obra -> cria `Reserva` `"aguardando"`.
+1. **Reservar (`incluirReserva`)**: quando todos os exemplares de uma obra estão indisponíveis (nenhum `"disponivel"`), o aluno (ou a bibliotecária em seu nome) solicita reserva (`POST /api/v1/circulacao/reservas`), validando matrícula ativa via ACL da Secretaria e ausência de outra reserva ativa para a mesma obra -> cria `Reserva` `"aguardando"`.
 2. **Retirar reserva (`retirarExemplarReservado`)**: dentro do prazo de 3 dias (`now <= expiraEm`), o aluno comparece ao balcão e a bibliotecária chama `POST /api/v1/circulacao/reservas/{reservaId}/retirar` -> verifica se o aluno não tem multa pendente e respeita o limite de 3 empréstimos, converte `Reserva -> "concluida"`, `Exemplar -> "emprestado"` e abre `Emprestimo`.
 3. **Expirar reserva vencida (`expirarReserva`)**: após vencer `expiraEm` (`now > expiraEm`), a bibliotecária aciona `POST /api/v1/circulacao/reservas/{reservaId}/expirar` -> marca a `Reserva` como `"expirada"`; se houver outra reserva `"aguardando"` na fila FIFO da obra, promove-a imediatamente para `"pronta"` (+3 dias) e agenda `ExemplarDevolvido` v1 pós-commit mantendo o `Exemplar` em `"reservado"`; caso contrário, libera o `Exemplar` de `"reservado"` para `"disponivel"`.
 
@@ -96,50 +96,50 @@
 
 ---
 
-### História 5 — Cadastrar/baixar exemplar, quitar multa e consultar situação do aluno (`RF-05`) (Prioridade: P1)
+### História 5 — Incluir e excluir exemplar, quitar multa e visualizar aluno (`RF-05`) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`) e Aluno (`aluno`, apenas própria situação)
 **Critérios de aceite**:
 
 - **[5.1]** **Dado** `obraId` existente em `AcervoFacade`, **quando** a bibliotecária envia `POST /api/v1/circulacao/exemplares` com `{ obraId, codigoDeBarras }`, **então** grava `Exemplar` `"disponivel"` (código em maiúsculas sem espaços nas pontas); código repetido responde `409 /problems/codigo-de-barras-ja-cadastrado` (`ADR-0006`) e `obraId` inexistente responde `404 /problems/not-found`.
   *Alterado pela spec 006, `[9.1]`: com reserva `"aguardando"` na obra, o exemplar novo nasce `"reservado"` para o primeiro da fila ([ADR-0032](../../docs/adr/0032-exemplar-novo-atende-a-fila-de-reserva.md)).*
-- **[5.2]** **Dado** exemplar `"disponivel"`, **quando** a bibliotecária dá baixa definitiva (`POST /exemplares/{id}/dar-baixa` com `versao`), **então** passa para `"baixado"`; se estiver `"emprestado"` ou `"reservado"`, responde `409 /problems/situacao-do-exemplar-invalida`.
+- **[5.2]** **Dado** exemplar `"disponivel"`, **quando** a bibliotecária dá baixa definitiva (`POST /exemplares/{id}/excluir` com `versao`), **então** passa para `"baixado"`; se estiver `"emprestado"` ou `"reservado"`, responde `409 /problems/situacao-do-exemplar-invalida`.
 - **[5.3]** **Dado** aluno com multa `"pendente"`, **quando** a bibliotecária chama `POST /api/v1/circulacao/multas/{multaId}/quitar` com `versao`, **então** multa passa para `"quitada"` e o aluno volta a poder emprestar e renovar (`RF-02`, `RN-01`).
 - **[5.4]** **Dado** um aluno autenticado consultando a própria matrícula (`GET /api/v1/circulacao/alunos/{matricula}/resumo`) ou a bibliotecária consultando qualquer aluno, **quando** chama o endpoint, **então** vê `emprestimosAtivos`, `reservas`, `multas` e `quantidadeEmprestimosAtivos/limiteEmprestimos`; se um aluno tentar consultar a matrícula de outro aluno, recebe `403 /problems/forbidden` (`RF-05`).
 - **[5.5]** **Dado** as telas React da Circulação ("Balcão da Bibliotecária" e "Meus Empréstimos"), **quando** usadas no navegador, **então** o usuário realiza empréstimo, devolução com exibição da multa/reserva criada, reserva no catálogo, renovação, retirada/expiração de reserva e quitação de multa em `pt-BR`.
 
 ---
 
-### História 6 — Cancelar empréstimo registrado por engano (`cancelarEmprestimo`) (Prioridade: P2)
+### História 6 — Excluir empréstimo registrado por engano (`excluirEmprestimo`) (Prioridade: P2)
 
 **Ator**: Bibliotecária (`bibliotecaria`)
-**Alteração**: história acrescentada em 28/12/2026 ([ADR-0034](../../docs/adr/0034-cancelar-emprestimo-registrado-por-engano.md)). No CASE é o `UC16`, e os critérios seguem a mesma ordem.
+**Alteração**: história acrescentada em 28/12/2026 ([ADR-0034](../../docs/adr/0034-cancelar-emprestimo-registrado-por-engano.md)). Até 01/01/2027 chamava-se cancelar empréstimo ([ADR-0038](../../docs/adr/0038-nomes-dos-casos-de-uso.md)). No CASE é o `UC16`, e os critérios seguem a mesma ordem.
 **Fluxo principal (Cockpit)**:
-1. No balcão, a bibliotecária consulta a matrícula, escolhe o empréstimo ativo e pede o cancelamento.
-2. O sistema pede o motivo; ela escreve e confirma (`POST /api/v1/circulacao/emprestimos/{emprestimoId}/cancelar` com `{ motivo, versao }`).
-3. Numa só transação, o `Emprestimo` passa a `"cancelado"`, o motivo, quem cancelou e quando ficam em `circulacao.cancelamentos_de_emprestimo`, o `Exemplar` volta a `"disponivel"` e `emprestimo.cancelado` é auditado.
+1. No balcão, a bibliotecária consulta a matrícula, escolhe o empréstimo ativo e pede a exclusão.
+2. O sistema pede o motivo; ela escreve e confirma (`POST /api/v1/circulacao/emprestimos/{emprestimoId}/excluir` com `{ motivo, versao }`).
+3. Numa só transação, o `Emprestimo` passa a `"excluido"`, o motivo, quem excluiu e quando ficam em `circulacao.exclusoes_de_emprestimo`, o `Exemplar` volta a `"disponivel"` e `emprestimo.excluido` é auditado.
 
 **Fluxos alternativos / exceções**:
 - **1a.** Usuário com papel `aluno` -> `403 /problems/forbidden`.
 - **2a.** Motivo em branco ou acima de 200 caracteres -> `400 /problems/validation-error` no campo `motivo`.
-- **3a.** Empréstimo já devolvido ou já cancelado -> `409 /problems/sem-emprestimo-ativo`.
+- **3a.** Empréstimo já devolvido ou já excluído -> `409 /problems/sem-emprestimo-ativo`.
 - **3b.** `versao` defasada -> `409 /problems/version-conflict`.
 - **3c.** Há reserva `"aguardando"` na obra -> o exemplar vai para a mais antiga, como na devolução (`RN-07`).
 
 **Critérios de aceite**:
 
-- **[6.1]** **Dado** um empréstimo `"ativo"` de uma obra sem fila, **quando** a bibliotecária o cancela com um motivo, **então** ele passa a `"cancelado"` e o exemplar volta a `"disponivel"`.
-- **[6.2]** **Dado** um empréstimo cancelado, **quando** alguém consulta o histórico, **então** o registro continua lá, com o motivo, quem cancelou e quando, e a aplicação não consegue alterar nem apagar o cancelamento.
-- **[6.3]** **Dado** uma obra com reserva `"aguardando"`, **quando** o empréstimo é cancelado, **então** a reserva mais antiga passa a `"pronta"` por 3 dias, o exemplar passa a `"reservado"` e o aluno é avisado depois do `COMMIT` (`RN-07`).
-- **[6.4]** **Dado** um empréstimo `"devolvido"` ou já `"cancelado"`, **quando** a bibliotecária tenta cancelar, **então** recebe `409 /problems/sem-emprestimo-ativo` e nada muda.
+- **[6.1]** **Dado** um empréstimo `"ativo"` de uma obra sem fila, **quando** a bibliotecária o exclui com um motivo, **então** ele passa a `"excluido"` e o exemplar volta a `"disponivel"`.
+- **[6.2]** **Dado** um empréstimo excluído, **quando** alguém consulta o histórico, **então** o registro continua lá, com o motivo, quem excluiu e quando, e a aplicação não consegue alterar nem apagar o registro da exclusão.
+- **[6.3]** **Dado** uma obra com reserva `"aguardando"`, **quando** o empréstimo é excluído, **então** a reserva mais antiga passa a `"pronta"` por 3 dias, o exemplar passa a `"reservado"` e o aluno é avisado depois do `COMMIT` (`RN-07`).
+- **[6.4]** **Dado** um empréstimo `"devolvido"` ou já `"excluido"`, **quando** a bibliotecária tenta excluí-lo, **então** recebe `409 /problems/sem-emprestimo-ativo` e nada muda.
 - **[6.5]** **Dado** o motivo em branco, **quando** ela confirma, **então** o campo `motivo` acusa o erro e nada muda.
-- **[6.6]** **Dado** um empréstimo já vencido, **quando** é cancelado, **então** nenhuma multa é criada.
-- **[6.7]** **Dado** um aluno com 3 empréstimos ativos, **quando** um deles é cancelado, **então** ele pode tomar outro emprestado (`RN-02`).
-- **[6.8]** **Dado** um aluno autenticado, **quando** tenta cancelar um empréstimo, mesmo o próprio, **então** recebe `403 /problems/forbidden`.
-- **[6.9]** **Dado** uma `versao` defasada ou dois cancelamentos simultâneos, **quando** enviados, **então** só um vale e o outro recebe `409`.
-- **[6.10]** **Dado** a tela do balcão, **quando** a bibliotecária cancela um empréstimo, **então** a tela pede o motivo antes de confirmar e o empréstimo sai da lista de ativos.
+- **[6.6]** **Dado** um empréstimo já vencido, **quando** é excluído, **então** nenhuma multa é criada.
+- **[6.7]** **Dado** um aluno com 3 empréstimos ativos, **quando** um deles é excluído, **então** ele pode tomar outro emprestado (`RN-02`).
+- **[6.8]** **Dado** um aluno autenticado, **quando** tenta excluir um empréstimo, mesmo o próprio, **então** recebe `403 /problems/forbidden`.
+- **[6.9]** **Dado** uma `versao` defasada ou duas exclusões simultâneas, **quando** enviadas, **então** só uma vale e a outra recebe `409`.
+- **[6.10]** **Dado** a tela do balcão, **quando** a bibliotecária exclui um empréstimo, **então** a tela pede o motivo antes de confirmar e o empréstimo sai da lista de ativos.
 
-### História 7 — Consultar e ajustar o valor diário da multa (`atualizarTabelaDeMulta`) (Prioridade: P1)
+### História 7 — Visualizar e ajustar o valor diário da multa (`atualizarTabelaDeMulta`) (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`) e Aluno (`aluno`, apenas leitura)
 **Alteração**: era a spec 005, do módulo Configuração, até 28/12/2026. O valor da multa é da Circulação, que é quem a cobra, e a história veio para cá com os mesmos critérios ([ADR-0035](../../docs/adr/0035-valor-da-multa-na-circulacao.md)). No CASE é o `UC15`.
@@ -224,7 +224,7 @@
 **Critérios de aceite**:
 
 - **[10.1]** **Dado** empréstimos de várias obras no período, **quando** a bibliotecária pede o relatório, **então** vê uma linha por obra com empréstimos, renovações, devoluções com atraso e o valor das multas geradas, da mais emprestada à menos emprestada (empate, pelo título), e os totais são a soma das linhas.
-- **[10.2]** **Dado** o filtro de situação `"devolvido"`, **quando** ela pede o relatório, **então** só os empréstimos devolvidos são contados; e um empréstimo `"cancelado"` não é contado nunca, com ou sem filtro (ADR-0034).
+- **[10.2]** **Dado** o filtro de situação `"devolvido"`, **quando** ela pede o relatório, **então** só os empréstimos devolvidos são contados; e um empréstimo `"excluido"` não é contado nunca, com ou sem filtro (ADR-0034).
 - **[10.3]** **Dado** um período, **quando** ela pede o relatório, **então** conta a data em que o empréstimo foi feito, e não a da devolução, incluindo os dois dias das pontas; um aluno recebe `403 /problems/forbidden`.
 - **[10.4]** **Dado** a tela "Relatórios", **quando** a bibliotecária escolhe este relatório, **então** as multas aparecem em reais e o filtro só oferece as situações que o relatório conta.
 
@@ -233,7 +233,7 @@
 - `PATCH /api/v1/circulacao/tabela-de-multa` com mesmo valor e versão atual -> `200` sem incremento nem evento (`[7.2]`).
 - Transição de estados proibida em `Exemplar` (ex.: `baixado -> disponivel` ou `disponivel -> reservado` sem devolução) lançando erro de invariante no domínio (`dominio/`) -> testada sem banco em `circulacao-dominio.test.ts` e morta pelo Stryker.
 - Relógio determinístico injetado (`ClockPort`) para testar cálculo de atraso, vencimento em 14 dias letivos e expiração após 3 dias (`[2.2]`, `[3.3]`, `[3.4]`).
-- Reservar uma obra e liberar um exemplar dela ao mesmo tempo (devolver, cancelar ou expirar) acontecem um depois do outro, para não sobrar reserva na fila com exemplar disponível.
+- Reservar uma obra e liberar um exemplar dela ao mesmo tempo (devolver, excluir o empréstimo, cancelar ou expirar a reserva) acontecem um depois do outro, para não sobrar reserva na fila com exemplar disponível.
 - Dia de um relatório é o dia em UTC, como as outras datas do sistema; período de 1 dia e de 366 dias são aceitos (`[9.3]`, `[9.4]`).
 
 ## Requisitos *(obrigatório)*
@@ -241,13 +241,13 @@
 ### Requisitos funcionais & Contrato da API
 
 - Contrato em `contracts/openapi/paths/circulacao.yaml`.
-- Tabelas `circulacao.*` em `contracts/db/migrations/0003_circulacao.sql`; a situação `cancelado` e `circulacao.cancelamentos_de_emprestimo`, em `0008_cancelar_emprestimo.sql`; e `circulacao.tabelas_de_multa`, criada em `0005_configuracao.sql` e trazida para este schema em `0009_multa_na_circulacao.sql`.
+- Tabelas `circulacao.*` em `contracts/db/migrations/0003_circulacao.sql`; a situação e a tabela do empréstimo registrado por engano, criadas em `0008_cancelar_emprestimo.sql` e renomeadas para `excluido` e `circulacao.exclusoes_de_emprestimo` em `0011_excluir_emprestimo.sql`; e `circulacao.tabelas_de_multa`, criada em `0005_configuracao.sql` e trazida para este schema em `0009_multa_na_circulacao.sql`.
 - Nenhuma FK para `acervo.obras` ou `avisos.*`.
 
 ### Regras de negócio, Auditoria e Telemetria
 
 - Implementa integralmente `RN-01` a `RN-08`.
-- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `emprestimo.cancelado`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `reserva.cancelada`, `multa.quitada`, `tabela_de_multa.atualizada` (com `valorDiarioCentavos { antes, depois }`).
+- Eventos auditados: `exemplar.cadastrado`, `exemplar.baixado`, `emprestimo.criado`, `emprestimo.renovado`, `emprestimo.excluido`, `exemplar.devolvido`, `reserva.criada`, `reserva.concluida`, `reserva.expirada`, `reserva.cancelada`, `multa.quitada`, `tabela_de_multa.atualizada` (com `valorDiarioCentavos { antes, depois }`).
 
 ## Critérios de sucesso *(obrigatório)*
 
@@ -256,6 +256,6 @@
 ## Fora do escopo
 
 - Processamento agendado em background (cron) para expirar reservas automaticamente — neste projeto a expiração é acionada explicitamente pela bibliotecária (`expirarReserva`) após o prazo de 3 dias.
-- Reabrir a reserva que o aluno já tinha retirado: cancelado o empréstimo, a reserva continua `"concluida"`, e o aluno que ainda quer a obra reserva de novo.
+- Reabrir a reserva que o aluno já tinha retirado: excluído o empréstimo, a reserva continua `"concluida"`, e o aluno que ainda quer a obra reserva de novo.
 - Relatório em PDF ou planilha, gráfico e relatório agendado: os relatórios são só de tela.
 - Tabelas de multa por categoria de obra ou curso: há uma única tarifa diária (`id = 'padrao'`) na versão reduzida da biblioteca (ADR-0007).

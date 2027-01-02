@@ -1,6 +1,6 @@
 # ADR-0034: Empréstimo registrado por engano é cancelado, não devolvido nem apagado
 
-- **Status**: Aceita
+- **Status**: Aceita. Os nomes mudaram na [ADR-0038](0038-nomes-dos-casos-de-uso.md): o que aqui se chama *cancelar* hoje é *excluir*
 - **Data**: 2026-12-28
 
 ## Contexto e problema

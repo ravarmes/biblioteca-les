@@ -20,20 +20,20 @@ describe("Runner de migrations e fronteira entre schemas no PostgreSQL (ADR-0016
     await managed.close();
   });
 
-  test("aplica 0001..0010 em banco limpo, é idempotente na segunda execução e relata status sem pendências", async () => {
+  test("aplica 0001..0011 em banco limpo, é idempotente na segunda execução e relata status sem pendências", async () => {
     const before = await getMigrationStatus(managed, MIGRATIONS_DIR);
     expect(before.applied).toEqual([]);
-    expect(before.pending).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"]);
+    expect(before.pending).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011"]);
 
     const first = await migrateDatabase(managed, MIGRATIONS_DIR);
-    expect(first.map((m) => m.version)).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"]);
+    expect(first.map((m) => m.version)).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011"]);
 
     const second = await migrateDatabase(managed, MIGRATIONS_DIR);
     expect(second).toEqual([]);
 
     const after = await getMigrationStatus(managed, MIGRATIONS_DIR);
     expect(after).toEqual({
-      applied: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010"],
+      applied: ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011"],
       pending: [],
       errors: [],
     });
@@ -129,6 +129,57 @@ describe("Runner de migrations e fronteira entre schemas no PostgreSQL (ADR-0016
       `.execute(banco.db);
       await multar(id(5));
       await expect(multar(id(6))).rejects.toThrow(/multas_uma_por_emprestimo/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      await banco.close();
+    }
+  });
+
+  test("[ADR-0038] a 0011 troca cancelado por excluído no empréstimo, sem perder o registro nem dar privilégio novo à role do módulo", async () => {
+    const banco = createManagedDatabase({ databaseUrl: "pglite://memory" });
+    const dir = mkdtempSync(join(tmpdir(), "bib-mig-"));
+    const copiarAte = (versao: string) => {
+      for (const arquivo of readdirSync(MIGRATIONS_DIR).filter((nome) => nome.slice(0, 4) <= versao)) {
+        copyFileSync(join(MIGRATIONS_DIR, arquivo), join(dir, arquivo));
+      }
+    };
+    const id = (final: number) => `0193b2c0-0000-7000-8000-00000000000${final}`;
+    try {
+      copiarAte("0010");
+      await migrateDatabase(banco, dir);
+      await sql`INSERT INTO circulacao.alunos (id, matricula, nome, email) VALUES (${id(1)}::uuid, '2026-0001', 'Ana', 'ana@ifes.edu.br')`.execute(banco.db);
+      await sql`
+        INSERT INTO circulacao.exemplares (id, obra_id, codigo_de_barras, situacao) VALUES (${id(2)}::uuid, ${id(3)}::uuid, 'EX-01', 'disponivel')
+      `.execute(banco.db);
+      await sql`
+        INSERT INTO circulacao.emprestimos (id, exemplar_id, aluno_id, data_emprestimo, data_prevista, situacao)
+        VALUES (${id(4)}::uuid, ${id(2)}::uuid, ${id(1)}::uuid, '2026-11-10', '2026-11-30', 'cancelado')
+      `.execute(banco.db);
+      await sql`
+        INSERT INTO circulacao.cancelamentos_de_emprestimo (emprestimo_id, motivo, cancelado_por, cancelado_em)
+        VALUES (${id(4)}::uuid, 'Matrícula errada', ${id(5)}::uuid, '2026-11-10T10:05:00Z')
+      `.execute(banco.db);
+
+      copiarAte("0011");
+      expect((await migrateDatabase(banco, dir)).map((m) => m.version)).toEqual(["0011"]);
+
+      const daCirculacao = await runInUnitOfWork(banco.db, { role: "mod_circulacao", searchPath: "circulacao" }, async (trx) =>
+        sql<{ situacao: string; motivo: string; excluido_por: string; excluido_em: Date }>`
+          SELECT e.situacao, x.motivo, x.excluido_por, x.excluido_em
+          FROM circulacao.emprestimos e JOIN circulacao.exclusoes_de_emprestimo x ON x.emprestimo_id = e.id
+        `.execute(trx),
+      );
+      expect(daCirculacao.rows).toEqual([
+        { situacao: "excluido", motivo: "Matrícula errada", excluido_por: id(5), excluido_em: new Date("2026-11-10T10:05:00Z") },
+      ]);
+      await expect(sql`UPDATE circulacao.emprestimos SET situacao = 'cancelado'`.execute(banco.db)).rejects.toThrow(/emprestimos_situacao_check/);
+
+      const privilegios = await sql<{ insere: boolean; altera: boolean }>`
+        SELECT
+          has_table_privilege('mod_circulacao', 'circulacao.exclusoes_de_emprestimo', 'INSERT') AS insere,
+          has_table_privilege('mod_circulacao', 'circulacao.exclusoes_de_emprestimo', 'UPDATE, DELETE') AS altera
+      `.execute(banco.db);
+      expect(privilegios.rows).toEqual([{ insere: true, altera: false }]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
       await banco.close();

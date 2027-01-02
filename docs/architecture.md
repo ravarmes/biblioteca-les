@@ -2,7 +2,7 @@
 
 > Visão de conjunto das decisões registradas em [`docs/adr/`](adr/README.md). Cada seção conecta o modelo de domínio da biblioteca às decisões técnicas de monólito modular, fatias verticais, fronteiras no PostgreSQL, contratos e testes.
 
-> **Páginas interativas `docs/architecture/01` a `06`:** foram ajustadas à mão depois da spec 006 (módulo de Aquisição, `CirculacaoFacade` em `publico/`) e da ADR-0035 (valor da multa na Circulação, cinco módulos, seis schemas, migrações `0001..0010`), porque o gerador Archify não estava disponível. O desenho do módulo de Aquisição nas páginas `02` e `05` é provisório (na `02`, fora da moldura `packages/modules`); regenere as seis páginas a partir de `docs/architecture/specs/*.json` quando o gerador estiver à mão. A página `07` e o portal `docs/architecture.html` são escritos à mão.
+> **Páginas interativas `docs/architecture/01` a `06`:** foram ajustadas à mão depois da spec 006 (módulo de Aquisição, `CirculacaoFacade` em `publico/`) e da ADR-0035 (valor da multa na Circulação, cinco módulos, seis schemas, migrações `0001..0011`), porque o gerador Archify não estava disponível. O desenho do módulo de Aquisição nas páginas `02` e `05` é provisório (na `02`, fora da moldura `packages/modules`); regenere as seis páginas a partir de `docs/architecture/specs/*.json` quando o gerador estiver à mão. A página `07` e o portal `docs/architecture.html` são escritos à mão.
 
 ---
 
@@ -165,7 +165,7 @@ classDiagram
 | Schema | Role com privilégios | Tabelas principais | Regra de isolamento |
 |---|---|---|---|
 | `acervo` | `mod_acervo` | `obras` | Busca no próprio banco (≤ 1 s) |
-| `circulacao` | `mod_circulacao` | `alunos`, `exemplares`, `emprestimos`, `cancelamentos_de_emprestimo`, `multas`, `tabelas_de_multa`, `reservas` | Referencia `obra_id` apenas por UUID, sem FK entre schemas |
+| `circulacao` | `mod_circulacao` | `alunos`, `exemplares`, `emprestimos`, `exclusoes_de_emprestimo`, `multas`, `tabelas_de_multa`, `reservas` | Referencia `obra_id` apenas por UUID, sem FK entre schemas |
 | `aquisicao` | `mod_aquisicao` | `pedidos`, `itens_do_pedido`, `recebimentos`, `exemplares_recebidos` | Referencia `obra_id` apenas por UUID, sem FK entre schemas; `UNIQUE (codigo_de_barras)` e `CHECK (quantidade_recebida BETWEEN 0 AND quantidade)`; `recebimentos` e `exemplares_recebidos` só de acréscimo; `permission denied` em `circulacao.*` e `acervo.*` |
 | `avisos` | `mod_avisos` | `envios` | `chave_de_idempotencia` `UNIQUE` garante aviso único |
 | `auditoria` | INSERT para todos os módulos; SELECT apenas `auditoria_reader` | `eventos` | Somente acréscimo (append-only); sem `UPDATE`/`DELETE` |
@@ -182,7 +182,7 @@ A role de login da aplicação (`app`) é `LOGIN NOINHERIT`: sem `set_config('ro
 
 ## 6. Fluxos principais de execução
 
-### 6.1 Emprestar exemplar (`emprestarExemplar` — pipeline do mediador + ACL + Conformista)
+### 6.1 Incluir Empréstimo (`incluirEmprestimo` — pipeline do mediador + ACL + Conformista)
 
 ```mermaid
 sequenceDiagram
@@ -193,7 +193,7 @@ sequenceDiagram
   participant C as Calendario (Conformista)
   participant P as PostgreSQL
   U->>E: POST /api/v1/circulacao/emprestimos (matriculaAluno, codigoDeBarras)
-  E->>M: send(emprestarExemplar, cmd)
+  E->>M: send(incluirEmprestimo, cmd)
   M->>M: authorize(bibliotecaria)
   M->>S: buscarPorMatricula(matriculaAluno) via prepare
   S-->>M: AlunoDaSecretaria (traduzido de discente)
@@ -207,7 +207,7 @@ sequenceDiagram
   M-->>U: 201 Created (Emprestimo + Exemplar + dataPrevista) ou 409 / 400
 ```
 
-### 6.2 Devolver exemplar (`devolverExemplar` — multa na mesma transação + aviso idempotente pós-commit)
+### 6.2 Incluir Devolução (`incluirDevolucao` — multa na mesma transação + aviso idempotente pós-commit)
 
 ```mermaid
 sequenceDiagram
@@ -234,7 +234,7 @@ sequenceDiagram
     EV->>EM: enviar(email)
     EV->>P: COMMIT
   end
-  M-->>U: 200 DevolverExemplarResultado (multa?, reservaAtendida?)
+  M-->>U: 200 IncluirDevolucaoResultado (multa?, reservaAtendida?)
 ```
 
 ### 6.3 Receber exemplares (`receberExemplares` — duas transações, uma por contexto, e o aviso por evento)
@@ -263,7 +263,7 @@ Nenhuma fachada de outro módulo é chamada dentro de uma transação: a `Acervo
 
 - **Rotas principais**:
   - Tela de entrada (exibida automaticamente pelo shell quando não há sessão) — entrada institucional simplificada (login por e-mail ou seleção rápida de perfil em dev: Bibliotecária ou Aluno matriculado/inadimplente/trancado).
-  - `/` e `/catalogo` — busca no acervo (título, autor, assunto, ISBN), paginação por cursor ("Carregar mais"), disponibilidade de exemplares e reserva (`reservarObra`).
+  - `/` e `/catalogo` — busca no acervo (título, autor, assunto, ISBN), paginação por cursor ("Carregar mais"), disponibilidade de exemplares e reserva (`incluirReserva`).
   - `/meus-emprestimos` — visão do aluno: empréstimos ativos, contagem (ex.: `2 de 3`), prazos, renovação, multas pendentes, reservas na fila e avisos recebidos.
   - `/balcao` — área da bibliotecária: painéis para **Emprestar**, **Devolver**, **Retirar / Expirar / Cancelar Reserva**, **Quitar Multa**, **Situação do Aluno** e **Acervo & Exemplares** (cadastrar/editar obra + cadastrar/baixar exemplar com código de barras).
   - `/aquisicoes` — área da bibliotecária: abrir pedido de compra (obras do catálogo, quantidade e preço em reais, enviado em centavos), **Enviar**, **Cancelar**, **Receber exemplares** lendo os códigos um a um com a contagem do que falta por item, **Encerrar pedido** (só em pedido recebido em parte; o saldo vira "não entregue") e lista de pedidos paginada por cursor ("Ver mais pedidos" acrescenta a página). O aluno não vê o item no menu.

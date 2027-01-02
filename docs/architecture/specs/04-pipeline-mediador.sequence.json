@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "Pipeline do Mediador — Devolução de exemplar (devolverExemplar)",
+    "title": "Pipeline do Mediador — Devolução de exemplar (incluirDevolucao)",
     "output": "04-pipeline-mediador.html",
     "viewBox": [1080, 690],
     "column_fit": "spread",
@@ -39,7 +39,7 @@
       "id": "endpoint",
       "type": "frontend",
       "label": "endpoint.ts",
-      "sublabel": "devolver-exemplar"
+      "sublabel": "incluir-devolucao"
     },
     {
       "id": "mediator",
@@ -108,7 +108,7 @@
       "from": "endpoint",
       "to": "mediator",
       "y": 202,
-      "label": "send(devolverExemplar) · bibliotecaria",
+      "label": "send(incluirDevolucao) · bibliotecaria",
       "variant": "emphasis"
     },
     {

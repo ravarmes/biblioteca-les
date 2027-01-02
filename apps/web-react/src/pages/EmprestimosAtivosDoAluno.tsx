@@ -1,8 +1,8 @@
-// Empréstimos ativos do aluno consultado no balcão, com o cancelamento do que foi registrado por engano (spec 003 [6.10]).
+// Empréstimos ativos do aluno consultado no balcão, com a exclusão do que foi registrado por engano (spec 003 [6.10]).
 import type { EmprestimoDto } from "@biblioteca/contract";
 import { useState } from "react";
 import { ApiProblemError } from "../api/http.ts";
-import { useCancelarEmprestimoMutation } from "../api/queries.ts";
+import { useExcluirEmprestimoMutation } from "../api/queries.ts";
 import { ProblemAlert } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
 
@@ -13,39 +13,39 @@ export interface EmprestimosAtivosDoAlunoProps {
 }
 
 export function EmprestimosAtivosDoAluno({ emprestimos, isReloading, onReload }: EmprestimosAtivosDoAlunoProps) {
-  const cancelarEmprestimo = useCancelarEmprestimoMutation();
+  const excluirEmprestimo = useExcluirEmprestimoMutation();
   /** O empréstimo cujo motivo está sendo escrito; `null` enquanto nenhum foi escolhido. */
-  const [emCancelamento, setEmCancelamento] = useState<string | null>(null);
+  const [emExclusao, setEmExclusao] = useState<string | null>(null);
   const [motivo, setMotivo] = useState("");
   const [sucesso, setSucesso] = useState<string | null>(null);
 
   function escolher(emprestimoId: string | null) {
-    setEmCancelamento(emprestimoId);
+    setEmExclusao(emprestimoId);
     setMotivo("");
     setSucesso(null);
-    cancelarEmprestimo.reset();
+    excluirEmprestimo.reset();
   }
 
   function aoConfirmar(e: React.FormEvent, emprestimo: EmprestimoDto) {
     e.preventDefault();
-    cancelarEmprestimo.mutate(
+    excluirEmprestimo.mutate(
       { emprestimoId: emprestimo.id, motivo, versao: emprestimo.versao },
       {
         onSuccess: ({ exemplar, reservaAtendida }) => {
           escolher(null);
           setSucesso(
             reservaAtendida
-              ? `Empréstimo de ${exemplar.codigoDeBarras} cancelado, sem multa. O exemplar foi reservado para a matrícula ${reservaAtendida.matriculaAluno}.`
-              : `Empréstimo de ${exemplar.codigoDeBarras} cancelado, sem multa. O exemplar está disponível.`,
+              ? `Empréstimo de ${exemplar.codigoDeBarras} excluído, sem multa. O exemplar foi reservado para a matrícula ${reservaAtendida.matriculaAluno}.`
+              : `Empréstimo de ${exemplar.codigoDeBarras} excluído, sem multa. O exemplar está disponível.`,
           );
         },
       },
     );
   }
 
-  const conflitoDeVersao = cancelarEmprestimo.error instanceof ApiProblemError && cancelarEmprestimo.error.isVersionConflict;
+  const conflitoDeVersao = excluirEmprestimo.error instanceof ApiProblemError && excluirEmprestimo.error.isVersionConflict;
 
-  if (emprestimos.length === 0 && !sucesso && !cancelarEmprestimo.error) return null;
+  if (emprestimos.length === 0 && !sucesso && !excluirEmprestimo.error) return null;
 
   return (
     <div>
@@ -56,14 +56,14 @@ export function EmprestimosAtivosDoAluno({ emprestimos, isReloading, onReload }:
         </div>
       ) : null}
       <VersionConflictBanner
-        error={cancelarEmprestimo.error}
+        error={excluirEmprestimo.error}
         isReloading={isReloading}
         onReloadCurrent={() => {
           onReload();
-          cancelarEmprestimo.reset();
+          excluirEmprestimo.reset();
         }}
       />
-      {conflitoDeVersao ? null : <ProblemAlert error={cancelarEmprestimo.error} onDismiss={() => cancelarEmprestimo.reset()} />}
+      {conflitoDeVersao ? null : <ProblemAlert error={excluirEmprestimo.error} onDismiss={() => excluirEmprestimo.reset()} />}
 
       <div className="space-y-2">
         {emprestimos.map((emprestimo) => (
@@ -74,28 +74,28 @@ export function EmprestimosAtivosDoAluno({ emprestimos, isReloading, onReload }:
                 <span className="font-mono text-xs">({emprestimo.codigoDeBarras})</span>
                 <span className="ml-2 text-xs text-slate-600">Devolução prevista: {emprestimo.dataPrevista}</span>
               </div>
-              {emCancelamento === emprestimo.id ? null : (
+              {emExclusao === emprestimo.id ? null : (
                 <button
                   type="button"
-                  aria-label={`Cancelar empréstimo de ${emprestimo.codigoDeBarras}`}
-                  disabled={cancelarEmprestimo.isPending}
+                  aria-label={`Excluir empréstimo de ${emprestimo.codigoDeBarras}`}
+                  disabled={excluirEmprestimo.isPending}
                   onClick={() => escolher(emprestimo.id)}
                   className="rounded border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-60"
                 >
-                  Cancelar empréstimo
+                  Excluir empréstimo
                 </button>
               )}
             </div>
-            {emCancelamento === emprestimo.id ? (
+            {emExclusao === emprestimo.id ? (
               <form onSubmit={(e) => aoConfirmar(e, emprestimo)} className="mt-3 space-y-2 border-t border-slate-200 pt-3">
                 <p className="text-xs text-slate-600">
                   Use só para empréstimo registrado por engano. Livro que o aluno levou e trouxe de volta entra em "Registrar Devolução".
                 </p>
-                <label htmlFor="motivo-do-cancelamento" className="block text-xs font-semibold text-slate-700">
-                  Motivo do cancelamento
+                <label htmlFor="motivo-da-exclusao" className="block text-xs font-semibold text-slate-700">
+                  Motivo da exclusão
                 </label>
                 <input
-                  id="motivo-do-cancelamento"
+                  id="motivo-da-exclusao"
                   type="text"
                   required
                   maxLength={200}
@@ -107,14 +107,14 @@ export function EmprestimosAtivosDoAluno({ emprestimos, isReloading, onReload }:
                 <div className="flex gap-2">
                   <button
                     type="submit"
-                    disabled={cancelarEmprestimo.isPending || isReloading || motivo.trim() === ""}
+                    disabled={excluirEmprestimo.isPending || isReloading || motivo.trim() === ""}
                     className="rounded bg-rose-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-900 disabled:opacity-60"
                   >
-                    {cancelarEmprestimo.isPending ? "Cancelando..." : "Confirmar cancelamento"}
+                    {excluirEmprestimo.isPending ? "Excluindo..." : "Confirmar exclusão"}
                   </button>
                   <button
                     type="button"
-                    disabled={cancelarEmprestimo.isPending}
+                    disabled={excluirEmprestimo.isPending}
                     onClick={() => escolher(null)}
                     className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                   >

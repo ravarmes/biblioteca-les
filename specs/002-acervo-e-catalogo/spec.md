@@ -7,12 +7,12 @@
 
 ## Cenários de uso e critérios de aceite *(obrigatório)*
 
-### História 1 — Cadastrar e atualizar obras bibliográficas no catálogo (Prioridade: P1)
+### História 1 — Incluir e alterar obras bibliográficas no catálogo (Prioridade: P1)
 
 **Ator**: Bibliotecária (`bibliotecaria`)
 **Fluxo principal (Cockpit)**:
 1. A bibliotecária acessa o formulário de nova obra e informa título, autores (ao menos um), assunto e ISBN opcional.
-2. O endpoint valida o corpo com esquema estrito (`CatalogarObraRequest`) e envia ao Mediador.
+2. O endpoint valida o corpo com esquema estrito (`IncluirObraRequest`) e envia ao Mediador.
 3. O agregado `Obra` normaliza os espaços nas pontas de título, assunto e autores, valida e normaliza o ISBN (ISBN-10 ou ISBN-13 com dígito verificador válido), e cria o registro com `versao = 1`.
 4. O handler persiste em `acervo.obras` (role `mod_acervo`) e grava `obra.catalogada` em `auditoria.eventos` na mesma transação.
 5. Para correção posterior (`PATCH /api/v1/acervo/obras/{obraId}`), exige a `versao` atual, aplica somente os campos modificados, incrementa `versao` em +1 e audita `obra.atualizada` com `changes { campo: { antes, depois } }`.
@@ -36,7 +36,7 @@
 
 ---
 
-### História 2 — Consultar obras no catálogo e expor fachada do Acervo (Prioridade: P1)
+### História 2 — Visualizar obras no catálogo e expor fachada do Acervo (Prioridade: P1)
 
 **Ator**: Aluno (`aluno`), Bibliotecária (`bibliotecaria`) e módulo Circulação (`AcervoFacade`)
 **Fluxo principal (Cockpit)**:

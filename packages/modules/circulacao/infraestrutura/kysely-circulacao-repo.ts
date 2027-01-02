@@ -3,7 +3,7 @@ import type { SituacaoDaMulta, SituacaoDaReserva, SituacaoDoEmprestimo, Situacao
 import { decodeCursor, newUuidV7, type PageResult, ProblemError, toPage, typed } from "@biblioteca/core";
 import { type Kysely, sql } from "kysely";
 import { Aluno, type AlunoDaSecretaria, type AlunoProps } from "../dominio/aluno.ts";
-import type { Cancelamento, EmprestimoProps } from "../dominio/emprestimo.ts";
+import type { EmprestimoProps, Exclusao } from "../dominio/emprestimo.ts";
 import type { ExemplarProps } from "../dominio/exemplar.ts";
 import type { MultaProps } from "../dominio/multa.ts";
 import { CodigoDeBarras, Dinheiro, Email, Matricula } from "../dominio/objetos-de-valor.ts";
@@ -485,14 +485,14 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
     return res.rows.map(mapearEmprestimo);
   }
 
-  async registrarCancelamentoDeEmprestimo(cancelamento: Cancelamento): Promise<void> {
+  async registrarExclusaoDeEmprestimo(exclusao: Exclusao): Promise<void> {
     await sql`
-      INSERT INTO circulacao.cancelamentos_de_emprestimo (emprestimo_id, motivo, cancelado_por, cancelado_em)
+      INSERT INTO circulacao.exclusoes_de_emprestimo (emprestimo_id, motivo, excluido_por, excluido_em)
       VALUES (
-        ${cancelamento.emprestimoId}::uuid,
-        ${cancelamento.motivo},
-        ${cancelamento.canceladoPor}::uuid,
-        ${cancelamento.canceladoEm}::timestamptz
+        ${exclusao.emprestimoId}::uuid,
+        ${exclusao.motivo},
+        ${exclusao.excluidoPor}::uuid,
+        ${exclusao.excluidoEm}::timestamptz
       )
     `.execute(this.#trx);
   }
@@ -701,7 +701,7 @@ export class KyselyCirculacaoRepository implements CirculacaoRepository {
   }
 
   async contarEmprestimosPorObra(filtro: FiltroDeEmprestimosPorObra): Promise<EmprestimosDaObra[]> {
-    const porSituacao = filtro.situacao ? sql`e.situacao = ${filtro.situacao}` : sql`e.situacao <> 'cancelado'`;
+    const porSituacao = filtro.situacao ? sql`e.situacao = ${filtro.situacao}` : sql`e.situacao <> 'excluido'`;
     // As datas do empréstimo são texto `AAAA-MM-DD`: a comparação de texto é a do calendário.
     const res = await sql<Omit<EmprestimosDaObra, "multasCentavos"> & { readonly multasCentavos: string | number }>`
       SELECT

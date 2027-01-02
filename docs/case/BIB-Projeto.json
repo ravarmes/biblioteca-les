@@ -92,7 +92,7 @@
         "requirements": [
           {
             "id": "RF01",
-            "name": "Consultar situação do aluno",
+            "name": "Visualizar Aluno",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Mostrar os empréstimos ativos, com prazos e renovações, as reservas e as multas de um aluno. O aluno vê só os dele.",
             "subConcept": "Aluno",
@@ -105,7 +105,7 @@
           },
           {
             "id": "RF02",
-            "name": "Consultar obras",
+            "name": "Visualizar Obra",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis.",
             "subConcept": "Obra",
@@ -118,7 +118,7 @@
           },
           {
             "id": "RF03",
-            "name": "Alterar obra",
+            "name": "Alterar Obra",
             "actor": "Bibliotecária",
             "purpose": "Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada.",
             "subConcept": "Obra",
@@ -131,7 +131,7 @@
           },
           {
             "id": "RF04",
-            "name": "Cadastrar exemplar",
+            "name": "Incluir Exemplar",
             "actor": "Bibliotecária",
             "purpose": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
             "subConcept": "Exemplar",
@@ -147,7 +147,7 @@
           },
           {
             "id": "RF05",
-            "name": "Consultar exemplares",
+            "name": "Visualizar Exemplar",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Listar os exemplares, com filtro por obra e por situação, e ver os dados de um deles.",
             "subConcept": "Exemplar",
@@ -157,7 +157,7 @@
           },
           {
             "id": "RF06",
-            "name": "Dar baixa em exemplar",
+            "name": "Excluir Exemplar",
             "actor": "Bibliotecária",
             "purpose": "Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado.",
             "subConcept": "Exemplar",
@@ -269,7 +269,7 @@
         "requirements": [
           {
             "id": "RF07",
-            "name": "Emprestar exemplar",
+            "name": "Incluir Empréstimo",
             "actor": "Bibliotecária",
             "purpose": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
             "subConcept": "Empréstimo",
@@ -290,7 +290,7 @@
           },
           {
             "id": "RF08",
-            "name": "Renovar empréstimo",
+            "name": "Renovar Empréstimo",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Estender o prazo de um empréstimo ativo.",
             "subConcept": "Empréstimo",
@@ -308,9 +308,9 @@
           },
           {
             "id": "RF09",
-            "name": "Cancelar empréstimo",
+            "name": "Excluir Empréstimo",
             "actor": "Bibliotecária",
-            "purpose": "Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê.",
+            "purpose": "Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem excluiu, quando e por quê.",
             "subConcept": "Empréstimo",
             "linkedUseCaseIds": [
               "DCU16"
@@ -324,7 +324,7 @@
           },
           {
             "id": "RF10",
-            "name": "Reservar obra",
+            "name": "Incluir Reserva",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
             "subConcept": "Reserva",
@@ -359,7 +359,7 @@
           },
           {
             "id": "RF12",
-            "name": "Cancelar reserva",
+            "name": "Cancelar Reserva",
             "actor": "Aluno, Bibliotecária",
             "purpose": "Tirar da fila o aluno que desistiu da obra e passar adiante o exemplar que estava separado para ele. O aluno cancela só as dele.",
             "subConcept": "Reserva",
@@ -375,7 +375,7 @@
           },
           {
             "id": "RF13",
-            "name": "Expirar reserva",
+            "name": "Expirar Reserva",
             "actor": "Bibliotecária",
             "purpose": "Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.",
             "subConcept": "Reserva",
@@ -391,7 +391,7 @@
           },
           {
             "id": "RF14",
-            "name": "Devolver exemplar",
+            "name": "Incluir Devolução",
             "actor": "Bibliotecária",
             "purpose": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
             "subConcept": "Devolução",
@@ -409,7 +409,7 @@
           },
           {
             "id": "RF15",
-            "name": "Quitar multa",
+            "name": "Quitar Multa",
             "actor": "Bibliotecária",
             "purpose": "Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.",
             "subConcept": "Multa",
@@ -441,7 +441,7 @@
           },
           {
             "id": "RF17",
-            "name": "Abrir pedido de compra",
+            "name": "Incluir Pedido de Compra",
             "actor": "Bibliotecária",
             "purpose": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
             "subConcept": "Aquisição de exemplares",
@@ -492,7 +492,7 @@
           },
           {
             "id": "RF20",
-            "name": "Cancelar pedido de compra",
+            "name": "Cancelar Pedido de Compra",
             "actor": "Bibliotecária",
             "purpose": "Desistir de um pedido do qual nada chegou.",
             "subConcept": "Aquisição de exemplares",
@@ -524,7 +524,7 @@
           },
           {
             "id": "RF22",
-            "name": "Consultar pedidos de compra",
+            "name": "Visualizar Pedido de Compra",
             "actor": "Bibliotecária",
             "purpose": "Listar os pedidos de compra, com filtro por situação, e ver em um deles o que já chegou e quanto falta de cada item.",
             "subConcept": "Aquisição de exemplares",
@@ -551,7 +551,7 @@
           },
           {
             "id": "RF24",
-            "name": "Consultar avisos enviados",
+            "name": "Visualizar Aviso",
             "actor": "Bibliotecária, Aluno",
             "purpose": "Mostrar os avisos enviados. O aluno vê só os dele.",
             "subConcept": "Aviso",
@@ -561,7 +561,7 @@
           },
           {
             "id": "RF25",
-            "name": "Catalogar obra",
+            "name": "Incluir Obra",
             "actor": "Bibliotecária",
             "purpose": "Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN.",
             "subConcept": "Catalogação de obras",
@@ -1354,7 +1354,7 @@
     {
       "id": "DCU01",
       "code": "UC01",
-      "name": "Emprestar exemplar",
+      "name": "Incluir Empréstimo",
       "summary": "Registrar no balcão a saída de um exemplar para o aluno, com a data prevista de devolução.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -1531,7 +1531,7 @@
     {
       "id": "DCU02",
       "code": "UC02",
-      "name": "Reservar obra",
+      "name": "Incluir Reserva",
       "summary": "Pôr o aluno no fim da fila de uma obra que não tem exemplar disponível. Cada aluno tem no máximo uma reserva ativa por obra.",
       "primaryActor": "Aluno",
       "secondaryActor": "Bibliotecária",
@@ -1663,7 +1663,7 @@
     {
       "id": "DCU03",
       "code": "UC03",
-      "name": "Devolver exemplar",
+      "name": "Incluir Devolução",
       "summary": "Registrar a volta do exemplar, encerrar o empréstimo, gerar a multa se houver atraso e atender a fila de reserva.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -1792,7 +1792,7 @@
     {
       "id": "DCU04",
       "code": "UC04",
-      "name": "Quitar multa",
+      "name": "Quitar Multa",
       "summary": "Registrar o pagamento de uma multa. Quitadas todas, o aluno volta a pegar emprestado e a renovar.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -1872,7 +1872,7 @@
     {
       "id": "DCU05",
       "code": "UC05",
-      "name": "Abrir pedido de compra",
+      "name": "Incluir Pedido de Compra",
       "summary": "Registrar o que comprar de um fornecedor, com a quantidade e o preço de cada obra e o total calculado.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -1916,7 +1916,7 @@
           "steps": [
             {
               "stepNumber": 1,
-              "action": "A bibliotecária cataloga a obra no caso de uso Catalogar obra, e o fluxo volta ao passo 2 (RN-09)."
+              "action": "A bibliotecária cataloga a obra no caso de uso Incluir Obra, e o fluxo volta ao passo 2 (RN-09)."
             }
           ]
         },
@@ -2070,7 +2070,7 @@
     {
       "id": "DCU07",
       "code": "UC07",
-      "name": "Catalogar obra",
+      "name": "Incluir Obra",
       "summary": "Registrar um título novo no catálogo. Dois títulos não repetem o mesmo ISBN.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -2298,7 +2298,7 @@
     {
       "id": "DCU09",
       "code": "UC09",
-      "name": "Renovar empréstimo",
+      "name": "Renovar Empréstimo",
       "summary": "Estender o prazo de um empréstimo ativo.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -2452,7 +2452,7 @@
             },
             {
               "stepNumber": 2,
-              "action": "A bibliotecária segue para o caso de uso Expirar reserva."
+              "action": "A bibliotecária segue para o caso de uso Expirar Reserva."
             }
           ]
         },
@@ -2530,7 +2530,7 @@
     {
       "id": "DCU11",
       "code": "UC11",
-      "name": "Expirar reserva",
+      "name": "Expirar Reserva",
       "summary": "Encerrar a reserva que ninguém retirou no prazo e passar o exemplar ao próximo da fila ou deixá-lo disponível.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -2691,7 +2691,7 @@
     {
       "id": "DCU13",
       "code": "UC13",
-      "name": "Cancelar pedido de compra",
+      "name": "Cancelar Pedido de Compra",
       "summary": "Desistir de um pedido do qual nada chegou.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -2925,8 +2925,8 @@
     {
       "id": "DCU16",
       "code": "UC16",
-      "name": "Cancelar empréstimo",
-      "summary": "Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem cancelou, quando e por quê.",
+      "name": "Excluir Empréstimo",
+      "summary": "Desfazer um empréstimo registrado por engano. O exemplar volta, não há multa, e o registro continua no histórico, com quem excluiu, quando e por quê.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
       "actors": [
@@ -2938,14 +2938,14 @@
         "O empréstimo foi registrado por engano, e o exemplar está com a biblioteca."
       ],
       "postConditions": [
-        "O empréstimo está cancelado, com quem cancelou, quando e o motivo.",
+        "O empréstimo está excluído, com quem excluiu, quando e o motivo.",
         "O exemplar está disponível, ou separado para o primeiro da fila.",
         "Nenhuma multa foi gerada."
       ],
       "mainFlow": [
         {
           "stepNumber": 1,
-          "action": "A bibliotecária localiza o empréstimo na situação do aluno e pede o cancelamento."
+          "action": "A bibliotecária localiza o empréstimo na situação do aluno e pede a exclusão."
         },
         {
           "stepNumber": 2,
@@ -2953,7 +2953,7 @@
         },
         {
           "stepNumber": 3,
-          "action": "O sistema marca o empréstimo como cancelado e guarda quem cancelou, quando e por quê."
+          "action": "O sistema marca o empréstimo como excluído e guarda quem excluiu, quando e por quê."
         },
         {
           "stepNumber": 4,
@@ -2969,11 +2969,11 @@
           "id": "DCU16-3a",
           "code": "3a",
           "refStepNumber": 3,
-          "title": "Empréstimo já devolvido ou já cancelado",
+          "title": "Empréstimo já devolvido ou já excluído",
           "steps": [
             {
               "stepNumber": 1,
-              "action": "O sistema recusa o cancelamento e informa que o empréstimo não está ativo."
+              "action": "O sistema recusa a exclusão e informa que o empréstimo não está ativo."
             }
           ]
         },
@@ -2999,38 +2999,38 @@
           "number": 1,
           "origin": "main",
           "given": "um empréstimo ativo registrado para o aluno errado, de uma obra sem fila",
-          "when": "a bibliotecária o cancela com o motivo",
-          "then": "ele fica cancelado e o exemplar volta a disponível",
+          "when": "a bibliotecária o exclui com o motivo",
+          "then": "ele fica excluído e o exemplar volta a disponível",
           "rules": "RN-07"
         },
         {
           "number": 2,
           "origin": "rule",
-          "given": "um empréstimo cancelado",
+          "given": "um empréstimo excluído",
           "when": "a bibliotecária consulta o histórico",
-          "then": "o registro continua lá, com quem cancelou, quando e o motivo",
+          "then": "o registro continua lá, com quem excluiu, quando e o motivo",
           "rules": ""
         },
         {
           "number": 3,
           "origin": "DCU16-4a",
           "given": "uma obra com fila",
-          "when": "o empréstimo dela é cancelado",
+          "when": "o empréstimo dela é excluído",
           "then": "o exemplar fica reservado para o primeiro da fila por 3 dias, e ele é avisado",
           "rules": "RN-07"
         },
         {
           "number": 4,
           "origin": "DCU16-3a",
-          "given": "um empréstimo já devolvido ou já cancelado",
-          "when": "a bibliotecária tenta cancelá-lo",
-          "then": "o cancelamento é recusado, e nada muda",
+          "given": "um empréstimo já devolvido ou já excluído",
+          "when": "a bibliotecária tenta excluí-lo",
+          "then": "a exclusão é recusada, e nada muda",
           "rules": ""
         },
         {
           "number": 5,
           "origin": "rule",
-          "given": "um cancelamento sem o motivo",
+          "given": "uma exclusão sem o motivo",
           "when": "a bibliotecária confirma",
           "then": "o sistema aponta o campo, e nada muda",
           "rules": ""
@@ -3039,7 +3039,7 @@
           "number": 6,
           "origin": "rule",
           "given": "um empréstimo vencido",
-          "when": "a bibliotecária o cancela",
+          "when": "a bibliotecária o exclui",
           "then": "nenhuma multa é gerada",
           "rules": ""
         },
@@ -3047,7 +3047,7 @@
           "number": 7,
           "origin": "rule",
           "given": "um aluno com 3 empréstimos ativos",
-          "when": "um deles é cancelado",
+          "when": "um deles é excluído",
           "then": "ele pode pegar outro exemplar",
           "rules": "RN-02"
         },
@@ -3055,7 +3055,7 @@
           "number": 8,
           "origin": "rule",
           "given": "um aluno",
-          "when": "ele tenta cancelar um empréstimo, mesmo o dele",
+          "when": "ele tenta excluir um empréstimo, mesmo o dele",
           "then": "o acesso é negado",
           "rules": ""
         },
@@ -3063,15 +3063,15 @@
           "number": 9,
           "origin": "rule",
           "given": "um empréstimo que mudou depois de aparecer na tela",
-          "when": "a bibliotecária tenta cancelá-lo",
-          "then": "o cancelamento é recusado, e a tela pede para recarregar os dados",
+          "when": "a bibliotecária tenta excluí-lo",
+          "then": "a exclusão é recusada, e a tela pede para recarregar os dados",
           "rules": ""
         },
         {
           "number": 10,
           "origin": "main",
           "given": "a situação do aluno na tela do balcão",
-          "when": "a bibliotecária cancela um empréstimo",
+          "when": "a bibliotecária exclui um empréstimo",
           "then": "a tela pede o motivo antes de confirmar, e o empréstimo sai da lista",
           "rules": ""
         }
@@ -3083,7 +3083,7 @@
     {
       "id": "DCU17",
       "code": "UC17",
-      "name": "Cadastrar exemplar",
+      "name": "Incluir Exemplar",
       "summary": "Registrar uma cópia nova de uma obra já catalogada, como uma doação, pelo código de barras.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -3173,7 +3173,7 @@
     {
       "id": "DCU18",
       "code": "UC18",
-      "name": "Consultar situação do aluno",
+      "name": "Visualizar Aluno",
       "summary": "Mostrar os empréstimos ativos, com prazos e renovações, as reservas e as multas de um aluno. O aluno vê só os dele.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -3257,7 +3257,7 @@
     {
       "id": "DCU19",
       "code": "UC19",
-      "name": "Consultar obras",
+      "name": "Visualizar Obra",
       "summary": "Encontrar obras por título, autor, assunto ou ISBN, ver os dados de uma delas e saber quantos exemplares estão disponíveis.",
       "primaryActor": "Aluno",
       "secondaryActor": "Bibliotecária",
@@ -3311,7 +3311,7 @@
           "steps": [
             {
               "stepNumber": 1,
-              "action": "O sistema oferece o caso de uso Reservar obra."
+              "action": "O sistema oferece o caso de uso Incluir Reserva."
             }
           ]
         }
@@ -3365,7 +3365,7 @@
     {
       "id": "DCU20",
       "code": "UC20",
-      "name": "Consultar pedidos de compra",
+      "name": "Visualizar Pedido de Compra",
       "summary": "Listar os pedidos de compra, com filtro por situação, e ver em um deles o que já chegou e quanto falta de cada item.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -3451,7 +3451,7 @@
     {
       "id": "DCU21",
       "code": "UC21",
-      "name": "Consultar avisos enviados",
+      "name": "Visualizar Aviso",
       "summary": "Mostrar os avisos enviados. O aluno vê só os dele.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -3601,7 +3601,7 @@
     {
       "id": "DCU23",
       "code": "UC23",
-      "name": "Dar baixa em exemplar",
+      "name": "Excluir Exemplar",
       "summary": "Tirar do acervo um exemplar perdido ou estragado. Só exemplar disponível pode ser baixado.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -3683,7 +3683,7 @@
     {
       "id": "DCU24",
       "code": "UC24",
-      "name": "Consultar exemplares",
+      "name": "Visualizar Exemplar",
       "summary": "Listar os exemplares, com filtro por obra e por situação, e ver os dados de um deles.",
       "primaryActor": "Bibliotecária",
       "secondaryActor": "Aluno",
@@ -3771,7 +3771,7 @@
     {
       "id": "DCU25",
       "code": "UC25",
-      "name": "Alterar obra",
+      "name": "Alterar Obra",
       "summary": "Corrigir o título, os autores, o assunto ou o ISBN de uma obra catalogada.",
       "primaryActor": "Bibliotecária",
       "actors": [
@@ -3885,7 +3885,7 @@
     {
       "id": "DCU26",
       "code": "UC26",
-      "name": "Cancelar reserva",
+      "name": "Cancelar Reserva",
       "summary": "Tirar da fila o aluno que desistiu da obra e passar adiante o exemplar que estava separado para ele. O aluno cancela só as dele.",
       "primaryActor": "Aluno",
       "secondaryActor": "Bibliotecária",
@@ -4209,7 +4209,7 @@
         {
           "number": 2,
           "origin": "rule",
-          "given": "um empréstimo cancelado, registrado por engano",
+          "given": "um empréstimo excluído, registrado por engano",
           "when": "ela pede o relatório, com ou sem filtro",
           "then": "ele não é contado",
           "rules": ""
@@ -4399,7 +4399,7 @@
         "y": 60,
         "width": 220,
         "height": 46,
-        "label": "Consultar obras",
+        "label": "Visualizar Obra",
         "linkedEntityId": "DCU19"
       },
       {
@@ -4409,7 +4409,7 @@
         "y": 120,
         "width": 220,
         "height": 46,
-        "label": "Consultar avisos enviados",
+        "label": "Visualizar Aviso",
         "linkedEntityId": "DCU21"
       },
       {
@@ -4419,7 +4419,7 @@
         "y": 180,
         "width": 220,
         "height": 46,
-        "label": "Reservar obra",
+        "label": "Incluir Reserva",
         "linkedEntityId": "DCU02"
       },
       {
@@ -4429,7 +4429,7 @@
         "y": 240,
         "width": 220,
         "height": 46,
-        "label": "Renovar empréstimo",
+        "label": "Renovar Empréstimo",
         "linkedEntityId": "DCU09"
       },
       {
@@ -4439,7 +4439,7 @@
         "y": 300,
         "width": 220,
         "height": 46,
-        "label": "Consultar situação do aluno",
+        "label": "Visualizar Aluno",
         "linkedEntityId": "DCU18"
       },
       {
@@ -4449,7 +4449,7 @@
         "y": 360,
         "width": 220,
         "height": 46,
-        "label": "Consultar exemplares",
+        "label": "Visualizar Exemplar",
         "linkedEntityId": "DCU24"
       },
       {
@@ -4459,7 +4459,7 @@
         "y": 420,
         "width": 220,
         "height": 46,
-        "label": "Cancelar reserva",
+        "label": "Cancelar Reserva",
         "linkedEntityId": "DCU26"
       },
       {
@@ -4469,7 +4469,7 @@
         "y": 480,
         "width": 220,
         "height": 46,
-        "label": "Cadastrar exemplar",
+        "label": "Incluir Exemplar",
         "linkedEntityId": "DCU17"
       },
       {
@@ -4479,7 +4479,7 @@
         "y": 540,
         "width": 220,
         "height": 46,
-        "label": "Cancelar empréstimo",
+        "label": "Excluir Empréstimo",
         "linkedEntityId": "DCU16"
       },
       {
@@ -4489,7 +4489,7 @@
         "y": 600,
         "width": 220,
         "height": 46,
-        "label": "Devolver exemplar",
+        "label": "Incluir Devolução",
         "linkedEntityId": "DCU03"
       },
       {
@@ -4499,7 +4499,7 @@
         "y": 660,
         "width": 220,
         "height": 46,
-        "label": "Expirar reserva",
+        "label": "Expirar Reserva",
         "linkedEntityId": "DCU11"
       },
       {
@@ -4519,7 +4519,7 @@
         "y": 780,
         "width": 220,
         "height": 46,
-        "label": "Emprestar exemplar",
+        "label": "Incluir Empréstimo",
         "linkedEntityId": "DCU01"
       },
       {
@@ -4539,7 +4539,7 @@
         "y": 900,
         "width": 220,
         "height": 46,
-        "label": "Quitar multa",
+        "label": "Quitar Multa",
         "linkedEntityId": "DCU04"
       },
       {
@@ -4559,7 +4559,7 @@
         "y": 1020,
         "width": 220,
         "height": 46,
-        "label": "Dar baixa em exemplar",
+        "label": "Excluir Exemplar",
         "linkedEntityId": "DCU23"
       },
       {
@@ -4599,7 +4599,7 @@
         "y": 1260,
         "width": 220,
         "height": 46,
-        "label": "Catalogar obra",
+        "label": "Incluir Obra",
         "linkedEntityId": "DCU07"
       },
       {
@@ -4609,7 +4609,7 @@
         "y": 1320,
         "width": 220,
         "height": 46,
-        "label": "Alterar obra",
+        "label": "Alterar Obra",
         "linkedEntityId": "DCU25"
       },
       {
@@ -4619,7 +4619,7 @@
         "y": 1380,
         "width": 220,
         "height": 46,
-        "label": "Abrir pedido de compra",
+        "label": "Incluir Pedido de Compra",
         "linkedEntityId": "DCU05"
       },
       {
@@ -4639,7 +4639,7 @@
         "y": 1500,
         "width": 220,
         "height": 46,
-        "label": "Cancelar pedido de compra",
+        "label": "Cancelar Pedido de Compra",
         "linkedEntityId": "DCU13"
       },
       {
@@ -4659,7 +4659,7 @@
         "y": 1620,
         "width": 220,
         "height": 46,
-        "label": "Consultar pedidos de compra",
+        "label": "Visualizar Pedido de Compra",
         "linkedEntityId": "DCU20"
       },
       {
@@ -5165,40 +5165,40 @@
           {
             "id": "Emprestimo-m3",
             "visibility": "+",
-            "name": "cancelar",
+            "name": "excluir",
             "parameters": "motivo: String",
-            "returnType": "Cancelamento"
+            "returnType": "Exclusao"
           }
         ]
       },
       {
-        "id": "classe-Cancelamento",
+        "id": "classe-Exclusao",
         "type": "uml_class",
         "x": 1060,
         "y": 20,
         "width": 200,
         "height": 90,
-        "label": "Cancelamento",
+        "label": "Exclusao",
         "context": "Circulação",
         "category": "value object",
         "aggregateId": "classe-Aluno",
         "attributes": [
           {
-            "id": "Cancelamento-a1",
+            "id": "Exclusao-a1",
             "visibility": "-",
             "name": "motivo",
             "type": "String"
           },
           {
-            "id": "Cancelamento-a2",
+            "id": "Exclusao-a2",
             "visibility": "-",
-            "name": "canceladoPor",
+            "name": "excluidoPor",
             "type": "String"
           },
           {
-            "id": "Cancelamento-a3",
+            "id": "Exclusao-a3",
             "visibility": "-",
-            "name": "canceladoEm",
+            "name": "excluidoEm",
             "type": "Date"
           }
         ],
@@ -5917,7 +5917,7 @@
       {
         "id": "associacao-4",
         "sourceNodeId": "classe-Emprestimo",
-        "targetNodeId": "classe-Cancelamento",
+        "targetNodeId": "classe-Exclusao",
         "type": "association",
         "sourceMultiplicity": "1",
         "targetMultiplicity": "0..1"
@@ -6229,7 +6229,7 @@
     },
     {
       "id": "11",
-      "name": "Circulação · Emprestar exemplar",
+      "name": "Circulação · Incluir Empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6258,7 +6258,7 @@
     },
     {
       "id": "12",
-      "name": "Circulação · Devolver exemplar",
+      "name": "Circulação · Incluir Devolução",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6287,7 +6287,7 @@
     },
     {
       "id": "13",
-      "name": "Circulação · Reservar obra",
+      "name": "Circulação · Incluir Reserva",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6316,7 +6316,7 @@
     },
     {
       "id": "14",
-      "name": "Acervo · Catalogar obra",
+      "name": "Acervo · Incluir Obra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -6345,7 +6345,7 @@
     },
     {
       "id": "15",
-      "name": "Aquisição · Abrir pedido de compra",
+      "name": "Aquisição · Incluir Pedido de Compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -6432,7 +6432,7 @@
     },
     {
       "id": "18",
-      "name": "Acervo · Alterar obra",
+      "name": "Acervo · Alterar Obra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -6490,7 +6490,7 @@
     },
     {
       "id": "20",
-      "name": "Circulação · Consultar situação do aluno",
+      "name": "Circulação · Visualizar Aluno",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6519,7 +6519,7 @@
     },
     {
       "id": "21",
-      "name": "Circulação · Cancelar empréstimo",
+      "name": "Circulação · Excluir Empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6548,7 +6548,7 @@
     },
     {
       "id": "22",
-      "name": "Circulação · Quitar multa",
+      "name": "Circulação · Quitar Multa",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6577,7 +6577,7 @@
     },
     {
       "id": "23",
-      "name": "Circulação · Renovar empréstimo",
+      "name": "Circulação · Renovar Empréstimo",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6635,7 +6635,7 @@
     },
     {
       "id": "25",
-      "name": "Circulação · Cadastrar exemplar",
+      "name": "Circulação · Incluir Exemplar",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6664,7 +6664,7 @@
     },
     {
       "id": "26",
-      "name": "Circulação · Consultar exemplares",
+      "name": "Circulação · Visualizar Exemplar",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6693,7 +6693,7 @@
     },
     {
       "id": "27",
-      "name": "Circulação · Expirar reserva",
+      "name": "Circulação · Expirar Reserva",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6722,7 +6722,7 @@
     },
     {
       "id": "28",
-      "name": "Circulação · Cancelar reserva",
+      "name": "Circulação · Cancelar Reserva",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6780,7 +6780,7 @@
     },
     {
       "id": "30",
-      "name": "Circulação · Dar baixa em exemplar",
+      "name": "Circulação · Excluir Exemplar",
       "assignedResourceIds": [
         "res-1798413041627"
       ],
@@ -6867,7 +6867,7 @@
     },
     {
       "id": "33",
-      "name": "Acervo · Consultar obras",
+      "name": "Acervo · Visualizar Obra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -6896,7 +6896,7 @@
     },
     {
       "id": "34",
-      "name": "Aquisição · Consultar pedidos de compra",
+      "name": "Aquisição · Visualizar Pedido de Compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -6925,7 +6925,7 @@
     },
     {
       "id": "35",
-      "name": "Aquisição · Cancelar pedido de compra",
+      "name": "Aquisição · Cancelar Pedido de Compra",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -7012,7 +7012,7 @@
     },
     {
       "id": "38",
-      "name": "Avisos · Consultar avisos enviados",
+      "name": "Avisos · Visualizar Aviso",
       "assignedResourceIds": [
         "res-1798413042393"
       ],
@@ -7463,7 +7463,7 @@
         "term": "Devolução",
         "context": "Circulação",
         "meaning": "A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa.",
-        "codeName": "devolverExemplar",
+        "codeName": "incluirDevolucao",
         "forbidden": "entrega, baixa"
       },
       {
@@ -7494,8 +7494,8 @@
         "id": "termo-10",
         "term": "Catalogação de obras",
         "context": "Acervo",
-        "meaning": "O registro de um título novo no catálogo, antes de existir exemplar dele.",
-        "codeName": "catalogarObra",
+        "meaning": "O registro de um título novo no catálogo, antes de existir exemplar dele. No sistema, é incluir uma obra.",
+        "codeName": "incluirObra",
         "forbidden": "cadastro de livro"
       },
       {
@@ -7516,10 +7516,10 @@
       },
       {
         "id": "termo-13",
-        "term": "Emprestar exemplar",
+        "term": "Emprestar",
         "context": "Circulação",
-        "meaning": "Entregar um exemplar ao aluno, com prazo.",
-        "codeName": "emprestarExemplar"
+        "meaning": "Entregar um exemplar ao aluno, com prazo. No sistema, é incluir um empréstimo.",
+        "codeName": "incluirEmprestimo"
       },
       {
         "id": "termo-14",
@@ -7532,17 +7532,17 @@
         "id": "termo-15",
         "term": "Dar baixa",
         "context": "Circulação",
-        "meaning": "Tirar do acervo um exemplar perdido ou estragado. Não é devolver.",
-        "codeName": "darBaixaEmExemplar",
+        "meaning": "Tirar do acervo um exemplar perdido ou estragado. No sistema, é excluir o exemplar. Não é devolver.",
+        "codeName": "excluirExemplar",
         "forbidden": "retirar"
       },
       {
         "id": "termo-16",
-        "term": "Cancelar empréstimo",
+        "term": "Excluir empréstimo",
         "context": "Circulação",
         "meaning": "Desfazer um empréstimo registrado por engano. Não é devolver.",
-        "codeName": "cancelarEmprestimo",
-        "forbidden": "estornar"
+        "codeName": "excluirEmprestimo",
+        "forbidden": "cancelar, estornar"
       },
       {
         "id": "termo-17",
@@ -7632,7 +7632,7 @@
             "id": "transicao-1-4",
             "from": "estado-1-2",
             "to": "estado-1-1",
-            "event": "devolver ou cancelar o empréstimo",
+            "event": "devolver ou excluir o empréstimo",
             "condition": "sem fila de reserva",
             "rules": "RN-07"
           },
@@ -7640,7 +7640,7 @@
             "id": "transicao-1-5",
             "from": "estado-1-2",
             "to": "estado-1-3",
-            "event": "devolver ou cancelar o empréstimo",
+            "event": "devolver ou excluir o empréstimo",
             "condition": "com fila de reserva",
             "rules": "RN-07"
           },
@@ -8572,45 +8572,6 @@
       {
         "schema": "circulacao",
         "context": "Circulação",
-        "name": "cancelamentos_de_emprestimo",
-        "columns": [
-          {
-            "name": "emprestimo_id",
-            "type": "uuid",
-            "required": true,
-            "primaryKey": true,
-            "references": {
-              "schema": "circulacao",
-              "table": "emprestimos",
-              "constraint": "cancelamentos_de_emprestimo_emprestimo_id_fkey",
-              "unique": true
-            }
-          },
-          {
-            "name": "motivo",
-            "type": "text",
-            "required": true
-          },
-          {
-            "name": "cancelado_por",
-            "type": "uuid",
-            "required": true
-          },
-          {
-            "name": "cancelado_em",
-            "type": "timestamptz",
-            "required": true
-          }
-        ],
-        "rules": [
-          {
-            "text": "char_length(motivo) >= 1 AND char_length(motivo) <= 200"
-          }
-        ]
-      },
-      {
-        "schema": "circulacao",
-        "context": "Circulação",
         "name": "emprestimos",
         "columns": [
           {
@@ -8693,7 +8654,46 @@
             "text": "exemplar_id não se repete, quando situacao = 'ativo'"
           },
           {
-            "text": "situacao IN ('ativo', 'devolvido', 'cancelado')"
+            "text": "situacao IN ('ativo', 'devolvido', 'excluido')"
+          }
+        ]
+      },
+      {
+        "schema": "circulacao",
+        "context": "Circulação",
+        "name": "exclusoes_de_emprestimo",
+        "columns": [
+          {
+            "name": "emprestimo_id",
+            "type": "uuid",
+            "required": true,
+            "primaryKey": true,
+            "references": {
+              "schema": "circulacao",
+              "table": "emprestimos",
+              "constraint": "exclusoes_de_emprestimo_emprestimo_id_fkey",
+              "unique": true
+            }
+          },
+          {
+            "name": "motivo",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "excluido_por",
+            "type": "uuid",
+            "required": true
+          },
+          {
+            "name": "excluido_em",
+            "type": "timestamptz",
+            "required": true
+          }
+        ],
+        "rules": [
+          {
+            "text": "char_length(motivo) >= 1 AND char_length(motivo) <= 200"
           }
         ]
       },

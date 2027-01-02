@@ -76,17 +76,17 @@ Sistemas externos:
 | Exemplar | Circulação | A cópia física de uma obra, com um código de barras só dela. É o que sai da biblioteca. | `Exemplar` | livro, cópia, volume |
 | Empréstimo | Circulação | O período em que um exemplar está com um aluno, da saída até a devolução. | `Emprestimo` | locação, saída |
 | Reserva | Circulação | O lugar de um aluno na fila de uma obra sem exemplar disponível. | `Reserva` | fila, espera |
-| Devolução | Circulação | A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa. | `devolverExemplar` | entrega, baixa |
+| Devolução | Circulação | A volta do exemplar ao balcão: encerra o empréstimo e pode gerar multa. | `incluirDevolucao` | entrega, baixa |
 | Multa | Circulação | O valor que o aluno deve por devolver com atraso. | `Multa` | taxa, débito |
 | Aquisição de exemplares | Aquisição | A compra de exemplares novos, do pedido ao fornecedor até a chegada da caixa. | `Pedido` | compra, encomenda |
 | Aviso | Avisos | O e-mail que diz ao aluno que o exemplar reservado o espera no balcão. | `Aviso` | notificação, alerta |
-| Catalogação de obras | Acervo | O registro de um título novo no catálogo, antes de existir exemplar dele. | `catalogarObra` | cadastro de livro |
+| Catalogação de obras | Acervo | O registro de um título novo no catálogo, antes de existir exemplar dele. No sistema, é incluir uma obra. | `incluirObra` | cadastro de livro |
 | Código de barras | Circulação | O número da etiqueta, que identifica o exemplar no balcão. | `CodigoDeBarras` | tombo |
 | Matrícula | Circulação | O número que identifica o aluno na universidade. | `Matricula` | RA |
-| Emprestar exemplar | Circulação | Entregar um exemplar ao aluno, com prazo. | `emprestarExemplar` | — |
+| Emprestar | Circulação | Entregar um exemplar ao aluno, com prazo. No sistema, é incluir um empréstimo. | `incluirEmprestimo` | — |
 | Retirar exemplar reservado | Circulação | O aluno leva o exemplar que estava separado para ele. | `retirarExemplarReservado` | — |
-| Dar baixa | Circulação | Tirar do acervo um exemplar perdido ou estragado. Não é devolver. | `darBaixaEmExemplar` | retirar |
-| Cancelar empréstimo | Circulação | Desfazer um empréstimo registrado por engano. Não é devolver. | `cancelarEmprestimo` | estornar |
+| Dar baixa | Circulação | Tirar do acervo um exemplar perdido ou estragado. No sistema, é excluir o exemplar. Não é devolver. | `excluirExemplar` | retirar |
+| Excluir empréstimo | Circulação | Desfazer um empréstimo registrado por engano. Não é devolver. | `excluirEmprestimo` | cancelar, estornar |
 | Cancelar reserva | Circulação | Desistir de uma reserva e perder o lugar na fila. Não é expirar, que é não vir buscar no prazo. | `cancelarReserva` | — |
 | Tabela de multa | Circulação | O valor cobrado por dia de atraso. | `TabelaDeMulta` | configuração |
 | ISBN | Acervo | O número que identifica a edição de uma obra. Obra antiga pode não ter. | `Isbn` | — |
@@ -107,8 +107,8 @@ stateDiagram-v2
   [*] --> disponivel : cadastrar exemplar [obra sem fila de reserva]
   [*] --> reservado : cadastrar exemplar [obra com fila de reserva] (RN-13)
   disponivel --> emprestado : emprestar [matrícula ativa, sem multa, menos de 3 empréstimos] (RN-01, RN-02, RN-06)
-  emprestado --> disponivel : devolver ou cancelar o empréstimo [sem fila de reserva] (RN-07)
-  emprestado --> reservado : devolver ou cancelar o empréstimo [com fila de reserva] (RN-07)
+  emprestado --> disponivel : devolver ou excluir o empréstimo [sem fila de reserva] (RN-07)
+  emprestado --> reservado : devolver ou excluir o empréstimo [com fila de reserva] (RN-07)
   reservado --> emprestado : retirar [aluno da vez, em até 3 dias] (RN-07)
   reservado --> disponivel : expirar ou cancelar a reserva [ninguém mais na fila] (RN-07)
   reservado --> reservado : expirar ou cancelar a reserva [passa ao próximo da fila] (RN-07)

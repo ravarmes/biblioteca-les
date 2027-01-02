@@ -1,11 +1,11 @@
-import type { DevolverExemplarResultadoDto } from "@biblioteca/contract";
+import type { IncluirDevolucaoResultadoDto } from "@biblioteca/contract";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblemError } from "../api/http.ts";
 import {
-  useDarBaixaEmExemplarMutation,
-  useDevolverExemplarMutation,
-  useEmprestarExemplarMutation,
+  useExcluirExemplarMutation,
+  useIncluirDevolucaoMutation,
+  useIncluirEmprestimoMutation,
   useExpirarReservaMutation,
   useListarExemplares,
   useQuitarMultaMutation,
@@ -24,12 +24,12 @@ export function BalcaoPage() {
   const [matriculaDoEmprestimo, setMatriculaDoEmprestimo] = useState("2026-0001");
   const [codigoDeBarrasDoEmprestimo, setCodigoDeBarrasDoEmprestimo] = useState("DDD-001");
   const [sucessoDoEmprestimo, setSucessoDoEmprestimo] = useState<string | null>(null);
-  const emprestar = useEmprestarExemplarMutation();
+  const emprestar = useIncluirEmprestimoMutation();
 
   // Devolução
   const [codigoDeBarrasDaDevolucao, setCodigoDeBarrasDaDevolucao] = useState("DDD-001");
-  const [resultadoDaDevolucao, setResultadoDaDevolucao] = useState<DevolverExemplarResultadoDto | null>(null);
-  const devolverExemplar = useDevolverExemplarMutation();
+  const [resultadoDaDevolucao, setResultadoDaDevolucao] = useState<IncluirDevolucaoResultadoDto | null>(null);
+  const incluirDevolucao = useIncluirDevolucaoMutation();
 
   // Consulta de aluno no balcão
   const [matriculaDaConsulta, setMatriculaDaConsulta] = useState("2026-0001");
@@ -41,7 +41,7 @@ export function BalcaoPage() {
 
   // Lista de exemplares
   const exemplares = useListarExemplares({ limit: 30 });
-  const darBaixaEmExemplar = useDarBaixaEmExemplarMutation();
+  const excluirExemplar = useExcluirExemplarMutation();
 
   function aoEmprestar(e: React.FormEvent) {
     e.preventDefault();
@@ -63,7 +63,7 @@ export function BalcaoPage() {
   function aoDevolver(e: React.FormEvent) {
     e.preventDefault();
     setResultadoDaDevolucao(null);
-    devolverExemplar.mutate(codigoDeBarrasDaDevolucao, {
+    incluirDevolucao.mutate(codigoDeBarrasDaDevolucao, {
       onSuccess: (res) => {
         setResultadoDaDevolucao(res);
       },
@@ -118,7 +118,7 @@ export function BalcaoPage() {
         </Card>
 
         <Card title="Registrar Devolução" subtitle="Calcula multa atômica em caso de atraso e atende a fila de reservas.">
-          <ProblemAlert error={devolverExemplar.error} onDismiss={() => devolverExemplar.reset()} />
+          <ProblemAlert error={incluirDevolucao.error} onDismiss={() => incluirDevolucao.reset()} />
           <form onSubmit={aoDevolver} className="space-y-3">
             <div>
               <label htmlFor="codigo-de-barras-da-devolucao" className="block text-xs font-semibold text-slate-700">
@@ -135,10 +135,10 @@ export function BalcaoPage() {
             </div>
             <button
               type="submit"
-              disabled={devolverExemplar.isPending}
+              disabled={incluirDevolucao.isPending}
               className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
             >
-              {devolverExemplar.isPending ? "Devolvendo..." : "Registrar Devolução"}
+              {incluirDevolucao.isPending ? "Devolvendo..." : "Registrar Devolução"}
             </button>
           </form>
 
@@ -169,7 +169,7 @@ export function BalcaoPage() {
 
       <Card
         title="Situação do Aluno no Balcão"
-        subtitle="Consulte ou cancele empréstimos ativos, retire/expire reservas e quite multas."
+        subtitle="Consulte ou exclua empréstimos ativos, retire/expire reservas e quite multas."
       >
         <form
           onSubmit={(e) => {
@@ -328,15 +328,15 @@ export function BalcaoPage() {
       <Card title="Exemplares Físicos Cadastrados" subtitle="Inventário com código de barras e baixa definitiva.">
         <div className="mb-3 space-y-2">
           <VersionConflictBanner
-            error={darBaixaEmExemplar.error}
+            error={excluirExemplar.error}
             isReloading={exemplares.isFetching}
             onReloadCurrent={() => {
               void exemplares.refetch();
-              darBaixaEmExemplar.reset();
+              excluirExemplar.reset();
             }}
           />
-          {!(darBaixaEmExemplar.error instanceof ApiProblemError && darBaixaEmExemplar.error.isVersionConflict) ? (
-            <ProblemAlert error={darBaixaEmExemplar.error} onDismiss={() => darBaixaEmExemplar.reset()} />
+          {!(excluirExemplar.error instanceof ApiProblemError && excluirExemplar.error.isVersionConflict) ? (
+            <ProblemAlert error={excluirExemplar.error} onDismiss={() => excluirExemplar.reset()} />
           ) : null}
         </div>
         <div className="overflow-x-auto">
@@ -361,8 +361,8 @@ export function BalcaoPage() {
                     {exemplar.situacao === "disponivel" ? (
                       <button
                         type="button"
-                        disabled={darBaixaEmExemplar.isPending}
-                        onClick={() => darBaixaEmExemplar.mutate({ exemplarId: exemplar.id, versao: exemplar.versao })}
+                        disabled={excluirExemplar.isPending}
+                        onClick={() => excluirExemplar.mutate({ exemplarId: exemplar.id, versao: exemplar.versao })}
                         className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                       >
                         Dar baixa

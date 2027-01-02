@@ -3,7 +3,7 @@ import type { SituacaoDaReserva, SituacaoDoExemplar, SituacaoNoRelatorioDeEmpres
 import type { ModuleScope, PageResult } from "@biblioteca/core";
 import type { Aluno, AlunoDaSecretaria, AlunoProps } from "./aluno.ts";
 import type { CalendarioAcademico } from "./calendario.ts";
-import type { Cancelamento, EmprestimoProps } from "./emprestimo.ts";
+import type { EmprestimoProps, Exclusao } from "./emprestimo.ts";
 import type { ExemplarProps } from "./exemplar.ts";
 import type { MultaProps } from "./multa.ts";
 import type { CodigoDeBarras, Matricula } from "./objetos-de-valor.ts";
@@ -102,8 +102,8 @@ export interface CirculacaoRepository {
   buscarEmprestimoAtivoPorExemplar(exemplarId: string): Promise<EmprestimoProps | null>;
   atualizarEmprestimoComVersao(emprestimo: EmprestimoProps, versaoEsperada: number): Promise<EmprestimoProps>;
   listarEmprestimosAtivosPorAluno(alunoId: string): Promise<EmprestimoProps[]>;
-  /** Acrescenta o cancelamento ao histórico; um empréstimo só pode ter um (ADR-0034). */
-  registrarCancelamentoDeEmprestimo(cancelamento: Cancelamento): Promise<void>;
+  /** Acrescenta a exclusão ao histórico; um empréstimo só pode ter uma (ADR-0034). */
+  registrarExclusaoDeEmprestimo(exclusao: Exclusao): Promise<void>;
 
   // Multas
   inserirMulta(multa: MultaProps): Promise<MultaProps>;
@@ -128,7 +128,7 @@ export interface CirculacaoRepository {
 
   // Relatórios (ADR-0036): uma linha por aluno ou por obra, sem ordem garantida; quem ordena e soma é a fatia
   contarReservasPorAluno(filtro: FiltroDeReservasPorAluno): Promise<ReservasDoAluno[]>;
-  /** Empréstimo cancelado foi um engano e nunca entra na conta. */
+  /** Empréstimo excluído foi um engano e nunca entra na conta. */
   contarEmprestimosPorObra(filtro: FiltroDeEmprestimosPorObra): Promise<EmprestimosDaObra[]>;
 }
 

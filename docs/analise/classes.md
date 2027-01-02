@@ -10,7 +10,7 @@
 | `Reserva` | aggregate root | `Reserva` |
 | `Aluno` | aggregate root | `Aluno` |
 | `Emprestimo` | entity | `Aluno` |
-| `Cancelamento` | value object | `Aluno` |
+| `Exclusao` | value object | `Aluno` |
 | `Multa` | entity | `Aluno` |
 | `Matricula` | value object | `Aluno` |
 | `Email` | value object | `Aluno` |
@@ -59,13 +59,13 @@ classDiagram
     -situacao: String
     +renovar(novaDataPrevista: Date) void
     +encerrar(dataDevolucao: Date) void
-    +cancelar(motivo: String) Cancelamento
+    +excluir(motivo: String) Exclusao
   }
-  class Cancelamento {
+  class Exclusao {
     <<value object>>
     -motivo: String
-    -canceladoPor: String
-    -canceladoEm: Date
+    -excluidoPor: String
+    -excluidoEm: Date
   }
   class Multa {
     <<entity>>
@@ -117,7 +117,7 @@ classDiagram
   Aluno "1" --> "*" Emprestimo
   Aluno "1" --> "*" Multa
   Emprestimo "1" --> "0..1" Multa
-  Emprestimo "1" --> "0..1" Cancelamento
+  Emprestimo "1" --> "0..1" Exclusao
   Emprestimo "*" ..> "1" Exemplar
   Reserva "*" ..> "1" Aluno
   Reserva "*" ..> "0..1" Exemplar

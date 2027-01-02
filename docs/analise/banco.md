@@ -137,12 +137,6 @@ erDiagram
     timestamptz criado_em
     timestamptz atualizado_em
   }
-  cancelamentos_de_emprestimo {
-    uuid emprestimo_id PK, FK
-    text motivo
-    uuid cancelado_por
-    timestamptz cancelado_em
-  }
   emprestimos {
     uuid id PK
     uuid exemplar_id FK
@@ -155,6 +149,12 @@ erDiagram
     integer versao
     timestamptz criado_em
     timestamptz atualizado_em
+  }
+  exclusoes_de_emprestimo {
+    uuid emprestimo_id PK, FK
+    text motivo
+    uuid excluido_por
+    timestamptz excluido_em
   }
   exemplares {
     uuid id PK
@@ -193,9 +193,9 @@ erDiagram
     integer versao
     timestamptz atualizado_em
   }
-  emprestimos ||--o| cancelamentos_de_emprestimo : emprestimo_id
   exemplares ||--o{ emprestimos : exemplar_id
   alunos ||--o{ emprestimos : aluno_id
+  emprestimos ||--o| exclusoes_de_emprestimo : emprestimo_id
   alunos ||--o{ multas : aluno_id
   emprestimos ||--o| multas : emprestimo_id
   alunos ||--o{ reservas : aluno_id
@@ -212,13 +212,13 @@ O que cada tabela garante:
 - `alunos`: nenhuma coluna aceita nulo; o banco exige:
   - `versao >= 1`
   - `matricula não se repete`
-- `cancelamentos_de_emprestimo`: nenhuma coluna aceita nulo; o banco exige:
-  - `char_length(motivo) >= 1 AND char_length(motivo) <= 200`
 - `emprestimos`: aceita nulo: `data_devolucao`; o banco exige:
   - `quantidade_renovacoes >= 0`
   - `versao >= 1`
   - `exemplar_id não se repete, quando situacao = 'ativo'`
-  - `situacao IN ('ativo', 'devolvido', 'cancelado')`
+  - `situacao IN ('ativo', 'devolvido', 'excluido')`
+- `exclusoes_de_emprestimo`: nenhuma coluna aceita nulo; o banco exige:
+  - `char_length(motivo) >= 1 AND char_length(motivo) <= 200`
 - `exemplares`: nenhuma coluna aceita nulo; o banco exige:
   - `situacao IN ('disponivel', 'emprestado', 'reservado', 'baixado')`
   - `versao >= 1`

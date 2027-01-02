@@ -69,7 +69,7 @@ export const CodigoDeBarrasSchema = z
 
 export const RoleSchema = z.enum(["bibliotecaria", "aluno"]);
 export const SituacaoDoExemplarSchema = z.enum(["disponivel", "emprestado", "reservado", "baixado"]);
-export const SituacaoDoEmprestimoSchema = z.enum(["ativo", "devolvido", "cancelado"]);
+export const SituacaoDoEmprestimoSchema = z.enum(["ativo", "devolvido", "excluido"]);
 export const SituacaoDaReservaSchema = z.enum(["aguardando", "pronta", "concluida", "expirada", "cancelada"]);
 export const SituacaoDaMultaSchema = z.enum(["pendente", "quitada"]);
 export const SituacaoDoPedidoSchema = z.enum([
@@ -156,7 +156,7 @@ export const ObraSchema = z.object({
 });
 export type ObraDto = z.infer<typeof ObraSchema>;
 
-export const CatalogarObraRequestSchema = z
+export const IncluirObraRequestSchema = z
   .object({
     titulo: z.string().trim().min(1, "título é obrigatório").max(200, "título tem no máximo 200 caracteres"),
     autores: z
@@ -167,9 +167,9 @@ export const CatalogarObraRequestSchema = z
     isbn: z.string().trim().min(10, "ISBN inválido").max(20, "ISBN inválido").nullable().optional(),
   })
   .strict();
-export type CatalogarObraRequest = z.infer<typeof CatalogarObraRequestSchema>;
+export type IncluirObraRequest = z.infer<typeof IncluirObraRequestSchema>;
 
-export const AtualizarObraRequestSchema = z
+export const AlterarObraRequestSchema = z
   .object({
     versao: z.number().int().min(1),
     titulo: z.string().trim().min(1, "título é obrigatório").max(200, "título tem no máximo 200 caracteres").optional(),
@@ -186,7 +186,7 @@ export const AtualizarObraRequestSchema = z
     (v) => v.titulo !== undefined || v.autores !== undefined || v.assunto !== undefined || v.isbn !== undefined,
     { message: "informe ao menos um campo para atualizar", path: ["titulo"] },
   );
-export type AtualizarObraRequest = z.infer<typeof AtualizarObraRequestSchema>;
+export type AlterarObraRequest = z.infer<typeof AlterarObraRequestSchema>;
 
 export const BuscarObrasQuerySchema = z
   .object({
@@ -249,13 +249,13 @@ export const ListarExemplaresQuerySchema = z
   })
   .strict();
 
-export const CadastrarExemplarRequestSchema = z
+export const IncluirExemplarRequestSchema = z
   .object({
     obraId: IdSchema,
     codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type CadastrarExemplarRequest = z.infer<typeof CadastrarExemplarRequestSchema>;
+export type IncluirExemplarRequest = z.infer<typeof IncluirExemplarRequestSchema>;
 
 export const DisponibilidadeDaObraSchema = z.object({
   obraId: IdSchema,
@@ -269,28 +269,28 @@ export const DisponibilidadeDaObraSchema = z.object({
 });
 export type DisponibilidadeDaObraDto = z.infer<typeof DisponibilidadeDaObraSchema>;
 
-export const EmprestarExemplarRequestSchema = z
+export const IncluirEmprestimoRequestSchema = z
   .object({
     matriculaAluno: MatriculaSchema,
     codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type EmprestarExemplarRequest = z.infer<typeof EmprestarExemplarRequestSchema>;
+export type IncluirEmprestimoRequest = z.infer<typeof IncluirEmprestimoRequestSchema>;
 
-export const DevolverExemplarRequestSchema = z
+export const IncluirDevolucaoRequestSchema = z
   .object({
     codigoDeBarras: CodigoDeBarrasSchema,
   })
   .strict();
-export type DevolverExemplarRequest = z.infer<typeof DevolverExemplarRequestSchema>;
+export type IncluirDevolucaoRequest = z.infer<typeof IncluirDevolucaoRequestSchema>;
 
-export const ReservarObraRequestSchema = z
+export const IncluirReservaRequestSchema = z
   .object({
     obraId: IdSchema,
     matriculaAluno: MatriculaSchema.optional(),
   })
   .strict();
-export type ReservarObraRequest = z.infer<typeof ReservarObraRequestSchema>;
+export type IncluirReservaRequest = z.infer<typeof IncluirReservaRequestSchema>;
 
 export const EmprestimoSchema = z.object({
   id: IdSchema,
@@ -338,7 +338,7 @@ export const ReservaSchema = z.object({
 });
 export type ReservaDto = z.infer<typeof ReservaSchema>;
 
-export interface DevolverExemplarResultadoDto {
+export interface IncluirDevolucaoResultadoDto {
   readonly emprestimo: EmprestimoDto;
   readonly exemplar: ExemplarDto;
   readonly multa: MultaDto | null;
@@ -364,25 +364,25 @@ export interface CancelarReservaResultadoDto {
   readonly reservaPromovida: ReservaDto | null;
 }
 
-/** Cancelar um empréstimo registrado por engano (spec 003 [6.1]): o motivo é obrigatório e fica no histórico. */
-export const CancelarEmprestimoRequestSchema = z
+/** Excluir um empréstimo registrado por engano (spec 003 [6.1]): o motivo é obrigatório e fica no histórico. */
+export const ExcluirEmprestimoRequestSchema = z
   .object({
     motivo: z.string().trim().min(1, "motivo é obrigatório").max(200, "motivo tem no máximo 200 caracteres"),
     versao: z.number().int("versão deve ser inteira").min(1, "versão mínima é 1"),
   })
   .strict();
-export type CancelarEmprestimoRequest = z.infer<typeof CancelarEmprestimoRequestSchema>;
+export type ExcluirEmprestimoRequest = z.infer<typeof ExcluirEmprestimoRequestSchema>;
 
-export interface CancelamentoDeEmprestimoDto {
+export interface ExclusaoDeEmprestimoDto {
   readonly motivo: string;
-  readonly canceladoPor: string;
-  readonly canceladoEm: string;
+  readonly excluidoPor: string;
+  readonly excluidoEm: string;
 }
 
-export interface CancelarEmprestimoResultadoDto {
+export interface ExcluirEmprestimoResultadoDto {
   readonly emprestimo: EmprestimoDto;
   readonly exemplar: ExemplarDto;
-  readonly cancelamento: CancelamentoDeEmprestimoDto;
+  readonly exclusao: ExclusaoDeEmprestimoDto;
   readonly reservaAtendida: ReservaDto | null;
 }
 
@@ -449,8 +449,8 @@ function conferirPeriodo(filtro: { readonly dataInicio: string; readonly dataTer
   }
 }
 
-/** Filtro de situação do relatório de empréstimos: o cancelado foi um engano e nunca entra na conta. */
-export const SituacaoNoRelatorioDeEmprestimosSchema = SituacaoDoEmprestimoSchema.exclude(["cancelado"]);
+/** Filtro de situação do relatório de empréstimos: o excluído foi um engano e nunca entra na conta. */
+export const SituacaoNoRelatorioDeEmprestimosSchema = SituacaoDoEmprestimoSchema.exclude(["excluido"]);
 export type SituacaoNoRelatorioDeEmprestimos = z.infer<typeof SituacaoNoRelatorioDeEmprestimosSchema>;
 
 /** Filtro de situação do relatório de compras: pedido cancelado não é compra e nunca entra na conta. */
@@ -569,7 +569,7 @@ export const ItemDoPedidoInputSchema = z
   .strict();
 export type ItemDoPedidoInput = z.infer<typeof ItemDoPedidoInputSchema>;
 
-export const AbrirPedidoRequestSchema = z
+export const IncluirPedidoRequestSchema = z
   .object({
     nomeFornecedor: z
       .string()
@@ -582,7 +582,7 @@ export const AbrirPedidoRequestSchema = z
       .max(100, "máximo de 100 itens por pedido"),
   })
   .strict();
-export type AbrirPedidoRequest = z.infer<typeof AbrirPedidoRequestSchema>;
+export type IncluirPedidoRequest = z.infer<typeof IncluirPedidoRequestSchema>;
 
 export const ReceberExemplarInputSchema = z.object({ itemId: IdSchema, codigoDeBarras: CodigoDeBarrasSchema }).strict();
 

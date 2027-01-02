@@ -39,9 +39,9 @@ pedidos:
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
   post:
-    operationId: abrirPedido
+    operationId: incluirPedido
     tags: [aquisicao]
-    summary: Abre um pedido de compra a um fornecedor (RN-09)
+    summary: Inclui um pedido de compra a um fornecedor (RN-09)
     description: |
       Restrito à `bibliotecaria`. Cada item aponta uma obra já catalogada no Acervo (`404 /problems/not-found`
       se a obra não existe), com quantidade inteira >= 1 e preço unitário em centavos >= 1. O pedido nasce
@@ -57,7 +57,7 @@ pedidos:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/AbrirPedidoRequest
+            $ref: ../components/schemas.yaml#/IncluirPedidoRequest
     responses:
       '201':
         description: Pedido de compra aberto.
@@ -85,9 +85,9 @@ pedido:
   parameters:
     - $ref: ../components/common.yaml#/parameters/PedidoId
   get:
-    operationId: consultarPedido
+    operationId: visualizarPedido
     tags: [aquisicao]
-    summary: Consulta um pedido de compra com itens e recebimentos
+    summary: Visualiza um pedido de compra com itens e recebimentos
     description: Restrito à `bibliotecaria`. Cada item traz o título da obra vindo do Acervo.
     security:
       - cookieAuth: []

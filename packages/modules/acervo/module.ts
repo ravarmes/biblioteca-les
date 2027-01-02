@@ -8,10 +8,10 @@ import {
   parseInput,
   readJsonBody,
 } from "@biblioteca/core";
-import { registrarAtualizarObraEndpoint } from "./fatias/atualizar-obra/endpoint.ts";
+import { registrarAlterarObraEndpoint } from "./fatias/alterar-obra/endpoint.ts";
 import { registrarBuscarObrasEndpoint } from "./fatias/buscar-obras/endpoint.ts";
-import { registrarCatalogarObraEndpoint } from "./fatias/catalogar-obra/endpoint.ts";
-import { registrarConsultarObraEndpoint } from "./fatias/consultar-obra/endpoint.ts";
+import { registrarIncluirObraEndpoint } from "./fatias/incluir-obra/endpoint.ts";
+import { registrarVisualizarObraEndpoint } from "./fatias/visualizar-obra/endpoint.ts";
 import { criarAcervoFacadeEmProcesso } from "./publico/index.ts";
 
 export interface RegistrarAcervoOptions {
@@ -25,9 +25,9 @@ export function registrarAcervoModule(
   options: RegistrarAcervoOptions = {},
 ): void {
   registrarBuscarObrasEndpoint(app, mediator);
-  registrarCatalogarObraEndpoint(app, mediator);
-  registrarConsultarObraEndpoint(app, mediator);
-  registrarAtualizarObraEndpoint(app, mediator);
+  registrarIncluirObraEndpoint(app, mediator);
+  registrarVisualizarObraEndpoint(app, mediator);
+  registrarAlterarObraEndpoint(app, mediator);
 
   if (options.internalServiceToken) {
     const facade = criarAcervoFacadeEmProcesso(db);

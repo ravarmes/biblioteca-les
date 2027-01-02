@@ -33,7 +33,7 @@ Roteiro de construção para uma única stack (**Node.js + TypeScript + React**)
 
 **Objetivo**: entregar todo o coração da biblioteca e as integrações de borda.
 
-- `circulacao`: `Exemplar` (código de barras + estados), `Aluno` (invariantes RN-01/RN-02 + `versao`), `Emprestimo`, `Multa`, `Reserva`, serviços puros `calcularDataPrevista` (Conformista `Calendário`, 14 dias letivos) e `calcularMultaPorAtraso`, ACL `Secretaria` (`tradutor-da-secretaria.ts`), fatias `emprestarExemplar`, `devolverExemplar`, `renovarEmprestimo`, `reservarObra`, `retirarExemplarReservado`, `expirarReserva`, `quitarMulta`, `cadastrarExemplar`, `cancelarEmprestimo`, consultas do aluno e do balcão.
+- `circulacao`: `Exemplar` (código de barras + estados), `Aluno` (invariantes RN-01/RN-02 + `versao`), `Emprestimo`, `Multa`, `Reserva`, serviços puros `calcularDataPrevista` (Conformista `Calendário`, 14 dias letivos) e `calcularMultaPorAtraso`, ACL `Secretaria` (`tradutor-da-secretaria.ts`), fatias `incluirEmprestimo`, `incluirDevolucao`, `renovarEmprestimo`, `incluirReserva`, `retirarExemplarReservado`, `expirarReserva`, `quitarMulta`, `incluirExemplar`, `excluirEmprestimo`, consultas do aluno e do balcão.
 - `avisos`: assinatura de `ExemplarDevolvido` v1 + `EnvioDeEmailPort` com garantia de idempotência por `chaveDeIdempotencia`.
 - `circulacao`: valor diário da multa em tabela (ADR-0007, ADR-0035), com cada mudança auditada.
 - `auditoria`: API/UI de consulta da trilha `auditoria.eventos`.

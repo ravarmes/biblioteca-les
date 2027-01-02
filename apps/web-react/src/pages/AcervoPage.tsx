@@ -2,12 +2,12 @@ import type { ObraDto, Principal } from "@biblioteca/contract";
 import { useState } from "react";
 import { ApiProblemError } from "../api/http.ts";
 import {
-  useAtualizarObraMutation,
+  useAlterarObraMutation,
   useBuscarObras,
-  useCadastrarExemplarMutation,
-  useCatalogarObraMutation,
+  useIncluirExemplarMutation,
+  useIncluirObraMutation,
   useDisponibilidadeDaObra,
-  useReservarObraMutation,
+  useIncluirReservaMutation,
 } from "../api/queries.ts";
 import { Card, ProblemAlert, SituacaoBadge } from "../components/ui.tsx";
 import { VersionConflictBanner } from "../components/version-conflict.tsx";
@@ -22,16 +22,16 @@ function DisponibilidadeDaObraRow({
   aoIniciarEdicao: (obra: ObraDto) => void;
 }) {
   const disponibilidade = useDisponibilidadeDaObra(obra.id);
-  const cadastrarExemplar = useCadastrarExemplarMutation();
-  const reservarObra = useReservarObraMutation();
+  const incluirExemplar = useIncluirExemplarMutation();
+  const incluirReserva = useIncluirReservaMutation();
   const [codigoDeBarras, setCodigoDeBarras] = useState("");
   const [sucessoDaReserva, setSucessoDaReserva] = useState<string | null>(null);
   const [sucessoDoExemplar, setSucessoDoExemplar] = useState<string | null>(null);
 
-  function aoCadastrarExemplar(e: React.FormEvent) {
+  function aoIncluirExemplar(e: React.FormEvent) {
     e.preventDefault();
     setSucessoDoExemplar(null);
-    cadastrarExemplar.mutate(
+    incluirExemplar.mutate(
       { obraId: obra.id, codigoDeBarras },
       {
         onSuccess: (criado) => {
@@ -44,7 +44,7 @@ function DisponibilidadeDaObraRow({
 
   function aoReservar() {
     setSucessoDaReserva(null);
-    reservarObra.mutate(
+    incluirReserva.mutate(
       { obraId: obra.id },
       {
         onSuccess: () => {
@@ -97,19 +97,19 @@ function DisponibilidadeDaObraRow({
         <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
           <button
             type="button"
-            disabled={reservarObra.isPending}
+            disabled={incluirReserva.isPending}
             onClick={aoReservar}
             className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
           >
-            {reservarObra.isPending ? "Reservando..." : "Entrar na fila de reserva"}
+            {incluirReserva.isPending ? "Reservando..." : "Entrar na fila de reserva"}
           </button>
           {sucessoDaReserva ? <span className="text-xs font-medium text-emerald-700">{sucessoDaReserva}</span> : null}
-          <ProblemAlert error={reservarObra.error} onDismiss={() => reservarObra.reset()} />
+          <ProblemAlert error={incluirReserva.error} onDismiss={() => incluirReserva.reset()} />
         </div>
       ) : null}
 
       {principal.role === "bibliotecaria" ? (
-        <form onSubmit={aoCadastrarExemplar} className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+        <form onSubmit={aoIncluirExemplar} className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
           <label htmlFor={`codigo-de-barras-${obra.id}`} className="sr-only">
             Código de barras para novo exemplar
           </label>
@@ -123,14 +123,14 @@ function DisponibilidadeDaObraRow({
           />
           <button
             type="submit"
-            disabled={cadastrarExemplar.isPending}
+            disabled={incluirExemplar.isPending}
             className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
           >
-            {cadastrarExemplar.isPending ? "Cadastrando..." : "Adicionar exemplar"}
+            {incluirExemplar.isPending ? "Cadastrando..." : "Adicionar exemplar"}
           </button>
           {sucessoDoExemplar ? <span className="text-xs font-medium text-emerald-700">{sucessoDoExemplar}</span> : null}
           <div className="w-full">
-            <ProblemAlert error={cadastrarExemplar.error} onDismiss={() => cadastrarExemplar.reset()} />
+            <ProblemAlert error={incluirExemplar.error} onDismiss={() => incluirExemplar.reset()} />
           </div>
         </form>
       ) : null}
@@ -150,8 +150,8 @@ export function AcervoPage({ principal }: { principal: Principal }) {
   const [obraEmEdicao, setObraEmEdicao] = useState<ObraDto | null>(null);
 
   const obrasQuery = useBuscarObras({ q: buscaAplicada || undefined, cursor, limit: 20 });
-  const catalogarObra = useCatalogarObraMutation();
-  const atualizarObra = useAtualizarObraMutation();
+  const incluirObra = useIncluirObraMutation();
+  const alterarObra = useAlterarObraMutation();
 
   function aoBuscar(e: React.FormEvent) {
     e.preventDefault();
@@ -167,7 +167,7 @@ export function AcervoPage({ principal }: { principal: Principal }) {
       .filter(Boolean);
 
     if (obraEmEdicao) {
-      atualizarObra.mutate(
+      alterarObra.mutate(
         {
           obraId: obraEmEdicao.id,
           versao: obraEmEdicao.versao,
@@ -189,7 +189,7 @@ export function AcervoPage({ principal }: { principal: Principal }) {
       return;
     }
 
-    catalogarObra.mutate(
+    incluirObra.mutate(
       {
         titulo: titulo.trim(),
         autores,
@@ -213,8 +213,8 @@ export function AcervoPage({ principal }: { principal: Principal }) {
     setTextoDosAutores(obra.autores.join(", "));
     setAssunto(obra.assunto);
     setIsbn(obra.isbn ?? "");
-    catalogarObra.reset();
-    atualizarObra.reset();
+    incluirObra.reset();
+    alterarObra.reset();
   }
 
   return (
@@ -281,20 +281,20 @@ export function AcervoPage({ principal }: { principal: Principal }) {
         >
           <div className="space-y-3">
             <VersionConflictBanner
-              error={atualizarObra.error}
+              error={alterarObra.error}
               isReloading={obrasQuery.isFetching}
               onReloadCurrent={() => {
                 void obrasQuery.refetch();
                 setObraEmEdicao(null);
-                atualizarObra.reset();
+                alterarObra.reset();
               }}
             />
-            {!(atualizarObra.error instanceof ApiProblemError && atualizarObra.error.isVersionConflict) ? (
+            {!(alterarObra.error instanceof ApiProblemError && alterarObra.error.isVersionConflict) ? (
               <ProblemAlert
-                error={obraEmEdicao ? atualizarObra.error : catalogarObra.error}
+                error={obraEmEdicao ? alterarObra.error : incluirObra.error}
                 onDismiss={() => {
-                  catalogarObra.reset();
-                  atualizarObra.reset();
+                  incluirObra.reset();
+                  alterarObra.reset();
                 }}
               />
             ) : null}
@@ -357,7 +357,7 @@ export function AcervoPage({ principal }: { principal: Principal }) {
               <div className="flex items-end">
                 <button
                   type="submit"
-                  disabled={catalogarObra.isPending || atualizarObra.isPending}
+                  disabled={incluirObra.isPending || alterarObra.isPending}
                   className="rounded-lg bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
                 >
                   {obraEmEdicao ? "Salvar alterações" : "Cadastrar Obra"}

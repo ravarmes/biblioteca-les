@@ -40,7 +40,7 @@ SituacaoDoExemplar:
 
 SituacaoDoEmprestimo:
   type: string
-  enum: [ativo, devolvido, cancelado]
+  enum: [ativo, devolvido, excluido]
 
 SituacaoDaReserva:
   type: string
@@ -177,7 +177,7 @@ Obra:
     atualizadoEm:
       $ref: '#/Timestamp'
 
-CatalogarObraRequest:
+IncluirObraRequest:
   type: object
   additionalProperties: false
   required: [titulo, autores, assunto]
@@ -205,7 +205,7 @@ CatalogarObraRequest:
           maxLength: 20
         - type: 'null'
 
-AtualizarObraRequest:
+AlterarObraRequest:
   type: object
   additionalProperties: false
   required: [versao]
@@ -271,7 +271,7 @@ Exemplar:
     atualizadoEm:
       $ref: '#/Timestamp'
 
-CadastrarExemplarRequest:
+IncluirExemplarRequest:
   type: object
   additionalProperties: false
   required: [obraId, codigoDeBarras]
@@ -358,7 +358,7 @@ Emprestimo:
       type: integer
       minimum: 1
 
-EmprestarExemplarRequest:
+IncluirEmprestimoRequest:
   type: object
   additionalProperties: false
   required: [matriculaAluno, codigoDeBarras]
@@ -368,7 +368,7 @@ EmprestarExemplarRequest:
     codigoDeBarras:
       $ref: '#/CodigoDeBarras'
 
-DevolverExemplarRequest:
+IncluirDevolucaoRequest:
   type: object
   additionalProperties: false
   required: [codigoDeBarras]
@@ -443,7 +443,7 @@ Reserva:
       type: integer
       minimum: 1
 
-ReservarObraRequest:
+IncluirReservaRequest:
   type: object
   additionalProperties: false
   required: [obraId]
@@ -453,7 +453,7 @@ ReservarObraRequest:
     matriculaAluno:
       $ref: '#/Matricula'
 
-DevolverExemplarResultado:
+IncluirDevolucaoResultado:
   type: object
   required: [emprestimo, exemplar, multa, reservaAtendida]
   properties:
@@ -470,7 +470,7 @@ DevolverExemplarResultado:
         - $ref: '#/Reserva'
         - type: 'null'
 
-CancelarEmprestimoRequest:
+ExcluirEmprestimoRequest:
   type: object
   additionalProperties: false
   required: [motivo, versao]
@@ -479,28 +479,28 @@ CancelarEmprestimoRequest:
       type: string
       minLength: 1
       maxLength: 200
-      description: Por que o empréstimo está sendo cancelado; fica no histórico.
+      description: Por que o empréstimo está sendo excluído; fica no histórico.
     versao:
       type: integer
       minimum: 1
 
-CancelarEmprestimoResultado:
+ExcluirEmprestimoResultado:
   type: object
-  required: [emprestimo, exemplar, cancelamento, reservaAtendida]
+  required: [emprestimo, exemplar, exclusao, reservaAtendida]
   properties:
     emprestimo:
       $ref: '#/Emprestimo'
     exemplar:
       $ref: '#/Exemplar'
-    cancelamento:
+    exclusao:
       type: object
-      required: [motivo, canceladoPor, canceladoEm]
+      required: [motivo, excluidoPor, excluidoEm]
       properties:
         motivo:
           type: string
-        canceladoPor:
+        excluidoPor:
           $ref: '#/Id'
-        canceladoEm:
+        excluidoEm:
           $ref: '#/Timestamp'
     reservaAtendida:
       oneOf:
@@ -732,7 +732,7 @@ ItemDoPedidoInput:
         (`quantidade * precoUnitarioCentavos`) e o do pedido precisam caber no inteiro seguro (2^53 - 1); senão
         `400 /problems/validation-error`.
 
-AbrirPedidoRequest:
+IncluirPedidoRequest:
   type: object
   additionalProperties: false
   required: [nomeFornecedor, itens]

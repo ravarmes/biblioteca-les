@@ -4,32 +4,32 @@ import type {
   ExemplarDto,
   PaginaDeExemplaresDto,
   SituacaoDoExemplar,
-  CatalogarObraRequest,
+  IncluirObraRequest,
   DevAccountList,
   CancelarReservaResultadoDto,
   ExpirarReservaResultadoDto,
   MultaDto,
   TabelaDeMultaDto,
   ReservaDto,
-  EmprestarExemplarRequest,
+  IncluirEmprestimoRequest,
   EmprestimoDto,
   LoginResult,
   PaginaDeAvisosDto,
-  ReservarObraRequest,
-  AbrirPedidoRequest,
+  IncluirReservaRequest,
+  IncluirPedidoRequest,
   Principal,
   PedidoDto,
   PaginaDePedidosDto,
   SituacaoDoPedido,
   ReceberExemplaresRequest,
   ReceberExemplaresResultadoDto,
-  CadastrarExemplarRequest,
-  DevolverExemplarResultadoDto,
+  IncluirExemplarRequest,
+  IncluirDevolucaoResultadoDto,
   ResumoDoAlunoDto,
   AtualizarTabelaDeMultaRequest,
-  AtualizarObraRequest,
-  CancelarEmprestimoRequest,
-  CancelarEmprestimoResultadoDto,
+  AlterarObraRequest,
+  ExcluirEmprestimoRequest,
+  ExcluirEmprestimoResultadoDto,
   RelatorioDeComprasPorFornecedorDto,
   RelatorioDeObrasMaisEmprestadasDto,
   RelatorioDeReservasPorAlunoDto,
@@ -162,10 +162,10 @@ export function useDisponibilidadeDaObra(obraId: string) {
   });
 }
 
-export function useCatalogarObraMutation() {
+export function useIncluirObraMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: CatalogarObraRequest) =>
+    mutationFn: (body: IncluirObraRequest) =>
       apiRequest<ObraDto>("/api/v1/acervo/obras", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["acervo", "obras"] });
@@ -174,10 +174,10 @@ export function useCatalogarObraMutation() {
   });
 }
 
-export function useAtualizarObraMutation() {
+export function useAlterarObraMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ obraId, ...body }: AtualizarObraRequest & { obraId: string }) =>
+    mutationFn: ({ obraId, ...body }: AlterarObraRequest & { obraId: string }) =>
       apiRequest<ObraDto>(`/api/v1/acervo/obras/${obraId}`, {
         method: "PATCH",
         body: JSON.stringify(body),
@@ -204,10 +204,10 @@ export function useListarExemplares(params: { obraId?: string; situacao?: Situac
   });
 }
 
-export function useCadastrarExemplarMutation() {
+export function useIncluirExemplarMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: CadastrarExemplarRequest) =>
+    mutationFn: (body: IncluirExemplarRequest) =>
       apiRequest<ExemplarDto>("/api/v1/circulacao/exemplares", {
         method: "POST",
         body: JSON.stringify(body),
@@ -219,11 +219,11 @@ export function useCadastrarExemplarMutation() {
   });
 }
 
-export function useDarBaixaEmExemplarMutation() {
+export function useExcluirExemplarMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ exemplarId, versao }: { exemplarId: string; versao: number }) =>
-      apiRequest<ExemplarDto>(`/api/v1/circulacao/exemplares/${exemplarId}/dar-baixa`, {
+      apiRequest<ExemplarDto>(`/api/v1/circulacao/exemplares/${exemplarId}/excluir`, {
         method: "POST",
         body: JSON.stringify({ versao }),
       }),
@@ -233,10 +233,10 @@ export function useDarBaixaEmExemplarMutation() {
   });
 }
 
-export function useEmprestarExemplarMutation() {
+export function useIncluirEmprestimoMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: EmprestarExemplarRequest) =>
+    mutationFn: (body: IncluirEmprestimoRequest) =>
       apiRequest<EmprestimoDto>("/api/v1/circulacao/emprestimos", {
         method: "POST",
         body: JSON.stringify(body),
@@ -247,11 +247,11 @@ export function useEmprestarExemplarMutation() {
   });
 }
 
-export function useDevolverExemplarMutation() {
+export function useIncluirDevolucaoMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (codigoDeBarras: string) =>
-      apiRequest<DevolverExemplarResultadoDto>("/api/v1/circulacao/devolucoes", {
+      apiRequest<IncluirDevolucaoResultadoDto>("/api/v1/circulacao/devolucoes", {
         method: "POST",
         body: JSON.stringify({ codigoDeBarras }),
       }),
@@ -277,11 +277,11 @@ export function useRenovarEmprestimoMutation() {
   });
 }
 
-export function useCancelarEmprestimoMutation() {
+export function useExcluirEmprestimoMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ emprestimoId, ...body }: CancelarEmprestimoRequest & { emprestimoId: string }) =>
-      apiRequest<CancelarEmprestimoResultadoDto>(`/api/v1/circulacao/emprestimos/${emprestimoId}/cancelar`, {
+    mutationFn: ({ emprestimoId, ...body }: ExcluirEmprestimoRequest & { emprestimoId: string }) =>
+      apiRequest<ExcluirEmprestimoResultadoDto>(`/api/v1/circulacao/emprestimos/${emprestimoId}/excluir`, {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -299,10 +299,10 @@ export function useCancelarEmprestimoMutation() {
   });
 }
 
-export function useReservarObraMutation() {
+export function useIncluirReservaMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: ReservarObraRequest) =>
+    mutationFn: (body: IncluirReservaRequest) =>
       apiRequest<ReservaDto>("/api/v1/circulacao/reservas", {
         method: "POST",
         body: JSON.stringify(body),
@@ -462,10 +462,10 @@ export function useListarPedidos(params: { situacao?: SituacaoDoPedido; limit?: 
   });
 }
 
-export function useAbrirPedidoMutation() {
+export function useIncluirPedidoMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: AbrirPedidoRequest) =>
+    mutationFn: (body: IncluirPedidoRequest) =>
       apiRequest<PedidoDto>(PEDIDOS_URL, { method: "POST", body: JSON.stringify(body) }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["aquisicao"] });

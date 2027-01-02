@@ -45,9 +45,9 @@ obras:
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
   post:
-    operationId: catalogarObra
+    operationId: incluirObra
     tags: [acervo]
-    summary: Cadastra uma nova obra bibliográfica
+    summary: Inclui uma nova obra bibliográfica
     description: Restrito à `bibliotecaria`. Normaliza ISBN e valida unicidade (`/problems/isbn-ja-cadastrado`).
     security:
       - cookieAuth: []
@@ -60,7 +60,7 @@ obras:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/CatalogarObraRequest
+            $ref: ../components/schemas.yaml#/IncluirObraRequest
     responses:
       '201':
         description: Obra cadastrada.
@@ -88,9 +88,9 @@ obra:
   parameters:
     - $ref: ../components/common.yaml#/parameters/ObraId
   get:
-    operationId: consultarObra
+    operationId: visualizarObra
     tags: [acervo]
-    summary: Consulta uma obra pelo id
+    summary: Visualiza uma obra pelo id
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -115,9 +115,9 @@ obra:
       '500':
         $ref: ../components/common.yaml#/responses/InternalError
   patch:
-    operationId: atualizarObra
+    operationId: alterarObra
     tags: [acervo]
-    summary: Edita metadados de uma obra com controle otimista de versão
+    summary: Altera metadados de uma obra com controle otimista de versão
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -129,7 +129,7 @@ obra:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/AtualizarObraRequest
+            $ref: ../components/schemas.yaml#/AlterarObraRequest
     responses:
       '200':
         description: Obra atualizada.

@@ -21,7 +21,7 @@ packages/modules/aquisicao/
 │                          eventos.ts (ExemplaresRecebidos) · ports.ts (PedidoRepository, ClockPort)
 ├─ infraestrutura/         aquisicao-scope.ts · system-clock.ts · kysely- e in-memory-pedido-repository.ts
 ├─ fatias/                 compartilhado.ts · abrir-, enviar-, cancelar-, encerrar-pedido/ · receber-exemplares/
-│                          listar-pedidos/ · consultar-pedido/
+│                          listar-pedidos/ · visualizar-pedido/
 └─ module.ts               registrarAquisicaoModule(app, mediator, deps)
 ```
 
@@ -40,22 +40,22 @@ Testes ao lado: `dominio/aquisicao-dominio.test.ts`, `fatias/aquisicao-fatias.te
 
 | Fatia | Rota | `prepare` | Transação `mod_aquisicao` | Auditoria |
 |---|---|---|---|---|
-| `abrir-pedido` | `POST /api/v1/aquisicao/pedidos` | `AcervoFacade.buscarObrasPorIds` (`404` se faltar obra) | `aberto` + `inserir` | `pedido.aberto` |
+| `incluir-pedido` | `POST /api/v1/aquisicao/pedidos` | `AcervoFacade.buscarObrasPorIds` (`404` se faltar obra) | `aberto` + `inserir` | `pedido.aberto` |
 | `enviar-pedido` | `POST .../{pedidoId}/enviar` | `read` do pedido e depois `AcervoFacade.buscarObrasPorIds` (títulos da resposta) | `enviar` + `salvar` | `pedido.enviado` |
 | `receber-exemplares` | `POST .../{pedidoId}/recebimentos` | lê os títulos do pedido (`AcervoFacade`); normaliza códigos; `CirculacaoFacade.buscarCodigosDeBarrasCadastrados` (`409`) | `buscarCodigosDeBarrasRecebidos` (`409`), `receber` + `salvar`; `afterCommit` publica `ExemplaresRecebidos` v1 | `pedido.exemplares_recebidos` |
 | `cancelar-pedido` | `POST .../{pedidoId}/cancelar` | `read` do pedido e depois os títulos pela `AcervoFacade` | `cancelar` + `salvar` | `pedido.cancelado` |
 | `encerrar-pedido` | `POST .../{pedidoId}/encerrar` | `read` do pedido e depois os títulos pela `AcervoFacade` | `encerrar` + `salvar`; nenhum evento | `pedido.encerrado` |
 | `listar-pedidos` | `GET /api/v1/aquisicao/pedidos` | `read(AQUISICAO_SCOPE, …)` da página e depois `AcervoFacade.buscarObrasPorIds` | só mapeia para DTO (`readOnly`) | — |
-| `consultar-pedido` | `GET .../{pedidoId}` | `read(AQUISICAO_SCOPE, …)` do pedido com itens e recebimentos e depois os títulos | só mapeia para DTO (`readOnly`) | — |
+| `visualizar-pedido` | `GET .../{pedidoId}` | `read(AQUISICAO_SCOPE, …)` do pedido com itens e recebimentos e depois os títulos | só mapeia para DTO (`readOnly`) | — |
 
 Todas com `allowedRoles: ["bibliotecaria"]`; as escritas recebem `versao` no corpo. O `afterCommit` roda depois do `COMMIT` e antes da resposta; uma falha nele não desfaz o recebimento (`onAfterCommitError`, que a composição da API registra em `apps/api-node/src/after-commit-log.ts`: uma linha JSON com o caso de uso, o código e a mensagem do erro, sem dado pessoal).
 
 ### 2.4 Mudanças na Circulação e nos Avisos
 
 - `circulacao/dominio/exemplar.ts`: fábrica `Exemplar.cadastrarReservado` (ADR-0032). Porta e repositórios: `buscarExemplaresPorCodigosDeBarras`.
-- `circulacao/fatias/compartilhado.ts`: ajudante `cadastrarExemplarNovo` (ADR-0032): uma só leitura da fila (`buscarProximaReservaDaFila`) -> `Exemplar.cadastrarReservado` + `promoverReserva` com a versão lida (mudança paralela da reserva = `version-conflict`; a devolução e a expiração usam o `promoverReservaMaisAntiga`, que lê e promove) e um `ExemplarNovoReservado` v1 no `afterCommit`, ou `Exemplar.cadastrar`; com `{ seAusente: true }` usa `inserirExemplarSeAusente`; e `montarExemplarNovoReservadoEventV1`.
-- `circulacao/fatias/cadastrar-exemplares-recebidos/handler.ts` (sem rota): `prepare` lê os títulos pela `AcervoFacade`; a transação percorre os exemplares na ordem do evento (quem decide se o código já existe é o `inserirExemplarSeAusente`, `ON CONFLICT (codigo_de_barras) DO NOTHING`, e não uma consulta anterior: código existente -> ignora; senão `cadastrarExemplarNovo`) e audita `exemplar.cadastrado`.
-- `circulacao/fatias/cadastrar-exemplar/handler.ts` (alterado, `[9.1]`, `[9.2]`): troca `Exemplar.cadastrar` por `cadastrarExemplarNovo` e audita `reservaAtendidaId`; o `prepare` já lê o título. Os testes do `cadastrar-exemplar` que fixam `disponivel` ou o `changes` exato da auditoria mudam junto, e o `[5.1]` da spec 003 ganha a nota que aponta o `[9.1]`.
+- `circulacao/fatias/compartilhado.ts`: ajudante `incluirExemplarNovo` (ADR-0032): uma só leitura da fila (`buscarProximaReservaDaFila`) -> `Exemplar.cadastrarReservado` + `promoverReserva` com a versão lida (mudança paralela da reserva = `version-conflict`; a devolução e a expiração usam o `promoverReservaMaisAntiga`, que lê e promove) e um `ExemplarNovoReservado` v1 no `afterCommit`, ou `Exemplar.cadastrar`; com `{ seAusente: true }` usa `inserirExemplarSeAusente`; e `montarExemplarNovoReservadoEventV1`.
+- `circulacao/fatias/incluir-exemplares-recebidos/handler.ts` (sem rota): `prepare` lê os títulos pela `AcervoFacade`; a transação percorre os exemplares na ordem do evento (quem decide se o código já existe é o `inserirExemplarSeAusente`, `ON CONFLICT (codigo_de_barras) DO NOTHING`, e não uma consulta anterior: código existente -> ignora; senão `incluirExemplarNovo`) e audita `exemplar.cadastrado`.
+- `circulacao/fatias/incluir-exemplar/handler.ts` (alterado, `[9.1]`, `[9.2]`): troca `Exemplar.cadastrar` por `incluirExemplarNovo` e audita `reservaAtendidaId`; o `prepare` já lê o título. Os testes do `incluir-exemplar` que fixam `disponivel` ou o `changes` exato da auditoria mudam junto, e o `[5.1]` da spec 003 ganha a nota que aponta o `[9.1]`.
 - `circulacao/publico/index.ts`: `CirculacaoFacade { tratarExemplaresRecebidos, buscarCodigosDeBarrasCadastrados }` e `criarCirculacaoFacadeEmProcesso(mediator, db, deps)`; `buscarCodigosDeBarrasCadastrados` é leitura `readOnly` em `mod_circulacao`, como a `AcervoFacade` em processo.
 - `avisos`: `montarAvisoDeExemplarNovoReservado` em `dominio/aviso.ts`, fatia `enviar-aviso-de-exemplar-novo` e `AvisosFacade.tratarExemplarNovoReservado`; `avisos.envios` não muda. Os falsos de `AvisosFacade` nos testes ganham o método novo.
 
@@ -84,12 +84,12 @@ Um teste por critério, com o número no nome; nos testes de ponta a ponta e da 
 - **Fatias em memória**, com `AcervoFacade`, `CirculacaoFacade` e `AvisosFacade` falsas e relógio fixo: `[1.1]`–`[7.2]`, `[8.1]`–`[8.3]`, `[9.1]`, `[9.2]`, inclusive as falhas injetadas de `[3.7]` e `[4.6]`.
 - **Integração PGlite**: `CHECK`s e `UNIQUE` da `0007`, concorrência `[3.6]`, rollback e reentrega `[4.6]`, entrega concorrente do aviso, `permission denied` da role (CS-004).
 - **API E2E e React**: `[1.5]` nas sete rotas, `[5.3]` e `[9.1]` de ponta a ponta, `[7.3]` e `[8.4]` com MSW.
-- **Mutação** (Stryker ≥ 80%; o `stryker.config.mjs` cobre `modules/*/dominio`, `fatias/**/handler.ts` e `fatias/compartilhado.ts`, onde moram `cadastrarExemplarNovo` e `promoverReservaMaisAntiga`): os limites `<=` da invariante e `>= 1` de quantidade e preço morrem em `[1.2]`, `[3.2]` e `[3.3]`; a ordem FIFO e a idempotência, em `[4.3]` e `[4.4]`.
+- **Mutação** (Stryker ≥ 80%; o `stryker.config.mjs` cobre `modules/*/dominio`, `fatias/**/handler.ts` e `fatias/compartilhado.ts`, onde moram `incluirExemplarNovo` e `promoverReservaMaisAntiga`): os limites `<=` da invariante e `>= 1` de quantidade e preço morrem em `[1.2]`, `[3.2]` e `[3.3]`; a ordem FIFO e a idempotência, em `[4.3]` e `[4.4]`.
 - **Relatório de compras por fornecedor** (`[10.1]`–`[10.4]`, ADR-0036): fatia em memória, o mesmo resultado no PGlite e a tela com MSW.
 
 ## 4. Decisões e riscos
 
-Tomadas ao especificar, dentro do domínio aprovado. As três questões levadas ao autor foram respondidas em 21/12/2026 e viraram regra na spec: encerrar pedido recebido em parte (`RN-14`, História 8), todo exemplar novo atende a fila (`RN-13`, História 9) e o `reservar-obra` sem mudança (casos de borda).
+Tomadas ao especificar, dentro do domínio aprovado. As três questões levadas ao autor foram respondidas em 21/12/2026 e viraram regra na spec: encerrar pedido recebido em parte (`RN-14`, História 8), todo exemplar novo atende a fila (`RN-13`, História 9) e o `incluir-reserva` sem mudança (casos de borda).
 
 - **Aviso por evento próprio** `ExemplarNovoReservado` v1, não o `ExemplarDevolvido` v1, porque nada foi devolvido; mesma chave `res-<reservaId>` (ADR-0031).
 - **Todo exemplar novo com fila nasce `reservado`**, recebido pela Aquisição ou cadastrado à mão, por `Exemplar.cadastrarReservado`, na mesma transação que promove a `Reserva`, uma `Reserva` por exemplar (na ordem do evento, no recebimento) (ADR-0032).
@@ -107,7 +107,7 @@ Tomadas ao especificar, dentro do domínio aprovado. As três questões levadas 
 - **Lotes de 1 a 100** em `itens` e `exemplares`, a convenção do `ObrasEmLoteRequest`.
 - **Domínio da Aquisição sem `@biblioteca/contract`**, com escopo do banco e relógio do sistema em `infraestrutura/` e o evento registrado pelo agregado: o módulo novo evita as ressalvas "parcial" do quadro 07.
 - **Encerrar não publica evento** (nada a jusante o consome) e não grava coluna de saldo: o não entregue é o `saldo` de um pedido `encerrado`; `encerradoEm` e `pedido.encerrado`, como no cancelamento.
-- **Reserva de obra sem exemplar em circulação continua recusada** (spec 003, `reservar-obra`): não há fila para obra só encomendada, e todos os exemplares novos dela nascem `disponivel`.
-- **Sem outbox**: se o processo cair entre o `COMMIT` do recebimento e o cadastro na Circulação, o exemplar fica só na Aquisição. O risco é o que a ADR-0024 já aceitou; o contorno é o `cadastrar-exemplar` manual, e a reentrega o ignora.
+- **Reserva de obra sem exemplar em circulação continua recusada** (spec 003, `incluir-reserva`): não há fila para obra só encomendada, e todos os exemplares novos dela nascem `disponivel`.
+- **Sem outbox**: se o processo cair entre o `COMMIT` do recebimento e o cadastro na Circulação, o exemplar fica só na Aquisição. O risco é o que a ADR-0024 já aceitou; o contorno é o `incluir-exemplar` manual, e a reentrega o ignora.
 - **Os dois eventos de reserva pronta convivem**: a devolução e a expiração de reserva seguem com `ExemplarDevolvido` v1; unificar num `ReservaPronta` v1 mexeria nas specs 003 e 004 e fica fora desta entrega.
 - Qualquer mudança de critério durante a implementação volta primeiro para a spec, com registro aqui (regra 1 do `AGENTS.md`).

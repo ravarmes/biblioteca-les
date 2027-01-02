@@ -11,7 +11,7 @@
 
 **Ator**: Sistema (pós-`COMMIT` da Circulação)
 **Fluxo principal (Cockpit)**:
-1. Após o `COMMIT` bem-sucedido de `devolverExemplar`, `cancelarEmprestimo`, `expirarReserva` ou `cancelarReserva` que atribuiu um exemplar reservado para a próxima reserva `"pronta"`, o Mediador dispara no hook `afterCommit` o comando interno `AvisosFacade.tratarExemplarDevolvido(evento)` com `ExemplarDevolvido` v1: `{ eventoId, versaoEsquema: 1, ocorridoEm, exemplarId, codigoDeBarras, obraId, tituloObra, reservaAtendida: { reservaId, alunoId, matriculaAluno, emailDestinatario, expiraEm } }`.
+1. Após o `COMMIT` bem-sucedido de `incluirDevolucao`, `excluirEmprestimo`, `expirarReserva` ou `cancelarReserva` que atribuiu um exemplar reservado para a próxima reserva `"pronta"`, o Mediador dispara no hook `afterCommit` o comando interno `AvisosFacade.tratarExemplarDevolvido(evento)` com `ExemplarDevolvido` v1: `{ eventoId, versaoEsquema: 1, ocorridoEm, exemplarId, codigoDeBarras, obraId, tituloObra, reservaAtendida: { reservaId, alunoId, matriculaAluno, emailDestinatario, expiraEm } }`.
 2. Se `reservaAtendida` for `null` (ninguém na fila), o consumidor encerra sem enviar e-mail.
 3. Caso haja `reservaAtendida`, o consumidor constrói `chaveDeIdempotencia = "res-" + reservaAtendida.reservaId` (ADR-0008, ADR-0024).
 4. Dentro de uma transação própria (`mod_avisos`), grava o despacho em `avisos.envios` com `ON CONFLICT (chave_de_idempotencia) DO NOTHING`:
@@ -19,7 +19,7 @@
    - se a chave já existia (reentrega do mesmo `reservaId`), devolve `"ignorado"` sem chamar `EnvioDeEmailPort.enviar(...)` novamente!
 
 **Fluxos alternativos / exceções**:
-- **1a.** `devolverExemplar` sofre `ROLLBACK` (ex.: erro simulado na gravação da multa) -> o hook `afterCommit` **nunca** executa e nenhum aviso é gravado ou enviado (`RN-08`).
+- **1a.** `incluirDevolucao` sofre `ROLLBACK` (ex.: erro simulado na gravação da multa) -> o hook `afterCommit` **nunca** executa e nenhum aviso é gravado ou enviado (`RN-08`).
 - **4a.** Evento chega duas vezes (reentrega por rede ou teste explícito de idempotência) -> o segundo processamento devolve `"ignorado"` e o contador de e-mails no `InMemoryEnvioDeEmail` permanece `1`.
 
 **Por que esta prioridade**: separa consistência imediata dentro da transação da consistência eventual entre contextos (ADR-0024), eliminando spam em reentrega.
@@ -33,7 +33,7 @@
 
 ---
 
-### História 2 — Consultar histórico de avisos enviados (Prioridade: P2)
+### História 2 — Visualizar os avisos enviados (Prioridade: P2)
 
 **Ator**: Aluno (`aluno`, próprios avisos) ou Bibliotecária (`bibliotecaria`, todos ou por matrícula)
 **Critérios de aceite**:

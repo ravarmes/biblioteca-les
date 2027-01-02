@@ -53,16 +53,16 @@ paths:
     $ref: ./paths/acervo.yaml#/obra
   /api/v1/circulacao/exemplares:
     $ref: ./paths/circulacao.yaml#/exemplares
-  /api/v1/circulacao/exemplares/{exemplarId}/dar-baixa:
-    $ref: ./paths/circulacao.yaml#/exemplarDarBaixa
+  /api/v1/circulacao/exemplares/{exemplarId}/excluir:
+    $ref: ./paths/circulacao.yaml#/exemplarExcluir
   /api/v1/circulacao/obras/{obraId}/disponibilidade:
     $ref: ./paths/circulacao.yaml#/obraDisponibilidade
   /api/v1/circulacao/emprestimos:
     $ref: ./paths/circulacao.yaml#/emprestimos
   /api/v1/circulacao/emprestimos/{emprestimoId}/renovar:
     $ref: ./paths/circulacao.yaml#/emprestimoRenovar
-  /api/v1/circulacao/emprestimos/{emprestimoId}/cancelar:
-    $ref: ./paths/circulacao.yaml#/emprestimoCancelar
+  /api/v1/circulacao/emprestimos/{emprestimoId}/excluir:
+    $ref: ./paths/circulacao.yaml#/emprestimoExcluir
   /api/v1/circulacao/devolucoes:
     $ref: ./paths/circulacao.yaml#/devolucoes
   /api/v1/circulacao/reservas:

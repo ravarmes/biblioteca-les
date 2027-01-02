@@ -384,7 +384,7 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     expect(prontaSemPrazo.expirar(2, "2026-11-13T12:00:00.001Z").props.situacao).toBe("expirada");
   });
 
-  test("[6.1] [6.2] [6.4] [6.5] [6.9] Emprestimo.cancelar: desfaz o registro errado, guarda quem, quando e por quê, e só vale para o ativo", () => {
+  test("[6.1] [6.2] [6.4] [6.5] [6.9] Emprestimo.excluir: desfaz o registro errado, guarda quem, quando e por quê, e só vale para o ativo", () => {
     const bibliotecariaId = newUuidV7();
     const emprestimo = Emprestimo.abrir({
       exemplarId: newUuidV7(),
@@ -394,40 +394,40 @@ describe("Domínio puro de Circulação (invariantes, máquina de estados e cale
     });
     const pedido = {
       motivo: "  Emprestado para a matrícula errada.  ",
-      canceladoPor: bibliotecariaId,
+      excluidoPor: bibliotecariaId,
       nowIso: "2026-11-10T10:05:00.000Z",
       versaoEsperada: 1,
     };
 
-    const { emprestimo: cancelado, cancelamento } = emprestimo.cancelar(pedido);
-    // Cancelar não é devolver: a data de devolução continua vazia, porque o livro nunca saiu com o aluno.
-    expect(cancelado.props).toEqual({ ...emprestimo.props, situacao: "cancelado", dataDevolucao: null, versao: 2 });
-    expect(cancelamento).toEqual({
+    const { emprestimo: excluido, exclusao } = emprestimo.excluir(pedido);
+    // Excluir não é devolver: a data de devolução continua vazia, porque o livro nunca saiu com o aluno.
+    expect(excluido.props).toEqual({ ...emprestimo.props, situacao: "excluido", dataDevolucao: null, versao: 2 });
+    expect(exclusao).toEqual({
       emprestimoId: emprestimo.props.id,
       motivo: "Emprestado para a matrícula errada.",
-      canceladoPor: bibliotecariaId,
-      canceladoEm: "2026-11-10T10:05:00.000Z",
+      excluidoPor: bibliotecariaId,
+      excluidoEm: "2026-11-10T10:05:00.000Z",
     });
 
-    expect(() => emprestimo.cancelar({ ...pedido, motivo: "   " })).toThrowError(
+    expect(() => emprestimo.excluir({ ...pedido, motivo: "   " })).toThrowError(
       expect.objectContaining({
         code: "validation-error",
-        detail: "Informe o motivo do cancelamento.",
-        errors: [{ field: "motivo", message: "informe por que o empréstimo está sendo cancelado" }],
+        detail: "Informe o motivo da exclusão.",
+        errors: [{ field: "motivo", message: "informe por que o empréstimo está sendo excluído" }],
       }),
     );
-    expect(() => emprestimo.cancelar({ ...pedido, versaoEsperada: 9 })).toThrowError(
+    expect(() => emprestimo.excluir({ ...pedido, versaoEsperada: 9 })).toThrowError(
       expect.objectContaining({ code: "version-conflict", currentVersion: 1, detail: expect.stringMatching(/recarregue/) }),
     );
 
     const devolvido = emprestimo.encerrar("2026-11-20");
-    for (const encerrado of [devolvido, cancelado]) {
-      expect(() => encerrado.cancelar({ ...pedido, versaoEsperada: 2 })).toThrowError(
-        expect.objectContaining({ code: "sem-emprestimo-ativo", detail: "Só um empréstimo ativo pode ser cancelado." }),
+    for (const encerrado of [devolvido, excluido]) {
+      expect(() => encerrado.excluir({ ...pedido, versaoEsperada: 2 })).toThrowError(
+        expect.objectContaining({ code: "sem-emprestimo-ativo", detail: "Só um empréstimo ativo pode ser excluído." }),
       );
     }
-    expect(() => cancelado.renovar("2026-12-18", 2)).toThrowError(/não podem ser renovados/);
-    expect(() => cancelado.encerrar("2026-11-20")).toThrowError(/encerrado/);
+    expect(() => excluido.renovar("2026-12-18", 2)).toThrowError(/não podem ser renovados/);
+    expect(() => excluido.encerrar("2026-11-20")).toThrowError(/encerrado/);
   });
 
   test("somarDiasUtcIso, SystemClock e FixedClock", () => {

@@ -8,9 +8,9 @@
     "views": [
       {
         "id": "write",
-        "label": "Fatia de escrita (devolver-exemplar)",
+        "label": "Fatia de escrita (incluir-devolucao)",
         "focus": ["router", "c_endpoint", "c_handler", "domain", "repo", "pg"],
-        "note": "devolver-exemplar: endpoint -> mediador -> handler -> agregados em dominio/ -> repositório -> PostgreSQL."
+        "note": "incluir-devolucao: endpoint -> mediador -> handler -> agregados em dominio/ -> repositório -> PostgreSQL."
       },
       {
         "id": "read",
@@ -47,7 +47,7 @@
       "id": "c_handler",
       "type": "backend",
       "label": "handler.ts",
-      "sublabel": "devolverExemplar · prepare/handle",
+      "sublabel": "incluirDevolucao · prepare/handle",
       "pos": [520, 100],
       "size": [200, 64],
       "tag": "fatias.test.ts"
@@ -137,7 +137,7 @@
     },
     {
       "kind": "security-group",
-      "label": "fatias/devolver-exemplar",
+      "label": "fatias/incluir-devolucao",
       "wraps": ["c_endpoint", "c_handler"]
     },
     {

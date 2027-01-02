@@ -13,7 +13,7 @@
 
 ## Fase 3: Fatias Verticais, Fachada e Rotas Internas
 
-- [x] T004 Implementar fatias `catalogar-obra`, `atualizar-obra`, `consultar-obra`, `buscar-obras` e `module.ts` com rotas públicas e `/internal/v1/acervo/*`.
+- [x] T004 Implementar fatias `incluir-obra`, `alterar-obra`, `visualizar-obra`, `buscar-obras` e `module.ts` com rotas públicas e `/internal/v1/acervo/*`.
 - [x] T005 Implementar `AcervoHttpClient` em `publico/index.ts`.
 - [x] T006 Escrever testes de fatia, integração SQL (incluindo medição de 1.000 obras para `[2.5]`) e aceite HTTP para `[1.1]`–`[2.5]`.
 

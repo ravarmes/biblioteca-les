@@ -195,7 +195,8 @@ const ADR = {
   "0034":"0034-cancelar-emprestimo-registrado-por-engano",
   "0035":"0035-valor-da-multa-na-circulacao",
   "0036":"0036-relatorios-como-fatias-de-leitura",
-  "0037":"0037-referencias-entre-classes-e-tabelas"
+  "0037":"0037-referencias-entre-classes-e-tabelas",
+  "0038":"0038-nomes-dos-casos-de-uso"
 };
 const esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 // As ADRs abrem no GitHub, que mostra o Markdown formatado (no GitHub Pages, o .md sairia cru).
@@ -225,8 +226,8 @@ const CELL = {
   cat:{
     authn:["lib_sid + X-CSRF-Token","GET e mutações exigem sessão autenticada (cookie ou Bearer)."],
     authz:["bibliotecaria cria/edita · leitura autenticada","allowedRoles: ['bibliotecaria', 'aluno'] nas consultas; ['bibliotecaria'] em POST/PATCH."],
-    contract:["CatalogarObra / AtualizarObra / PaginaDeObrasDto","Paginação opaca por cursor (limit, nextCursor) e versao no PATCH."],
-    slices:["catalogar-obra · atualizar-obra · consultar-obra · buscar-obras","4 fatias; buscar-obras roda ILIKE no próprio banco (≤ 1 s, ADR-0005)."],
+    contract:["IncluirObra / AlterarObra / PaginaDeObrasDto","Paginação opaca por cursor (limit, nextCursor) e versao no PATCH."],
+    slices:["incluir-obra · alterar-obra · visualizar-obra · buscar-obras","4 fatias; buscar-obras roda ILIKE no próprio banco (≤ 1 s, ADR-0005)."],
     domain:["Obra · Isbn · TituloDaObra · ObraRepository","Normaliza ISBN-10/13 com dígito verificador e dedup de autores."],
     public:["AcervoFacade · AcervoHttpClient","Substituível por HTTP em /internal/v1/acervo/* quando ACERVO_ADAPTER=http."],
     db:["schema acervo · role mod_acervo","Tabela acervo.obras com controle otimista por versao."],
@@ -235,20 +236,20 @@ const CELL = {
   },
   circ:{
     authn:["lib_sid obrigatório + X-CSRF-Token","Aluno consulta seus dados; bibliotecária opera o balcão."],
-    authz:["bibliotecaria no balcão · aluno em resumo/reserva","reservar-obra checa o aluno; consultar-resumo-do-aluno exige o mesmo aluno ou a bibliotecária."],
-    contract:["Schemas de empréstimo, devolução, renovação, cancelamento, reserva e multa + 409","Erros tipados: multa-pendente, limite-de-emprestimos-atingido, situacao-do-exemplar-invalida, version-conflict."],
-    slices:["19 fatias (cadastrar, cadastrar-exemplares-recebidos, dar-baixa, listar, emprestar, devolver, renovar, cancelar-emprestimo, reservar, retirar, expirar, cancelar-reserva, quitar-multa, consultar e atualizar tabela-de-multa, disponibilidade, resumo e dois relatórios)","Fluxo canônico ilustrado nos diagramas 03 e 04; cadastrar-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
+    authz:["bibliotecaria no balcão · aluno em resumo/reserva","incluir-reserva checa o aluno; visualizar-resumo-do-aluno exige o mesmo aluno ou a bibliotecária."],
+    contract:["Schemas de empréstimo, devolução, renovação, exclusão, reserva e multa + 409","Erros tipados: multa-pendente, limite-de-emprestimos-atingido, situacao-do-exemplar-invalida, version-conflict."],
+    slices:["19 fatias (incluir, excluir e listar exemplares, incluir-exemplares-recebidos, incluir, renovar e excluir empréstimo, incluir-devolucao, incluir, retirar, expirar e cancelar reserva, quitar-multa, visualizar e atualizar tabela-de-multa, disponibilidade, resumo e dois relatórios)","Fluxo canônico ilustrado nos diagramas 03 e 04; incluir-exemplares-recebidos não tem rota: roda pela CirculacaoFacade."],
     domain:["Aluno · Exemplar · Emprestimo · Multa · Reserva · TabelaDeMulta · calcularDataPrevista","Até 3 empréstimos (RN-02), multa bloqueia (RN-01), 14 dias letivos (RN-05), valor diário numa tabela editável (RN-04: padrão de 100 centavos, de 1 a 100000), FIFO + 3 dias (RN-07); exemplar novo de obra com fila nasce reservado (RN-13)."],
     public:["CirculacaoFacade · CirculacaoDeps · InMemorySecretaria · CalendarioConformistaClient","Expõe a fachada usada pela Aquisição (tratarExemplaresRecebidos, buscarCodigosDeBarrasCadastrados) e os adaptadores ACL/Conformista da composição."],
-    db:["schema circulacao · role mod_circulacao","7 tabelas sem FK cruzada para acervo.obras (somente obra_id UUID); cancelamentos_de_emprestimo só recebe acréscimos; tabelas_de_multa tem versao otimista (ADR-0035)."],
-    audit:["emprestimo.criado · exemplar.devolvido · multa.quitada · reserva.*","Toda transição física ou financeira gravada junto no COMMIT (inclui exemplar.cadastrado com reservaAtendidaId, exemplar.baixado, emprestimo.renovado, emprestimo.cancelado com o motivo e tabela_de_multa.atualizada com o valor antes e depois)."],
+    db:["schema circulacao · role mod_circulacao","7 tabelas sem FK cruzada para acervo.obras (somente obra_id UUID); exclusoes_de_emprestimo só recebe acréscimos; tabelas_de_multa tem versao otimista (ADR-0035)."],
+    audit:["emprestimo.criado · exemplar.devolvido · multa.quitada · reserva.*","Toda transição física ou financeira gravada junto no COMMIT (inclui exemplar.cadastrado com reservaAtendidaId, exemplar.baixado, emprestimo.renovado, emprestimo.excluido com o motivo e tabela_de_multa.atualizada com o valor antes e depois)."],
     edges:["ACL Secretaria + Conformista Calendário","traduzirAlunoDaSecretaria converte discente/sit_matricula; CalendarioConformistaClient lê dias_letivos."]
   },
   acq:{
     authn:["lib_sid + X-CSRF-Token","As oito rotas de /api/v1/aquisicao exigem sessão autenticada."],
     authz:["Só bibliotecaria · aluno recebe 403","allowedRoles: ['bibliotecaria'] em todas as rotas; a negativa grava authz.denied (spec 006 [1.5])."],
     contract:["PedidoDto · ReceberExemplaresRequest · ExemplaresRecebidosEventV1","Esquemas estritos, problemas 409 situacao-do-pedido-invalida e recebimento-excede-pedido, versao no corpo (ADR-0021)."],
-    slices:["8 fatias (abrir, enviar, cancelar, encerrar, receber-exemplares, listar, consultar, relatar-compras-por-fornecedor)","receber-exemplares confere os códigos no prepare e agenda ExemplaresRecebidos v1 no afterCommit; listar, consultar e o relatório são readOnly."],
+    slices:["8 fatias (incluir, enviar, cancelar, encerrar, receber-exemplares, listar, visualizar, relatar-compras-por-fornecedor)","receber-exemplares confere os códigos no prepare e agenda ExemplaresRecebidos v1 no afterCommit; listar, visualizar e o relatório são readOnly."],
     domain:["Pedido · ItemDoPedido · Recebimento · Dinheiro · NomeDoFornecedor","Nunca recebe mais do que encomendou (RN-11); aberto -> enviado -> recebido-em-parte -> recebido, mais cancelado e encerrado (RN-10, RN-14)."],
     public:["AquisicaoDeps · ClockPort · SystemClock","Ninguém importa a Aquisição; ela consome acervo/publico (AcervoFacade) e circulacao/publico (CirculacaoFacade)."],
     db:["schema aquisicao · role mod_aquisicao","4 tabelas; UNIQUE(codigo_de_barras) e CHECK do saldo; sem FK para acervo nem circulacao, e permission denied nesses schemas."],
@@ -318,16 +319,16 @@ function bindMatrix(root){
 
 /* ---------- Explorador de arquivos de uma fatia real ---------- */
 const FILES = [
-  ["fatias/devolver-exemplar/endpoint.ts","presentation","Valida DevolverExemplarRequestSchema (@biblioteca/contract) com parseInput e despacha ao Mediador com principal e requestId.",
-   `app.post("/api/v1/circulacao/devolucoes", async (c) => {\n  const body = parseInput(DevolverExemplarRequestSchema, await readJsonBody(c));\n  const result: DevolverExemplarResultadoDto = await mediator.send(handler, body, {\n    principal: principalOf(c),\n    requestId: c.get("requestId"),\n  });\n  return c.json(result);\n});`],
-  ["fatias/devolver-exemplar/handler.ts","application · prepare/handle","Lê a obra em prepare() fora da tx; em handle() fecha empréstimo, lê o valor vigente da multa, calcula a multa, promove fila FIFO e agenda ExemplarDevolvido v1 em afterCommit().",
+  ["fatias/incluir-devolucao/endpoint.ts","presentation","Valida IncluirDevolucaoRequestSchema (@biblioteca/contract) com parseInput e despacha ao Mediador com principal e requestId.",
+   `app.post("/api/v1/circulacao/devolucoes", async (c) => {\n  const body = parseInput(IncluirDevolucaoRequestSchema, await readJsonBody(c));\n  const result: IncluirDevolucaoResultadoDto = await mediator.send(handler, body, {\n    principal: principalOf(c),\n    requestId: c.get("requestId"),\n  });\n  return c.json(result);\n});`],
+  ["fatias/incluir-devolucao/handler.ts","application · prepare/handle","Lê a obra em prepare() fora da tx; em handle() fecha empréstimo, lê o valor vigente da multa, calcula a multa, promove fila FIFO e agenda ExemplarDevolvido v1 em afterCommit().",
    `prepare: async ({ input, read }) => {\n  const exemplar = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).buscarExemplarPorCodigoDeBarras(codigoDeBarras));\n  const obra = await deps.acervo.buscarObra(exemplar.obraId);\n  return { tituloObra: obra?.titulo ?? "Obra não identificada" };\n},\nhandle: async ({ input, trx, emit, afterCommit, prepared }) => {\n  const emprestimoEncerrado = Emprestimo.reconstituir(emprestimoAtivo).encerrar(todayYmd);\n  const { valorDiarioCentavos } = await tabelaDeMultaRepositoryFor(trx).obterAtual();\n  const multaOuNulo = Multa.criarSeHouverAtraso({ ..., valorDiario: Dinheiro.deCentavos(valorDiarioCentavos), nowIso });\n  const promovida = await promoverReservaMaisAntiga(repo, exemplarProps.obraId, exemplarProps.id, nowIso);\n  const exemplarAtualizado = Exemplar.reconstituir(exemplarProps).devolver(promovida !== null, nowIso);\n  if (promovida) afterCommit(() => deps.avisos.tratarExemplarDevolvido(evento));\n  emit({ action: "exemplar.devolvido", resourceType: "exemplar", resourceId: exemplarSalvo.id });\n}`],
   ["dominio/exemplar.ts","domínio puro","Entidade Exemplar sem dependência de Kysely ou HTTP: maquina estados disponivel -> emprestado -> reservado -> baixado e incrementa versao.",
    `devolver(haReservaAguardando: boolean, nowIso: string): Exemplar {\n  if (this.#props.situacao !== "emprestado") {\n    throw new ProblemError("sem-emprestimo-ativo", { detail: \`O exemplar \${this.#props.codigoDeBarras.valor}...\` });\n  }\n  return new Exemplar({\n    ...this.#props,\n    situacao: haReservaAguardando ? "reservado" : "disponivel",\n    versao: this.#props.versao + 1,\n    atualizadoEm: nowIso,\n  });\n}`],
   ["fatias/listar-exemplares/handler.ts","leitura · readOnly","Fatia de leitura não abre transação de escrita: usa readOnly: true, consulta por cursor opaco em infraestrutura/ e enriquece títulos via AcervoFacade.",
    `readOnly: true,\nallowedRoles: ["bibliotecaria", "aluno"],\nprepare: async ({ input, read }) => {\n  const page = await read(CIRCULACAO_SCOPE, (trx) => repositoryFor(trx).listarExemplares(input));\n  const obras = await deps.acervo.buscarObrasPorIds(page.items.map((c) => c.obraId));\n  return { page, titulos };\n}`],
   ["fatias/circulacao-fatias.test.ts","testes de fatia","Vitest + createInMemoryMediator + fakes InMemory* validam os critérios [n.n], papéis, conflitos de versão e mutação no Stryker.",
-   `const { mediator } = createInMemoryMediator();\nawait expect(mediator.send(emprestarExemplar, { matriculaAluno, codigoDeBarras }, { principal: aluno }))\n  .rejects.toMatchObject({ code: "forbidden" });`]
+   `const { mediator } = createInMemoryMediator();\nawait expect(mediator.send(incluirEmprestimo, { matriculaAluno, codigoDeBarras }, { principal: aluno }))\n  .rejects.toMatchObject({ code: "forbidden" });`]
 ];
 function filesHTML(){
   return `<div class="files" id="files">${FILES.map((f,i)=>`<button class="file" type="button" data-i="${i}" aria-pressed="${i===0}"><code>${f[0]}</code><span>${f[1]}</span></button>`).join("")}</div>
@@ -350,14 +351,14 @@ const SECTIONS = [
   adr:["0002","0008","0009","0011","0023","0024","0026","0027"]},
  {id:"monorepo",file:"02-monorepo",title:"Monorepo modular",short:"apps · packages · contracts · specs",
   lead:"Um repositório, várias unidades com dependência em um só sentido: apps montam, módulos implementam, o núcleo é transversal e o contrato OpenAPI + SQL são a fonte de verdade.",
-  tree:`<span class="k">contracts/</span>   openapi/openapi.yaml · db/migrations/0001..0010.sql
+  tree:`<span class="k">contracts/</span>   openapi/openapi.yaml · db/migrations/0001..0011.sql
 <span class="k">apps/</span>        api-node/ (Hono + composição) · web-react/ (React 19 + Vite)
 <span class="k">packages/</span>    core/ (mediador · UoW · auth · RFC 9457 · cursor)
              contract/ (@biblioteca/contract · Zod espelho da OpenAPI)
              modules/{acervo,circulacao,aquisicao,avisos,auditoria}/
 <span class="k">specs/</span>       001..007-* (capacidades -> histórias por caso de uso -> [n.n])
 <span class="k">tools/</span>       docs-check/ (links Markdown + regras Mermaid)
-<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0037
+<span class="k">docs/</span>        architecture.md · architecture.html · adr/0001..0038
 AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
   facts:[["Regras de dependência",["<code>apps -> modules -> core</code>; <code>packages/core</code> nunca importa módulos.","Módulo ↔ módulo apenas via <code>publico/</code>, bloqueado por <code>dependency-cruiser</code> e <code>exports</code>.","Spec primeiro (SDD): critérios <code>[n.n]</code> dirigem fatias e testes (Stryker ≥ 80%)."]]],
   adr:["0009","0014","0015","0019","0028","0029"]},
@@ -368,15 +369,15 @@ AGENTS.md · CLAUDE.md · .dependency-cruiser.cjs · stryker.config.mjs`,
 ├─ <span class="k">dominio/</span>            <span class="c">Exemplar · Emprestimo · Multa · TabelaDeMulta · Reserva · Aluno · ports.ts · objetos-de-valor</span>
 ├─ <span class="k">infraestrutura/</span>     <span class="c">kysely-circulacao-repo · tradutor-da-secretaria · calendario-client</span>
 ├─ <span class="k">fatias/</span>
-│  ├─ devolver-exemplar/   <span class="c">endpoint.ts · handler.ts</span>
+│  ├─ incluir-devolucao/   <span class="c">endpoint.ts · handler.ts</span>
 │  ├─ listar-exemplares/   <span class="c">endpoint.ts · handler.ts (readOnly + cursor)</span>
-│  ├─ emprestar-exemplar/ …  <span class="c">+ mais 16 fatias verticais</span>
+│  ├─ incluir-emprestimo/ …  <span class="c">+ mais 16 fatias verticais</span>
 │  └─ circulacao-fatias.test.ts · relatorios.test.ts
 └─ <span class="k">module.ts</span>           <span class="c">registrarCirculacaoModule(app, mediator, deps)</span>`,
   files:true,
   adr:["0015","0022","0023","0025","0028"]},
  {id:"mediador",file:"04-pipeline-mediador",title:"Pipeline do mediador",short:"Devolução de exemplar passo a passo",
-  lead:"Todo caso de uso passa pelo mediador em packages/core. Em devolver-exemplar, o preparo lê a obra fora da transação; dentro do COMMIT acontecem fechamento, multa (com o valor lido na mesma transação), promoção da reserva e auditoria; e o aviso segue após o COMMIT.",
+  lead:"Todo caso de uso passa pelo mediador em packages/core. Em incluir-devolucao, o preparo lê a obra fora da transação; dentro do COMMIT acontecem fechamento, multa (com o valor lido na mesma transação), promoção da reserva e auditoria; e o aviso segue após o COMMIT.",
   facts:[["Fases do pipeline",["<b>Autorização</b> — exige papel <code>bibliotecaria</code>; negativa audita <code>authz.denied</code> em tx separada.","<b>Preparo (fora da tx)</b> — <code>AcervoFacade</code> traz o título da obra sem prender a transação da Circulação.","<b>Unidade de Trabalho</b> — <code>BEGIN</code> + <code>set_config(circulacao, mod_circulacao)</code>.","<b>Auditoria + pós-commit</b> — <code>exemplar.devolvido</code> no COMMIT; <code>ExemplarDevolvido v1</code> chama <code>AvisosFacade</code>."]],
          ["Respostas de erro",["403 <code>forbidden</code> quando aluno tenta operar o balcão.","409 <code>version-conflict</code> ou <code>sem-emprestimo-ativo</code> (RFC 9457)."]]],
   adr:["0007","0010","0013","0021","0024","0035"]},
@@ -410,11 +411,11 @@ const DBTABLE = `<table style="width:100%;border-collapse:collapse;font-size:12.
 ${[
   ["auth","mod_auth","accounts, sessions (sessões lib_sid + CSRF)"],
   ["acervo","mod_acervo","obras (busca textual ≤ 1 s e ISBN)"],
-  ["circulacao","mod_circulacao","alunos, exemplares, emprestimos, cancelamentos_de_emprestimo, multas, reservas, tabelas_de_multa (versao otimista) (sem FK cruzada)"],
+  ["circulacao","mod_circulacao","alunos, exemplares, emprestimos, exclusoes_de_emprestimo, multas, reservas, tabelas_de_multa (versao otimista) (sem FK cruzada)"],
   ["aquisicao","mod_aquisicao","pedidos, itens_do_pedido, recebimentos, exemplares_recebidos (UNIQUE codigo_de_barras, CHECK do saldo)"],
   ["avisos","mod_avisos","envios (UNIQUE chave_de_idempotencia)"],
   ["auditoria.eventos","INSERT todos · SELECT auditoria_reader","trilha append-only sem UPDATE/DELETE"],
-  ["meta.schema_migrations","app / migrator","0001..0010 UTF-8 + pg_advisory_lock + SHA-256"]
+  ["meta.schema_migrations","app / migrator","0001..0011 UTF-8 + pg_advisory_lock + SHA-256"]
 ].map(r=>`<tr style="border-top:1px solid var(--line)">${r.map(c=>`<td style="padding:6px 4px"><code>${c}</code></td>`).join("")}</tr>`).join("")}</table>`;
 
 function sectionHTML(s,i){

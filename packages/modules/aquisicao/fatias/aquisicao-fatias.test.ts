@@ -8,8 +8,8 @@ import { FixedClock } from "../testing/fixed-clock.ts";
 import { InMemoryPedidoRepository } from "../infraestrutura/in-memory-pedido-repository.ts";
 import { criarCancelarPedidoHandler } from "./cancelar-pedido/handler.ts";
 import { criarEncerrarPedidoHandler } from "./encerrar-pedido/handler.ts";
-import { criarAbrirPedidoHandler } from "./abrir-pedido/handler.ts";
-import { criarConsultarPedidoHandler } from "./consultar-pedido/handler.ts";
+import { criarIncluirPedidoHandler } from "./incluir-pedido/handler.ts";
+import { criarVisualizarPedidoHandler } from "./visualizar-pedido/handler.ts";
 import { criarListarPedidosHandler } from "./listar-pedidos/handler.ts";
 import { criarReceberExemplaresHandler } from "./receber-exemplares/handler.ts";
 import { criarRelatarComprasPorFornecedorHandler } from "./relatar-compras-por-fornecedor/handler.ts";
@@ -100,8 +100,8 @@ const aluno = aPrincipal({ role: "aluno" });
 describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de compra (spec 006)", () => {
   test("[1.1] abre o pedido com o fornecedor aparado, totais em centavos, versão 1 e auditoria pedido.aberto", async () => {
     const h = buildHarness();
-    const abrir = criarAbrirPedidoHandler(h.deps);
-    expect(abrir.name).toBe("aquisicao.abrir-pedido");
+    const abrir = criarIncluirPedidoHandler(h.deps);
+    expect(abrir.name).toBe("aquisicao.incluir-pedido");
 
     const pedido = await h.mediator.send(
       abrir,
@@ -144,7 +144,7 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
 
   test("[1.2] quantidade 0, negativa ou decimal e preço 0 são recusados apontando o campo e nada é gravado; 1 e 1 é o limite aceito", async () => {
     const h = buildHarness();
-    const abrir = criarAbrirPedidoHandler(h.deps);
+    const abrir = criarIncluirPedidoHandler(h.deps);
     const item = (overrides: object) => ({ obraId: h.obraA.id, quantidade: 1, precoUnitarioCentavos: 1, ...overrides });
     const tentar = (itens: object[]) => h.mediator.send(abrir, { nomeFornecedor: "Livraria", itens } as never, { principal: bibliotecaria });
 
@@ -167,7 +167,7 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
 
   test("[1.3] fornecedor vazio ou só com espaços e lista de itens vazia são recusados apontando nomeFornecedor ou itens", async () => {
     const h = buildHarness();
-    const abrir = criarAbrirPedidoHandler(h.deps);
+    const abrir = criarIncluirPedidoHandler(h.deps);
     const itens = [{ obraId: h.obraA.id, quantidade: 1, precoUnitarioCentavos: 100 }];
 
     for (const nomeFornecedor of ["", "   "]) {
@@ -185,7 +185,7 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
 
   test("[1.4] obra fora do Acervo (sozinha ou junto de obras existentes) responde not-found e nenhum pedido é gravado", async () => {
     const h = buildHarness();
-    const abrir = criarAbrirPedidoHandler(h.deps);
+    const abrir = criarIncluirPedidoHandler(h.deps);
     const obraInexistenteId = newUuidV7();
     const itemSemObra = { obraId: obraInexistenteId, quantidade: 1, precoUnitarioCentavos: 100 };
     const existente = { obraId: h.obraA.id, quantidade: 2, precoUnitarioCentavos: 100 };
@@ -384,7 +384,7 @@ describe("Fatias da Aquisição: abrir, enviar, cancelar e encerrar pedido de co
     const h = buildHarness();
     const pedido = await semearPedido(h, "aberto");
     const casos: [string, UseCase<never, PedidoDto, never>, unknown][] = [
-      ["aquisicao.abrir-pedido", criarAbrirPedidoHandler(h.deps) as never, { nomeFornecedor: "X", itens: [] }],
+      ["aquisicao.incluir-pedido", criarIncluirPedidoHandler(h.deps) as never, { nomeFornecedor: "X", itens: [] }],
       ["aquisicao.enviar-pedido", criarEnviarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id, versao: 1 }],
       ["aquisicao.cancelar-pedido", criarCancelarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id, versao: 1 }],
       ["aquisicao.encerrar-pedido", criarEncerrarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id, versao: 1 }],
@@ -717,8 +717,8 @@ describe("Fatias da Aquisição: consultar pedidos de compra (spec 006 História
       { pedidoId: pedido.props.id, versao: 3, exemplares: [{ itemId: itemA, codigoDeBarras: "AB-0002" }, { itemId: itemB, codigoDeBarras: "BB-0001" }] },
       { principal: bibliotecaria },
     );
-    const consultar = criarConsultarPedidoHandler(h.deps);
-    expect(consultar.name).toBe("aquisicao.consultar-pedido");
+    const consultar = criarVisualizarPedidoHandler(h.deps);
+    expect(consultar.name).toBe("aquisicao.visualizar-pedido");
     expect(consultar.readOnly).toBe(true);
 
     const detalhe = await h.mediator.send(consultar, { pedidoId: pedido.props.id }, { principal: bibliotecaria });
@@ -744,7 +744,7 @@ describe("Fatias da Aquisição: consultar pedidos de compra (spec 006 História
     const casos: [UseCase<never, unknown, never>, unknown][] = [
       [criarReceberExemplaresHandler(h.deps) as never, { pedidoId: pedido.props.id, versao: 2, exemplares: [] }],
       [criarListarPedidosHandler(h.deps) as never, { limit: 20 }],
-      [criarConsultarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id }],
+      [criarVisualizarPedidoHandler(h.deps) as never, { pedidoId: pedido.props.id }],
     ];
     for (const [handler, input] of casos) {
       await expect(h.mediator.send(handler, input as never, { principal: aluno })).rejects.toMatchObject({ code: "forbidden" });

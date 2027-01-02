@@ -23,7 +23,7 @@
   "situacaoDoEmprestimo": {
     "ativo": "Ativo",
     "devolvido": "Devolvido",
-    "cancelado": "Cancelado"
+    "excluido": "Excluído"
   },
   "situacaoDaReserva": {
     "aguardando": "Na fila de espera",
@@ -76,7 +76,7 @@
     },
     "obras-mais-emprestadas": {
       "titulo": "Obras mais emprestadas",
-      "subtitulo": "Empréstimos feitos no período. Os cancelados foram enganos e não contam.",
+      "subtitulo": "Empréstimos feitos no período. Os excluídos foram enganos e não contam.",
       "grupo": "Obra",
       "total_one": "Total ({{count}} obra)",
       "total_other": "Total ({{count}} obras)",

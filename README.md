@@ -110,8 +110,8 @@ O acervo começa com cinco obras e sete exemplares: `DDD-001`, `DDD-002`, `CA-00
    nasce `reservado` para o Bruno, que recebe o aviso de exemplar novo (RN-13). Tentar receber mais do que o pedido é recusado
    (RN-11).
 5. **Empréstimo registrado por engano.** Como bibliotecária, empreste um exemplar para a RA errada, consulte essa matrícula no
-   balcão e clique em **Cancelar empréstimo**. O motivo é obrigatório, não há multa, e o registro continua na auditoria
-   (ADR-0034).
+   balcão e clique em **Excluir empréstimo**. O motivo é obrigatório, não há multa, e o registro continua na auditoria
+   (ADR-0034, ADR-0038).
 
 ## Os sistemas de fora são simulados
 
@@ -139,23 +139,23 @@ dentro do processo da API, atrás da porta que o domínio declara, como pede o p
 | 4 · TDD | os critérios `[n.n]` de cada `specs/*/spec.md` | os `*.test.ts` ao lado do código e o [`stryker.config.mjs`](stryker.config.mjs) |
 
 As decisões estão nas ADRs ([`docs/adr/README.md`](docs/adr/README.md)): 0001 a 0008 são as da biblioteca, 0009 a 0030,
-as da arquitetura deste projeto, 0031 e 0032, as da Aquisição, 0033, a do idioma dos nomes no código, 0034, a do cancelamento de empréstimo, 0035, a do lugar do valor da multa, 0036, a dos relatórios, e 0037, a das referências entre classes e tabelas.
+as da arquitetura deste projeto, 0031 e 0032, as da Aquisição, 0033, a do idioma dos nomes no código, 0034, a do empréstimo registrado por engano, 0035, a do lugar do valor da multa, 0036, a dos relatórios, 0037, a das referências entre classes e tabelas, e 0038, a dos nomes dos casos de uso.
 
 ## Como as specs se dividem
 
 Uma spec por capacidade de negócio (`specs/00N-<capacidade>/spec.md`); dentro dela, uma história por caso de uso, com
 critérios `[n.n]` no formato Dado / Quando / Então; no código, uma fatia por caso de uso (`fatias/<caso-de-uso>/`) e um
-teste por critério. Uma spec por micro-operação (`emprestar-exemplar`, `devolver-exemplar`...) separaria regras que dividem o mesmo
+teste por critério. Uma spec por micro-operação (`incluir-emprestimo`, `incluir-devolucao`...) separaria regras que dividem o mesmo
 agregado e a mesma máquina de estados; uma spec só para o sistema todo atrasaria a validação. A decisão está na
 [ADR-0019](docs/adr/0019-organizacao-das-specs-por-capacidade-e-historias.md) e em [`specs/README.md`](specs/README.md).
 
 | Spec | Capacidade | Casos de uso |
 |---|---|---|
 | [`001-esqueleto-e-autenticacao`](specs/001-esqueleto-e-autenticacao/spec.md) | Núcleo HTTP, saúde e login | `/health/live`, `/health/ready`, login por e-mail (`bibliotecaria`, `aluno`), `/api/v1/auth/me` |
-| [`002-acervo-e-catalogo`](specs/002-acervo-e-catalogo/spec.md) | Acervo | Cadastrar obra, buscar no catálogo em até 1 s com cursor, consultar detalhes, `AcervoFacade` |
-| [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Emprestar, devolver e apurar multa e reserva, reservar, retirar, cancelar e expirar reserva, renovar, cancelar empréstimo registrado por engano, cadastrar exemplar, pagar multa, ajustar o valor diário da multa, ver a conta do aluno, relatar reservas por aluno e obras mais emprestadas |
-| [`004-avisos-e-eventos`](specs/004-avisos-e-eventos/spec.md) | Avisos | Consumir `ExemplarDevolvido` v1, enviar e-mail sem repetir (`chaveDeIdempotencia`), consultar avisos |
-| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Abrir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, cadastrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1), relatar compras por fornecedor |
+| [`002-acervo-e-catalogo`](specs/002-acervo-e-catalogo/spec.md) | Acervo | Incluir, alterar e visualizar obra, buscar no catálogo em até 1 s com cursor, `AcervoFacade` |
+| [`003-circulacao-emprestimos-reservas-multas`](specs/003-circulacao-emprestimos-reservas-multas/spec.md) | Circulação | Incluir empréstimo, devolução (com a multa e a fila) e reserva, retirar, cancelar e expirar reserva, renovar, excluir empréstimo registrado por engano, incluir e excluir exemplar, quitar multa, ajustar o valor diário da multa, visualizar o aluno, relatar reservas por aluno e obras mais emprestadas |
+| [`004-avisos-e-eventos`](specs/004-avisos-e-eventos/spec.md) | Avisos | Consumir `ExemplarDevolvido` v1, enviar e-mail sem repetir (`chaveDeIdempotencia`), visualizar avisos |
+| [`006-aquisicao-de-exemplares`](specs/006-aquisicao-de-exemplares/spec.md) | Aquisição | Incluir, enviar, cancelar e encerrar pedido de compra, receber exemplares pelo código de barras, cadastrá-los na Circulação (`ExemplaresRecebidos` v1), atender a fila com o exemplar novo e avisar o aluno (`ExemplarNovoReservado` v1), relatar compras por fornecedor |
 | [`007-auditoria`](specs/007-auditoria/spec.md) | Auditoria | Consultar a trilha `auditoria.eventos` |
 
 ## Mapa do repositório
@@ -175,7 +175,7 @@ biblioteca-les-main/
 │  ├─ requisitos/              Documento de Requisitos, Modelo Conceitual, Mapa de Contexto e estados, exportados do IACASE
 │  ├─ analise/                 Cronograma, casos de uso, diagrama de classes e modelo do banco, exportados do IACASE
 │  ├─ img/                     As imagens deste README
-│  └─ adr/                     37 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português; 0034 de cancelar empréstimo; 0035 do lugar da multa; 0036 dos relatórios; 0037 das referências entre classes e tabelas)
+│  └─ adr/                     38 ADRs (0001–0008 da biblioteca; 0009–0030 da arquitetura Node e React; 0031–0032 da Aquisição; 0033 dos nomes em português; 0034 do empréstimo registrado por engano; 0035 do lugar da multa; 0036 dos relatórios; 0037 das referências entre classes e tabelas; 0038 dos nomes dos casos de uso)
 ├─ contracts/
 │  ├─ openapi/                 Contrato OpenAPI 3.1.1, a fonte da verdade da API
 │  ├─ internal/                Contrato interno entre módulos, quando extraídos para HTTP

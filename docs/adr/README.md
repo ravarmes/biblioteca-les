@@ -10,6 +10,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 - **ADR `0035`**: o valor diário da multa é da Circulação; altera a `0007` e a `0017`.
 - **ADR `0036`**: relatórios como fatias de leitura.
 - **ADR `0037`**: como uma classe referencia outra, no diagrama e no banco; o empréstimo não guarda a obra.
+- **ADR `0038`**: nomes dos casos de uso (incluir, alterar, excluir e visualizar); muda os nomes da `0034`.
 
 ## Índice consolidado
 
@@ -70,7 +71,7 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 
 | Número | Decisão | Status | Módulo(s) / Área |
 |---|---|---|---|
-| [0034](0034-cancelar-emprestimo-registrado-por-engano.md) | Empréstimo registrado por engano é cancelado, com motivo e sem multa, e o registro continua no histórico | Aceita | `circulacao` |
+| [0034](0034-cancelar-emprestimo-registrado-por-engano.md) | Empréstimo registrado por engano é cancelado, com motivo e sem multa, e o registro continua no histórico | Aceita (os nomes mudaram na [ADR-0038](0038-nomes-dos-casos-de-uso.md)) | `circulacao` |
 
 ### Bloco 6 — Fronteiras dos contextos
 
@@ -89,3 +90,9 @@ Conjunto de decisões do projeto **Biblioteca Universitária** em formato MADR.
 | Número | Decisão | Status | Módulo(s) / Área |
 |---|---|---|---|
 | [0037](0037-referencias-entre-classes-e-tabelas.md) | A referência entre classes segue o agregado e o contexto, no diagrama e no banco, e o empréstimo não guarda a obra | Aceita | `circulacao`, `docs/analise`, `contracts/db` |
+
+### Bloco 9 — Nomes dos casos de uso
+
+| Número | Decisão | Status | Módulo(s) / Área |
+|---|---|---|---|
+| [0038](0038-nomes-dos-casos-de-uso.md) | O caso de uso se chama incluir, alterar, excluir ou visualizar + conceito, em cadastro e em processo; o empréstimo registrado por engano é excluído, não cancelado | Aceita (muda os nomes da [ADR-0034](0034-cancelar-emprestimo-registrado-por-engano.md)) | Todo o repositório |

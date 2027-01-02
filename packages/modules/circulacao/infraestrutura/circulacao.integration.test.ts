@@ -25,13 +25,13 @@ import { KyselyCirculacaoRepository, kyselyCirculacaoRepository } from "./kysely
 import { kyselyTabelaDeMultaRepository } from "./tabela-de-multa-repository.ts";
 import { criarCirculacaoFacadeEmProcesso } from "../publico/index.ts";
 import { criarAtualizarTabelaDeMultaHandler } from "../fatias/atualizar-tabela-de-multa/handler.ts";
-import { criarConsultarResumoDoAlunoHandler } from "../fatias/consultar-resumo-do-aluno/handler.ts";
-import { criarEmprestarExemplarHandler } from "../fatias/emprestar-exemplar/handler.ts";
-import { criarReservarObraHandler } from "../fatias/reservar-obra/handler.ts";
-import { criarCadastrarExemplarHandler } from "../fatias/cadastrar-exemplar/handler.ts";
-import { criarCancelarEmprestimoHandler } from "../fatias/cancelar-emprestimo/handler.ts";
+import { criarVisualizarResumoDoAlunoHandler } from "../fatias/visualizar-resumo-do-aluno/handler.ts";
+import { criarIncluirEmprestimoHandler } from "../fatias/incluir-emprestimo/handler.ts";
+import { criarIncluirReservaHandler } from "../fatias/incluir-reserva/handler.ts";
+import { criarIncluirExemplarHandler } from "../fatias/incluir-exemplar/handler.ts";
+import { criarExcluirEmprestimoHandler } from "../fatias/excluir-emprestimo/handler.ts";
 import { criarCancelarReservaHandler } from "../fatias/cancelar-reserva/handler.ts";
-import { criarDevolverExemplarHandler } from "../fatias/devolver-exemplar/handler.ts";
+import { criarIncluirDevolucaoHandler } from "../fatias/incluir-devolucao/handler.ts";
 import type { CirculacaoDeps } from "../fatias/compartilhado.ts";
 
 const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../../contracts/db/migrations");
@@ -120,7 +120,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       await emprestar(obraA, "2026-10-31");
       await emprestar(obraA, "2026-11-01", { situacao: "devolvido", devolvidoEm: "2026-12-01", renovacoes: 2, multa: 150 });
       await emprestar(obraA, "2026-11-30", { situacao: "devolvido", devolvidoEm: "2026-11-30" });
-      await emprestar(obraA, "2026-11-10", { situacao: "cancelado", renovacoes: 7 });
+      await emprestar(obraA, "2026-11-10", { situacao: "excluido", renovacoes: 7 });
       await emprestar(obraB, "2026-11-10");
       await emprestar(obraB, "2026-12-01");
 
@@ -236,7 +236,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     ).toEqual(expected);
   });
 
-  test("[1.6] duas chamadas concorrentes emprestarExemplar para o mesmo exemplar: apenas uma vence", async () => {
+  test("[1.6] duas chamadas concorrentes incluirEmprestimo para o mesmo exemplar: apenas uma vence", async () => {
     const mediator = new Mediator({ db: managed.db });
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const clock = new FixedClock("2026-11-10T10:00:00.000Z");
@@ -251,9 +251,9 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       clock,
     };
 
-    await mediator.send(criarCadastrarExemplarHandler(deps), { obraId, codigoDeBarras: "CONC-01" }, { principal: bibliotecaria });
+    await mediator.send(criarIncluirExemplarHandler(deps), { obraId, codigoDeBarras: "CONC-01" }, { principal: bibliotecaria });
 
-    const emprestar = criarEmprestarExemplarHandler(deps);
+    const emprestar = criarIncluirEmprestimoHandler(deps);
     const results = await Promise.allSettled([
       mediator.send(emprestar, { matriculaAluno: "2026-0001", codigoDeBarras: "CONC-01" }, { principal: bibliotecaria }),
       mediator.send(emprestar, { matriculaAluno: "2026-0002", codigoDeBarras: "CONC-01" }, { principal: bibliotecaria }),
@@ -278,8 +278,8 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
-    const cadastrar = criarCadastrarExemplarHandler(deps);
-    const emprestar = criarEmprestarExemplarHandler(deps);
+    const cadastrar = criarIncluirExemplarHandler(deps);
+    const emprestar = criarIncluirEmprestimoHandler(deps);
     for (const codigoDeBarras of ["AGR-1", "AGR-2", "AGR-3", "AGR-4"]) {
       await mediator.send(cadastrar, { obraId, codigoDeBarras }, { principal: bibliotecaria });
     }
@@ -341,15 +341,15 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       clock,
     };
 
-    await mediator.send(criarCadastrarExemplarHandler(baseDeps), { obraId, codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
+    await mediator.send(criarIncluirExemplarHandler(baseDeps), { obraId, codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
     const emprestimo1 = await mediator.send(
-      criarEmprestarExemplarHandler(baseDeps),
+      criarIncluirEmprestimoHandler(baseDeps),
       { matriculaAluno: "2026-0001", codigoDeBarras: "REF-01" },
       { principal: bibliotecaria },
     );
 
     // Bruno reserva para forçar também tentativa de agendar afterCommit caso a transação não falhasse
-    await mediator.send(criarReservarObraHandler(baseDeps), { obraId }, { principal: bruno });
+    await mediator.send(criarIncluirReservaHandler(baseDeps), { obraId }, { principal: bruno });
 
     // Avança 2 dias após o vencimento
     clock.setNow(`${emprestimo1.dataPrevista}T12:00:00.000Z`);
@@ -382,7 +382,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
           buscarEmprestimoPorId: (id) => inner.buscarEmprestimoPorId(id),
           buscarEmprestimoAtivoPorExemplar: (exemplarId) => inner.buscarEmprestimoAtivoPorExemplar(exemplarId),
           atualizarEmprestimoComVersao: (emprestimo, versaoEsperada) => inner.atualizarEmprestimoComVersao(emprestimo, versaoEsperada),
-          registrarCancelamentoDeEmprestimo: (cancelamento) => inner.registrarCancelamentoDeEmprestimo(cancelamento),
+          registrarExclusaoDeEmprestimo: (exclusao) => inner.registrarExclusaoDeEmprestimo(exclusao),
           listarEmprestimosAtivosPorAluno: (alunoId) => inner.listarEmprestimosAtivosPorAluno(alunoId),
           buscarMultaPorId: (multaId) => inner.buscarMultaPorId(multaId),
           atualizarMultaComVersao: (multa, versaoEsperada) => inner.atualizarMultaComVersao(multa, versaoEsperada),
@@ -400,13 +400,13 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     };
 
     await expect(
-      mediator.send(criarDevolverExemplarHandler(failingDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria }),
+      mediator.send(criarIncluirDevolucaoHandler(failingDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria }),
     ).rejects.toThrowError(/falha simulada/);
 
     // Prova que o empréstimo continua ativo e NENHUM e-mail foi enviado pós-rollback!
     expect(mensagensEnviadas).toHaveLength(0);
     const resumoDuranteRollback = await mediator.send(
-      criarConsultarResumoDoAlunoHandler(baseDeps),
+      criarVisualizarResumoDoAlunoHandler(baseDeps),
       { matricula: "2026-0001" },
       { principal: bibliotecaria },
     );
@@ -414,7 +414,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(resumoDuranteRollback.multas).toHaveLength(0);
 
     // Agora devolve sem falha usando tarifa inicial de 100 centavos/dia -> gera multa de 200 centavos e envia 1 e-mail para Bruno
-    const devolucao = await mediator.send(criarDevolverExemplarHandler(baseDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
+    const devolucao = await mediator.send(criarIncluirDevolucaoHandler(baseDeps), { codigoDeBarras: "REF-01" }, { principal: bibliotecaria });
     expect(devolucao.multa?.valorDiarioCentavos).toBe(100);
     expect(devolucao.multa?.valorCentavos).toBe(200);
     expect(devolucao.reservaAtendida?.situacao).toBe("pronta");
@@ -425,7 +425,7 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     await mediator.send(atualizarTabelaDeMulta, { valorDiarioCentavos: 250, versao: 1 }, { principal: bibliotecaria });
 
     const resumoDaAnaDepoisDaTabela = await mediator.send(
-      criarConsultarResumoDoAlunoHandler(baseDeps),
+      criarVisualizarResumoDoAlunoHandler(baseDeps),
       { matricula: "2026-0001" },
       { principal: bibliotecaria },
     );
@@ -452,13 +452,13 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       calendario: new CalendarioConformistaClient({ dias_letivos: gerarDiasLetivos(2026, 2027) }),
       clock,
     };
-    await mediator.send(criarCadastrarExemplarHandler(deps), { obraId, codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
-    await mediator.send(criarEmprestarExemplarHandler(deps), { matriculaAluno: "2026-0002", codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
-    await mediator.send(criarReservarObraHandler(deps), { obraId, matriculaAluno: "2026-0001" }, { principal: bibliotecaria });
+    await mediator.send(criarIncluirExemplarHandler(deps), { obraId, codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
+    await mediator.send(criarIncluirEmprestimoHandler(deps), { matriculaAluno: "2026-0002", codigoDeBarras: "EMP-01" }, { principal: bibliotecaria });
+    await mediator.send(criarIncluirReservaHandler(deps), { obraId, matriculaAluno: "2026-0001" }, { principal: bibliotecaria });
     clock.setNow("2026-12-21T10:00:00.000Z");
 
     const resumoDaAna = () =>
-      mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula: "2026-0001" }, { principal: bibliotecaria });
+      mediator.send(criarVisualizarResumoDoAlunoHandler(deps), { matricula: "2026-0001" }, { principal: bibliotecaria });
     const auditoriaDaAquisicao = () =>
       runInUnitOfWork(managed.db, { role: "auditoria_reader", searchPath: "auditoria" }, async (trx) => {
         const result = await sql<{ recurso_id: string; alteracoes: Record<string, unknown> }>`
@@ -562,15 +562,15 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(mensagensEnviadas).toHaveLength(1);
   });
 
-  test("[6.1] [6.2] [6.3] cancelar no PostgreSQL: o empréstimo fica com situação cancelado, o cancelamento guarda quem, quando e por quê, a reserva da Ana é atendida e o e-mail sai depois do COMMIT", async () => {
+  test("[6.1] [6.2] [6.3] excluir no PostgreSQL: o empréstimo fica com situação excluído, a exclusão guarda quem, quando e por quê, a reserva da Ana é atendida e o e-mail sai depois do COMMIT", async () => {
     const { mediator, deps, mensagensEnviadas, resumoDaAna } = await umaObraComAnaAguardando();
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const [ativo] = (
-      await mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
+      await mediator.send(criarVisualizarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
     ).emprestimosAtivos;
 
     const resultado = await mediator.send(
-      criarCancelarEmprestimoHandler(deps),
+      criarExcluirEmprestimoHandler(deps),
       { emprestimoId: ativo!.id, motivo: "Lido o código do livro errado.", versao: ativo!.versao },
       { principal: bibliotecaria },
     );
@@ -580,19 +580,19 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
 
     const gravado = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, async (trx) => {
       const linhas = await sql<Record<string, unknown>>`
-        SELECT e.situacao, e.data_devolucao, c.motivo, c.cancelado_por, c.cancelado_em
-        FROM circulacao.emprestimos e JOIN circulacao.cancelamentos_de_emprestimo c ON c.emprestimo_id = e.id
+        SELECT e.situacao, e.data_devolucao, x.motivo, x.excluido_por, x.excluido_em
+        FROM circulacao.emprestimos e JOIN circulacao.exclusoes_de_emprestimo x ON x.emprestimo_id = e.id
         WHERE e.id = ${ativo!.id}::uuid
       `.execute(trx);
       return linhas.rows;
     });
     expect(gravado).toEqual([
       {
-        situacao: "cancelado",
+        situacao: "excluido",
         data_devolucao: null,
         motivo: "Lido o código do livro errado.",
-        cancelado_por: bibliotecaria.userId,
-        cancelado_em: new Date("2026-12-21T10:00:00.000Z"),
+        excluido_por: bibliotecaria.userId,
+        excluido_em: new Date("2026-12-21T10:00:00.000Z"),
       },
     ]);
   });
@@ -602,8 +602,8 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     const principal = aPrincipal({ role: "bibliotecaria" });
     const [daAna] = (await resumoDaAna()).reservas;
     const doBruno = await (async () => {
-      await mediator.send(criarDevolverExemplarHandler(deps), { codigoDeBarras: "EMP-01" }, { principal });
-      return mediator.send(criarReservarObraHandler(deps), { obraId: daAna!.obraId, matriculaAluno: "2026-0002" }, { principal });
+      await mediator.send(criarIncluirDevolucaoHandler(deps), { codigoDeBarras: "EMP-01" }, { principal });
+      return mediator.send(criarIncluirReservaHandler(deps), { obraId: daAna!.obraId, matriculaAluno: "2026-0002" }, { principal });
     })();
     mensagensEnviadas.length = 0;
     const cancelar = (reservaId: string, versao: number) =>
@@ -657,47 +657,47 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
     expect(await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, travas)).toBe(0);
   });
 
-  test("[6.2] o cancelamento só se acrescenta: a aplicação não altera, não apaga e não grava um segundo para o mesmo empréstimo", async () => {
+  test("[6.2] a exclusão só se acrescenta: a aplicação não altera, não apaga e não grava uma segunda para o mesmo empréstimo", async () => {
     const { mediator, deps } = await umaObraComAnaAguardando();
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const [ativo] = (
-      await mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
+      await mediator.send(criarVisualizarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
     ).emprestimosAtivos;
-    const cancelar = () =>
+    const excluir = () =>
       mediator.send(
-        criarCancelarEmprestimoHandler(deps),
+        criarExcluirEmprestimoHandler(deps),
         { emprestimoId: ativo!.id, motivo: "Matrícula errada.", versao: ativo!.versao },
         { principal: bibliotecaria },
       );
 
-    // Dois cliques: o segundo encontra o empréstimo já cancelado.
-    const respostas = await Promise.allSettled([cancelar(), cancelar()]);
+    // Dois cliques: o segundo encontra o empréstimo já excluído.
+    const respostas = await Promise.allSettled([excluir(), excluir()]);
     expect(respostas.filter((resposta) => resposta.status === "fulfilled")).toHaveLength(1);
     expect(respostas.find((resposta) => resposta.status === "rejected")).toMatchObject({ reason: { code: "sem-emprestimo-ativo" } });
 
     const naCirculacao = (comando: ReturnType<typeof sql>) =>
       runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, async (trx) => comando.execute(trx));
-    await expect(naCirculacao(sql`UPDATE circulacao.cancelamentos_de_emprestimo SET motivo = 'outro'`)).rejects.toThrowError(/permission denied/);
-    await expect(naCirculacao(sql`DELETE FROM circulacao.cancelamentos_de_emprestimo`)).rejects.toThrowError(/permission denied/);
+    await expect(naCirculacao(sql`UPDATE circulacao.exclusoes_de_emprestimo SET motivo = 'outro'`)).rejects.toThrowError(/permission denied/);
+    await expect(naCirculacao(sql`DELETE FROM circulacao.exclusoes_de_emprestimo`)).rejects.toThrowError(/permission denied/);
     await expect(
       naCirculacao(sql`
-        INSERT INTO circulacao.cancelamentos_de_emprestimo (emprestimo_id, motivo, cancelado_por, cancelado_em)
+        INSERT INTO circulacao.exclusoes_de_emprestimo (emprestimo_id, motivo, excluido_por, excluido_em)
         VALUES (${ativo!.id}::uuid, 'de novo', ${bibliotecaria.userId}::uuid, now())
       `),
     ).rejects.toThrowError(/duplicate key/);
   });
 
-  test("[6.9] devolver e cancelar ao mesmo tempo: a versão do empréstimo barra quem grava por último", async () => {
+  test("[6.9] devolver e excluir ao mesmo tempo: a versão do empréstimo barra quem grava por último", async () => {
     const { mediator, deps } = await umaObraComAnaAguardando();
     const bibliotecaria = aPrincipal({ role: "bibliotecaria" });
     const [ativo] = (
-      await mediator.send(criarConsultarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
+      await mediator.send(criarVisualizarResumoDoAlunoHandler(deps), { matricula: "2026-0002" }, { principal: bibliotecaria })
     ).emprestimosAtivos;
 
-    // Um balcão lê o empréstimo para devolver, e o outro o cancela antes de o primeiro gravar
+    // Um balcão lê o empréstimo para devolver, e o outro o exclui antes de o primeiro gravar
     const lido = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) => kyselyCirculacaoRepository(trx).buscarEmprestimoPorId(ativo!.id));
     await mediator.send(
-      criarCancelarEmprestimoHandler(deps),
+      criarExcluirEmprestimoHandler(deps),
       { emprestimoId: ativo!.id, motivo: "Matrícula errada.", versao: ativo!.versao },
       { principal: bibliotecaria },
     );
@@ -711,6 +711,6 @@ describe("Integração SQL do módulo Circulação (concorrência, atomicidade e
       ),
     ).rejects.toMatchObject({ code: "version-conflict" });
     const depois = await runInUnitOfWork(managed.db, CIRCULACAO_SCOPE, (trx) => kyselyCirculacaoRepository(trx).buscarEmprestimoPorId(ativo!.id));
-    expect(depois).toMatchObject({ situacao: "cancelado", dataDevolucao: null });
+    expect(depois).toMatchObject({ situacao: "excluido", dataDevolucao: null });
   });
 });

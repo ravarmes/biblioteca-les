@@ -37,21 +37,21 @@ packages/modules/circulacao/
 │  └─ circulacao.integration.test.ts Testes PGlite (constraints, concorrência e version-conflict)
 ├─ fatias/
 │  ├─ listar-exemplares/
-│  ├─ cadastrar-exemplar/
-│  ├─ dar-baixa-em-exemplar/
-│  ├─ consultar-disponibilidade-da-obra/
-│  ├─ emprestar-exemplar/
+│  ├─ incluir-exemplar/
+│  ├─ excluir-exemplar/
+│  ├─ visualizar-disponibilidade-da-obra/
+│  ├─ incluir-emprestimo/
 │  ├─ renovar-emprestimo/
-│  ├─ devolver-exemplar/
-│  ├─ cancelar-emprestimo/
-│  ├─ reservar-obra/
+│  ├─ incluir-devolucao/
+│  ├─ excluir-emprestimo/
+│  ├─ incluir-reserva/
 │  ├─ retirar-exemplar-reservado/
 │  ├─ expirar-reserva/
 │  ├─ cancelar-reserva/
 │  ├─ quitar-multa/
-│  ├─ consultar-tabela-de-multa/
+│  ├─ visualizar-tabela-de-multa/
 │  ├─ atualizar-tabela-de-multa/
-│  ├─ consultar-resumo-do-aluno/
+│  ├─ visualizar-resumo-do-aluno/
 │  ├─ relatar-reservas-por-aluno/
 │  └─ relatar-obras-mais-emprestadas/
 └─ module.ts
@@ -66,7 +66,7 @@ packages/modules/circulacao/
 - **Fatias em memória**: cobrir `[1.1]`..`[5.4]` incluindo falha injetada na gravação da multa provando rollback/ausência de `afterCommit`.
 - **Integração PostgreSQL (PGlite)**: `UNIQUE emprestimos_um_ativo_por_exemplar_idx`, `UNIQUE reservas_uma_ativa_por_aluno_e_obra_idx`, `UNIQUE codigo_de_barras`, concorrência de empréstimo paralelo (`[1.6]`), `version-conflict` (`[4.4]`).
 - **API E2E + React**: cenários completos ponta a ponta (`[5.5]`, `[6.10]`).
-- **Cancelar empréstimo** (`[6.1]`–`[6.10]`): domínio (`Emprestimo.cancelar`), fatia em memória, PGlite (o cancelamento só se acrescenta e só um entre dois simultâneos vale), rota em `cancelar-emprestimo.e2e.test.ts` e tela do balcão.
+- **Excluir empréstimo** (`[6.1]`–`[6.10]`): domínio (`Emprestimo.excluir`), fatia em memória, PGlite (a exclusão só se acrescenta e só uma entre duas simultâneas vale), rota em `excluir-emprestimo.e2e.test.ts` e tela do balcão.
 - **Valor diário da multa** (`[7.1]`–`[7.6]`): domínio (`TabelaDeMulta`), fatia em memória, PGlite (multa antiga preservada depois do reajuste), a migration `0009` levando o valor e a versão que já existiam, HTTP em `api.e2e.test.ts` e tela com `VersionConflictBanner`.
 - **Cancelar reserva** (`[8.1]`–`[8.8]`): domínio (`Reserva.cancelar`), fatia em memória, PGlite (a próxima da fila é avisada depois do `COMMIT`; a fila da obra fica presa até o fim da transação), rota em `relatorios.e2e.test.ts` e as duas telas em `relatorios.test.tsx`. Expirar e cancelar passam o exemplar adiante pela mesma função, `repassarExemplarDaReserva`.
 - **Relatórios** (`[9.1]`–`[9.7]`, `[10.1]`–`[10.4]`): fatias em memória com datas fixas, o mesmo resultado no PGlite (os dois repositórios contra os mesmos dados), as validações do período no contrato e a tela com MSW.

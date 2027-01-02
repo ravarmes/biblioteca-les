@@ -15,10 +15,10 @@
 
 ## Fase 3: Fatias Verticais e Testes
 
-- [x] T006 Implementar `cadastrar-exemplar`, `dar-baixa-em-exemplar`, `listar-exemplares`, `consultar-disponibilidade-da-obra` (`[5.1]`, `[5.2]`).
-- [x] T007 Implementar `emprestar-exemplar` (`[1.1]`–`[1.6]`) e `renovar-emprestimo` (`[4.1]`–`[4.4]`).
-- [x] T008 Implementar `devolver-exemplar` com cálculo de multa na mesma tx, promoção FIFO de reserva e `afterCommit` `ExemplarDevolvido` v1 (`[2.1]`–`[2.4]`).
-- [x] T009 Implementar `reservar-obra`, `retirar-exemplar-reservado`, `expirar-reserva`, `quitar-multa`, `consultar-resumo-do-aluno` (`[3.1]`–`[3.4]`, `[5.3]`, `[5.4]`).
+- [x] T006 Implementar `incluir-exemplar`, `excluir-exemplar`, `listar-exemplares`, `visualizar-disponibilidade-da-obra` (`[5.1]`, `[5.2]`).
+- [x] T007 Implementar `incluir-emprestimo` (`[1.1]`–`[1.6]`) e `renovar-emprestimo` (`[4.1]`–`[4.4]`).
+- [x] T008 Implementar `incluir-devolucao` com cálculo de multa na mesma tx, promoção FIFO de reserva e `afterCommit` `ExemplarDevolvido` v1 (`[2.1]`–`[2.4]`).
+- [x] T009 Implementar `incluir-reserva`, `retirar-exemplar-reservado`, `expirar-reserva`, `quitar-multa`, `visualizar-resumo-do-aluno` (`[3.1]`–`[3.4]`, `[5.3]`, `[5.4]`).
 - [x] T010 Criar suíte de integração PostgreSQL (PGlite) e testes HTTP E2E de todos os critérios `[1.1]`–`[5.4]`.
 
 ## Fase 4: Frontend React e Verificação
@@ -26,19 +26,19 @@
 - [x] T011 Implementar telas React `/balcao` e `/meus-emprestimos` e fluxo de reservar no `/catalogo` (`[5.5]`).
 - [x] T012 Rodar Stryker mutation testing em `packages/modules/circulacao/dominio/` exigindo score ≥ 80%.
 
-## Fase 5: Cancelar empréstimo registrado por engano (História 6)
+## Fase 5: Excluir empréstimo registrado por engano (História 6)
 
-- [x] T013 Contrato: situação `cancelado`, rota `cancelar` em `circulacao.yaml` e migration `0008_cancelar_emprestimo.sql`.
-- [x] T014 Domínio: `Emprestimo.cancelar` com motivo obrigatório e `Cancelamento` (`[6.1]`, `[6.2]`, `[6.4]`, `[6.5]`, `[6.9]`).
-- [x] T015 Fatia `cancelar-emprestimo` com atendimento da fila e auditoria, mais a prova no PostgreSQL (`[6.1]`–`[6.9]`).
-- [x] T016 Tela do balcão: lista de empréstimos ativos com o cancelamento (`[6.10]`).
+- [x] T013 Contrato: situação `excluido`, rota `excluir` em `circulacao.yaml` e migrations `0008_cancelar_emprestimo.sql` e `0011_excluir_emprestimo.sql`, que troca os nomes (ADR-0038).
+- [x] T014 Domínio: `Emprestimo.excluir` com motivo obrigatório e `Exclusao` (`[6.1]`, `[6.2]`, `[6.4]`, `[6.5]`, `[6.9]`).
+- [x] T015 Fatia `excluir-emprestimo` com atendimento da fila e auditoria, mais a prova no PostgreSQL (`[6.1]`–`[6.9]`).
+- [x] T016 Tela do balcão: lista de empréstimos ativos com a exclusão (`[6.10]`).
 - [x] T017 Rodar todos os portões.
 
 ## Fase 6: Valor diário da multa (História 7, vinda da spec 005)
 
 - [x] T018 Contrato: rota `/api/v1/circulacao/tabela-de-multa` em `circulacao.yaml` e migration `0009_multa_na_circulacao.sql`, que leva a tabela com o valor e a versão que ela tem.
-- [x] T019 Domínio e fatias `consultar-tabela-de-multa` e `atualizar-tabela-de-multa` dentro de `circulacao` (`[7.1]`–`[7.4]`).
-- [x] T020 `devolver-exemplar` lê o valor vigente na própria transação, sem fachada (`[2.2]`, `[7.5]`).
+- [x] T019 Domínio e fatias `visualizar-tabela-de-multa` e `atualizar-tabela-de-multa` dentro de `circulacao` (`[7.1]`–`[7.4]`).
+- [x] T020 `incluir-devolucao` lê o valor vigente na própria transação, sem fachada (`[2.2]`, `[7.5]`).
 - [x] T021 Tela `/multa-e-auditoria`: editor da multa com `VersionConflictBanner` (`[7.6]`).
 - [x] T022 Retirar o módulo `configuracao` e rodar todos os portões.
 

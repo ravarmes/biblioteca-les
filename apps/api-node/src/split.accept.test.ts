@@ -46,7 +46,7 @@ describe("Modo separado (ADR-0015): Acervo em processo próprio atendendo Circul
     const { accessToken } = (await loginRes.json()) as { accessToken: string };
 
     // Circulação cadastra exemplar vinculando obra que existe apenas no processo do Acervo!
-    const cadastrarExemplar = await circulacaoService.app.request("/api/v1/circulacao/exemplares", {
+    const incluirExemplar = await circulacaoService.app.request("/api/v1/circulacao/exemplares", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({
@@ -54,8 +54,8 @@ describe("Modo separado (ADR-0015): Acervo em processo próprio atendendo Circul
         codigoDeBarras: "SPLIT-01",
       }),
     });
-    expect(cadastrarExemplar.status).toBe(201);
-    const exemplarJson = (await cadastrarExemplar.json()) as { tituloObra: string };
+    expect(incluirExemplar.status).toBe(201);
+    const exemplarJson = (await incluirExemplar.json()) as { tituloObra: string };
     expect(exemplarJson.tituloObra).toContain("Domain-Driven Design");
 
     // Consulta resumo de aluno após empréstimo enriquecendo título via /internal/v1/acervo/obras/lote

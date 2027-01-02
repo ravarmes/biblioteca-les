@@ -130,7 +130,7 @@ function paraReservaAtendidaV1(reservaPromovida: ReservaProps, alunoDestinatario
   };
 }
 
-/** Devolução, cancelamento de empréstimo ou fim de uma reserva sem retirada que passou o exemplar ao próximo da fila (spec 003, ADR-0024). */
+/** Devolução, exclusão de empréstimo ou fim de uma reserva sem retirada que passou o exemplar ao próximo da fila (spec 003, ADR-0024). */
 export function montarExemplarDevolvidoEventV1(params: ReservaProntaEventParams): ExemplarDevolvidoEventV1 {
   return {
     eventoId: newUuidV7(),
@@ -268,18 +268,18 @@ export interface ExemplarNovoCadastrado {
  * exemplar é ignorado e a função devolve `null`, sem tocar na fila. A decisão é do próprio `INSERT … ON CONFLICT
  * DO NOTHING`, então vale também contra um cadastro manual concorrente do mesmo código (ADR-0031).
  */
-export async function cadastrarExemplarNovo(
+export async function incluirExemplarNovo(
   ctx: AtendimentoDaFilaContext,
   input: ExemplarNovoInput,
   nowIso: string,
 ): Promise<ExemplarNovoCadastrado>;
-export async function cadastrarExemplarNovo(
+export async function incluirExemplarNovo(
   ctx: AtendimentoDaFilaContext,
   input: ExemplarNovoInput,
   nowIso: string,
   options: { readonly seAusente: true },
 ): Promise<ExemplarNovoCadastrado | null>;
-export async function cadastrarExemplarNovo(
+export async function incluirExemplarNovo(
   ctx: AtendimentoDaFilaContext,
   input: ExemplarNovoInput,
   nowIso: string,

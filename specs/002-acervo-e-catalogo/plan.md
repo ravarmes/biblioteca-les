@@ -23,9 +23,9 @@ packages/modules/acervo/
 │  ├─ kysely-obra-repository.ts
 │  └─ in-memory-obra-repository.ts
 ├─ fatias/
-│  ├─ catalogar-obra/          endpoint + command + handler
-│  ├─ atualizar-obra/          endpoint + command + handler
-│  ├─ consultar-obra/          endpoint + query + handler
+│  ├─ incluir-obra/          endpoint + command + handler
+│  ├─ alterar-obra/          endpoint + command + handler
+│  ├─ visualizar-obra/          endpoint + query + handler
 │  └─ buscar-obras/            endpoint + query + handler
 └─ module.ts                   rotas públicas e /internal/v1/acervo/*
 ```

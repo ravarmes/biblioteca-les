@@ -44,14 +44,21 @@ O projeto está completo: 29 requisitos funcionais, 14 regras de negócio, 29
 casos de uso com 137 critérios de aceite e 40 tarefas no cronograma.
 
 Um requisito funcional é um caso de uso, uma fatia e uma tarefa no cronograma, com o mesmo nome nos quatro. O número do requisito segue
-a ordem do documento, e o do caso de uso, a ordem em que ele foi escrito: Emprestar exemplar é o `RF07` e o `UC01`. Para chegar à lista,
-pergunte se aquilo existe ou acontece:
+a ordem do documento, e o do caso de uso, a ordem em que ele foi escrito: Incluir Empréstimo é o `RF07` e o `UC01`.
 
-- **Existe**, como a obra e o exemplar: cada operação é um requisito. Catalogar uma obra (`RF25`) e corrigi-la (`RF03`) são dois, e
-  cadastrar um exemplar (`RF04`) e dar baixa nele (`RF06`) também.
-- **Acontece**, como o empréstimo: o requisito é cada passo dele. Emprestar (`RF07`), renovar (`RF08`), devolver (`RF14`), que encerra um
-  empréstimo que aconteceu, e cancelar (`RF09`), que desfaz um registrado por engano.
-- **Consulta** é um requisito só: a tela lista, filtra e abre um registro. Consultar exemplares (`RF05`) é assim.
+O nome é um de quatro verbos mais o conceito: *Incluir*, *Alterar*, *Excluir* e *Visualizar*, os mesmos em cadastro e em processo
+([ADR-0038](../adr/0038-nomes-dos-casos-de-uso.md)). São os que o IACASE gera. O balcão continua falando com as palavras dele, e a linguagem
+ubíqua as guarda no [glossário](dominio.md): *emprestar* é Incluir Empréstimo, *dar baixa* é Excluir Exemplar. Para chegar à lista, pergunte
+se aquilo existe ou acontece:
+
+- **Existe**, como a obra e o exemplar: cada operação é um requisito. Incluir Obra (`RF25`) e Alterar Obra (`RF03`) são dois, e
+  Incluir Exemplar (`RF04`) e Excluir Exemplar (`RF06`) também.
+- **Acontece**, como o empréstimo: o requisito é cada passo dele. Incluir Empréstimo (`RF07`), Renovar Empréstimo (`RF08`), Incluir Devolução
+  (`RF14`), que encerra um empréstimo que aconteceu, e Excluir Empréstimo (`RF09`), que desfaz um registrado por engano. O passo que só o
+  negócio faz, como renovar e quitar, fica com o verbo dele.
+- **Cancelar** não é excluir: a reserva e o pedido cancelados existiram, e continuam à vista como cancelados. Por isso Cancelar Reserva
+  (`RF12`) e Cancelar Pedido de Compra (`RF20`) são requisitos a mais.
+- **Consulta** é um requisito só: a tela lista, filtra e abre um registro. Visualizar Exemplar (`RF05`) é assim.
 - **Relatório** é um requisito próprio, porque soma muitos registros para responder a uma pergunta, num período e com filtro. São três:
   reservas por aluno (`RF26`), obras mais emprestadas (`RF27`) e compras por fornecedor (`RF28`).
 
@@ -60,7 +67,7 @@ manter no máximo 3 empréstimos ativos" é a `RN-02`. Ela é escrita uma vez, n
 critérios de aceite apontam para ela pelo número. O requisito não funcional diz como o sistema se comporta, traz a medida que o
 confere e fica na seção 3: o tempo de resposta da busca é o `RNF01`.
 
-Cada requisito não funcional diz para o que vale. O `RNF01`, da busca em 1 segundo, vale para um requisito, o `RF02`, Consultar obras. O
+Cada requisito não funcional diz para o que vale. O `RNF01`, da busca em 1 segundo, vale para um requisito, o `RF02`, Visualizar Obra. O
 `RNF04`, do histórico de alterações, vale para os 21 requisitos que mudam alguma coisa ou mostram o histórico. O `RNF02`, da fronteira entre
 as áreas, e o `RNF03`, dos testes, valem para o sistema todo: não há requisito que escape deles. A ligação serve na hora de
 construir: a spec de cada caso de uso traz os requisitos não funcionais que ele precisa atender.
@@ -70,7 +77,7 @@ No código, o módulo do Histórico se chama `auditoria`, o nome da trilha que e
 e quem grava nela é o mediador.
 
 No diagrama de classes, a cor vem do contexto e o agregado é escolhido em cada classe. `Emprestimo` e `Multa` são do agregado `Aluno`, e
-`Cancelamento` acompanha o empréstimo que foi cancelado; `ItemDoPedido` e `Recebimento` são do agregado `Pedido`. `Dinheiro` não tem
+`Exclusao` acompanha o empréstimo que foi excluído; `ItemDoPedido` e `Recebimento` são do agregado `Pedido`. `Dinheiro` não tem
 agregado na Circulação, porque serve à `Multa` e à `TabelaDeMulta`. `Dinheiro` e `CodigoDeBarras` aparecem duas vezes no diagrama, na
 Circulação e na Aquisição: um contexto não importa o domínio do outro, então cada um tem a sua classe.
 
@@ -86,8 +93,8 @@ Toda raiz de agregado e toda entidade tem `id`; objeto de valor não tem. A liga
 O cronograma é um exemplo: as pessoas, as horas e os valores são inventados, e a ferramenta conta os dias de segunda a sexta,
 sem descontar os feriados.
 
-A ordem das fatias é a do risco. O contexto principal começa pela fatia mais complexa, emprestar exemplar, e nenhuma fatia dele
-espera um cadastro: até a tela de catalogar obra ficar pronta, bastam alguns registros de teste no banco. Só o modelo do banco precisa
+A ordem das fatias é a do risco. O contexto principal começa pela fatia mais complexa, Incluir Empréstimo, e nenhuma fatia dele
+espera um cadastro: até a tela de incluir obra ficar pronta, bastam alguns registros de teste no banco. Só o modelo do banco precisa
 vir antes. Com ele pronto, a Carla cuida dos contextos de suporte enquanto o Bruno faz a Circulação. A divisão por contexto é desta
 equipe inventada. O roteiro do processo divide de outro jeito, por classe do modelo conceitual
 ([atividade 06](https://cursos.vargascode.com.br/cursos/curso-les/processo/atividades/06-cronograma.html)).
@@ -114,30 +121,30 @@ números**: a spec é copiada do documento de casos de uso, e o `[3.2]` da spec 
 
 | Spec deste repositório | Caso de uso no IACASE |
 |---|---|
-| 002, história 1 | `UC07` Catalogar obra; o `[1.5]` é do `UC25` Alterar obra |
-| 002, história 2 | `UC19` Consultar obras |
-| 003, `[1.1]` a `[1.6]` | `UC01` Emprestar exemplar |
-| 003, `[2.1]` a `[2.4]` | `UC03` Devolver exemplar |
-| 003, `[3.1]` e `[3.2]` | `UC02` Reservar obra |
+| 002, história 1 | `UC07` Incluir Obra; o `[1.5]` é do `UC25` Alterar Obra |
+| 002, história 2 | `UC19` Visualizar Obra |
+| 003, `[1.1]` a `[1.6]` | `UC01` Incluir Empréstimo |
+| 003, `[2.1]` a `[2.4]` | `UC03` Incluir Devolução |
+| 003, `[3.1]` e `[3.2]` | `UC02` Incluir Reserva |
 | 003, `[3.3]` | `UC10` Retirar exemplar reservado |
-| 003, `[3.4]` | `UC11` Expirar reserva |
-| 003, `[4.1]` a `[4.4]` | `UC09` Renovar empréstimo |
-| 003, `[5.1]` | `UC17` Cadastrar exemplar |
-| 003, `[5.2]` | `UC23` Dar baixa em exemplar |
-| 003, `[5.3]` | `UC04` Quitar multa |
-| 003, `[5.4]` | `UC18` Consultar situação do aluno |
-| 003, `[6.1]` a `[6.10]` | `UC16` Cancelar empréstimo, na mesma ordem |
+| 003, `[3.4]` | `UC11` Expirar Reserva |
+| 003, `[4.1]` a `[4.4]` | `UC09` Renovar Empréstimo |
+| 003, `[5.1]` | `UC17` Incluir Exemplar |
+| 003, `[5.2]` | `UC23` Excluir Exemplar |
+| 003, `[5.3]` | `UC04` Quitar Multa |
+| 003, `[5.4]` | `UC18` Visualizar Aluno |
+| 003, `[6.1]` a `[6.10]` | `UC16` Excluir Empréstimo, na mesma ordem |
 | 003, `[7.1]` a `[7.6]` | `UC15` Ajustar valor diário da multa |
-| 003, `[8.1]` a `[8.8]` | `UC26` Cancelar reserva |
+| 003, `[8.1]` a `[8.8]` | `UC26` Cancelar Reserva |
 | 003, `[9.1]` a `[9.7]` | `UC27` Reservas por aluno |
 | 003, `[10.1]` a `[10.4]` | `UC28` Obras mais emprestadas |
 | 004, história 1 | `UC06` Avisar o aluno |
-| 004, história 2 | `UC21` Consultar avisos enviados |
-| 006, histórias 1 e 2 | `UC05` Abrir pedido de compra e `UC12` Enviar pedido ao fornecedor |
+| 004, história 2 | `UC21` Visualizar Aviso |
+| 006, histórias 1 e 2 | `UC05` Incluir Pedido de Compra e `UC12` Enviar pedido ao fornecedor |
 | 006, histórias 3 e 4 | `UC08` Receber exemplares |
 | 006, história 5 | `UC06` Avisar o aluno |
-| 006, histórias 6, 7 e 8 | `UC13` Cancelar pedido, `UC20` Consultar pedidos e `UC14` Encerrar pedido recebido em parte |
-| 006, história 9 | `UC17` Cadastrar exemplar |
+| 006, histórias 6, 7 e 8 | `UC13` Cancelar Pedido de Compra, `UC20` Visualizar Pedido de Compra e `UC14` Encerrar pedido recebido em parte |
+| 006, história 9 | `UC17` Incluir Exemplar |
 | 006, história 10 | `UC29` Compras por fornecedor |
 | 007, história 1 | `UC22` Histórico de alterações |
 

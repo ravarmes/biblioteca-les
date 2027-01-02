@@ -38,6 +38,7 @@ const BADGE_VARIANTS: Record<string, string> = {
   recebido: "bg-emerald-100 text-emerald-900 border-emerald-300",
   cancelada: "bg-slate-200 text-slate-700 border-slate-300",
   cancelado: "bg-slate-200 text-slate-700 border-slate-300",
+  excluido: "bg-slate-200 text-slate-700 border-slate-300",
   encerrado: "bg-slate-200 text-slate-700 border-slate-300",
   expirada: "bg-rose-100 text-rose-900 border-rose-300",
   pendente: "bg-rose-100 text-rose-900 border-rose-300",

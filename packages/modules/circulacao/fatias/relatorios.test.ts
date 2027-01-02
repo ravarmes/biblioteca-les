@@ -179,11 +179,11 @@ describe("Relatório: obras mais emprestadas (spec 003 História 10, ADR-0036)",
     h.umEmprestimo(ddd, "2026-11-01", "devolvido", { devolvidoEm: "2026-12-02", renovacoes: 2, multa: 200 });
     h.umEmprestimo(ddd, "2026-11-30", "devolvido", { devolvidoEm: "2026-12-05", renovacoes: 1, multa: 350 });
     h.umEmprestimo(ddd, "2026-11-10", "ativo");
-    h.umEmprestimo(ddd, "2026-11-10", "cancelado", { renovacoes: 9 });
+    h.umEmprestimo(ddd, "2026-11-10", "excluido", { renovacoes: 9 });
     return { ...h, ddd, relatar: criarRelatarObrasMaisEmprestadasHandler(h.deps) };
   }
 
-  test("[10.1] [10.2] uma linha por obra, da mais emprestada à menos, com renovações, atrasos, multas e totais; o cancelado não conta", async () => {
+  test("[10.1] [10.2] uma linha por obra, da mais emprestada à menos, com renovações, atrasos, multas e totais; o excluído não conta", async () => {
     const h = comEmprestimos();
     expect(h.relatar).toMatchObject({ name: "circulacao.relatar-obras-mais-emprestadas", readOnly: true });
     const relatorio = await h.gerar(h.relatar, NOVEMBRO);

@@ -36,9 +36,9 @@ exemplares:
       '401':
         $ref: ../components/common.yaml#/responses/Unauthenticated
   post:
-    operationId: cadastrarExemplar
+    operationId: incluirExemplar
     tags: [circulacao]
-    summary: Cadastra um exemplar com código de barras único (ADR-0006)
+    summary: Inclui um exemplar com código de barras único (ADR-0006)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -50,7 +50,7 @@ exemplares:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/CadastrarExemplarRequest
+            $ref: ../components/schemas.yaml#/IncluirExemplarRequest
     responses:
       '201':
         description: |
@@ -76,13 +76,13 @@ exemplares:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-exemplarDarBaixa:
+exemplarExcluir:
   parameters:
     - $ref: ../components/common.yaml#/parameters/ExemplarId
   post:
-    operationId: darBaixaEmExemplar
+    operationId: excluirExemplar
     tags: [circulacao]
-    summary: Dá baixa definitiva em exemplar disponível (`disponivel` -> `baixado`)
+    summary: Exclui do acervo um exemplar disponível, a baixa (`disponivel` -> `baixado`)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -117,9 +117,9 @@ obraDisponibilidade:
   parameters:
     - $ref: ../components/common.yaml#/parameters/ObraId
   get:
-    operationId: consultarDisponibilidadeDaObra
+    operationId: visualizarDisponibilidadeDaObra
     tags: [circulacao]
-    summary: Consulta disponibilidade de exemplares e fila de espera de uma obra
+    summary: Visualiza a disponibilidade de exemplares e fila de espera de uma obra
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -141,9 +141,9 @@ obraDisponibilidade:
 
 emprestimos:
   post:
-    operationId: emprestarExemplar
+    operationId: incluirEmprestimo
     tags: [circulacao]
-    summary: Empresta um exemplar a um aluno (RN-01, RN-02, RN-03, RN-05, RN-06, ACL + Calendário)
+    summary: Inclui um empréstimo de um exemplar a um aluno (RN-01, RN-02, RN-03, RN-05, RN-06, ACL + Calendário)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -155,7 +155,7 @@ emprestimos:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/EmprestarExemplarRequest
+            $ref: ../components/schemas.yaml#/IncluirEmprestimoRequest
     responses:
       '201':
         description: Empréstimo registrado por 14 dias letivos.
@@ -216,13 +216,13 @@ emprestimoRenovar:
       '409':
         $ref: ../components/common.yaml#/responses/Conflict
 
-emprestimoCancelar:
+emprestimoExcluir:
   parameters:
     - $ref: ../components/common.yaml#/parameters/EmprestimoId
   post:
-    operationId: cancelarEmprestimo
+    operationId: excluirEmprestimo
     tags: [circulacao]
-    summary: Cancela um empréstimo registrado por engano, sem multa, e guarda quem, quando e por quê (RN-07, ADR-0034)
+    summary: Exclui um empréstimo registrado por engano, sem multa, e guarda quem, quando e por quê (RN-07, ADR-0034, ADR-0038)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -234,17 +234,17 @@ emprestimoCancelar:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/CancelarEmprestimoRequest
+            $ref: ../components/schemas.yaml#/ExcluirEmprestimoRequest
     responses:
       '200':
-        description: Empréstimo cancelado; o exemplar volta a disponível ou atende a reserva mais antiga da obra.
+        description: Empréstimo excluído; o exemplar volta a disponível ou atende a reserva mais antiga da obra.
         headers:
           X-Request-Id:
             $ref: ../components/common.yaml#/headers/RequestId
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/CancelarEmprestimoResultado
+              $ref: ../components/schemas.yaml#/ExcluirEmprestimoResultado
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -258,9 +258,9 @@ emprestimoCancelar:
 
 devolucoes:
   post:
-    operationId: devolverExemplar
+    operationId: incluirDevolucao
     tags: [circulacao]
-    summary: Devolve um exemplar, calcula multa na mesma transação e atende fila de reserva (RN-04..RN-08)
+    summary: Inclui a devolução de um exemplar, calcula multa na mesma transação e atende fila de reserva (RN-04..RN-08)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -272,7 +272,7 @@ devolucoes:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/DevolverExemplarRequest
+            $ref: ../components/schemas.yaml#/IncluirDevolucaoRequest
     responses:
       '200':
         description: Devolução registrada atomicamente com multa (se houver) e eventual reserva atendida.
@@ -282,7 +282,7 @@ devolucoes:
         content:
           application/json:
             schema:
-              $ref: ../components/schemas.yaml#/DevolverExemplarResultado
+              $ref: ../components/schemas.yaml#/IncluirDevolucaoResultado
       '400':
         $ref: ../components/common.yaml#/responses/ValidationError
       '401':
@@ -296,9 +296,9 @@ devolucoes:
 
 reservas:
   post:
-    operationId: reservarObra
+    operationId: incluirReserva
     tags: [circulacao]
-    summary: Entra na fila de reserva de uma obra sem exemplares disponíveis (RF-03, RN-07)
+    summary: Inclui uma reserva na fila de uma obra sem exemplares disponíveis (RF-03, RN-07)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -310,7 +310,7 @@ reservas:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas.yaml#/ReservarObraRequest
+            $ref: ../components/schemas.yaml#/IncluirReservaRequest
     responses:
       '201':
         description: Reserva criada em `aguardando` na fila FIFO da obra.
@@ -488,9 +488,9 @@ multaQuitar:
 
 tabelaDeMulta:
   get:
-    operationId: consultarTabelaDeMulta
+    operationId: visualizarTabelaDeMulta
     tags: [circulacao]
-    summary: Consulta o valor diário vigente da multa
+    summary: Visualiza o valor diário vigente da multa
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -547,9 +547,9 @@ alunoResumo:
   parameters:
     - $ref: ../components/common.yaml#/parameters/Matricula
   get:
-    operationId: consultarResumoDoAluno
+    operationId: visualizarResumoDoAluno
     tags: [circulacao]
-    summary: Consulta empréstimos ativos, reservas e multas do aluno (RF-05)
+    summary: Visualiza empréstimos ativos, reservas e multas do aluno (RF-05)
     security:
       - cookieAuth: []
       - bearerAuth: []
@@ -619,7 +619,7 @@ relatorioDeObrasMaisEmprestadas:
     summary: Obras mais emprestadas num período, com renovações, atrasos, multas e totais
     description: |
       Restrito à `bibliotecaria`. Conta os empréstimos feitos no período, uma linha por obra, da mais
-      emprestada à menos emprestada. Empréstimo `cancelado` foi um engano e não entra (ADR-0036).
+      emprestada à menos emprestada. Empréstimo `excluido` foi um engano e não entra (ADR-0036).
     security:
       - cookieAuth: []
       - bearerAuth: []

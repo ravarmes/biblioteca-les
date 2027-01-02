@@ -1,4 +1,4 @@
-// Entidade Emprestimo e regras de renovação, devolução e cancelamento (spec 003).
+// Entidade Emprestimo e regras de renovação, devolução e exclusão (spec 003).
 import type { SituacaoDoEmprestimo } from "@biblioteca/contract";
 import { newUuidV7, ProblemError } from "@biblioteca/core";
 
@@ -84,22 +84,22 @@ export class Emprestimo {
 
   /**
    * Desfaz um empréstimo registrado por engano (ADR-0034). Não é devolução: o livro não saiu com o aluno, então
-   * `dataDevolucao` continua `null` e não há atraso a cobrar. O registro fica, com quem cancelou, quando e por quê.
+   * `dataDevolucao` continua `null` e não há atraso a cobrar. O registro fica, com quem excluiu, quando e por quê.
    */
-  cancelar(input: { motivo: string; canceladoPor: string; nowIso: string; versaoEsperada: number }): {
+  excluir(input: { motivo: string; excluidoPor: string; nowIso: string; versaoEsperada: number }): {
     readonly emprestimo: Emprestimo;
-    readonly cancelamento: Cancelamento;
+    readonly exclusao: Exclusao;
   } {
     const motivo = input.motivo.trim();
     if (motivo === "") {
       throw new ProblemError("validation-error", {
-        detail: "Informe o motivo do cancelamento.",
-        errors: [{ field: "motivo", message: "informe por que o empréstimo está sendo cancelado" }],
+        detail: "Informe o motivo da exclusão.",
+        errors: [{ field: "motivo", message: "informe por que o empréstimo está sendo excluído" }],
       });
     }
     if (this.#props.situacao !== "ativo") {
       throw new ProblemError("sem-emprestimo-ativo", {
-        detail: "Só um empréstimo ativo pode ser cancelado.",
+        detail: "Só um empréstimo ativo pode ser excluído.",
       });
     }
     if (this.#props.versao !== input.versaoEsperada) {
@@ -109,21 +109,21 @@ export class Emprestimo {
       });
     }
     return {
-      emprestimo: new Emprestimo({ ...this.#props, situacao: "cancelado", versao: this.#props.versao + 1 }),
-      cancelamento: {
+      emprestimo: new Emprestimo({ ...this.#props, situacao: "excluido", versao: this.#props.versao + 1 }),
+      exclusao: {
         emprestimoId: this.#props.id,
         motivo,
-        canceladoPor: input.canceladoPor,
-        canceladoEm: input.nowIso,
+        excluidoPor: input.excluidoPor,
+        excluidoEm: input.nowIso,
       },
     };
   }
 }
 
-/** Quem cancelou o empréstimo, quando e por quê: gravado uma vez, nunca alterado (ADR-0034). */
-export interface Cancelamento {
+/** Quem excluiu o empréstimo, quando e por quê: gravado uma vez, nunca alterado (ADR-0034). */
+export interface Exclusao {
   readonly emprestimoId: string;
   readonly motivo: string;
-  readonly canceladoPor: string;
-  readonly canceladoEm: string;
+  readonly excluidoPor: string;
+  readonly excluidoEm: string;
 }
